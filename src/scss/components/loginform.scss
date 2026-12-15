@@ -1,13 +1,13 @@
 ﻿@use '../variables/variables' as *;
 
 .login-container {
-    position: relative;
-    width: 250px;
-    height: 240px;
+    background: rgb(255 255 255 / 90%);
     border-radius: 5px;
+    box-shadow: 0 0 10px rgb(0 0 0 / 50%);
+    height: 260px;
     padding: 10px;
-    box-shadow: 0 0 10px rgba(0,0,0,0.5);
-    background: rgba(255,255,255, 0.9);
+    position: relative;
+    width: 270px;
 
     .login-list-container {
         .login-list-title {
@@ -16,47 +16,63 @@
 
         .list {
             select {
-                width: $default-input-width;
-                height: calc(#{$default-input-height} + 4px);
                 font-size: $default-input-font-size;
-                margin: 5px 0 5px 0;
+                height: calc(#{$default-input-height} + 4px);
+                margin: 5px 0;
+                width: 100%;
             }
         }
     }
 
     .login-form-container {
-        padding: 10px 0 15px 0;
+        padding: 10px 0 15px;
         width: 100%;
-    
+
         .form {
             padding-top: 10px;
-            .form-title{
+
+            .form-title {
                 margin-bottom: 5px;
             }
         }
-        
-    
+
         input {
-            width: calc(#{$default-input-width} - 4px);
-            height: $default-input-height;
-            font-size: $default-input-font-size;
             border: $default-input-border;
             color: $default-input-font-color;
-            padding: 1px 0 1px 5px;
+            font-size: $default-input-font-size;
+            height: $default-input-height;
+            padding: 1px 5px;
+            width: 100%;
         }
     }
 
-    .login-start-container {     
-        position: absolute;
+    .login-start-container {
         bottom: 5px;
+        left: 10px;
+        position: absolute;
+        right: 10px;
 
         button {
-            width: $default-input-width;
-            height: calc(#{$default-input-height} + 4px);
-            font-size: $default-input-font-size;
+            background-color: $color-surface;
             border: $default-input-border;
             color: $default-input-font-color;
-            background-color: #fff;
+            cursor: pointer;
+            font-size: $default-input-font-size;
+            height: calc(#{$default-input-height} + 4px);
+            width: 100%;
+        }
+    }
+
+    input,
+    select,
+    button {
+        &:hover {
+            border-color: $color-primary;
+        }
+
+        &:focus-visible {
+            outline: 2px solid $color-primary;
+            outline-offset: 2px;
         }
     }
 }

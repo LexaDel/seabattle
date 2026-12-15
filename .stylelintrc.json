@@ -1,0 +1,16 @@
+{
+  "extends": ["stylelint-config-standard-scss", "stylelint-config-css-modules"],
+  "plugins": ["stylelint-order"],
+  "rules": {
+    "scss/at-rule-no-unknown": [
+      true,
+      {
+        "ignoreAtRules": ["custom-media"]
+      }
+    ],
+    "custom-property-pattern": "[A-Za-z0-9]+(-[A-Za-z0-9]+)*",
+    "declaration-no-important": true,
+    "order/properties-alphabetical-order": true,
+    "selector-class-pattern": "[A-Za-z0-9]+(-[A-Za-z0-9]+)*"
+  }
+}

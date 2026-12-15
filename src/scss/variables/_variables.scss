@@ -1,11 +1,32 @@
-//size
+// colors
+
+$color-primary: #264161;
+$color-surface: #fff;
+$color-border: #a8b3bf;
+$color-border-light: #777;
+$color-border-dark: #000;
+$color-text-muted: #d3d9df;
+$color-board-bg: #445a70;
+$color-hit: #f00;
+$color-miss: #666;
+$color-highlight: #d1d1d1;
+
+// breakpoints
+
+$breakpoint-layout: 1200px;
+
+// size
 
 $default-input-height: 25px;
 $default-input-width: 250px;
+$field-size: 300px;
+$field-cells: 10;
 
-//font
+// font
+
 $default-input-font-size: 16px;
-$default-input-font-color: #264161;
+$default-input-font-color: $color-primary;
 
-//border
-$default-input-border: 1px solid #a8b3bf;
+// border
+
+$default-input-border: 1px solid $color-border;

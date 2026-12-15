@@ -9,7 +9,7 @@ description: Архитектура, стек и правила написани
 - React 19 + TypeScript 7.
 - Сборка: Webpack 5 + `esbuild-loader` (without typecheck), `sass-loader` + Sass, `MiniCssExtractPlugin`.
 - Стили: SCSS в `src/scss/components`, переменные в `src/scss/variables/_variables.scss`.
-- Линтер: `oxlint` (`.oxlintrc.json`), проверка типов: `tsc --noEmit`.
+- Линтер: `oxlint` (`.oxlintrc.json`) и `stylelint` (`.stylelintrc.json`), форматтер: `oxfmt` (`.oxfmtrc.json`), проверка типов: `tsc --noEmit`.
 
 ## Component rules
 - Используй только функциональные компоненты и хуки; классовые React-компоненты не добавляй.

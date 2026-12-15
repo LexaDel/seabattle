@@ -1,15 +1,17 @@
 ﻿@use '../variables/variables' as *;
 
 .player-info-container {
+    background: $color-board-bg;
+    border: 1px solid $color-border-light;
+    color: $color-surface;
+    flex: 1 1 280px;
     height: 300px;
-    width: 500px;
-    border: 1px solid #777;
+    max-width: 500px;
+    min-width: 0;
     position: relative;
-    background: #677a90;
-    color: #d3d9df;
 
-    &.active{
-        background: white;
+    &.active {
+        background: $color-surface;
         color: $default-input-font-color;
 
         .player-name {
@@ -17,24 +19,21 @@
         }
     }
 
-    &.left {
-        margin-right: 10px;
-    }
-
-    &.right {
-        margin-left: 10px;
-    }
-    
     .player-name {
+        border-bottom: 3px solid $color-text-muted;
+        font-size: 25px;
         padding: 5px;
         text-align: center;
-        font-size: 25px;
-        border-bottom: 3px solid #d3d9df;
+
+        &.computer {
+            font-style: italic;
+        }
     }
 
     .player-shots {
-        padding: 15px 0 15px 10px;
         font-size: 20px;
+        padding: 15px 0 15px 10px;
+
         .player-kill,
         .player-miss {
             display: inline-block;
@@ -43,8 +42,8 @@
     }
 
     .player-ships {
-        padding: 5px;
         font-size: 20px;
+        padding: 5px;
 
         .ship1,
         .ship2,
@@ -53,5 +52,12 @@
             display: table-cell;
             padding: 5px;
         }
+    }
+}
+
+@media (max-width: $breakpoint-layout) {
+    .player-info-container {
+        flex: 0 0 auto;
+        width: 100%;
     }
 }
