@@ -11,31 +11,30 @@ interface LoginFormProps {
   onLogin: (state: boolean, players: string[]) => void;
 }
 
-function renderInputName(countPlayers: number): JSX.Element[] {
-  const forms: JSX.Element[] = [];
-  for (let i = 1; i <= countPlayers; i++) {
-    const title = `Введите имя игрока ${i}`;
-    const idEl = `player-${i}`;
+function renderPlayerNameForms(countPlayers: number): JSX.Element[] {
+  return Array.from({ length: countPlayers }, (_, index) => {
+    const playerNumber = index + 1;
+    const title = `Введите имя игрока ${playerNumber}`;
+    const id = `player-${playerNumber}`;
 
-    forms.push(<Form title={title} id={idEl} key={i} />);
-  }
-  return forms;
+    return <Form title={title} id={id} key={playerNumber} />;
+  });
 }
 
 export const LoginForm: FC<LoginFormProps> = ({ onLogin }) => {
   const [countPlayers, setCountPlayers] = useState(1);
 
-  const onHandleChange = (count: number) => {
+  const handleCountPlayerChange = (count: number) => {
     setCountPlayers(count);
   };
 
-  const onHandleClick = () => {
-    const players: string[] = [];
-    for (let i = 1; i <= countPlayers; i++) {
-      const idEl = `player-${i}`;
-      const input = document.getElementById(idEl) as HTMLInputElement;
-      players.push(input.value || idEl);
-    }
+  const handleStartGame = () => {
+    const players = Array.from({ length: countPlayers }, (_, index) => {
+      const id = `player-${index + 1}`;
+      const input = document.getElementById(id) as HTMLInputElement;
+
+      return input.value || id;
+    });
     onLogin(true, players);
   };
 
@@ -43,11 +42,11 @@ export const LoginForm: FC<LoginFormProps> = ({ onLogin }) => {
     <div className="login-container">
       <div className="login-list-container">
         <div className="login-list-title">Выберите количество игроков</div>
-        <List onCountPlayerChange={onHandleChange} />
+        <List onCountPlayerChange={handleCountPlayerChange} />
       </div>
-      <div className="login-form-container">{renderInputName(countPlayers)}</div>
+      <div className="login-form-container">{renderPlayerNameForms(countPlayers)}</div>
       <div className="login-start-container">
-        <button onClick={onHandleClick}>Начать игру</button>
+        <button onClick={handleStartGame}>Начать игру</button>
       </div>
     </div>
   );

@@ -7,14 +7,13 @@ import { Cell } from '../../../cell';
 import './Row.scss';
 
 export interface RowProps {
-  x: number;
   cells: CellModel[];
   onCellClick?: (x: number, y: number) => void;
 }
 
-export const Row: FC<RowProps> = ({ x, cells, onCellClick }) => {
+export const Row: FC<RowProps> = ({ cells, onCellClick }) => {
   return (
-    <div className="row" key={x}>
+    <div className="row">
       {cells.map((cell) => (
         <Cell key={`cell-${cell.x}-${cell.y}`} cell={cell} onCellClick={onCellClick} />
       ))}

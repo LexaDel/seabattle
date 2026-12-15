@@ -12,17 +12,12 @@ export interface FieldProps {
   onCellClick?: (x: number, y: number) => void;
 }
 
-export interface CellProps {
-  x: number;
-  y: number;
-}
-
 export const Field: FC<FieldProps> = ({ playerID = 'bot', field, onCellClick }) => {
   const className = `seabattle-field player-${playerID}`;
   return (
-    <div className={className} key={playerID}>
+    <div className={className}>
       {field.map((row) => (
-        <Row key={row.x.toString()} x={row.x} cells={row.cells} onCellClick={onCellClick} />
+        <Row key={row.x.toString()} cells={row.cells} onCellClick={onCellClick} />
       ))}
     </div>
   );

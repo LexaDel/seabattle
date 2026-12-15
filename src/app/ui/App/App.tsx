@@ -7,23 +7,23 @@ import { LoginForm } from '../../../features/login';
 import { BattleShip } from '../../../widgets/battleship';
 
 interface AppState {
-  isLogin: boolean;
+  isLoggedIn: boolean;
   players: string[];
 }
 
 const initialState: AppState = {
-  isLogin: false,
+  isLoggedIn: false,
   players: [],
 };
 
 export const App: FC = () => {
-  const [{ isLogin, players }, setAppState] = useState<AppState>(initialState);
+  const [{ isLoggedIn, players }, setAppState] = useState<AppState>(initialState);
 
   const handleLogin = (loggedIn: boolean, newPlayers: string[]) => {
-    setAppState({ isLogin: loggedIn, players: newPlayers });
+    setAppState({ isLoggedIn: loggedIn, players: newPlayers });
   };
 
-  if (!isLogin) {
+  if (!isLoggedIn) {
     return <LoginForm onLogin={handleLogin} />;
   }
 

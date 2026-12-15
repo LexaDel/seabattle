@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import type { PlayerInfo } from '../../../../entities/player';
 import type { State } from '../../model/createInitialState';
@@ -18,6 +18,7 @@ import {
 } from '../../../../entities/game';
 import { PlayerInfoForm } from '../../../../entities/player';
 import { createInitialState, getPlayerNames } from '../../model/createInitialState';
+import { GameOver } from '../GameOver';
 
 import './BattleShip.scss';
 
@@ -117,7 +118,7 @@ export const BattleShip: FC<BattleShipProps> = ({ players: playersProp, gameMode
     const player2 = state[playerName] as PlayerInfo;
 
     return (
-      <Fragment>
+      <>
         <PlayerInfoForm player={player1} active={player1.name === state.gameState} position={'left'} />
         <div className="board">
           <div className="flipper">
@@ -131,14 +132,9 @@ export const BattleShip: FC<BattleShipProps> = ({ players: playersProp, gameMode
           </div>
         </div>
         <PlayerInfoForm player={player2} active={player2.name === state.gameState} position={'right'} />
-      </Fragment>
+      </>
     );
   }
 
-  return (
-    <div className="game-over">
-      <h1> Игра окончена </h1>
-      <div>Победил {state.winner}</div>
-    </div>
-  );
+  return <GameOver winner={state.winner} />;
 };

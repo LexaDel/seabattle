@@ -10,7 +10,9 @@ interface FormProps {
 export const Form: FC<FormProps> = ({ title, id }) => {
   return (
     <div className="form">
-      <div className="form-title">{title}</div>
+      <label className="form-title" htmlFor={id}>
+        {title}
+      </label>
       <input id={id} type="text" placeholder={id} />
     </div>
   );
