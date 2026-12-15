@@ -3,22 +3,21 @@ import { Cell as CellModel } from "../definition/Model";
 import Cell from "./Cell";
 
 export interface RowProps {
-    x: number
+    x: number;
     cells: CellModel[];
     onCellClick?: (x: number, y: number) => void;
 }
 
-export default class Row extends React.Component<RowProps, {}> {
-
-    public render() {
-        const { x, cells } = this.props; 
-        return (
-            <div className="row" key={x}> 
-                {this.renderCells(cells)}
-            </div>);
-    }
-
-    private renderCells(list: CellModel[]): React.JSX.Element[] {
-        return list.map(cell => <Cell key={`cell-${cell.x}-${cell.y}`} cell={cell} onCellClick={this.props.onCellClick}/>);
-    }
+export default function Row({ x, cells, onCellClick }: RowProps) {
+    return (
+        <div className="row" key={x}>
+            {cells.map(cell => (
+                <Cell
+                    key={`cell-${cell.x}-${cell.y}`}
+                    cell={cell}
+                    onCellClick={onCellClick}
+                />
+            ))}
+        </div>
+    );
 }

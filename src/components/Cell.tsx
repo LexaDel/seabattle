@@ -6,20 +6,13 @@ export interface CellProps {
     onCellClick?: (x: number, y: number) => void;
 }
 
-export default class Cell extends React.Component<CellProps, {}> {
-    public render() {
-        const { x, y, state, highlight } = this.props.cell;
-        const className = `cell ${state} ${highlight ? "highlight" : ""}`;
-        return (
-        <div 
-            className={className} 
-            onClick={this.handleCellClick.bind(this, x, y)}
-        />);
-    }
-    
-    private handleCellClick(x: number, y: number) {
-        if (this.props.onCellClick) {
-            this.props.onCellClick(x, y);
-        }
-    }
+export default function Cell({ cell, onCellClick }: CellProps) {
+    const { x, y, state, highlight } = cell;
+    const className = `cell ${state} ${highlight ? "highlight" : ""}`;
+    return (
+        <div
+            className={className}
+            onClick={() => onCellClick?.(x, y)}
+        />
+    );
 }
