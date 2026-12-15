@@ -1,5 +1,5 @@
 import * as React from "react";
-import { Cell as CellModel } from "src/definition/Model";
+import { Cell as CellModel } from "../definition/Model";
 
 export interface CellProps {
     cell: CellModel;

@@ -1,5 +1,5 @@
-import * as React from "react";
-import { PlayerInfo, IShip } from 'src/definition/Model';
+﻿import * as React from "react";
+import { PlayerInfo, IShip } from '../definition/Model';
 import { ShipForm } from './ShipForm';
 
 interface PlayerInfoProps {
@@ -26,8 +26,8 @@ export class PlayerInfoForm extends React.PureComponent<PlayerInfoProps, {}> {
         );
     }
 
-    private renderShips(ships: Map<number, IShip>): JSX.Element[] {
-        const shipForm: JSX.Element[] = [];
+    private renderShips(ships: Map<number, IShip>): React.JSX.Element[] {
+        const shipForm: React.JSX.Element[] = [];
         ships.forEach((ship: IShip, key: number) => {
             shipForm.push(<ShipForm size={ship.getSize()} key={key}/>)
         });

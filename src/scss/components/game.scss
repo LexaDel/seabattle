@@ -1,4 +1,4 @@
-@import '../variables/_variables.scss';
+﻿@use '../variables/variables' as *;
 
 body {
     margin: 0;

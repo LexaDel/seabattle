@@ -1,5 +1,5 @@
-import * as React from "react";
-import { Cell as CellModel } from "src/definition/Model";
+﻿import * as React from "react";
+import { Cell as CellModel } from "../definition/Model";
 import Cell from "./Cell";
 
 export interface RowProps {
@@ -18,7 +18,7 @@ export default class Row extends React.Component<RowProps, {}> {
             </div>);
     }
 
-    private renderCells(list: CellModel[]): JSX.Element[] {
+    private renderCells(list: CellModel[]): React.JSX.Element[] {
         return list.map(cell => <Cell key={`cell-${cell.x}-${cell.y}`} cell={cell} onCellClick={this.props.onCellClick}/>);
     }
 }

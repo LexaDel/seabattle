@@ -1,4 +1,4 @@
-import * as React from "react";
+﻿import * as React from "react";
 import { BattleShip } from "./components/BattleShip";
 import LoginForm from "./components/LoginForm";
 import { GAME_MODE } from "./constants/Constants";
@@ -23,7 +23,7 @@ export default class App extends React.Component {
 		return (this.startGame());
 	}
 
-	private startGame(): JSX.Element {
+	private startGame(): React.JSX.Element {
 		if (this.state.isLogin) {
 			return <BattleShip 
 				players={this.state.players}

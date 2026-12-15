@@ -1,4 +1,4 @@
-import * as React from "react";
+﻿import * as React from "react";
 import { List } from "./List";
 import { Form } from "./Form";
 
@@ -39,8 +39,8 @@ export default class LoginForm extends React.PureComponent<LoginFormProps, {}> {
         );
     }
 
-    private renderInputName(countPlayers: number): JSX.Element[] {
-        const forms: JSX.Element[] = [];
+    private renderInputName(countPlayers: number): React.JSX.Element[] {
+        const forms: React.JSX.Element[] = [];
         for (let i = 1; i <= countPlayers; i++) {
             const title = `Введите имя игрока ${i}`;
             const idEl = `player-${i}`;

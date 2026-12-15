@@ -1,6 +1,6 @@
 import { SIZE_FIELD } from './../constants/Constants';
 import { Coordinate, PlayerInfo } from './../definition/Model.d';
-import { CELL_STATE, ORIENTATION } from "src/constants/Constants";
+import { CELL_STATE, ORIENTATION } from "../constants/Constants";
 import { Cell, Row, IShip } from "../definition/Model.d";
 import { Ship } from "../controls/Ship";
 

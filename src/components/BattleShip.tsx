@@ -4,8 +4,8 @@ import { SIZE_FIELD, GAME_OVER, STATUS, STEP_TIME, GAME_MODE, COMPUTER_NAME, lis
 import { History as HistoryModel, PlayerInfo } from "../definition/Model";
 import { Player } from "../controls/Player";
 import { createField, createShips, fillRandom, calculateCoordinate, checkCoordinate } from "../utils/Utils";
-import { Cell as CellModel, Row as RowModel } from "src/definition/Model";
-import { CELL_STATE } from "src/constants/Constants";
+import { Cell as CellModel, Row as RowModel } from "../definition/Model";
+import { CELL_STATE } from "../constants/Constants";
 import { PlayerInfoForm } from './PlayerInfoForm';
 
 interface BattleShipProps {

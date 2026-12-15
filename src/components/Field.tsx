@@ -1,4 +1,4 @@
-import * as React from "react";
+﻿import * as React from "react";
 import { Row as RowModel } from "../definition/Model";
 import Row from "./Row";
 
@@ -29,7 +29,7 @@ export default class Field extends React.Component<FieldProps, {}> {
         );
     }
 
-    private renderRows(field: RowModel[]): JSX.Element[] {
+    private renderRows(field: RowModel[]): React.JSX.Element[] {
         return field.map(row => <Row key={row.x.toString()} x={row.x} cells={row.cells} onCellClick={this.props.onCellClick}/>);
     }
 }

@@ -1,7 +1,7 @@
 const gulp = require('gulp');
 const prefixer = require('gulp-autoprefixer');
 const clean = require('gulp-clean');
-const scss = require('gulp-sass');
+const sass = require('gulp-sass')(require('sass'));
 const concat = require('gulp-concat');
 const cssnano = require('gulp-cssnano');
 const rename = require('gulp-rename');
@@ -13,7 +13,7 @@ gulp.task('clean', () => {
 
 gulp.task('scss', gulp.series('clean', () => {
     return gulp.src('./src/scss/components/*.scss')
-    .pipe(scss())
+    .pipe(sass())
     .pipe(concat('seabattle.css'))
     .pipe(cssnano())
     .pipe(rename({
@@ -21,7 +21,7 @@ gulp.task('scss', gulp.series('clean', () => {
         suffix: ".min",
         extname: ".css"
     }))
-    .pipe(gulp.dest('./build/css/'))
+    .pipe(gulp.dest('./build/css/'));
 }));
 
 gulp.task('scss:watch', function () {

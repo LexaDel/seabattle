@@ -1,4 +1,4 @@
-@import '../variables/_variables.scss';
+﻿@use '../variables/variables' as *;
 
 .player-info-container {
     height: 300px;
