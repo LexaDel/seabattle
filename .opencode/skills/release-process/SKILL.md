@@ -21,7 +21,7 @@ description: Процесс версионирования и релизов ч�
 Правило versioning: проект использует SemVer, теги с префиксом `v` (`v0.2.0`).
 
 ## release-please
-Workflow `.github/workflows/release.yml` запускается по событию `workflow_run` только после успешного завершения workflow `CI` на push в `master` и использует `googleapis/release-please-action@v4` с `release-type: node` и `target-branch: master`.
+Workflow `.github/workflows/release.yml` запускается по событию `workflow_run` только после успешного завершения workflow `CI` на push в `master` и использует `googleapis/release-please-action@v5` с `release-type: node` и `target-branch: master`.
 
 После merge обычных PR release-please автоматически открывает/обновляет release-PR вида:
 
