@@ -13,14 +13,13 @@ description: Архитектура, стек и правила написани
 
 ## Component rules
 - Используй только функциональные компоненты и хуки; классовые React-компоненты не добавляй.
-- Для JSX настроен классический режим (`"jsx": "react"`), поэтому сохраняй `import * as React from "react"` в файлах с JSX.
-- Хуки импортируй именованно: `import { useState, useEffect, useRef } from "react"`.
+- Для JSX настроен automatic runtime (`"jsx": "react-jsx"` и `jsx: 'automatic'` в `esbuild-loader`), поэтому `import * as React from "react"` не добавляй.
+- Хуки и JSX-утилиты импортируй именованно: `import { Fragment, useState, useEffect, useRef } from "react"`; типы — через `import type { FC, ChangeEvent, JSX } from "react"`.
 - Для пропсов объявляй явный интерфейс `ComponentNameProps`.
 - Каждый компонент размещай в собственной папке: `.../ui/ComponentName/ComponentName.tsx`; рядом держи его `index.ts`, стили и тесты.
 - Новые и рефакторимые React-компоненты объявляй только как named arrow function с типом `FC<Props>`, без `export default function`:
 
 ```tsx
-import * as React from 'react';
 import type { FC } from 'react';
 
 interface CellProps {

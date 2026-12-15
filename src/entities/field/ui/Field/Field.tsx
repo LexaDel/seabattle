@@ -1,7 +1,5 @@
 import type { FC } from 'react';
 
-import * as React from 'react';
-
 import type { Row as RowModel } from '../../model/types';
 
 import { Row } from '../Row';

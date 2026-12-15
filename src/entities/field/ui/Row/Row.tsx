@@ -1,7 +1,5 @@
 import type { FC } from 'react';
 
-import * as React from 'react';
-
 import type { CellModel } from '../../../cell';
 
 import { Cell } from '../../../cell';

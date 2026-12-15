@@ -1,7 +1,6 @@
 import type { FC } from 'react';
 
-import * as React from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 
 import type { PlayerInfo } from '../../../../entities/player';
 import type { State } from '../../model/createInitialState';
@@ -118,7 +117,7 @@ export const BattleShip: FC<BattleShipProps> = ({ players: playersProp, gameMode
     const player2 = state[playerName] as PlayerInfo;
 
     return (
-      <React.Fragment>
+      <Fragment>
         <PlayerInfoForm player={player1} active={player1.name === state.gameState} position={'left'} />
         <div className="board">
           <div className="flipper">
@@ -132,7 +131,7 @@ export const BattleShip: FC<BattleShipProps> = ({ players: playersProp, gameMode
           </div>
         </div>
         <PlayerInfoForm player={player2} active={player2.name === state.gameState} position={'right'} />
-      </React.Fragment>
+      </Fragment>
     );
   }
 

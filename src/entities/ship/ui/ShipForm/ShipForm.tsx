@@ -1,7 +1,5 @@
 import type { FC } from 'react';
 
-import * as React from 'react';
-
 import './ShipForm.scss';
 
 interface ShipFormProp {

@@ -1,7 +1,5 @@
 import type { FC } from 'react';
 
-import * as React from 'react';
-
 import type { Cell as CellModel } from '../../model/types';
 
 import './Cell.scss';

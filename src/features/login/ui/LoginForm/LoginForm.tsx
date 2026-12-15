@@ -1,6 +1,5 @@
-import type { FC } from 'react';
+import type { FC, JSX } from 'react';
 
-import * as React from 'react';
 import { useState } from 'react';
 
 import { Form } from '../Form';
@@ -12,8 +11,8 @@ interface LoginFormProps {
   onLogin: (state: boolean, players: string[]) => void;
 }
 
-function renderInputName(countPlayers: number): React.JSX.Element[] {
-  const forms: React.JSX.Element[] = [];
+function renderInputName(countPlayers: number): JSX.Element[] {
+  const forms: JSX.Element[] = [];
   for (let i = 1; i <= countPlayers; i++) {
     const title = `Введите имя игрока ${i}`;
     const idEl = `player-${i}`;

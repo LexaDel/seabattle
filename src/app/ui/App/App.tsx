@@ -1,6 +1,5 @@
 import type { FC } from 'react';
 
-import * as React from 'react';
 import { useState } from 'react';
 
 import { GAME_MODE } from '../../../entities/game';

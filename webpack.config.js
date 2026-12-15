@@ -23,6 +23,7 @@ module.exports = {
         options: {
           loader: 'tsx',
           target: 'es2017',
+          jsx: 'automatic',
         },
       },
       {

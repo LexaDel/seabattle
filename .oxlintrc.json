@@ -24,7 +24,8 @@
     "react/rules-of-hooks": "error",
     "react/exhaustive-deps": "warn",
     "react/jsx-key": "error",
-    "react/no-array-index-key": "off"
+    "react/no-array-index-key": "off",
+    "react/react-in-jsx-scope": "off"
   },
   "ignorePatterns": [
     "build/**",

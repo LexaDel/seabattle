@@ -1,6 +1,4 @@
-import type { FC } from 'react';
-
-import * as React from 'react';
+import type { FC, JSX } from 'react';
 
 import type { IShip } from '../../../ship';
 import type { PlayerInfo } from '../../model/types';
@@ -15,8 +13,8 @@ interface PlayerInfoProps {
   position: string;
 }
 
-function renderShips(ships: Map<number, IShip>): React.JSX.Element[] {
-  const shipForm: React.JSX.Element[] = [];
+function renderShips(ships: Map<number, IShip>): JSX.Element[] {
+  const shipForm: JSX.Element[] = [];
   ships.forEach((ship: IShip, key: number) => {
     shipForm.push(<ShipForm size={ship.getSize()} key={key} />);
   });
