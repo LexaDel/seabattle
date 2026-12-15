@@ -1,3 +1,5 @@
-.list {
-    background-color: #fff;
+@use '../variables/variables' as *;
+
+.login-container .list {
+    background-color: $color-surface;
 }

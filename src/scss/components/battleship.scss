@@ -1,60 +1,47 @@
+@use '../variables/variables' as *;
+
 .board {
-    width: 511px;
-    height: 341px;
-    background-size: 100%;
+    flex: 0 1 511px;
+    min-width: 0;
     display: flex;
     justify-content: center;
     align-items: center;
-    perspective: 1000;
-
-    .flipper.rotate {
-        transform: rotateY(180deg);
-    }
+    perspective: 1000px;
 
     .flipper {
         transition: 0.6s;
         transform-style: preserve-3d;
         position: relative;
-    }
-
-    .front,
-    .back {
-        backface-visibility: hidden;
-        position: absolute;
-        top: 0;
-        left: 0;
+        width: min(#{$field-size}, 100%);
+        aspect-ratio: 1 / 1;
     }
 
     .front {
+        position: absolute;
+        inset: 0;
+        backface-visibility: hidden;
         z-index: 2;
-        background-color: #fff;
-    }
-
-    .back {
-        transform: rotateY(180deg);
-        background-color: #777;
-    }
-
-    .seabattle-field,
-    .flipper {
-        height: 300px;
-        width: 300px;
+        background-color: $color-surface;
     }
 
     .seabattle-field {
-        border-top: 1px solid #000;
-        border-left: 1px solid #000;
+        display: grid;
+        grid-template-columns: repeat($field-cells, 1fr);
+        grid-template-rows: repeat($field-cells, 1fr);
+        width: 100%;
+        height: 100%;
+        border-top: 1px solid $color-border-dark;
+        border-left: 1px solid $color-border-dark;
 
         .row {
-            height: 29px;
-            border-bottom: 1px solid #000;
+            display: contents;
         }
-        
-        .cell {                    
-            width: 29px;
-            height: 100%;
-            display: inline-block;
-            border-right: 1px solid #000;
+
+        .cell {
+            display: block;
+            border-right: 1px solid $color-border-dark;
+            border-bottom: 1px solid $color-border-dark;
+            cursor: pointer;
 
             &.hit,
             &.miss {
@@ -63,16 +50,23 @@
             }
 
             &.hit {
-                background-color: #ff0000;
+                background-color: $color-hit;
             }
 
             &.miss {
-                background-color: #666;
+                background-color: $color-miss;
             }
 
             &.highlight {
-                background-color: #d1d1d1;
+                background-color: $color-highlight;
             }
         }
+    }
+}
+
+@media (max-width: 1200px) {
+    .board {
+        flex: 0 0 auto;
+        width: 100%;
     }
 }

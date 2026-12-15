@@ -1,15 +1,17 @@
 ﻿@use '../variables/variables' as *;
 
 .player-info-container {
+    flex: 1 1 280px;
+    min-width: 0;
+    max-width: 500px;
     height: 300px;
-    width: 500px;
-    border: 1px solid #777;
+    border: 1px solid $color-border-light;
     position: relative;
-    background: #677a90;
-    color: #d3d9df;
+    background: $color-board-bg;
+    color: $color-surface;
 
-    &.active{
-        background: white;
+    &.active {
+        background: $color-surface;
         color: $default-input-font-color;
 
         .player-name {
@@ -17,19 +19,15 @@
         }
     }
 
-    &.left {
-        margin-right: 10px;
-    }
-
-    &.right {
-        margin-left: 10px;
-    }
-    
     .player-name {
         padding: 5px;
         text-align: center;
         font-size: 25px;
-        border-bottom: 3px solid #d3d9df;
+        border-bottom: 3px solid $color-text-muted;
+
+        &.computer {
+            font-style: italic;
+        }
     }
 
     .player-shots {
@@ -53,5 +51,12 @@
             display: table-cell;
             padding: 5px;
         }
+    }
+}
+
+@media (max-width: 1200px) {
+    .player-info-container {
+        flex: 0 0 auto;
+        width: 100%;
     }
 }

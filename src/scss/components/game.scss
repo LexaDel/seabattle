@@ -1,26 +1,39 @@
 ﻿@use '../variables/variables' as *;
 
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
 body {
     margin: 0;
     padding: 0;
     font-family: sans-serif;
-    
+
     #container {
         display: flex;
         justify-content: center;
         align-items: center;
         flex-direction: row;
-        height: 100vh;
-        background: #264161;
+        gap: 10px;
+        min-height: 100vh;
+        padding: 16px;
+        background: $color-primary;
     }
 
     .game-over {
-        width: 300px;
-        height: 150px;
+        width: min(300px, 100%);
+        min-height: 150px;
         text-align: center;
         border-radius: 4px;
-        background: #fff;
+        background: $color-surface;
         color: $default-input-font-color;
     }
-}
 
+    @media (max-width: 1200px) {
+        #container {
+            flex-direction: column;
+        }
+    }
+}
