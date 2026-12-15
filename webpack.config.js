@@ -8,12 +8,12 @@ module.exports = {
   mode: 'development',
   entry: './src/index.tsx',
   resolve: {
-    extensions: ['.ts', '.tsx', '.js']
+    extensions: ['.ts', '.tsx', '.js'],
   },
   output: {
     path: path.join(__dirname, '/build'),
     filename: 'seabattle.min.js',
-    clean: true
+    clean: true,
   },
   module: {
     rules: [
@@ -22,35 +22,31 @@ module.exports = {
         loader: 'esbuild-loader',
         options: {
           loader: 'tsx',
-          target: 'es2017'
-        }
+          target: 'es2017',
+        },
       },
       {
         test: /\.scss$/,
-        use: [
-          MiniCssExtractPlugin.loader,
-          'css-loader',
-          'sass-loader'
-        ]
-      }
-    ]
+        use: [MiniCssExtractPlugin.loader, 'css-loader', 'sass-loader'],
+      },
+    ],
   },
   plugins: [
     new HtmlWebpackPlugin({
-      template: './src/index.html'
+      template: './src/index.html',
     }),
     new MiniCssExtractPlugin({
-      filename: 'css/seabattle.min.css'
+      filename: 'css/seabattle.min.css',
     }),
     new webpack.DefinePlugin({
-      'process.env.PUBLIC_URL': JSON.stringify('')
-    })
+      'process.env.PUBLIC_URL': JSON.stringify(''),
+    }),
   ],
   optimization: {
-    minimizer: ['...', new CssMinimizerPlugin()]
+    minimizer: ['...', new CssMinimizerPlugin()],
   },
   devServer: {
     hot: true,
-    open: true
-  }
+    open: true,
+  },
 };

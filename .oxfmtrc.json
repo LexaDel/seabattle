@@ -1,0 +1,34 @@
+{
+  "arrowParens": "always",
+  "bracketSameLine": false,
+  "endOfLine": "lf",
+  "ignorePatterns": [
+    "**/*.{md,html,svg,json,jsonc,json5,yml,yaml,toml,scss}",
+    "public/**",
+    "mocks/endpoints/response/**",
+    "mocks/generated/**"
+  ],
+  "printWidth": 120,
+  "semi": true,
+  "singleQuote": true,
+  "sortImports": {
+    "groups": [
+      "type-import",
+      ["value-builtin", "value-external"],
+      "type-internal",
+      "value-internal",
+      ["type-parent", "type-sibling", "type-index"],
+      ["value-parent", "value-sibling", "value-index"],
+      "style",
+      "unknown"
+    ],
+    "ignoreCase": true,
+    "internalPattern": ["~/", "#"],
+    "newlinesBetween": true,
+    "partitionByComment": true
+  },
+  "sortPackageJson": false,
+  "tabWidth": 2,
+  "trailingComma": "all",
+  "useTabs": false
+}

@@ -7,28 +7,28 @@
 }
 
 body {
+    font-family: sans-serif;
     margin: 0;
     padding: 0;
-    font-family: sans-serif;
 
     #container {
-        display: flex;
-        justify-content: center;
         align-items: center;
+        background: $color-primary;
+        display: flex;
         flex-direction: row;
         gap: 10px;
+        justify-content: center;
         min-height: 100vh;
         padding: 16px;
-        background: $color-primary;
     }
 
     .game-over {
-        width: min(300px, 100%);
+        background: $color-surface;
+        border-radius: 4px;
+        color: $default-input-font-color;
         min-height: 150px;
         text-align: center;
-        border-radius: 4px;
-        background: $color-surface;
-        color: $default-input-font-color;
+        width: min(300px, 100%);
     }
 
     @media (max-width: $breakpoint-layout) {

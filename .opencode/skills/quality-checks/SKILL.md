@@ -10,11 +10,14 @@ description: Обязательные проверки lint, typecheck, build и
 
 ```bash
 yarn lint
+yarn format:check
 yarn typecheck
 yarn build
 ```
 
-- `yarn lint` — `oxlint src`; ошибки нужно исправлять, предупреждения желательно устранять.
+- `yarn lint` — `oxlint src` и `stylelint "src/**/*.scss"`; ошибки нужно исправлять, предупреждения желательно устранять.
+- `yarn lint:fix` — автоисправление замечаний `oxlint` и `stylelint`.
+- `yarn format` — отформатировать код через `oxfmt`; `yarn format:check` — проверить форматирование без изменений.
 - `yarn typecheck` — `tsc --noEmit`.
 - `yarn build` — production Webpack build (TypeScript + SCSS).
 - При изменении конфигурации сборки дополнительно проверь `yarn build:dev` и запуск dev-сервера.
