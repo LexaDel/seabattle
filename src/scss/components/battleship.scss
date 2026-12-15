@@ -64,7 +64,7 @@
     }
 }
 
-@media (max-width: 1200px) {
+@media (max-width: $breakpoint-layout) {
     .board {
         flex: 0 0 auto;
         width: 100%;

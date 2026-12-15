@@ -31,7 +31,7 @@ body {
         color: $default-input-font-color;
     }
 
-    @media (max-width: 1200px) {
+    @media (max-width: $breakpoint-layout) {
         #container {
             flex-direction: column;
         }
