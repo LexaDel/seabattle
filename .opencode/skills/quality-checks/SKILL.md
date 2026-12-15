@@ -31,6 +31,7 @@ yarn build
 4. `yarn build`.
 
 Job называется `Typecheck and build` и может быть обязательной проверкой ветки `master`.
+Release workflow запускается только после успешного завершения CI на push в `master`.
 При добавлении зависимостей обновляй `yarn.lock` через Yarn; lockfile должен быть согласован.
 
 ## Git conventions
