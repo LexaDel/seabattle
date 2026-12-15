@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useEffect, useRef, useState } from "react";
 import Field from "./Field";
 import { SIZE_FIELD, GAME_OVER, STATUS, STEP_TIME, GAME_MODE, COMPUTER_NAME, listOfShip } from "../constants/Constants";
 import { History as HistoryModel, PlayerInfo } from "../definition/Model";
@@ -12,182 +13,220 @@ interface BattleShipProps {
     players: string[];
     gameMode: string;
 }
-interface State {	
-	[name: string]: any;
-	gameState: string;
+
+interface State {
+    [name: string]: any;
+    gameState: string;
     message?: string;
-	status: string;
-	winner?: string;
+    status: string;
+    winner?: string;
 }
 
-export class BattleShip extends React.PureComponent<BattleShipProps, {}> {
-    public queuePlayers: string[] = [];
-	public state: State;
+interface PlyResult {
+    gameState: string;
+    message: string;
+    player: PlayerInfo;
+    winner: string;
+}
 
-	constructor(props: any) {
-		super(props);
-		const fieldP1 = createField(SIZE_FIELD);
-		const fieldP2 = createField(SIZE_FIELD);
-		const shipsP1 = createShips(listOfShip);
-		const shipsP2 = createShips(listOfShip);
-		const history: HistoryModel = { 
-			steps: []
-        };
-		const players: string[] = [...this.props.players];
-		let isPC = false;
-        if (players.length === 1) {
-			players.push(COMPUTER_NAME);
-			isPC = true;
+function getPlayerNames(players: string[]): string[] {
+    const names = [...players];
+    if (names.length === 1) {
+        names.push(COMPUTER_NAME);
+    }
+    return names;
+}
+
+function createInitialState(playersProp: string[]): State {
+    const fieldP1 = createField(SIZE_FIELD);
+    const fieldP2 = createField(SIZE_FIELD);
+    const shipsP1 = createShips(listOfShip);
+    const shipsP2 = createShips(listOfShip);
+    const history: HistoryModel = { steps: [] };
+    const players = getPlayerNames(playersProp);
+    const isPC = playersProp.length === 1;
+
+    // TODO: вынести в создание или поля или игрока
+    fillRandom(fieldP1, shipsP1);
+    fillRandom(fieldP2, shipsP2);
+    const player1 = new Player(players[0], fieldP2, history, shipsP1);
+    const player2 = new Player(players[1], fieldP1, history, shipsP2, isPC);
+
+    return {
+        gameState: players[0],
+        status: STATUS.ATTACK,
+        ...player1.getUser(),
+        ...player2.getUser()
+    };
+}
+
+function ply(cell: CellModel, player: PlayerInfo, currentGameState: string): PlyResult {
+    let message = "";
+    let winner = "";
+    let gameState = currentGameState;
+
+    if (cell.ship !== -1) {
+        cell.state = CELL_STATE.HIT;
+        const ship = player.ships.get(cell.ship);
+        const deathShip = ship && ship.hit();
+        if (deathShip) {
+            player.kills++;
+            cell.highlight = false;
+            player.ships.delete(cell.ship);
+            message = "Убил";
+            if (player.ships.size === 0) {
+                message = "Игра окончена";
+                gameState = GAME_OVER;
+                winner = player.name;
+            }
+        } else {
+            cell.highlight = false;
+            message = "Попал";
         }
-		// TODO: вынести в создание или поля или игрока
-		fillRandom(fieldP1, shipsP1);
-		fillRandom(fieldP2, shipsP2);
-		const player1 = new Player(players[0], fieldP2, history, shipsP1);
-		const player2 = new Player(players[1], fieldP1, history, shipsP2, isPC);
-		this.queuePlayers.push(...players);
-		this.state = {
-            gameState: players[0],
-            status: STATUS.ATTACK
+    } else {
+        cell.state = CELL_STATE.MISS;
+        cell.highlight = false;
+        player.misses++;
+        message = "Промахнулся";
+    }
+
+    return {
+        gameState,
+        message,
+        player,
+        winner
+    };
+}
+
+function highlight(x: number, y: number, field: RowModel[]): void {
+    if ((x >= 0 && x < SIZE_FIELD) && (y >= 0 && y < SIZE_FIELD)) {
+        field[x].cells[y].highlight = field[x].cells[y].state === CELL_STATE.EMPTY;
+    }
+}
+
+function highlightRiskCells(field: RowModel[], cell: CellModel): void {
+    if (cell.state === CELL_STATE.HIT) {
+        const { x, y } = cell;
+        highlight(x + 1, y, field);
+        highlight(x - 1, y, field);
+        highlight(x, y + 1, field);
+        highlight(x, y - 1, field);
+    }
+}
+
+export function BattleShip({ players: playersProp, gameMode }: BattleShipProps) {
+    const [state, setState] = useState<State>(() => createInitialState(playersProp));
+    const stateRef = useRef(state);
+    const queuePlayersRef = useRef<string[] | null>(null);
+    const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+
+    if (queuePlayersRef.current === null) {
+        queuePlayersRef.current = getPlayerNames(playersProp);
+    }
+
+    const applyState = (updater: (previous: State) => State) => {
+        const nextState = updater(stateRef.current);
+        stateRef.current = nextState;
+        setState(nextState);
+    };
+
+    const scheduleTimeout = (callback: () => void, delay: number) => {
+        const timer = setTimeout(() => {
+            timersRef.current = timersRef.current.filter(id => id !== timer);
+            callback();
+        }, delay);
+        timersRef.current.push(timer);
+    };
+
+    useEffect(() => {
+        return () => {
+            timersRef.current.forEach(clearTimeout);
+            timersRef.current = [];
         };
+    }, []);
 
-		Object.assign(this.state, player1.getUser(), player2.getUser());
-	}
-
-
-	public render() {
-		if (this.state.gameState !== GAME_OVER) {
-			const player: PlayerInfo = this.state[this.state.gameState];
-            const field = player.field;
-			const status = this.state.status;
-			const player1 = this.state[this.props.players[0]]; 
-			const playerName = this.props.players.length === 1 ? COMPUTER_NAME : this.props.players[1];
-			const player2 = this.state[playerName];
-			return (
-				<React.Fragment>
-					<PlayerInfoForm player={player1} active={player1.name === this.state.gameState} position={"left"}/>
-					<div className="board">
-						<div className="flipper">
-							<div className="front">
-								<Field 
-									playerID={this.state.gameState} 
-									field={field} 
-									onCellClick={status === STATUS.ATTACK && !player.isPC ? this.cellClick : undefined}
-								/>
-							</div>
-						</div>
-					</div>
-					<PlayerInfoForm player={player2} active={player2.name === this.state.gameState}  position={"right"}/>
-				</React.Fragment>
-			);
-		} else {
-			return (
-				<div className="game-over">
-					<h1> Игра окончена </h1>
-					<div>Победил {this.state.winner}</div> 
-				</div>
-			);
-		}
-    }
-    
-
-	private cellClick = (x: number, y: number) => {
-		let gameOver = false;
-		if (!checkCoordinate(this.state[this.state.gameState].field, { x, y })) return;
-
-		this.setState((state: State) => {
-			const player: PlayerInfo = state[state.gameState];
-			const cell = player.field[x].cells[y];
-			const result = this.ply(cell, player);
-			this.highlightRiskCells(player.field, cell);
-			gameOver = result.gameState === GAME_OVER;
-			return result && {
-				gameState: result.gameState,
-				[state.gameState]: result.player,
-                message: result.message,
-				status: STATUS.SHOW,
-				winner: result.winner
-			}
-		});
-        
-		// Shows field for 5 seconds and pass the move to the next player.
-		setTimeout(() => {
-			if (!gameOver) {
-				this.setState(() => {			
-					const turn = this.queuePlayers.shift();
-					if (turn !== undefined) { this.queuePlayers.push(turn) };
-					return {
-						gameState: this.queuePlayers[0],
-						message: `Ходит ${this.queuePlayers[0]}`,
-						status: STATUS.ATTACK
-					}
-				});
-				if (this.props.gameMode === GAME_MODE.USER_VS_PC && this.state[this.queuePlayers[0]].isPC) {
-					this.computerStep();
-				}
-			}
-		}, STEP_TIME);
-	}
-
-	private ply(cell: CellModel, player: PlayerInfo): any {
-		if (cell.ship !== -1 || cell.state === CELL_STATE.EMPTY) {
-			let message = "";
-			let winner = "";
-            let gameState = this.queuePlayers[0];
-			if (cell.ship !== -1) {
-				cell.state = CELL_STATE.HIT;
-				const ship = player.ships.get(cell.ship);
-				const deathShip = ship && ship.hit();
-				if (deathShip) {
-					player.kills++;
-					cell.highlight = false;
-					player.ships.delete(cell.ship);
-					message = "Убил";
-					if (player.ships.size === 0) {
-						message = "Игра окончена";
-						gameState = GAME_OVER;
-						winner = player.name;
-					}
-				} else {
-					cell.highlight = false;
-					message = "Попал";
-				}
-			} else {
-				cell.state = CELL_STATE.MISS;
-				cell.highlight = false;
-				player.misses++;
-				message = "Промахнулся";
-			}
-			return {
-				gameState,
-				message,
-				player,
-				winner
-			}
-		}
-		return undefined;
-    }
-    
-    private computerStep(): void {
-        setTimeout(() => {			
-			const  playerInfo = this.state[this.state.gameState];
+    const computerStep = () => {
+        scheduleTimeout(() => {
+            const playerInfo = stateRef.current[stateRef.current.gameState];
             const { x, y } = calculateCoordinate(playerInfo);
-			this.cellClick(x, y);
+            cellClick(x, y);
         }, 900);
-	}
-	
-	private highlightRiskCells(field: RowModel[], cell: CellModel): void {
-		if (cell.state === CELL_STATE.HIT) {
-			const {x, y} = cell;
-			this.highlight(x + 1, y, field);
-			this.highlight(x - 1, y, field);
-			this.highlight(x, y + 1, field);
-			this.highlight(x, y - 1, field);
-		}
-	}
+    };
 
-	private highlight(x: number, y: number, field: RowModel[]) {
-		if ((x >= 0 && x < SIZE_FIELD) && (y >= 0 && y < SIZE_FIELD)) {
-			field[x].cells[y].highlight = field[x].cells[y].state === CELL_STATE.EMPTY;
-		}
-	}
+    const cellClick = (x: number, y: number) => {
+        const currentState = stateRef.current;
+        const player: PlayerInfo = currentState[currentState.gameState];
+
+        if (!checkCoordinate(player.field, { x, y })) return;
+
+        const cell = player.field[x].cells[y];
+        const queuePlayers = queuePlayersRef.current!;
+        const result = ply(cell, player, queuePlayers[0]);
+        highlightRiskCells(player.field, cell);
+
+        applyState(previous => ({
+            ...previous,
+            gameState: result.gameState,
+            [currentState.gameState]: result.player,
+            message: result.message,
+            status: STATUS.SHOW,
+            winner: result.winner
+        }));
+
+        // Shows field for 5 seconds and pass the move to the next player.
+        if (result.gameState !== GAME_OVER) {
+            scheduleTimeout(() => {
+                const turn = queuePlayers.shift();
+                if (turn !== undefined) {
+                    queuePlayers.push(turn);
+                }
+                const nextGameState = queuePlayers[0];
+
+                applyState(previous => ({
+                    ...previous,
+                    gameState: nextGameState,
+                    message: `Ходит ${nextGameState}`,
+                    status: STATUS.ATTACK
+                }));
+
+                if (gameMode === GAME_MODE.USER_VS_PC && stateRef.current[nextGameState].isPC) {
+                    computerStep();
+                }
+            }, STEP_TIME);
+        }
+    };
+
+    if (state.gameState !== GAME_OVER) {
+        const player: PlayerInfo = state[state.gameState];
+        const field = player.field;
+        const status = state.status;
+        const player1 = state[playersProp[0]];
+        const playerName = playersProp.length === 1 ? COMPUTER_NAME : playersProp[1];
+        const player2 = state[playerName];
+
+        return (
+            <React.Fragment>
+                <PlayerInfoForm player={player1} active={player1.name === state.gameState} position={"left"} />
+                <div className="board">
+                    <div className="flipper">
+                        <div className="front">
+                            <Field
+                                playerID={state.gameState}
+                                field={field}
+                                onCellClick={status === STATUS.ATTACK && !player.isPC ? cellClick : undefined}
+                            />
+                        </div>
+                    </div>
+                </div>
+                <PlayerInfoForm player={player2} active={player2.name === state.gameState} position={"right"} />
+            </React.Fragment>
+        );
+    }
+
+    return (
+        <div className="game-over">
+            <h1> Игра окончена </h1>
+            <div>Победил {state.winner}</div>
+        </div>
+    );
 }
