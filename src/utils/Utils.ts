@@ -20,25 +20,18 @@ let tentativeSteps: {
 };
 
 export function createField(size: number): Row[] {
-    const rows = new Array<Row>(size);
-    for (let i = 0; i < size; i++) {
-        rows[i] = {
-            cells: new Array<Cell>(size),
-            x: i
-        };
-        for (let j = 0; j < size; j++) {
-            rows[i].cells[j] = createCell({ x: i, y: j});
-        }
-      }
-    return rows;
+    return Array.from({ length: size }, (_, x) => ({
+        x,
+        cells: Array.from({ length: size }, (_y, y) => createCell({ x, y }))
+    }));
 }
 
-export function createShips(listOfShips: any[]): Map<number, IShip> {
+export function createShips(listOfShips: { size: number }[]): Map<number, IShip> {
     const ships: Map<number, IShip> = new Map<number, IShip>();
-    listOfShips.forEach((item: any, index: number) => {
+    listOfShips.forEach((item, index: number) => {
         const ship = new Ship(item.size);
         ships.set(index, ship);
-    })
+    });
     return ships;
 }
 
@@ -104,7 +97,7 @@ function createCell({ x = 0, y = 0, state = CELL_STATE.EMPTY, ship = -1, highlig
     return { x, y, state, ship, highlight };
 }
 
-function shuffle(array: any[]): any[] {
+function shuffle<T>(array: T[]): T[] {
     let counter = array.length;
   
     while (counter > 0) {
@@ -150,29 +143,35 @@ export function checkCoordinate(field: Row[], coordinate: Coordinate) {
     return field[x].cells[y].state === CELL_STATE.EMPTY;
 }
 
+function addTentativeStep(field: Row[], coordinate: Coordinate): void {
+    if (checkCoordinate(field, coordinate)) {
+        tentativeSteps.steps.push(coordinate);
+    }
+}
+
 function calculateTentativeSteps(field: Row[], coordinate: Coordinate, orientation?: ORIENTATION): void {
     const { x, y } = coordinate;
     if (!orientation) {
-        checkCoordinate(field, { x: x + 1, y }) && tentativeSteps.steps.push({ x: x + 1, y });
-        checkCoordinate(field, { x: x - 1, y }) && tentativeSteps.steps.push({ x: x - 1, y });
-        checkCoordinate(field, { x, y: y + 1 }) && tentativeSteps.steps.push({ x, y: y + 1 });
-        checkCoordinate(field, { x, y: y - 1 }) && tentativeSteps.steps.push({ x, y: y - 1 });
+        addTentativeStep(field, { x: x + 1, y });
+        addTentativeStep(field, { x: x - 1, y });
+        addTentativeStep(field, { x, y: y + 1 });
+        addTentativeStep(field, { x, y: y - 1 });
     }
     if (orientation === ORIENTATION.HORIZONTAL) {
-        const xCoordinates = tentativeSteps.hits.map(({ x }) => x);
+        const xCoordinates = tentativeSteps.hits.map(hit => hit.x);
         const maxX = Math.max(...xCoordinates);
         const minX = Math.min(...xCoordinates);
         
-        checkCoordinate(field, { x: maxX + 1, y }) && tentativeSteps.steps.push({ x: maxX + 1, y });
-        checkCoordinate(field, { x: minX - 1, y }) && tentativeSteps.steps.push({ x: minX - 1, y });
+        addTentativeStep(field, { x: maxX + 1, y });
+        addTentativeStep(field, { x: minX - 1, y });
     }
     if (orientation === ORIENTATION.VERTICAL) {
-        const yCoordinates = tentativeSteps.hits.map(({ y }) => y);
+        const yCoordinates = tentativeSteps.hits.map(hit => hit.y);
         const maxY = Math.max(...yCoordinates);
         const minY = Math.min(...yCoordinates);
 
-        checkCoordinate(field, { x, y: maxY + 1 }) && tentativeSteps.steps.push({ x, y: maxY + 1 });
-        checkCoordinate(field, { x, y: minY - 1 }) && tentativeSteps.steps.push({ x, y: minY - 1 });
+        addTentativeStep(field, { x, y: maxY + 1 });
+        addTentativeStep(field, { x, y: minY - 1 });
     }
 }
 
