@@ -1,3 +1,5 @@
+import type { FC } from 'react';
+
 import * as React from 'react';
 
 import type { IShip } from '../../../ship';
@@ -21,7 +23,7 @@ function renderShips(ships: Map<number, IShip>): React.JSX.Element[] {
   return shipForm;
 }
 
-export function PlayerInfoForm({ active, player, position }: PlayerInfoProps) {
+export const PlayerInfoForm: FC<PlayerInfoProps> = ({ active, player, position }) => {
   const className = `player-info-container ${active ? 'active' : ''} ${position}`;
   const playerNameCls = `player-name ${player.isPC ? 'computer' : ''}`;
   return (
@@ -38,4 +40,4 @@ export function PlayerInfoForm({ active, player, position }: PlayerInfoProps) {
       </div>
     </div>
   );
-}
+};

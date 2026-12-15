@@ -1,3 +1,5 @@
+import type { FC } from 'react';
+
 import * as React from 'react';
 
 import './Form.scss';
@@ -7,11 +9,11 @@ interface FormProps {
   id: string;
 }
 
-export function Form({ title, id }: FormProps) {
+export const Form: FC<FormProps> = ({ title, id }) => {
   return (
     <div className="form">
       <div className="form-title">{title}</div>
       <input id={id} type="text" placeholder={id} />
     </div>
   );
-}
+};

@@ -1,3 +1,5 @@
+import type { FC } from 'react';
+
 import * as React from 'react';
 import { useState } from 'react';
 
@@ -21,7 +23,7 @@ function renderInputName(countPlayers: number): React.JSX.Element[] {
   return forms;
 }
 
-export default function LoginForm({ onLogin }: LoginFormProps) {
+export const LoginForm: FC<LoginFormProps> = ({ onLogin }) => {
   const [countPlayers, setCountPlayers] = useState(1);
 
   const onHandleChange = (count: number) => {
@@ -50,4 +52,4 @@ export default function LoginForm({ onLogin }: LoginFormProps) {
       </div>
     </div>
   );
-}
+};

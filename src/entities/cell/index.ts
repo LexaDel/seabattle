@@ -1,4 +1,4 @@
-export { default as Cell } from './ui/Cell';
+export { Cell } from './ui/Cell';
 export type { CellProps } from './ui/Cell';
 
 export { CELL_STATE } from './model/types';

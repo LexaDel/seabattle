@@ -1,3 +1,5 @@
+import type { FC } from 'react';
+
 import * as React from 'react';
 
 import type { CellModel } from '../../../cell';
@@ -12,7 +14,7 @@ export interface RowProps {
   onCellClick?: (x: number, y: number) => void;
 }
 
-export default function Row({ x, cells, onCellClick }: RowProps) {
+export const Row: FC<RowProps> = ({ x, cells, onCellClick }) => {
   return (
     <div className="row" key={x}>
       {cells.map((cell) => (
@@ -20,4 +22,4 @@ export default function Row({ x, cells, onCellClick }: RowProps) {
       ))}
     </div>
   );
-}
+};

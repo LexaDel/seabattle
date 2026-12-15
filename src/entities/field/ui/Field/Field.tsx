@@ -1,8 +1,10 @@
+import type { FC } from 'react';
+
 import * as React from 'react';
 
 import type { Row as RowModel } from '../../model/types';
 
-import Row from '../Row';
+import { Row } from '../Row';
 
 import './Field.scss';
 
@@ -17,7 +19,7 @@ export interface CellProps {
   y: number;
 }
 
-export default function Field({ playerID = 'bot', field, onCellClick }: FieldProps) {
+export const Field: FC<FieldProps> = ({ playerID = 'bot', field, onCellClick }) => {
   const className = `seabattle-field player-${playerID}`;
   return (
     <div className={className} key={playerID}>
@@ -26,4 +28,4 @@ export default function Field({ playerID = 'bot', field, onCellClick }: FieldPro
       ))}
     </div>
   );
-}
+};

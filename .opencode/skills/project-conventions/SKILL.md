@@ -15,10 +15,24 @@ description: Архитектура, стек и правила написани
 - Используй только функциональные компоненты и хуки; классовые React-компоненты не добавляй.
 - Для JSX настроен классический режим (`"jsx": "react"`), поэтому сохраняй `import * as React from "react"` в файлах с JSX.
 - Хуки импортируй именованно: `import { useState, useEffect, useRef } from "react"`.
-- Сохраняй публичные имена и форму экспорта компонентов (`default` / named export).
-- Для компонентов без состояния используй обычные функции и явные пропсы-интерфейсы.
+- Для пропсов объявляй явный интерфейс `ComponentNameProps`.
 - Каждый компонент размещай в собственной папке: `.../ui/ComponentName/ComponentName.tsx`; рядом держи его `index.ts`, стили и тесты.
-- Для новых компонентов используй named export; при переносе сохраняй существующие публичные имена и форму экспорта.
+- Новые и рефакторимые React-компоненты объявляй только как named arrow function с типом `FC<Props>`, без `export default function`:
+
+```tsx
+import * as React from 'react';
+import type { FC } from 'react';
+
+interface CellProps {
+  // props
+}
+
+export const Cell: FC<CellProps> = ({ cell, onCellClick }) => {
+  // component
+};
+```
+
+- Не используй форму `export default function Cell({ ... }: CellProps) { ... }`. При переводе компонента на `FC` сохраняй его публичное имя и обновляй re-export в `index.ts`.
 
 ## Imports and structure
 Проект использует Feature-Sliced Design (FSD).

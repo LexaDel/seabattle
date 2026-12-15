@@ -1,3 +1,5 @@
+import type { FC } from 'react';
+
 import * as React from 'react';
 import { useEffect, useRef, useState } from 'react';
 
@@ -25,7 +27,7 @@ interface BattleShipProps {
   gameMode: string;
 }
 
-export function BattleShip({ players: playersProp, gameMode }: BattleShipProps) {
+export const BattleShip: FC<BattleShipProps> = ({ players: playersProp, gameMode }) => {
   const [state, setState] = useState<State>(() => createInitialState(playersProp));
   const stateRef = useRef(state);
   const queuePlayersRef = useRef<string[] | null>(null);
@@ -140,4 +142,4 @@ export function BattleShip({ players: playersProp, gameMode }: BattleShipProps) 
       <div>Победил {state.winner}</div>
     </div>
   );
-}
+};

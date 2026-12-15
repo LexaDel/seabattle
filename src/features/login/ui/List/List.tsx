@@ -1,3 +1,5 @@
+import type { FC } from 'react';
+
 import * as React from 'react';
 
 import './List.scss';
@@ -6,7 +8,7 @@ interface ListProps {
   onCountPlayerChange: (countPlayers: number) => void;
 }
 
-export function List({ onCountPlayerChange }: ListProps) {
+export const List: FC<ListProps> = ({ onCountPlayerChange }) => {
   const handleChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     onCountPlayerChange(Number(e.target.value));
   };
@@ -19,4 +21,4 @@ export function List({ onCountPlayerChange }: ListProps) {
       </select>
     </div>
   );
-}
+};

@@ -1,6 +1,6 @@
-export { default as Field } from './ui/Field';
+export { Field } from './ui/Field';
 export type { CellProps, FieldProps } from './ui/Field';
-export { default as Row } from './ui/Row';
+export { Row } from './ui/Row';
 export type { RowProps } from './ui/Row';
 
 export { SIZE_FIELD } from './model/constants';

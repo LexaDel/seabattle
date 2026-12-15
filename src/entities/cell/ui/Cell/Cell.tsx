@@ -1,3 +1,5 @@
+import type { FC } from 'react';
+
 import * as React from 'react';
 
 import type { Cell as CellModel } from '../../model/types';
@@ -9,7 +11,7 @@ export interface CellProps {
   onCellClick?: (x: number, y: number) => void;
 }
 
-export default function Cell({ cell, onCellClick }: CellProps) {
+export const Cell: FC<CellProps> = ({ cell, onCellClick }) => {
   const { x, y, state, highlight } = cell;
   const className = `cell ${state}${highlight ? ' highlight' : ''}`;
 
@@ -18,4 +20,4 @@ export default function Cell({ cell, onCellClick }: CellProps) {
   };
 
   return <div className={className} onClick={handleClick} />;
-}
+};
