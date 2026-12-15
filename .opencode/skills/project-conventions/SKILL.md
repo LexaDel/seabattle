@@ -8,7 +8,7 @@ description: Архитектура, стек и правила написани
 ## Stack
 - React 19 + TypeScript 7.
 - Сборка: Webpack 5 + `esbuild-loader` (without typecheck), `sass-loader` + Sass, `MiniCssExtractPlugin`.
-- Стили: SCSS в `src/scss/components`, переменные в `src/scss/variables/_variables.scss`.
+- Стили: SCSS рядом с компонентами, переменные в `src/shared/styles/_variables.scss`, глобальные стили в `src/app/styles/global.scss`.
 - Линтер: `oxlint` (`.oxlintrc.json`) и `stylelint` (`.stylelintrc.json`), форматтер: `oxfmt` (`.oxfmtrc.json`), проверка типов: `tsc --noEmit`.
 
 ## Component rules
@@ -21,7 +21,7 @@ description: Архитектура, стек и правила написани
 - Для новых компонентов используй named export; при переносе сохраняй существующие публичные имена и форму экспорта.
 
 ## Imports and structure
-Проект постепенно переводится на Feature-Sliced Design (FSD).
+Проект использует Feature-Sliced Design (FSD).
 
 ### Layers
 - `src/app` — точка входа, инициализация и композиция приложения, глобальные стили.
@@ -41,15 +41,22 @@ description: Архитектура, стек и правила написани
 - Глубокие импорты разрешены внутри одного слайса; между слайсами используй только public API.
 - Пока path aliases не настроены, используй относительные импорты (`./`, `../`), ведущие к `index.ts`; не используй абсолютные вида `src/...`.
 
-### Legacy structure
-Текущие `src/components`, `src/controls`, `src/utils`, `src/constants` и `src/definition` считаются legacy.
-Переноси их в FSD постепенно, отдельной задачей или в рамках явно запрошенного рефакторинга, не меняя поведение игры. Не смешивай перенос файлов с изменением игровой логики.
+### Current slices
+- `src/app` — entry point, `ui/App`, service worker в `lib`, глобальные стили в `styles`.
+- `src/features/login` — форма входа и выбора игроков.
+- `src/widgets/battleship` — игровой экран, очередь ходов, таймеры и начальное состояние.
+- `src/entities/cell` — клетка, координаты и `CELL_STATE`.
+- `src/entities/field` — поле, строки, расстановка и проверка координат.
+- `src/entities/game` — правила хода, константы игры и AI.
+- `src/entities/player` — игрок, его модель и панель информации.
+- `src/entities/ship` — корабль, создание кораблей и их отображение.
+- `src/shared` — `lib/random`, SCSS-переменные, типы и assets.
 
 ## SCSS
-- Переменные храни в `src/scss/variables/_variables.scss` и подключай через `@use`; путь к файлу переменных указывай относительно текущего SCSS-файла.
-- Стили нового компонента держи рядом с ним в `ComponentName.scss` и импортируй в `ComponentName.tsx` (`import './ComponentName.scss';`).
-- Общие и глобальные стили оставляй в `src/scss`; существующий `src/scss/main.scss` используй для них.
-- Существующие файлы в `src/scss/components` переноси к компонентам вместе с FSD-рефакторингом. Webpack и `stylelint "src/**/*.scss"` поддерживают стили в любой папке `src`.
+- Переменные храни в `src/shared/styles/_variables.scss` и подключай через `@use`; путь к файлу переменных указывай относительно текущего SCSS-файла.
+- Стили компонента держи рядом с ним в `ComponentName.scss` и импортируй в `ComponentName.tsx` (`import './ComponentName.scss';`).
+- Глобальные стили находятся в `src/app/styles/global.scss`.
+- Webpack и `stylelint "src/**/*.scss"` поддерживают стили в любой папке `src`.
 
 ## General
 - Не меняй поведение игры или существующие константы без явной необходимости и объяснения.

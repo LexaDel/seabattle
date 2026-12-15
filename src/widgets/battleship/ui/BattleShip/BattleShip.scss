@@ -1,0 +1,42 @@
+@use '../../../../shared/styles/variables' as *;
+
+.board {
+    align-items: center;
+    display: flex;
+    flex: 0 1 511px;
+    justify-content: center;
+    min-width: 0;
+    perspective: 1000px;
+
+    .flipper {
+        aspect-ratio: 1 / 1;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: 0.6s;
+        width: min(#{$field-size}, 100%);
+    }
+
+    .front {
+        backface-visibility: hidden;
+        background-color: $color-surface;
+        inset: 0;
+        position: absolute;
+        z-index: 2;
+    }
+}
+
+body .game-over {
+    background: $color-surface;
+    border-radius: 4px;
+    color: $default-input-font-color;
+    min-height: 150px;
+    text-align: center;
+    width: min(300px, 100%);
+}
+
+@media (max-width: $breakpoint-layout) {
+    .board {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+}

@@ -1,0 +1,1 @@
+export { PlayerInfoForm } from './PlayerInfoForm';

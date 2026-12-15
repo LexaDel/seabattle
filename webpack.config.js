@@ -6,7 +6,7 @@ const webpack = require('webpack');
 
 module.exports = {
   mode: 'development',
-  entry: './src/index.tsx',
+  entry: './src/app/index.tsx',
   resolve: {
     extensions: ['.ts', '.tsx', '.js'],
   },
@@ -33,7 +33,7 @@ module.exports = {
   },
   plugins: [
     new HtmlWebpackPlugin({
-      template: './src/index.html',
+      template: './src/app/index.html',
     }),
     new MiniCssExtractPlugin({
       filename: 'css/seabattle.min.css',

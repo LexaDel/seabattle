@@ -1,0 +1,30 @@
+@use '../../shared/styles/variables' as *;
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: sans-serif;
+    margin: 0;
+    padding: 0;
+
+    #container {
+        align-items: center;
+        background: $color-primary;
+        display: flex;
+        flex-direction: row;
+        gap: 10px;
+        justify-content: center;
+        min-height: 100vh;
+        padding: 16px;
+    }
+
+    @media (max-width: $breakpoint-layout) {
+        #container {
+            flex-direction: column;
+        }
+    }
+}

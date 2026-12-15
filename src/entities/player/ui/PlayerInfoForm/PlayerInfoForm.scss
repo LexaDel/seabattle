@@ -1,0 +1,55 @@
+@use '../../../../shared/styles/variables' as *;
+
+.player-info-container {
+    background: $color-board-bg;
+    border: 1px solid $color-border-light;
+    color: $color-surface;
+    flex: 1 1 280px;
+    height: 300px;
+    max-width: 500px;
+    min-width: 0;
+    position: relative;
+
+    &.active {
+        background: $color-surface;
+        color: $default-input-font-color;
+
+        .player-name {
+            border-bottom: 3px solid $default-input-font-color;
+        }
+    }
+
+    .player-name {
+        border-bottom: 3px solid $color-text-muted;
+        font-size: 25px;
+        padding: 5px;
+        text-align: center;
+
+        &.computer {
+            font-style: italic;
+        }
+    }
+
+    .player-shots {
+        font-size: 20px;
+        padding: 15px 0 15px 10px;
+
+        .player-kill,
+        .player-miss {
+            display: inline-block;
+            width: 50%;
+        }
+    }
+
+    .player-ships {
+        font-size: 20px;
+        padding: 5px;
+    }
+}
+
+@media (max-width: $breakpoint-layout) {
+    .player-info-container {
+        flex: 0 0 auto;
+        width: 100%;
+    }
+}
