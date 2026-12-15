@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/LexaDel/seabattle/compare/v0.3.0...v0.4.0) (2026-12-15)
+
+
+### Features
+
+* refactoring project ([#34](https://github.com/LexaDel/seabattle/issues/34)) ([673f23f](https://github.com/LexaDel/seabattle/commit/673f23f00ac579eb64ab29a3f1e3de6a741a09fd))
+
 ## [0.3.0](https://github.com/LexaDel/seabattle/compare/v0.2.0...v0.3.0) (2026-12-15)
 
 
