@@ -66,7 +66,7 @@ export const Cell: FC<CellProps> = ({ cell, onCellClick }) => {
 - `src/shared` — `lib/random`, SCSS-переменные, типы и assets.
 
 ## SCSS
-- Переменные храни в `src/shared/styles/_variables.scss` и подключай через `@use`; путь к файлу переменных указывай относительно текущего SCSS-файла.
+- Переменные храни в `src/shared/styles/_variables.scss` и подключай через `@use 'shared/styles/variables' as *;`. Путь разрешается от `src` через `sassOptions.loadPaths` в `sass-loader`.
 - Стили компонента держи рядом с ним в `ComponentName.scss` и импортируй в `ComponentName.tsx` (`import './ComponentName.scss';`).
 - Глобальные стили находятся в `src/app/styles/global.scss`.
 - Webpack и `stylelint "src/**/*.scss"` поддерживают стили в любой папке `src`.
