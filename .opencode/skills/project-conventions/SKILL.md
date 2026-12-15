@@ -7,7 +7,7 @@ description: Архитектура, стек и правила написани
 
 ## Stack
 - React 19 + TypeScript 7.
-- Сборка: Webpack 5 + `esbuild-loader` (without typecheck), Gulp 5 + Sass.
+- Сборка: Webpack 5 + `esbuild-loader` (without typecheck), `sass-loader` + Sass, `MiniCssExtractPlugin`.
 - Стили: SCSS в `src/scss/components`, переменные в `src/scss/variables/_variables.scss`.
 - Линтер: `oxlint` (`.oxlintrc.json`), проверка типов: `tsc --noEmit`.
 
@@ -29,7 +29,7 @@ description: Архитектура, стек и правила написани
 
 ## SCSS
 - Подключай переменные через `@use '../variables/variables' as *;`.
-- Новые стили компонентов добавляй отдельными файлами в `src/scss/components`, они собираются в `build/css/seabattle.min.css`.
+- Новые стили компонентов добавляй отдельными файлами в `src/scss/components` и подключай их в `src/scss/main.scss`; Webpack собирает стили в `build/css/seabattle.min.css`.
 
 ## General
 - Не меняй поведение игры или существующие константы без явной необходимости и объяснения.

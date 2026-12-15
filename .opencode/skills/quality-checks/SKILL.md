@@ -16,7 +16,7 @@ yarn build
 
 - `yarn lint` — `oxlint src`; ошибки нужно исправлять, предупреждения желательно устранять.
 - `yarn typecheck` — `tsc --noEmit`.
-- `yarn build` — Gulp SCSS + production Webpack build.
+- `yarn build` — production Webpack build (TypeScript + SCSS).
 - При изменении конфигурации сборки дополнительно проверь `yarn build:dev` и запуск dev-сервера.
 - Не заявляй об успехе, пока проверки не прошли; при падении покажи точную ошибку.
 

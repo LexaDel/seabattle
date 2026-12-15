@@ -1,5 +1,7 @@
 const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
+const MiniCssExtractPlugin = require('mini-css-extract-plugin');
+const CssMinimizerPlugin = require('css-minimizer-webpack-plugin');
 const webpack = require('webpack');
 
 module.exports = {
@@ -11,7 +13,7 @@ module.exports = {
   output: {
     path: path.join(__dirname, '/build'),
     filename: 'seabattle.min.js',
-    clean: false
+    clean: true
   },
   module: {
     rules: [
@@ -22,6 +24,14 @@ module.exports = {
           loader: 'tsx',
           target: 'es2017'
         }
+      },
+      {
+        test: /\.scss$/,
+        use: [
+          MiniCssExtractPlugin.loader,
+          'css-loader',
+          'sass-loader'
+        ]
       }
     ]
   },
@@ -29,14 +39,17 @@ module.exports = {
     new HtmlWebpackPlugin({
       template: './src/index.html'
     }),
+    new MiniCssExtractPlugin({
+      filename: 'css/seabattle.min.css'
+    }),
     new webpack.DefinePlugin({
       'process.env.PUBLIC_URL': JSON.stringify('')
     })
   ],
+  optimization: {
+    minimizer: ['...', new CssMinimizerPlugin()]
+  },
   devServer: {
-    static: {
-      directory: path.join(__dirname, 'build')
-    },
     hot: true,
     open: true
   }
