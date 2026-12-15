@@ -31,6 +31,17 @@ chore(master): release 0.3.0
 
 В нём обновляются `package.json` и `CHANGELOG.md`. После merge этого release-PR release-please создаёт git-тег `vX.Y.Z` и GitHub Release.
 
+## Deploy to GitHub Pages
+В том же `.github/workflows/release.yml` после `release-please` запускаются jobs `build` и `deploy`:
+- они выполняются только при `steps.release.outputs.release_created == 'true'`;
+- checkout выполняется на созданный релизный тег, а не на текущий `master`;
+- перед деплоем повторно запускаются `yarn lint`, `yarn format:check`, `yarn typecheck`, `yarn build`;
+- содержимое `build/` публикуется на GitHub Pages через `actions/upload-pages-artifact` и `actions/deploy-pages`.
+
+Отдельный workflow на `release: published` не используется: созданные через `GITHUB_TOKEN` релизы могут не запускать последующие workflows. Поэтому деплой связан с output `release_created` внутри release workflow.
+
+В настройках репозитория **Settings → Pages → Build and deployment** нужно выбрать **GitHub Actions** как источник публикации.
+
 ## Rules
 - Не поднимай версию в `package.json` вручную и не создавай релизные теги вручную без явной причины.
 - Чтобы выпустить релиз, нужно смержить release-PR в `master`.
