@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "start": "gulp scss && webpack serve --mode development --open --hot",
+    "typecheck": "tsc --noEmit",
     "build:dev": "gulp scss && webpack --mode development",
     "build": "gulp scss && webpack --mode production"
   },
