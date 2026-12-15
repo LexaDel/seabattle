@@ -7,19 +7,19 @@ interface LoginFormProps {
     onLogin: (state: boolean, players: string[]) => void;
 }
 
+function renderInputName(countPlayers: number): React.JSX.Element[] {
+    const forms: React.JSX.Element[] = [];
+    for (let i = 1; i <= countPlayers; i++) {
+        const title = `Введите имя игрока ${i}`;
+        const idEl = `player-${i}`;
+
+        forms.push(<Form title={title} id={idEl} key={i} />);
+    }
+    return forms;
+}
+
 export default function LoginForm({ onLogin }: LoginFormProps) {
     const [countPlayers, setCountPlayers] = useState(1);
-
-    const renderInputName = (count: number): React.JSX.Element[] => {
-        const forms: React.JSX.Element[] = [];
-        for (let i = 1; i <= count; i++) {
-            const title = `Введите имя игрока ${i}`;
-            const idEl = `player-${i}`;
-
-            forms.push(<Form title={title} id={idEl} key={i} />);
-        }
-        return forms;
-    };
 
     const onHandleChange = (count: number) => {
         setCountPlayers(count);

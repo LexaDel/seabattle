@@ -15,7 +15,7 @@ interface BattleShipProps {
 }
 
 interface State {
-    [name: string]: any;
+    [name: string]: PlayerInfo | string | undefined;
     gameState: string;
     message?: string;
     status: string;
@@ -147,7 +147,7 @@ export function BattleShip({ players: playersProp, gameMode }: BattleShipProps) 
 
     const computerStep = () => {
         scheduleTimeout(() => {
-            const playerInfo = stateRef.current[stateRef.current.gameState];
+            const playerInfo = stateRef.current[stateRef.current.gameState] as PlayerInfo;
             const { x, y } = calculateCoordinate(playerInfo);
             cellClick(x, y);
         }, 900);
@@ -155,7 +155,7 @@ export function BattleShip({ players: playersProp, gameMode }: BattleShipProps) 
 
     const cellClick = (x: number, y: number) => {
         const currentState = stateRef.current;
-        const player: PlayerInfo = currentState[currentState.gameState];
+        const player = currentState[currentState.gameState] as PlayerInfo;
 
         if (!checkCoordinate(player.field, { x, y })) return;
 
@@ -189,7 +189,7 @@ export function BattleShip({ players: playersProp, gameMode }: BattleShipProps) 
                     status: STATUS.ATTACK
                 }));
 
-                if (gameMode === GAME_MODE.USER_VS_PC && stateRef.current[nextGameState].isPC) {
+                if (gameMode === GAME_MODE.USER_VS_PC && (stateRef.current[nextGameState] as PlayerInfo).isPC) {
                     computerStep();
                 }
             }, STEP_TIME);
@@ -197,12 +197,12 @@ export function BattleShip({ players: playersProp, gameMode }: BattleShipProps) 
     };
 
     if (state.gameState !== GAME_OVER) {
-        const player: PlayerInfo = state[state.gameState];
+        const player = state[state.gameState] as PlayerInfo;
         const field = player.field;
         const status = state.status;
-        const player1 = state[playersProp[0]];
+        const player1 = state[playersProp[0]] as PlayerInfo;
         const playerName = playersProp.length === 1 ? COMPUTER_NAME : playersProp[1];
-        const player2 = state[playerName];
+        const player2 = state[playerName] as PlayerInfo;
 
         return (
             <React.Fragment>
