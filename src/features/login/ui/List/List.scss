@@ -1,0 +1,12 @@
+@use 'shared/styles/variables' as *;
+
+.login-container .list {
+    background-color: $color-surface;
+}
+
+.login-container .login-list-container .list select {
+    font-size: $default-input-font-size;
+    height: calc(#{$default-input-height} + 4px);
+    margin: 5px 0;
+    width: 100%;
+}

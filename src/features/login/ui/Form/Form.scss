@@ -1,0 +1,21 @@
+@use 'shared/styles/variables' as *;
+
+.login-container .login-form-container {
+    .form {
+        padding-top: 10px;
+
+        .form-title {
+            display: block;
+            margin-bottom: 5px;
+        }
+    }
+
+    input {
+        border: $default-input-border;
+        color: $default-input-font-color;
+        font-size: $default-input-font-size;
+        height: $default-input-height;
+        padding: 1px 5px;
+        width: 100%;
+    }
+}
