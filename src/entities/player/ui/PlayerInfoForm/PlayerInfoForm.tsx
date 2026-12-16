@@ -1,7 +1,5 @@
+import type { IShip, PlayerInfo } from '@seabattle/game-core';
 import type { FC, JSX } from 'react';
-
-import type { IShip } from '../../../ship';
-import type { PlayerInfo } from '../../model/types';
 
 import { ShipForm } from '../../../ship';
 

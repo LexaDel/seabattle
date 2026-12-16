@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 
+import { GAME_MODE } from '@seabattle/game-core';
 import { useState } from 'react';
 
-import { GAME_MODE } from '../../../entities/game';
 import { LoginForm } from '../../../features/login';
 import { BattleShip } from '../../../widgets/battleship';
 

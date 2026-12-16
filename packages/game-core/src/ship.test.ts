@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { Ship } from './Ship';
+import { Ship } from './ship';
 
 describe('Ship', () => {
   it('stores its size and starts with full health', () => {
