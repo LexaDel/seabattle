@@ -1,6 +1,7 @@
 export {
   calculateCoordinate,
   COMPUTER_NAME,
+  createAiState,
   GAME_MODE,
   GAME_OVER,
   highlightRiskCells,
@@ -8,4 +9,4 @@ export {
   STATUS,
   STEP_TIME,
 } from '@seabattle/game-core';
-export type { PlyResult } from '@seabattle/game-core';
+export type { AiState, PlyResult } from '@seabattle/game-core';

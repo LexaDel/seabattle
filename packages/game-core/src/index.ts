@@ -10,16 +10,11 @@ export type { IShip } from './ship';
 export { Player } from './player';
 export type { History, PlayerInfo, PlayerModel } from './player';
 
-export {
-  calculateCoordinate,
-  COMPUTER_NAME,
-  GAME_MODE,
-  GAME_OVER,
-  highlightRiskCells,
-  ply,
-  STATUS,
-  STEP_TIME,
-} from './game';
+export { calculateCoordinate, createAiState } from './ai';
+export type { AiState } from './ai';
+
+export { COMPUTER_NAME, GAME_MODE, GAME_OVER, highlightRiskCells, ply, STATUS, STEP_TIME } from './game';
 export type { PlyResult } from './game';
 
-export { random } from './random';
+export { createRandom, random } from './random';
+export type { RandomFn } from './random';

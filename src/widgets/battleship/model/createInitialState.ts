@@ -1,9 +1,15 @@
-import type { History, PlayerInfo } from '../../../entities/player';
+import type { History, PlayerInfo, RandomFn } from '@seabattle/game-core';
 
-import { createField, fillRandom, SIZE_FIELD } from '../../../entities/field';
-import { COMPUTER_NAME, STATUS } from '../../../entities/game';
-import { Player } from '../../../entities/player';
-import { createShips, listOfShip } from '../../../entities/ship';
+import {
+  COMPUTER_NAME,
+  createField,
+  createShips,
+  fillRandom,
+  listOfShip,
+  Player,
+  SIZE_FIELD,
+  STATUS,
+} from '@seabattle/game-core';
 
 export interface State {
   [name: string]: PlayerInfo | string | undefined;
@@ -21,7 +27,7 @@ export function getPlayerNames(players: string[]): string[] {
   return names;
 }
 
-export function createInitialState(playersProp: string[]): State {
+export function createInitialState(playersProp: string[], rng?: RandomFn): State {
   const fieldP1 = createField(SIZE_FIELD);
   const fieldP2 = createField(SIZE_FIELD);
   const shipsP1 = createShips(listOfShip);
@@ -31,8 +37,8 @@ export function createInitialState(playersProp: string[]): State {
   const isPC = playersProp.length === 1;
 
   // TODO: вынести в создание или поля или игрока
-  fillRandom(fieldP1, shipsP1);
-  fillRandom(fieldP2, shipsP2);
+  fillRandom(fieldP1, shipsP1, rng);
+  fillRandom(fieldP2, shipsP2, rng);
   const player1 = new Player(players[0], fieldP2, history, shipsP1);
   const player2 = new Player(players[1], fieldP1, history, shipsP2, isPC);
 

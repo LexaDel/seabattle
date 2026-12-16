@@ -1,4 +1,5 @@
 import type { Cell, Coordinate } from './cell';
+import type { RandomFn } from './random';
 import type { IShip } from './ship';
 
 import { CELL_STATE } from './cell';
@@ -29,13 +30,13 @@ export function createField(size: number): Row[] {
   }));
 }
 
-export function fillRandom(field: Row[], ships: Map<number, IShip>) {
+export function fillRandom(field: Row[], ships: Map<number, IShip>, rng: RandomFn = random) {
   ships.forEach((ship: IShip, key: number) => {
     const size = ship.getSize();
     const places = getPlaces(field, size);
     if (places.length) {
-      const placeIndex = random(places.length);
-      placeTo(field, key, size, shuffle(places)[placeIndex]);
+      const placeIndex = rng(places.length);
+      placeTo(field, key, size, shuffle(places, rng)[placeIndex]);
     }
   });
 }
@@ -91,11 +92,11 @@ function createCell({ x = 0, y = 0, state = CELL_STATE.EMPTY, ship = -1, highlig
   return { x, y, state, ship, highlight };
 }
 
-function shuffle<T>(array: T[]): T[] {
+function shuffle<T>(array: T[], rng: RandomFn): T[] {
   let counter = array.length;
 
   while (counter > 0) {
-    const index = random(counter);
+    const index = rng(counter);
 
     counter--;
 
