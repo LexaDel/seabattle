@@ -13,6 +13,21 @@ It's project for fun and improve skills
 - `yarn test:visual:update` — update Playwright screenshots for the current OS.
 - `yarn lint`, `yarn typecheck`, `yarn format:check` — run quality checks.
 
+## Local backend and email
+
+Start PostgreSQL and Mailpit, then configure and run the server:
+
+```bash
+docker compose up -d postgres mailpit
+cp server/.env.example server/.env
+yarn workspace @seabattle/server db:deploy
+yarn server:dev
+```
+
+Mailpit accepts SMTP on `localhost:1025` and provides a web inbox at `http://localhost:8025`. The example server configuration uses `MAIL_PROVIDER=smtp` and `MAIL_SMTP_URL=smtp://localhost:1025`, so verification and password-reset emails stay local.
+
+For production email delivery, set `MAIL_PROVIDER=resend`, `MAIL_API_KEY`, and a `MAIL_FROM` address on a domain verified in Resend. `APP_URL` must point to the client application because email links are built as `${APP_URL}/verify-email?token=...` and `${APP_URL}/reset-password?token=...`.
+
 ## CI
 
 CI runs in three stages:

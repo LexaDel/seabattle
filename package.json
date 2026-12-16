@@ -3,32 +3,41 @@
   "version": "0.4.0",
   "private": true,
   "workspaces": [
-    "packages/*"
+    "packages/*",
+    "server"
   ],
   "scripts": {
     "start": "webpack serve --mode development --open --hot",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.e2e.json",
     "lint": "yarn lint:js && yarn lint:styles",
-    "lint:js": "oxlint src packages e2e playwright.config.ts",
+    "lint:js": "oxlint src packages server e2e playwright.config.ts --ignore-pattern server/dist --ignore-pattern server/src/generated",
     "lint:styles": "stylelint \"src/**/*.scss\"",
-    "lint:fix": "oxlint src packages e2e playwright.config.ts --fix && stylelint \"src/**/*.scss\" --fix",
+    "lint:fix": "oxlint src packages server e2e playwright.config.ts --fix --ignore-pattern server/dist --ignore-pattern server/src/generated && stylelint \"src/**/*.scss\" --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",
     "build:dev": "webpack --mode development",
     "build": "webpack --mode production",
-    "test": "vitest run",
+    "test": "vitest run && yarn workspace @seabattle/server test",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage && yarn workspace @seabattle/server test:coverage",
     "test:e2e": "yarn build && playwright test --project=e2e",
     "test:e2e:report": "playwright show-report",
     "test:visual": "yarn build && playwright test --project=chromium",
     "test:visual:update": "yarn build && playwright test --project=chromium --update-snapshots",
     "test:visual:report": "playwright show-report",
-    "serve:build": "serve build -l 4173"
+    "serve:build": "serve build -l 4173",
+    "server:dev": "yarn workspace @seabattle/server dev",
+    "server:build": "yarn workspace @seabattle/server build",
+    "server:start": "yarn workspace @seabattle/server start",
+    "server:typecheck": "yarn workspace @seabattle/server typecheck"
   },
   "dependencies": {
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "resolutions": {
+    "css-what": "^8.1.0",
+    "css-select": "^7.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

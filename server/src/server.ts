@@ -1,0 +1,81 @@
+import cors from 'cors';
+import express from 'express';
+import { createServer } from 'node:http';
+import { Server as IoServer } from 'socket.io';
+
+import { env } from './config/env.js';
+import { healthHandler } from './health.js';
+import { logger } from './logger.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { authRoutes } from './routes/auth.routes.js';
+import { registerShutdownHandlers } from './shutdown.js';
+import { registerSocketHandlers } from './socket.js';
+
+export interface Server {
+  app: ReturnType<typeof express>;
+  httpServer: ReturnType<typeof createServer>;
+  io: IoServer;
+  start: (port?: number) => Promise<number>;
+  stop: () => Promise<void>;
+}
+
+export function createServerInstance(): Server {
+  const app = express();
+
+  app.set('trust proxy', 1);
+
+  app.use(
+    cors({
+      origin: env.CLIENT_ORIGIN,
+      credentials: true,
+    }),
+  );
+  app.use(express.json());
+
+  app.get(`/api/${env.API_VERSION}/health`, healthHandler);
+  app.use(`/api/${env.API_VERSION}/auth`, authRoutes);
+  app.use(errorHandler);
+
+  const httpServer = createServer(app);
+
+  const io = new IoServer(httpServer, {
+    cors: {
+      origin: env.CLIENT_ORIGIN,
+      credentials: true,
+    },
+  });
+
+  registerSocketHandlers(io);
+  registerShutdownHandlers(httpServer, io);
+
+  return {
+    app,
+    httpServer,
+    io,
+    start: (port = env.PORT) =>
+      new Promise<number>((resolve) => {
+        httpServer.listen(port, () => {
+          const address = httpServer.address() as { port: number };
+
+          logger.info(`Server listening on port ${address.port}`, {
+            port: address.port,
+            nodeEnv: env.NODE_ENV,
+            clientOrigin: env.CLIENT_ORIGIN,
+          });
+          resolve(address.port);
+        });
+      }),
+    stop: () =>
+      new Promise((resolve, reject) => {
+        io.disconnectSockets(true);
+        io.close();
+        httpServer.close((error) => {
+          if (error) {
+            reject(error);
+            return;
+          }
+          resolve();
+        });
+      }),
+  };
+}
