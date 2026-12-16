@@ -1,8 +1,12 @@
 # Dist folders
 build
 server/dist
+server/src/generated
 
 # Logs & Reports
+.env
+.env.local
+.env.*.local
 logs
 coverage
 coverage-baseline

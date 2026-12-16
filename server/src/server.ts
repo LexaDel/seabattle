@@ -3,9 +3,11 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { Server as IoServer } from 'socket.io';
 
-import { env } from './env.js';
+import { env } from './config/env.js';
 import { healthHandler } from './health.js';
 import { logger } from './logger.js';
+import { errorHandler } from './middleware/errorHandler.js';
+import { userRoutes } from './routes/user.routes.js';
 import { registerShutdownHandlers } from './shutdown.js';
 import { registerSocketHandlers } from './socket.js';
 
@@ -29,6 +31,8 @@ export function createServerInstance(): Server {
   app.use(express.json());
 
   app.get(`/api/${env.API_VERSION}/health`, healthHandler);
+  app.use(`/api/${env.API_VERSION}/auth`, userRoutes);
+  app.use(errorHandler);
 
   const httpServer = createServer(app);
 

@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: seabattle-postgres
+    environment:
+      POSTGRES_USER: seabattle
+      POSTGRES_PASSWORD: seabattle
+      POSTGRES_DB: seabattle
+    ports:
+      - '5432:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD', 'pg_isready', '-U', 'seabattle', '-d', 'seabattle']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  postgres-data:

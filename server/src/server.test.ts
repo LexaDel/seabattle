@@ -1,6 +1,13 @@
 import { io as ClientIo } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('./controllers/user.controller.js', () => ({
+  registerController: vi.fn(),
+}));
+
+import { registerController } from './controllers/user.controller.js';
+import { ApiError } from './utils/ApiError.js';
+
 import { createServerInstance } from './server.js';
 
 describe('server', () => {
@@ -8,6 +15,9 @@ describe('server', () => {
   let port: number;
 
   beforeEach(async () => {
+    vi.mocked(registerController).mockImplementation((_req, res) => {
+      res.status(201).json({ success: true });
+    });
     server = createServerInstance();
     port = await server.start(0);
   });
@@ -65,5 +75,32 @@ describe('server', () => {
     });
 
     await expect(server.stop()).rejects.toThrow('close failure');
+  });
+
+  it('mounts auth routes under /api/:version/auth', async () => {
+    const response = await fetch(`http://localhost:${port}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'test@example.com', password: 'password123', displayName: 'Test' }),
+    });
+
+    expect(response.status).toBe(201);
+    expect(registerController).toHaveBeenCalled();
+  });
+
+  it('passes async controller errors to the error handler', async () => {
+    vi.mocked(registerController).mockImplementation(() => {
+      throw new ApiError('bad request', 400);
+    });
+
+    const response = await fetch(`http://localhost:${port}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'test@example.com', password: 'password123', displayName: 'Test' }),
+    });
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { message: string };
+    expect(body.message).toBe('bad request');
   });
 });
