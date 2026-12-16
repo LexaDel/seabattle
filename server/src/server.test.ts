@@ -34,6 +34,14 @@ vi.mock('./controllers/passwordReset.controller.js', () => ({
   resetPasswordController: vi.fn(),
 }));
 
+vi.mock('./controllers/auth.controller.js', () => ({
+  loginController: vi.fn(),
+  logoutController: vi.fn(),
+  meController: vi.fn(),
+  refreshController: vi.fn(),
+}));
+
+import { loginController } from './controllers/auth.controller.js';
 import { resendVerificationController, verifyEmailController } from './controllers/emailVerification.controller.js';
 import { forgotPasswordController, resetPasswordController } from './controllers/passwordReset.controller.js';
 import { registerController, statsController } from './controllers/user.controller.js';
@@ -46,7 +54,10 @@ describe('server', () => {
 
   beforeEach(async () => {
     vi.mocked(registerController).mockImplementation(async (_req, res) => {
-      res.status(201).json({ success: true });
+      res.status(202).json({ success: true });
+    });
+    vi.mocked(loginController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
     });
     vi.mocked(statsController).mockImplementation(async (_req, res) => {
       res.status(200).json({ success: true });
@@ -81,6 +92,10 @@ describe('server', () => {
     expect(typeof body.version).toBe('string');
     expect(body.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(typeof body.timestamp).toBe('string');
+  });
+
+  it('trusts the first proxy hop for client IP rate limits', () => {
+    expect(server.app.get('trust proxy')).toBe(1);
   });
 
   it('accepts socket.io connections and emits disconnect', async () => {
@@ -129,7 +144,7 @@ describe('server', () => {
       body: JSON.stringify({ email: 'test@example.com', password: 'password123', displayName: 'Test' }),
     });
 
-    expect(response.status).toBe(201);
+    expect(response.status).toBe(202);
     expect(registerController).toHaveBeenCalled();
   });
 
@@ -201,7 +216,28 @@ describe('server', () => {
     const url = `http://localhost:${port}/api/v1/auth/register`;
     const body = JSON.stringify({ email: 'test@example.com', password: 'Password123!', displayName: 'Test' });
 
-    for (let index = 0; index < 10; index += 1) {
+    for (let index = 0; index < 5; index += 1) {
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+    }
+
+    const blocked = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+
+    expect(blocked.status).toBe(429);
+  });
+
+  it('rate limits login attempts', async () => {
+    const url = `http://localhost:${port}/api/v1/auth/login`;
+    const body = JSON.stringify({ email: 'test@example.com', password: 'Password123!' });
+
+    for (let index = 0; index < 5; index += 1) {
       await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

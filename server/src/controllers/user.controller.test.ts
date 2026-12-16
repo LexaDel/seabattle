@@ -99,7 +99,7 @@ describe('registerController', () => {
     await expect(registerController(req, createResponse())).rejects.toThrow(/displayName/);
   });
 
-  it('registers a user and returns a dto', async () => {
+  it('accepts registration and returns a generic response', async () => {
     const req = {
       body: {
         email: ' Test@Example.COM ',
@@ -123,15 +123,31 @@ describe('registerController', () => {
       password: 'Password123!',
       displayName: 'Test User',
     });
-    expect(res.status).toHaveBeenCalledWith(201);
+    expect(res.status).toHaveBeenCalledWith(202);
     expect(res.json).toHaveBeenCalledWith({
       success: true,
-      data: {
-        id: 'user-1',
-        email: 'test@example.com',
+      data: { message: 'If registration is possible, a verification email will be sent' },
+    });
+  });
+
+  it('returns the same response when the account cannot be created', async () => {
+    const req = {
+      body: {
+        email: 'existing@example.com',
+        password: 'Password123!',
         displayName: 'Test User',
-        emailVerified: false,
       },
+    } as Request;
+    const res = createResponse();
+
+    vi.mocked(registerUser).mockResolvedValue(null);
+
+    await registerController(req, res);
+
+    expect(res.status).toHaveBeenCalledWith(202);
+    expect(res.json).toHaveBeenCalledWith({
+      success: true,
+      data: { message: 'If registration is possible, a verification email will be sent' },
     });
   });
 

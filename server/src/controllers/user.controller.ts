@@ -12,11 +12,11 @@ export async function registerController(req: Request, res: Response): Promise<v
     throw new ApiError(formatZodIssues(parseResult.error), 400);
   }
 
-  const user = await registerUser(parseResult.data);
+  await registerUser(parseResult.data);
 
-  res.status(201).json({
+  res.status(202).json({
     success: true,
-    data: user,
+    data: { message: 'If registration is possible, a verification email will be sent' },
   });
 }
 

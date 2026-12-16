@@ -48,7 +48,7 @@ export async function getUserStatsById(userId: string): Promise<UserStatsDto> {
   return { wins: user.wins, losses: user.losses };
 }
 
-export async function registerUser(input: RegisterUserInput): Promise<UserDto> {
+export async function registerUser(input: RegisterUserInput): Promise<UserDto | null> {
   const { email, password, displayName } = input;
 
   const existingByEmail = await prisma.user.findFirst({
@@ -56,7 +56,7 @@ export async function registerUser(input: RegisterUserInput): Promise<UserDto> {
   });
 
   if (existingByEmail) {
-    throw new ApiError('User with this email already exists', 409);
+    return null;
   }
 
   const existingByDisplayName = await prisma.user.findFirst({
@@ -64,7 +64,7 @@ export async function registerUser(input: RegisterUserInput): Promise<UserDto> {
   });
 
   if (existingByDisplayName) {
-    throw new ApiError('Display name is already taken', 409);
+    return null;
   }
 
   const passwordHash = await hash(password, { algorithm: Algorithm.Argon2id });
@@ -95,7 +95,7 @@ export async function registerUser(input: RegisterUserInput): Promise<UserDto> {
     };
   } catch (error) {
     if (isUniqueConstraintError(error)) {
-      throw new ApiError('User with this email or display name already exists', 409);
+      return null;
     }
 
     throw error;

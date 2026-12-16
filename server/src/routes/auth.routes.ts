@@ -15,6 +15,18 @@ const authRateLimiter = createRateLimiter({
   keyGenerator: (req) => `${req.ip ?? 'unknown'}:${req.path}`,
 });
 
+const loginRateLimiter = createRateLimiter({
+  windowMs: 15 * 60_000,
+  max: 5,
+  keyGenerator: (req) => `${req.ip ?? 'unknown'}:${req.path}`,
+});
+
+const registerRateLimiter = createRateLimiter({
+  windowMs: 60 * 60_000,
+  max: 5,
+  keyGenerator: (req) => `${req.ip ?? 'unknown'}:${req.path}`,
+});
+
 const resendVerificationRateLimiter = createRateLimiter({
   windowMs: 15 * 60_000,
   max: 5,
@@ -29,8 +41,8 @@ const forgotPasswordRateLimiter = createRateLimiter({
 
 const router = Router();
 
-router.post('/register', authRateLimiter, asyncHandler(registerController));
-router.post('/login', authRateLimiter, asyncHandler(loginController));
+router.post('/register', registerRateLimiter, asyncHandler(registerController));
+router.post('/login', loginRateLimiter, asyncHandler(loginController));
 router.post('/refresh', authRateLimiter, asyncHandler(refreshController));
 router.post('/logout', authMiddleware, asyncHandler(logoutController));
 router.get('/me', authMiddleware, asyncHandler(meController));

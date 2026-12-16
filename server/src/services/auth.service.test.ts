@@ -69,10 +69,15 @@ describe('login', () => {
 
   it('rejects non-existent email to prevent enumeration', async () => {
     vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
+    vi.mocked(verify).mockResolvedValue(false);
 
     await expect(login({ email: 'missing@example.com', password: 'Password123!' })).rejects.toThrow(
       'Invalid email or password',
     );
+    expect(verify).toHaveBeenCalledWith(expect.stringContaining('$argon2id$'), 'Password123!', {
+      algorithm: 'Argon2id',
+    });
+    expect(prisma.session.create).not.toHaveBeenCalled();
   });
 
   it('rejects invalid password', async () => {

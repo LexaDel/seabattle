@@ -24,6 +24,10 @@ export interface LoginResult {
   tokens: TokenPair;
 }
 
+// A valid Argon2id hash used to keep login timing similar for unknown emails.
+const DUMMY_PASSWORD_HASH =
+  '$argon2id$v=19$m=19456,t=2,p=1$obXYGm+6bcBjYMwQDQ0x4g$E+X43eOhnenDnuHgB+GWrni6JS/U4Ue4IBKHDj11Rz4';
+
 export async function login(input: LoginInput): Promise<LoginResult> {
   const { email, password } = input;
 
@@ -31,15 +35,11 @@ export async function login(input: LoginInput): Promise<LoginResult> {
     where: { email: { equals: email, mode: 'insensitive' } },
   });
 
-  if (!user) {
-    throw new ApiError('Invalid email or password', 401);
-  }
-
-  const isPasswordValid = await verify(user.passwordHash, password, {
+  const isPasswordValid = await verify(user?.passwordHash ?? DUMMY_PASSWORD_HASH, password, {
     algorithm: Algorithm.Argon2id,
   });
 
-  if (!isPasswordValid) {
+  if (!user || !isPasswordValid) {
     throw new ApiError('Invalid email or password', 401);
   }
 

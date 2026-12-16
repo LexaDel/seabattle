@@ -86,14 +86,14 @@ describe('registerUser', () => {
       displayName: 'Test User',
     });
 
-    expect(result.id).toBe('user-1');
+    expect(result?.id).toBe('user-1');
     expect(loggerError).toHaveBeenCalledWith('Failed to send verification email', {
       userId: 'user-1',
       error: 'mail outage',
     });
   });
 
-  it('throws a 409 error when the email is already taken', async () => {
+  it('returns null when the email is already taken without revealing it', async () => {
     vi.mocked(prisma.user.findFirst).mockResolvedValue(createUser({ email: 'TEST@EXAMPLE.COM' }));
 
     await expect(
@@ -102,12 +102,13 @@ describe('registerUser', () => {
         password: 'Password123!',
         displayName: 'Another Name',
       }),
-    ).rejects.toThrow('User with this email already exists');
+    ).resolves.toBeNull();
 
     expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(sendVerificationEmail).not.toHaveBeenCalled();
   });
 
-  it('throws a 409 error when the display name is already taken', async () => {
+  it('returns null when the display name is already taken without revealing it', async () => {
     vi.mocked(prisma.user.findFirst)
       .mockResolvedValueOnce(null)
       .mockResolvedValueOnce(createUser({ displayName: 'TEST USER' }));
@@ -118,12 +119,13 @@ describe('registerUser', () => {
         password: 'Password123!',
         displayName: 'Test User',
       }),
-    ).rejects.toThrow('Display name is already taken');
+    ).resolves.toBeNull();
 
     expect(prisma.user.create).not.toHaveBeenCalled();
+    expect(sendVerificationEmail).not.toHaveBeenCalled();
   });
 
-  it('throws a 409 error on a concurrent unique constraint violation', async () => {
+  it('returns null on a concurrent unique constraint violation', async () => {
     vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
 
     const conflictError = Object.assign(new Error('Unique constraint'), {
@@ -137,7 +139,7 @@ describe('registerUser', () => {
         password: 'Password123!',
         displayName: 'Test User',
       }),
-    ).rejects.toThrow('User with this email or display name already exists');
+    ).resolves.toBeNull();
   });
 
   it('re-throws unexpected database errors', async () => {
