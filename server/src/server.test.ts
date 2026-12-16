@@ -1,6 +1,21 @@
 import { io as ClientIo } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('./config/env.js', () => ({
+  env: {
+    NODE_ENV: 'test',
+    PORT: 3001,
+    DATABASE_URL: 'postgresql://seabattle:seabattle@localhost:5432/seabattle',
+    CLIENT_ORIGIN: 'http://localhost:4173',
+    LOG_LEVEL: 'info',
+    API_VERSION: 'v1',
+    JWT_ACCESS_SECRET: 'test-secret-at-least-32-characters-long',
+    ACCESS_TOKEN_TTL_SECONDS: 900,
+    REFRESH_TOKEN_TTL_DAYS: 7,
+    AUTH_BYPASS: true,
+  },
+}));
+
 vi.mock('./controllers/user.controller.js', () => ({
   registerController: vi.fn(),
 }));
@@ -14,7 +29,7 @@ describe('server', () => {
   let port: number;
 
   beforeEach(async () => {
-    vi.mocked(registerController).mockImplementation((_req, res) => {
+    vi.mocked(registerController).mockImplementation(async (_req, res) => {
       res.status(201).json({ success: true });
     });
     server = createServerInstance();

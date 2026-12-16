@@ -7,6 +7,9 @@ const envSchema = z.object({
   CLIENT_ORIGIN: z.string().url().default('http://localhost:4173'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   API_VERSION: z.string().min(1).default('v1'),
+  JWT_ACCESS_SECRET: z.string().min(32),
+  ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
+  REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
   AUTH_BYPASS: z
     .string()
     .optional()
