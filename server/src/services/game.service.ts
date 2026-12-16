@@ -1,8 +1,10 @@
 import crypto from 'node:crypto';
 
+import type { Prisma } from '../generated/prisma/client.js';
+
 import { prisma } from '../prisma.js';
 import { ApiError } from '../utils/ApiError.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { isUniqueConstraintError } from '../utils/isUniqueConstraintError.js';
 
 const gameInclude = {
   player1: {
@@ -23,9 +25,7 @@ export interface CreateGameOptions {
   player2Id?: string;
 }
 
-export async function createGame(
-  options: CreateGameOptions,
-): Promise<Prisma.GameGetPayload<{}>> {
+export async function createGame(options: CreateGameOptions): Promise<Prisma.GameGetPayload<{}>> {
   const { player1Id, player2Id } = options;
 
   const player1 = await prisma.user.findUnique({
@@ -133,13 +133,4 @@ export async function finishGame(gameId: string, winnerId: string): Promise<Game
 
 function generateRoomCode(): string {
   return crypto.randomBytes(3).toString('hex').toUpperCase();
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code: string }).code === 'P2002'
-  );
 }

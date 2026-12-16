@@ -1,22 +1,12 @@
 import type { Request, Response } from 'express';
+
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../prisma.js', () => ({
-  prisma: {
-    user: {
-      create: vi.fn(),
-    },
-  },
+vi.mock('../services/user.service.js', () => ({
+  registerUser: vi.fn(),
 }));
 
-vi.mock('@node-rs/argon2', () => ({
-  hash: vi.fn().mockResolvedValue('hashed-password'),
-  Algorithm: { Argon2id: 'Argon2id' },
-}));
-
-import { hash } from '@node-rs/argon2';
-
-import { prisma } from '../prisma.js';
+import { registerUser } from '../services/user.service.js';
 import { registerController } from './user.controller.js';
 
 const createResponse = (): Response =>
@@ -40,7 +30,7 @@ describe('registerController', () => {
     const req = {
       body: {
         email: 'not-an-email',
-        password: 'password123',
+        password: 'Password123!',
         displayName: 'Test',
       },
     } as Request;
@@ -60,17 +50,65 @@ describe('registerController', () => {
     await expect(registerController(req, createResponse())).rejects.toThrow(/password/);
   });
 
-  it('registers a user with a hashed password', async () => {
+  it('rejects a password without complexity requirements', async () => {
+    const req = {
+      body: {
+        email: 'test@example.com',
+        password: 'password123',
+        displayName: 'Test',
+      },
+    } as Request;
+
+    await expect(registerController(req, createResponse())).rejects.toThrow(/uppercase.*lowercase.*digit.*special/i);
+  });
+
+  it('rejects a display name that is too short', async () => {
+    const req = {
+      body: {
+        email: 'test@example.com',
+        password: 'Password123!',
+        displayName: 'ab',
+      },
+    } as Request;
+
+    await expect(registerController(req, createResponse())).rejects.toThrow(/displayName/);
+  });
+
+  it('rejects a display name with invalid characters', async () => {
+    const req = {
+      body: {
+        email: 'test@example.com',
+        password: 'Password123!',
+        displayName: 'Test@User',
+      },
+    } as Request;
+
+    await expect(registerController(req, createResponse())).rejects.toThrow(/displayName/);
+  });
+
+  it('rejects a display name starting with a separator', async () => {
+    const req = {
+      body: {
+        email: 'test@example.com',
+        password: 'Password123!',
+        displayName: '-TestUser',
+      },
+    } as Request;
+
+    await expect(registerController(req, createResponse())).rejects.toThrow(/displayName/);
+  });
+
+  it('registers a user and returns a dto', async () => {
     const req = {
       body: {
         email: ' Test@Example.COM ',
-        password: 'password123',
+        password: 'Password123!',
         displayName: ' Test User ',
       },
     } as Request;
     const res = createResponse();
 
-    vi.mocked(prisma.user.create).mockResolvedValue({
+    vi.mocked(registerUser).mockResolvedValue({
       id: 'user-1',
       email: 'test@example.com',
       displayName: 'Test User',
@@ -80,13 +118,10 @@ describe('registerController', () => {
 
     await registerController(req, res);
 
-    expect(hash).toHaveBeenCalledWith('password123', { algorithm: 'Argon2id' });
-    expect(prisma.user.create).toHaveBeenCalledWith({
-      data: {
-        email: 'test@example.com',
-        passwordHash: 'hashed-password',
-        displayName: 'Test User',
-      },
+    expect(registerUser).toHaveBeenCalledWith({
+      email: 'test@example.com',
+      password: 'Password123!',
+      displayName: 'Test User',
     });
     expect(res.status).toHaveBeenCalledWith(201);
     expect(res.json).toHaveBeenCalledWith({
@@ -101,36 +136,17 @@ describe('registerController', () => {
     });
   });
 
-  it('returns 409 when the email or display name is already taken', async () => {
-    const req = {
-      body: {
-        email: 'dup@example.com',
-        password: 'password123',
-        displayName: 'Dup',
-      },
-    } as Request;
-
-    const conflictError = Object.assign(new Error('Unique constraint'), {
-      code: 'P2002',
-    });
-    vi.mocked(prisma.user.create).mockRejectedValue(conflictError);
-
-    await expect(registerController(req, createResponse())).rejects.toThrow(
-      'User with this email or display name already exists',
-    );
-  });
-
-  it('re-throws unexpected database errors', async () => {
+  it('propagates service errors', async () => {
     const req = {
       body: {
         email: 'test@example.com',
-        password: 'password123',
+        password: 'Password123!',
         displayName: 'Test',
       },
     } as Request;
 
-    const dbError = new Error('connection lost');
-    vi.mocked(prisma.user.create).mockRejectedValue(dbError);
+    const serviceError = new Error('connection lost');
+    vi.mocked(registerUser).mockRejectedValue(serviceError);
 
     await expect(registerController(req, createResponse())).rejects.toThrow('connection lost');
   });

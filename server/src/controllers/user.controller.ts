@@ -1,14 +1,36 @@
-import { hash, Algorithm } from '@node-rs/argon2';
-import { Request, Response } from 'express';
+import type { Request, Response } from 'express';
+
 import { z } from 'zod';
 
-import { prisma } from '../prisma.js';
+import { registerUser } from '../services/user.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
+const PASSWORD_COMPLEXITY_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,128}$/;
+
 const registerSchema = z.object({
-  email: z.string().trim().email().transform((value) => value.toLowerCase()),
-  password: z.string().min(8),
-  displayName: z.string().min(1).transform((value) => value.trim()),
+  email: z
+    .string()
+    .trim()
+    .email()
+    .transform((value) => value.toLowerCase()),
+  password: z
+    .string()
+    .min(8, 'Password must be at least 8 characters long')
+    .max(128, 'Password must be at most 128 characters long')
+    .regex(
+      PASSWORD_COMPLEXITY_REGEX,
+      'Password must contain at least one uppercase letter, one lowercase letter, one digit, and one special character',
+    ),
+  displayName: z
+    .string()
+    .trim()
+    .min(3, 'Display name must be at least 3 characters long')
+    .max(30, 'Display name must be at most 30 characters long')
+    .regex(
+      /^[a-zA-Z0-9]+(?:[ _-][a-zA-Z0-9]+)*$/,
+      'Display name can only contain letters, numbers, spaces, hyphens, and underscores, and cannot start or end with a separator',
+    )
+    .transform((value) => value.replace(/\s+/g, ' ')),
 });
 
 function formatZodIssues(error: z.ZodError): string {
@@ -22,41 +44,10 @@ export async function registerController(req: Request, res: Response): Promise<v
     throw new ApiError(formatZodIssues(parseResult.error), 400);
   }
 
-  const { email, password, displayName } = parseResult.data;
-  const passwordHash = await hash(password, { algorithm: Algorithm.Argon2id });
+  const user = await registerUser(parseResult.data);
 
-  try {
-    const user = await prisma.user.create({
-      data: {
-        email,
-        passwordHash,
-        displayName,
-      },
-    });
-
-    res.status(201).json({
-      success: true,
-      data: {
-        id: user.id,
-        email: user.email,
-        displayName: user.displayName,
-        wins: user.wins,
-        losses: user.losses,
-      },
-    });
-  } catch (error) {
-    if (isUniqueConstraintError(error)) {
-      throw new ApiError('User with this email or display name already exists', 409);
-    }
-    throw error;
-  }
-}
-
-function isUniqueConstraintError(error: unknown): boolean {
-  return (
-    typeof error === 'object' &&
-    error !== null &&
-    'code' in error &&
-    (error as { code: string }).code === 'P2002'
-  );
+  res.status(201).json({
+    success: true,
+    data: user,
+  });
 }

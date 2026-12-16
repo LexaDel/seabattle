@@ -4,12 +4,7 @@ import { env } from '../config/env.js';
 import { logger } from '../logger.js';
 import { ApiError } from '../utils/ApiError.js';
 
-export function errorHandler(
-  err: Error | ApiError,
-  req: Request,
-  res: Response,
-  _next: NextFunction,
-): void {
+export function errorHandler(err: Error | ApiError, req: Request, res: Response, _next: NextFunction): void {
   let error: ApiError;
 
   if (err instanceof ApiError) {

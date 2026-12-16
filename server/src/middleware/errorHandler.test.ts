@@ -1,4 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
+
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../logger.js', () => ({

@@ -6,9 +6,8 @@ vi.mock('./controllers/user.controller.js', () => ({
 }));
 
 import { registerController } from './controllers/user.controller.js';
-import { ApiError } from './utils/ApiError.js';
-
 import { createServerInstance } from './server.js';
+import { ApiError } from './utils/ApiError.js';
 
 describe('server', () => {
   let server: ReturnType<typeof createServerInstance>;

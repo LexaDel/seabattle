@@ -29,9 +29,7 @@ describe('createGame', () => {
   it('throws 404 when player 1 does not exist', async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
 
-    await expect(createGame({ player1Id: 'p1' })).rejects.toThrow(
-      new ApiError('Player 1 not found', 404),
-    );
+    await expect(createGame({ player1Id: 'p1' })).rejects.toThrow(new ApiError('Player 1 not found', 404));
   });
 
   it('throws 404 when player 2 does not exist', async () => {
@@ -117,9 +115,7 @@ describe('getGame', () => {
   it('throws 404 when the game does not exist', async () => {
     vi.mocked(prisma.game.findUnique).mockResolvedValue(null);
 
-    await expect(getGame('missing')).rejects.toThrow(
-      new ApiError('Game not found', 404),
-    );
+    await expect(getGame('missing')).rejects.toThrow(new ApiError('Game not found', 404));
   });
 
   it('returns the game with players', async () => {
@@ -147,9 +143,7 @@ describe('finishGame', () => {
   it('throws 404 when the game does not exist', async () => {
     vi.mocked(prisma.game.findUnique).mockResolvedValue(null);
 
-    await expect(finishGame('missing', 'p1')).rejects.toThrow(
-      new ApiError('Game not found', 404),
-    );
+    await expect(finishGame('missing', 'p1')).rejects.toThrow(new ApiError('Game not found', 404));
   });
 
   it('throws 409 when the game is already finished', async () => {
@@ -160,9 +154,7 @@ describe('finishGame', () => {
       player2Id: 'p2',
     } as never);
 
-    await expect(finishGame('game-1', 'p1')).rejects.toThrow(
-      new ApiError('Game is already finished', 409),
-    );
+    await expect(finishGame('game-1', 'p1')).rejects.toThrow(new ApiError('Game is already finished', 409));
   });
 
   it('throws 400 when player 2 has not joined', async () => {
@@ -173,9 +165,7 @@ describe('finishGame', () => {
       player2Id: null,
     } as never);
 
-    await expect(finishGame('game-1', 'p1')).rejects.toThrow(
-      new ApiError('Game is not ready to finish', 400),
-    );
+    await expect(finishGame('game-1', 'p1')).rejects.toThrow(new ApiError('Game is not ready to finish', 400));
   });
 
   it('throws 400 when the winner is not a participant', async () => {
