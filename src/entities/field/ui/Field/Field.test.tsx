@@ -1,0 +1,37 @@
+import { fireEvent, render } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+
+import { createField } from '../../lib/field';
+import { Field } from './Field';
+
+describe('Field', () => {
+  it('renders the default player class and all rows and cells', () => {
+    const { container } = render(<Field field={createField(3)} />);
+
+    expect(container.firstElementChild?.className).toBe('seabattle-field player-bot');
+    expect(container.querySelectorAll('.row')).toHaveLength(3);
+    expect(container.querySelectorAll('.cell')).toHaveLength(9);
+  });
+
+  it('uses the provided player id in the class name', () => {
+    const { container } = render(<Field playerID="Alice" field={createField(1)} />);
+
+    expect(container.firstElementChild?.className).toBe('seabattle-field player-Alice');
+  });
+
+  it('passes clicks with coordinates to the handler', () => {
+    const onCellClick = vi.fn();
+    const { container } = render(<Field field={createField(3)} onCellClick={onCellClick} />);
+    const secondRow = container.querySelectorAll('.row')[1];
+
+    fireEvent.click(secondRow.querySelectorAll('.cell')[2]);
+
+    expect(onCellClick).toHaveBeenCalledWith(1, 2);
+  });
+
+  it('does not throw on click without a handler', () => {
+    const { container } = render(<Field field={createField(1)} />);
+
+    expect(() => fireEvent.click(container.querySelector('.cell') as Element)).not.toThrow();
+  });
+});

@@ -1,0 +1,84 @@
+import { expect, test } from '@playwright/test';
+
+import {
+  blurActiveElement,
+  clickStart,
+  fillLoginForm,
+  freezeClock,
+  openLogin,
+  PLAYERS,
+  playUntilGameOver,
+  seedRandom,
+} from '../helpers';
+
+test.beforeEach(async ({ page }) => {
+  await seedRandom(page);
+});
+
+test('login screen for one player', async ({ page }) => {
+  await openLogin(page);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('login-one-player.png', { fullPage: true });
+});
+
+test('login screen for two players', async ({ page }) => {
+  await openLogin(page);
+  await page.getByRole('combobox').selectOption('2');
+  await expect(page.getByLabel('Введите имя игрока 2')).toBeVisible();
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('login-two-players.png', { fullPage: true });
+});
+
+test('login screen on a narrow viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await openLogin(page);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('login-narrow.png', { fullPage: true });
+});
+
+test('game board for two players', async ({ page }) => {
+  await openLogin(page);
+  await fillLoginForm(page, PLAYERS);
+  await clickStart(page);
+  await expect(page.locator('.cell')).toHaveCount(100);
+
+  await expect(page).toHaveScreenshot('game-board.png', { fullPage: true });
+});
+
+test('game board on a narrow viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 800, height: 900 });
+  await openLogin(page);
+  await fillLoginForm(page, PLAYERS);
+  await clickStart(page);
+
+  await expect(page).toHaveScreenshot('game-board-narrow.png', { fullPage: true });
+});
+
+test('game board after a shot', async ({ page }) => {
+  await openLogin(page);
+  await freezeClock(page);
+  await fillLoginForm(page, PLAYERS);
+  await clickStart(page);
+
+  const firstCell = page.locator('.cell').first();
+  await firstCell.click();
+  await expect(firstCell).toHaveClass(/(hit|miss)/);
+
+  await expect(page).toHaveScreenshot('game-board-after-shot.png', { fullPage: true });
+});
+
+test('game over screen', async ({ page }) => {
+  test.setTimeout(120_000);
+
+  await openLogin(page);
+  await freezeClock(page);
+  await fillLoginForm(page, PLAYERS);
+  await clickStart(page);
+
+  await playUntilGameOver(page);
+
+  await expect(page).toHaveScreenshot('game-over.png', { fullPage: true });
+});

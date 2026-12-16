@@ -1,0 +1,116 @@
+import type { Locator, Page } from '@playwright/test';
+
+import { expect } from '@playwright/test';
+
+export const PLAYERS = ['Alice', 'Bob'];
+export const STEP_TIME = 1500;
+export const COMPUTER_STEP_TIME = 900;
+
+const FIXED_TIME = new Date('2026-12-16T10:00:00.000Z');
+
+export async function seedRandom(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    let seed = 20261216;
+
+    Math.random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+
+      return seed / 4294967296;
+    };
+  });
+}
+
+export async function freezeClock(page: Page): Promise<void> {
+  await page.clock.install({ time: FIXED_TIME });
+  await page.clock.pauseAt(FIXED_TIME);
+}
+
+export async function blurActiveElement(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+  });
+}
+
+export async function openLogin(page: Page): Promise<void> {
+  await page.goto('/');
+  await expect(page.getByText('Выберите количество игроков')).toBeVisible();
+}
+
+export async function fillLoginForm(page: Page, players: string[]): Promise<void> {
+  await page.getByRole('combobox').selectOption(String(players.length));
+
+  for (const [index, name] of players.entries()) {
+    await page.getByLabel(`Введите имя игрока ${index + 1}`).fill(name);
+  }
+
+  await blurActiveElement(page);
+}
+
+export async function clickStart(page: Page): Promise<void> {
+  await page.getByRole('button', { name: 'Начать игру' }).click();
+  await expect(page.locator('.seabattle-field')).toBeVisible();
+}
+
+export async function startGame(page: Page, players: string[]): Promise<void> {
+  await openLogin(page);
+  await fillLoginForm(page, players);
+  await clickStart(page);
+}
+
+export function getPlayerPanel(page: Page, name: string): Locator {
+  return page.locator('.player-info-container').filter({
+    has: page.locator('.player-name', { hasText: name }),
+  });
+}
+
+export function getActivePlayerName(page: Page): Locator {
+  return page.locator('.player-info-container.active .player-name');
+}
+
+function readNumber(text: string): number {
+  const match = text.match(/\d+/);
+
+  return match ? Number(match[0]) : 0;
+}
+
+export async function readShotCounts(panel: Locator): Promise<{ kills: number; misses: number; total: number }> {
+  const kills = readNumber(await panel.locator('.player-kill').innerText());
+  const misses = readNumber(await panel.locator('.player-miss').innerText());
+
+  return { kills, misses, total: kills + misses };
+}
+
+export async function playUntilGameOver(page: Page): Promise<Locator> {
+  const gameOver = page.locator('.game-over');
+  const activePlayer = page.locator('.player-info-container.active .player-name');
+  const emptyCells = page.locator('.cell.empty');
+
+  for (let shot = 0; shot < 200; shot++) {
+    if (await gameOver.isVisible()) {
+      break;
+    }
+
+    const activePlayerName = await activePlayer.innerText();
+    const emptyCellsBefore = await emptyCells.count();
+
+    await emptyCells.first().click();
+    await expect.poll(() => emptyCells.count()).toBeLessThan(emptyCellsBefore);
+
+    await page.clock.fastForward(STEP_TIME);
+    await expect
+      .poll(async () => {
+        if (await gameOver.isVisible()) {
+          return true;
+        }
+
+        return (await activePlayer.innerText()) !== activePlayerName;
+      })
+      .toBe(true);
+  }
+
+  await expect(gameOver).toBeVisible();
+
+  return gameOver;
+}
