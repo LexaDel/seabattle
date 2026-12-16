@@ -1,11 +1,20 @@
-import type { CellModel, Coordinate } from '../../cell';
-import type { IShip } from '../../ship';
-import type { Row } from '../model/types';
+import type { Cell, Coordinate } from './cell';
+import type { IShip } from './ship';
 
-import { random } from '../../../shared/lib';
-import { CELL_STATE } from '../../cell';
-import { SIZE_FIELD } from '../model/constants';
-import { ORIENTATION } from '../model/types';
+import { CELL_STATE } from './cell';
+import { random } from './random';
+
+export const SIZE_FIELD = 10;
+
+export const enum ORIENTATION {
+  VERTICAL = 'vertical',
+  HORIZONTAL = 'horizontal',
+}
+
+export interface Row {
+  x: number;
+  cells: Cell[];
+}
 
 interface Place {
   x: number;
@@ -34,7 +43,7 @@ export function fillRandom(field: Row[], ships: Map<number, IShip>) {
 function getPlaces(field: Row[], size: number): Place[] {
   const places: Place[] = [];
   field.forEach((row: Row) => {
-    row.cells.forEach((cell: CellModel) => {
+    row.cells.forEach((cell: Cell) => {
       const { x, y } = cell;
       if (x + size < field.length) {
         let i = x;
@@ -78,7 +87,7 @@ function isShipAround(field: Row[], x: number, y: number): boolean {
   );
 }
 
-function createCell({ x = 0, y = 0, state = CELL_STATE.EMPTY, ship = -1, highlight = false } = {}): CellModel {
+function createCell({ x = 0, y = 0, state = CELL_STATE.EMPTY, ship = -1, highlight = false } = {}): Cell {
   return { x, y, state, ship, highlight };
 }
 

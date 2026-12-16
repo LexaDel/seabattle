@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { createShips } from './createShips';
+import { createShips } from './ship';
 
 describe('createShips', () => {
   it('creates a ship for every list item and keeps the list order as keys', () => {

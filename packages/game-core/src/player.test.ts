@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { createField } from '../../field';
-import { createShips } from '../../ship';
-import { Player } from './Player';
+import { createField } from './field';
+import { createShips } from './ship';
+import { Player } from './player';
 
 describe('Player', () => {
   it('returns player info keyed by the player name', () => {

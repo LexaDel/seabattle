@@ -1,6 +1,11 @@
-export { COMPUTER_NAME, GAME_MODE, GAME_OVER, STATUS, STEP_TIME } from './model/constants';
-
-export { calculateCoordinate } from './lib/calculateCoordinate';
-export { highlightRiskCells } from './lib/highlightRiskCells';
-export { ply } from './lib/ply';
-export type { PlyResult } from './lib/ply';
+export {
+  calculateCoordinate,
+  COMPUTER_NAME,
+  GAME_MODE,
+  GAME_OVER,
+  highlightRiskCells,
+  ply,
+  STATUS,
+  STEP_TIME,
+} from '@seabattle/game-core';
+export type { PlyResult } from '@seabattle/game-core';

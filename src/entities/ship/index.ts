@@ -1,7 +1,4 @@
-export { listOfShip } from './model/constants';
-export { Ship } from './model/Ship';
-export type { IShip } from './model/types';
-
-export { createShips } from './lib/createShips';
+export { createShips, listOfShip, Ship } from '@seabattle/game-core';
+export type { IShip } from '@seabattle/game-core';
 
 export { ShipForm } from './ui/ShipForm';

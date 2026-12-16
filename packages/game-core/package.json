@@ -1,0 +1,11 @@
+{
+  "name": "@seabattle/game-core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Pure seabattle domain model shared by the client and the server",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "files": [
+    "src"
+  ]
+}
