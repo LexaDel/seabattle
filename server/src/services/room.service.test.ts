@@ -1,0 +1,253 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('./game.service.js', () => ({
+  cleanupExpiredRooms: vi.fn(),
+  createGame: vi.fn(),
+  getGameByRoomCode: vi.fn(),
+  joinGame: vi.fn(),
+  leavePendingGame: vi.fn(),
+  startGame: vi.fn(),
+  surrenderGame: vi.fn(),
+}));
+
+import {
+  cleanupExpiredRooms,
+  createGame,
+  getGameByRoomCode,
+  joinGame,
+  leavePendingGame,
+  startGame,
+  surrenderGame,
+} from './game.service.js';
+import { RoomService } from './room.service.js';
+
+const createGameState = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  id: 'game-1',
+  roomCode: 'ABC23456',
+  player1Id: 'user-1',
+  player2Id: null,
+  winnerId: null,
+  status: 'PENDING',
+  startedAt: null,
+  finishedAt: null,
+  expiresAt: new Date(Date.now() + 60_000),
+  player1: { id: 'user-1', email: 'host@example.com', displayName: 'Host' },
+  player2: null,
+  winner: null,
+  ...overrides,
+});
+
+const withPlayers = (overrides: Partial<Record<string, unknown>> = {}) =>
+  createGameState({
+    player2Id: 'user-2',
+    player2: { id: 'user-2', email: 'guest@example.com', displayName: 'Guest' },
+    ...overrides,
+  });
+
+describe('RoomService', () => {
+  let service: RoomService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    service = new RoomService(60_000, 1_000);
+    vi.mocked(createGame).mockResolvedValue(createGameState() as never);
+    vi.mocked(joinGame).mockResolvedValue(withPlayers() as never);
+    vi.mocked(startGame).mockResolvedValue(withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() }) as never);
+    vi.mocked(leavePendingGame).mockResolvedValue(createGameState() as never);
+    vi.mocked(surrenderGame).mockResolvedValue(
+      withPlayers({ status: 'FORFEITED', winnerId: 'user-2', finishedAt: new Date() }) as never,
+    );
+    vi.mocked(cleanupExpiredRooms).mockResolvedValue(0);
+  });
+
+  it('creates a room with a TTL and a connected host', async () => {
+    const view = await service.createRoom('user-1', 'socket-1');
+
+    expect(createGame).toHaveBeenCalledWith({
+      player1Id: 'user-1',
+      expiresAt: expect.any(Date) as unknown as Date,
+    });
+    expect(view).toMatchObject({
+      roomCode: 'ABC23456',
+      status: 'PENDING',
+      players: [{ id: 'user-1', displayName: 'Host', ready: false, connected: true }],
+    });
+  });
+
+  it('joins a second player and normalizes the room code', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    const view = await service.joinRoom('abc23456', 'user-2', 'socket-2');
+
+    expect(joinGame).toHaveBeenCalledWith('ABC23456', 'user-2');
+    expect(view.players).toHaveLength(2);
+    expect(view.players[1]).toMatchObject({ id: 'user-2', ready: false, connected: true });
+  });
+
+  it('restores a room from the database when it is absent in memory', async () => {
+    vi.mocked(getGameByRoomCode).mockResolvedValue(withPlayers() as never);
+
+    const view = await service.reconnectRoom('ABC23456', 'user-2', 'socket-2');
+
+    expect(getGameByRoomCode).toHaveBeenCalledWith('ABC23456');
+    expect(view.players).toHaveLength(2);
+    expect(view.players[1].connected).toBe(true);
+  });
+
+  it('updates readiness in both directions', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    expect((await service.setReady('ABC23456', 'user-1', true)).players[0].ready).toBe(true);
+    expect((await service.setReady('ABC23456', 'user-1', false)).players[0].ready).toBe(false);
+  });
+
+  it('rejects readiness from a non-participant', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.setReady('ABC23456', 'user-3', true)).rejects.toThrow('not a participant');
+  });
+
+  it('rejects readiness after the game has started', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+    await service.startRoom('ABC23456', 'user-1');
+
+    await expect(service.setReady('ABC23456', 'user-1', true)).rejects.toThrow('already started');
+  });
+
+  it('allows only the host to start', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+
+    await expect(service.startRoom('ABC23456', 'user-2')).rejects.toThrow('Only the room host');
+  });
+
+  it('requires two players and readiness from both', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('needs two players');
+
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+
+    await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('Both players must be ready');
+  });
+
+  it('starts the game when both players are ready', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+
+    const view = await service.startRoom('ABC23456', 'user-1');
+
+    expect(view.status).toBe('IN_PROGRESS');
+    expect(startGame).toHaveBeenCalledWith('game-1');
+  });
+
+  it('rejects starting an already started game', async () => {
+    vi.mocked(getGameByRoomCode).mockResolvedValue(withPlayers({ status: 'IN_PROGRESS' }) as never);
+
+    await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('already started');
+  });
+
+  it('removes the second player from a pending room', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+
+    const result = await service.leaveRoom('ABC23456', 'user-2', 'socket-2');
+
+    expect(result.closed).toBe(false);
+    if (!result.closed) {
+      expect(result.view.players).toHaveLength(1);
+    }
+  });
+
+  it('closes a pending room when the host leaves', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    vi.mocked(leavePendingGame).mockResolvedValue(null);
+
+    const result = await service.leaveRoom('ABC23456', 'user-1', 'socket-1');
+
+    expect(result).toEqual({ closed: true, roomCode: 'ABC23456' });
+    expect(service.disconnectSocket('socket-1')).toBeNull();
+  });
+
+  it('rejects reconnect for a non-participant', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.reconnectRoom('ABC23456', 'user-3', 'socket-3')).rejects.toThrow('not a participant');
+  });
+
+  it('rejects reconnect to a closed room', async () => {
+    vi.mocked(getGameByRoomCode).mockResolvedValue(withPlayers({ status: 'FINISHED' }) as never);
+
+    await expect(service.reconnectRoom('ABC23456', 'user-1', 'socket-1')).rejects.toThrow('Room is closed');
+  });
+
+  it('surrenders an active game and removes its room state', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+    await service.startRoom('ABC23456', 'user-1');
+
+    const view = await service.surrenderRoom('ABC23456', 'user-1');
+
+    expect(view.status).toBe('FORFEITED');
+    expect(view.winnerId).toBe('user-2');
+    expect(service.disconnectSocket('socket-1')).toBeNull();
+  });
+
+  it('tracks socket disconnection and remaining connections', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.reconnectRoom('ABC23456', 'user-1', 'socket-2');
+
+    const first = service.disconnectSocket('socket-1');
+    expect(first?.view.players[0].connected).toBe(true);
+
+    const second = service.disconnectSocket('socket-2');
+    expect(second?.view.players[0].connected).toBe(false);
+    expect(service.disconnectSocket('unknown')).toBeNull();
+  });
+
+  it('rejects attaching one socket to two rooms', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    vi.mocked(createGame).mockResolvedValue(createGameState({ roomCode: 'XYZ23456' }) as never);
+
+    await expect(service.createRoom('user-1', 'socket-1')).rejects.toThrow('another room');
+  });
+
+  it('expires a pending room lazily', async () => {
+    vi.mocked(createGame).mockResolvedValue(createGameState({ expiresAt: new Date(Date.now() - 1000) }) as never);
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.setReady('ABC23456', 'user-1', true)).rejects.toThrow('Room has expired');
+    expect(cleanupExpiredRooms).toHaveBeenCalled();
+  });
+
+  it('validates the room code', async () => {
+    await expect(service.setReady('', 'user-1', true)).rejects.toThrow('Room code is required');
+  });
+
+  it('starts and stops the cleanup timer idempotently', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service.startCleanup();
+      service.startCleanup();
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(cleanupExpiredRooms).toHaveBeenCalledTimes(1);
+
+      service.stopCleanup();
+      service.stopCleanup();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(cleanupExpiredRooms).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

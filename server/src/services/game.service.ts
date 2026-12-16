@@ -24,9 +24,10 @@ export type GameWithPlayers = Prisma.GameGetPayload<{ include: typeof gameInclud
 export interface CreateGameOptions {
   player1Id: string;
   player2Id?: string;
+  expiresAt?: Date;
 }
 
-export async function createGame(options: CreateGameOptions): Promise<Prisma.GameGetPayload<{}>> {
+export async function createGame(options: CreateGameOptions): Promise<GameWithPlayers> {
   const { player1Id, player2Id } = options;
 
   const player1 = await prisma.user.findUnique({
@@ -65,7 +66,9 @@ export async function createGame(options: CreateGameOptions): Promise<Prisma.Gam
           player1Id,
           player2Id: player2Id ?? null,
           status: 'PENDING',
+          expiresAt: options.expiresAt ?? null,
         },
+        include: gameInclude,
       });
     } catch (error) {
       if (isUniqueConstraintError(error)) {
@@ -76,6 +79,163 @@ export async function createGame(options: CreateGameOptions): Promise<Prisma.Gam
   }
 
   throw new ApiError('Unable to generate a unique room code', 500);
+}
+
+export async function getGameByRoomCode(roomCode: string): Promise<GameWithPlayers> {
+  const game = await prisma.game.findUnique({
+    where: { roomCode },
+    include: gameInclude,
+  });
+
+  if (!game) {
+    throw new ApiError('Room not found', 404);
+  }
+
+  return game;
+}
+
+export async function joinGame(roomCode: string, player2Id: string): Promise<GameWithPlayers> {
+  const player2 = await prisma.user.findUnique({
+    where: { id: player2Id },
+  });
+
+  if (!player2) {
+    throw new ApiError('Player not found', 404);
+  }
+
+  if (!player2.emailVerifiedAt) {
+    throw new ApiError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, 403);
+  }
+
+  const game = await getGameByRoomCode(roomCode);
+
+  if (game.status !== 'PENDING') {
+    throw new ApiError('Room is not accepting players', 409);
+  }
+
+  if (game.expiresAt && game.expiresAt.getTime() <= Date.now()) {
+    await prisma.game.delete({ where: { id: game.id } });
+    throw new ApiError('Room has expired', 410);
+  }
+
+  if (game.player1Id === player2Id || game.player2Id === player2Id) {
+    return game;
+  }
+
+  if (game.player2Id !== null) {
+    throw new ApiError('Room is full', 409);
+  }
+
+  return prisma.game.update({
+    where: { id: game.id },
+    data: { player2Id },
+    include: gameInclude,
+  });
+}
+
+export async function startGame(gameId: string): Promise<GameWithPlayers> {
+  const game = await getGame(gameId);
+
+  if (game.status !== 'PENDING') {
+    throw new ApiError('Game has already started', 409);
+  }
+
+  if (game.player2Id === null) {
+    throw new ApiError('Game needs two players', 400);
+  }
+
+  return prisma.game.update({
+    where: { id: gameId },
+    data: {
+      status: 'IN_PROGRESS',
+      startedAt: new Date(),
+      expiresAt: null,
+    },
+    include: gameInclude,
+  });
+}
+
+export async function leavePendingGame(gameId: string, playerId: string): Promise<GameWithPlayers | null> {
+  const game = await getGame(gameId);
+
+  if (game.status !== 'PENDING') {
+    throw new ApiError('Use surrender to leave an active game', 409);
+  }
+
+  if (game.player1Id === playerId) {
+    await prisma.game.delete({ where: { id: gameId } });
+    return null;
+  }
+
+  if (game.player2Id !== playerId) {
+    throw new ApiError('Player is not a participant of this room', 403);
+  }
+
+  return prisma.game.update({
+    where: { id: gameId },
+    data: { player2Id: null },
+    include: gameInclude,
+  });
+}
+
+export async function surrenderGame(gameId: string, loserId: string): Promise<GameWithPlayers> {
+  return prisma.$transaction(async (tx) => {
+    const game = await tx.game.findUnique({
+      where: { id: gameId },
+      include: gameInclude,
+    });
+
+    if (!game) {
+      throw new ApiError('Game not found', 404);
+    }
+
+    if (game.status !== 'IN_PROGRESS') {
+      throw new ApiError('Game is not in progress', 409);
+    }
+
+    if (game.player2Id === null) {
+      throw new ApiError('Game needs two players', 400);
+    }
+
+    if (loserId !== game.player1Id && loserId !== game.player2Id) {
+      throw new ApiError('Player is not a participant of this game', 400);
+    }
+
+    const winnerId = game.player1Id === loserId ? game.player2Id : game.player1Id;
+
+    const updatedGame = await tx.game.update({
+      where: { id: gameId },
+      data: {
+        status: 'FORFEITED',
+        finishedAt: new Date(),
+        winnerId,
+      },
+      include: gameInclude,
+    });
+
+    await tx.user.update({
+      where: { id: winnerId },
+      data: { wins: { increment: 1 } },
+    });
+
+    await tx.user.update({
+      where: { id: loserId },
+      data: { losses: { increment: 1 } },
+    });
+
+    return updatedGame;
+  });
+}
+
+export async function cleanupExpiredRooms(now = new Date()): Promise<number> {
+  const result = await prisma.game.deleteMany({
+    where: {
+      status: 'PENDING',
+      expiresAt: { lte: now },
+    },
+  });
+
+  return result.count;
 }
 
 export async function getGame(gameId: string): Promise<GameWithPlayers> {
@@ -140,6 +300,12 @@ export async function finishGame(gameId: string, winnerId: string): Promise<Game
   });
 }
 
+const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const ROOM_CODE_LENGTH = 8;
+
 function generateRoomCode(): string {
-  return crypto.randomBytes(3).toString('hex').toUpperCase();
+  return Array.from(
+    { length: ROOM_CODE_LENGTH },
+    () => ROOM_CODE_ALPHABET[crypto.randomInt(ROOM_CODE_ALPHABET.length)],
+  ).join('');
 }

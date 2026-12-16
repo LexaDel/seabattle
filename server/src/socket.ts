@@ -2,11 +2,14 @@ import type { Server as IoServer } from 'socket.io';
 
 import jwt from 'jsonwebtoken';
 
+import type { RoomService } from './services/room.service.js';
+
 import { env } from './config/env.js';
 import { logger } from './logger.js';
 import { EMAIL_VERIFICATION_REQUIRED_MESSAGE, isEmailVerified } from './services/user.service.js';
+import { registerRoomSocketHandlers } from './socketRooms.js';
 
-export function registerSocketHandlers(io: IoServer): void {
+export function registerSocketHandlers(io: IoServer, roomService: RoomService): void {
   io.use(async (socket, next) => {
     if (env.AUTH_BYPASS) {
       socket.data.userId = 'bypass-user-id';
@@ -39,6 +42,7 @@ export function registerSocketHandlers(io: IoServer): void {
 
   io.on('connection', (socket) => {
     logger.info('Socket connected', { socketId: socket.id, userId: socket.data.userId });
+    registerRoomSocketHandlers(io, socket, roomService);
 
     socket.on('disconnect', (reason) => {
       logger.info('Socket disconnected', { socketId: socket.id, reason });

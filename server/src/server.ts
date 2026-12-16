@@ -8,6 +8,7 @@ import { healthHandler } from './health.js';
 import { logger } from './logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/auth.routes.js';
+import { RoomService } from './services/room.service.js';
 import { registerShutdownHandlers } from './shutdown.js';
 import { registerSocketHandlers } from './socket.js';
 
@@ -45,7 +46,10 @@ export function createServerInstance(): Server {
     },
   });
 
-  registerSocketHandlers(io);
+  const roomService = new RoomService();
+  roomService.startCleanup();
+
+  registerSocketHandlers(io, roomService);
   registerShutdownHandlers(httpServer, io);
 
   return {
@@ -67,6 +71,7 @@ export function createServerInstance(): Server {
       }),
     stop: () =>
       new Promise((resolve, reject) => {
+        roomService.stopCleanup();
         io.disconnectSockets(true);
         io.close();
         httpServer.close((error) => {

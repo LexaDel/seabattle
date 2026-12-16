@@ -1,0 +1,171 @@
+import type { Socket } from 'socket.io';
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { RoomService } from './services/room.service.js';
+
+import { registerRoomSocketHandlers } from './socketRooms.js';
+
+const createView = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  roomCode: 'ABC23456',
+  status: 'PENDING',
+  players: [{ id: 'user-1', displayName: 'Host', ready: false, connected: true }],
+  winnerId: null,
+  startedAt: null,
+  finishedAt: null,
+  expiresAt: null,
+  ...overrides,
+});
+
+type Handler = (...args: never[]) => Promise<void>;
+
+describe('room socket handlers', () => {
+  let handlers: Map<string, Handler>;
+  let socket: Socket;
+  let io: { to: ReturnType<typeof vi.fn> };
+  let ioEmit: ReturnType<typeof vi.fn>;
+  let socketEmit: ReturnType<typeof vi.fn>;
+  let roomService: {
+    createRoom: ReturnType<typeof vi.fn>;
+    joinRoom: ReturnType<typeof vi.fn>;
+    setReady: ReturnType<typeof vi.fn>;
+    startRoom: ReturnType<typeof vi.fn>;
+    leaveRoom: ReturnType<typeof vi.fn>;
+    reconnectRoom: ReturnType<typeof vi.fn>;
+    surrenderRoom: ReturnType<typeof vi.fn>;
+    disconnectSocket: ReturnType<typeof vi.fn>;
+  };
+
+  beforeEach(() => {
+    handlers = new Map();
+    ioEmit = vi.fn();
+    socketEmit = vi.fn();
+    io = { to: vi.fn(() => ({ emit: ioEmit })) };
+    socket = {
+      id: 'socket-1',
+      data: { userId: 'user-1' },
+      on: vi.fn((event: string, handler: Handler) => {
+        handlers.set(event, handler);
+      }),
+      join: vi.fn().mockResolvedValue(undefined),
+      leave: vi.fn().mockResolvedValue(undefined),
+      emit: socketEmit,
+    } as unknown as Socket;
+    roomService = {
+      createRoom: vi.fn().mockResolvedValue(createView()),
+      joinRoom: vi.fn().mockResolvedValue(createView()),
+      setReady: vi.fn().mockResolvedValue(createView({ players: [{ id: 'user-1', ready: true }] })),
+      startRoom: vi.fn().mockResolvedValue(createView({ status: 'IN_PROGRESS' })),
+      leaveRoom: vi.fn().mockResolvedValue({ closed: false, view: createView() }),
+      reconnectRoom: vi.fn().mockResolvedValue(createView()),
+      surrenderRoom: vi.fn().mockResolvedValue(createView({ status: 'FORFEITED' })),
+      disconnectSocket: vi.fn().mockReturnValue(null),
+    };
+
+    registerRoomSocketHandlers(io as never, socket, roomService as unknown as RoomService);
+  });
+
+  it('creates a room and broadcasts its state', async () => {
+    const ack = vi.fn();
+
+    await handlers.get('room:create')!(ack as never);
+
+    expect(socket.join).toHaveBeenCalledWith('ABC23456');
+    expect(io.to).toHaveBeenCalledWith('ABC23456');
+    expect(ioEmit).toHaveBeenCalledWith('room:state', expect.objectContaining({ roomCode: 'ABC23456' }));
+    expect(ack).toHaveBeenCalledWith({ success: true, data: expect.objectContaining({ roomCode: 'ABC23456' }) });
+  });
+
+  it('joins a room', async () => {
+    const ack = vi.fn();
+
+    await handlers.get('room:join')!({ roomCode: 'ABC23456' } as never, ack as never);
+
+    expect(roomService.joinRoom).toHaveBeenCalledWith('ABC23456', 'user-1', 'socket-1');
+    expect(socket.join).toHaveBeenCalledWith('ABC23456');
+    expect(ack).toHaveBeenCalledWith({ success: true, data: expect.any(Object) });
+  });
+
+  it('handles ready and start events', async () => {
+    await handlers.get('room:ready')!({ roomCode: 'ABC23456', ready: true } as never, vi.fn() as never);
+    await handlers.get('room:start')!({ roomCode: 'ABC23456' } as never, vi.fn() as never);
+
+    expect(roomService.setReady).toHaveBeenCalledWith('ABC23456', 'user-1', true);
+    expect(roomService.startRoom).toHaveBeenCalledWith('ABC23456', 'user-1');
+    expect(ioEmit).toHaveBeenCalledWith('room:state', expect.objectContaining({ status: 'IN_PROGRESS' }));
+  });
+
+  it('handles leaving a room without closing it', async () => {
+    const ack = vi.fn();
+
+    await handlers.get('room:leave')!({ roomCode: 'ABC23456' } as never, ack as never);
+
+    expect(socket.leave).toHaveBeenCalledWith('ABC23456');
+    expect(ioEmit).toHaveBeenCalledWith('room:state', expect.any(Object));
+    expect(ack).toHaveBeenCalledWith({ success: true, data: { closed: false, view: expect.any(Object) } });
+  });
+
+  it('closes a room when the host leaves', async () => {
+    roomService.leaveRoom.mockResolvedValue({ closed: true, roomCode: 'ABC23456' });
+
+    await handlers.get('room:leave')!({ roomCode: 'ABC23456' } as never, vi.fn() as never);
+
+    expect(ioEmit).toHaveBeenCalledWith('room:closed', { roomCode: 'ABC23456', reason: 'Host left the room' });
+  });
+
+  it('reconnects a socket to its room', async () => {
+    await handlers.get('room:reconnect')!({ roomCode: 'ABC23456' } as never, vi.fn() as never);
+
+    expect(roomService.reconnectRoom).toHaveBeenCalledWith('ABC23456', 'user-1', 'socket-1');
+    expect(socket.join).toHaveBeenCalledWith('ABC23456');
+  });
+
+  it('surrenders a game', async () => {
+    await handlers.get('room:surrender')!({ roomCode: 'ABC23456' } as never, vi.fn() as never);
+
+    expect(roomService.surrenderRoom).toHaveBeenCalledWith('ABC23456', 'user-1');
+    expect(ioEmit).toHaveBeenCalledWith('room:state', expect.objectContaining({ status: 'FORFEITED' }));
+  });
+
+  it('broadcasts connection changes on disconnect', async () => {
+    roomService.disconnectSocket.mockReturnValue({ roomCode: 'ABC23456', view: createView() });
+
+    await handlers.get('disconnect')!();
+
+    expect(ioEmit).toHaveBeenCalledWith('room:state', expect.any(Object));
+  });
+
+  it('returns service errors through acknowledgement', async () => {
+    const ack = vi.fn();
+    roomService.joinRoom.mockRejectedValue(new Error('Room is full'));
+
+    await handlers.get('room:join')!({ roomCode: 'ABC23456' } as never, ack as never);
+
+    expect(ack).toHaveBeenCalledWith({ success: false, message: 'Room is full' });
+  });
+
+  it('emits validation errors when no acknowledgement is provided', async () => {
+    await handlers.get('room:join')!({} as never);
+
+    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Room code is required' });
+
+    await handlers.get('room:join')!({ roomCode: 42 } as never);
+    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Room code is required' });
+  });
+
+  it('validates the ready flag', async () => {
+    await handlers.get('room:ready')!({ roomCode: 'ABC23456' } as never);
+    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Ready flag is required' });
+
+    await handlers.get('room:ready')!({ roomCode: 'ABC23456', ready: 'yes' } as never);
+    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Ready flag must be a boolean' });
+  });
+
+  it('handles non-Error failures without acknowledgement', async () => {
+    roomService.createRoom.mockRejectedValue('failure');
+
+    await handlers.get('room:create')!(undefined as never);
+
+    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Unexpected room error' });
+  });
+});
