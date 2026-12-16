@@ -36,7 +36,7 @@ yarn build
 3. `Build` — `yarn build` только после успешного завершения всех тестовых job'ов; готовый `build/` публикуется артефактом.
 
 Job `Checks` может быть обязательной проверкой ветки `master`.
-Coverage публикуется как workflow summary, артефакт `coverage` и комментарий в PR с изменением покрытия относительно последнего baseline из `master` (baseline сохраняется в Actions cache на push в `master`). Job `Coverage report` зависит от `Unit tests` и пропускается для PR из форков, так как `GITHUB_TOKEN` там read-only.
+Coverage публикуется как workflow summary, артефакт `coverage` и комментарий в PR с изменением покрытия относительно последнего baseline из `master` (baseline сохраняется в Actions cache на push в `master`). Сводка появляется один раз за запуск: для PR из своего репозитория её публикует job `Coverage report` вместе с комментарием, в остальных случаях — job `Unit tests`. Job `Coverage report` зависит от `Unit tests` и пропускается для PR из форков, так как `GITHUB_TOKEN` там read-only.
 Job `End-to-end` запускает проект `e2e`, job `Visual regression` — проект `chromium` со скриншотными тестами; HTML-отчёты и `test-results` обоих job'ов публикуются артефактами. Эталонные скриншоты хранятся рядом с тестами в `e2e/visual/*-snapshots` и разделены по ОС (`*-win32.png`, `*-linux.png`). CI сравнивает Linux-эталоны, поэтому после изменения UI обновляй оба набора: `yarn test:visual:update` для текущей ОС и контейнерный запуск с `--update-snapshots` для Linux.
 Release workflow запускается только после успешного завершения CI на push в `master`.
 После создания GitHub Release тот же workflow проверяет релизный тег и публикует `build/` на GitHub Pages.
