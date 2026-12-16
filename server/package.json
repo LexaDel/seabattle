@@ -7,14 +7,14 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "predev": "yarn workspace @seabattle/game-core build",
-    "prebuild": "yarn workspace @seabattle/game-core build && prisma generate",
+    "predev": "yarn workspace @seabattle/game-core build && yarn workspace @seabattle/game-protocol build",
+    "prebuild": "yarn workspace @seabattle/game-core build && yarn workspace @seabattle/game-protocol build && prisma generate",
     "build": "tsc",
     "start": "node dist/index.js",
     "pretypecheck": "prisma generate",
     "typecheck": "tsc --noEmit",
-    "pretest": "yarn workspace @seabattle/game-core build && prisma generate",
-    "pretest:coverage": "yarn workspace @seabattle/game-core build && prisma generate",
+    "pretest": "yarn workspace @seabattle/game-core build && yarn workspace @seabattle/game-protocol build && prisma generate",
+    "pretest:coverage": "yarn workspace @seabattle/game-core build && yarn workspace @seabattle/game-protocol build && prisma generate",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
@@ -27,6 +27,7 @@
     "@node-rs/argon2": "^2.0.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "7.10.1",
+    "@seabattle/game-protocol": "0.1.0",
     "cors": "^2.8.5",
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
@@ -34,7 +35,7 @@
     "nodemailer": "^10.6.7",
     "pg": "^8.23.1",
     "socket.io": "^4.8.1",
-    "zod": "^4.6.6"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",

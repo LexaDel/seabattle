@@ -3,6 +3,7 @@ build
 server/dist
 server/src/generated
 packages/game-core/dist
+packages/game-protocol/dist
 
 # Logs & Reports
 .env

@@ -1,0 +1,153 @@
+import { z } from 'zod';
+
+export const ROOM_EVENTS = {
+  CREATE: 'room:create',
+  JOIN: 'room:join',
+  READY: 'room:ready',
+  START: 'room:start',
+  LEAVE: 'room:leave',
+  RECONNECT: 'room:reconnect',
+  SURRENDER: 'room:surrender',
+  STATE: 'room:state',
+  CLOSED: 'room:closed',
+  ERROR: 'room:error',
+} as const;
+
+export const GAME_EVENTS = {
+  SHOT: 'game:shot',
+  STATE: 'game:state',
+} as const;
+
+export type RoomStatus = 'PENDING' | 'IN_PROGRESS' | 'FINISHED' | 'FORFEITED';
+
+export interface RoomPlayerView {
+  id: string;
+  displayName: string;
+  ready: boolean;
+  connected: boolean;
+}
+
+export interface GamePlayerView {
+  id: string;
+  kills: number;
+  misses: number;
+}
+
+export interface GameStateView {
+  roomCode: string;
+  currentTurnUserId: string | null;
+  turnDeadline: string | null;
+  winnerId: string | null;
+  message: string;
+  players: GamePlayerView[];
+}
+
+export interface RoomView {
+  roomCode: string;
+  status: RoomStatus;
+  players: RoomPlayerView[];
+  winnerId: string | null;
+  startedAt: string | null;
+  finishedAt: string | null;
+  expiresAt: string | null;
+  game: GameStateView | null;
+}
+
+export type LeaveRoomResult = { closed: false; view: RoomView } | { closed: true; roomCode: string };
+
+export interface ShotResult {
+  cell: {
+    x: number;
+    y: number;
+    state: string;
+  };
+  message: string;
+  game: GameStateView;
+}
+
+export interface RoomClosedEvent {
+  roomCode: string;
+  reason: string;
+}
+
+export interface RoomErrorEvent {
+  message: string;
+}
+
+export interface SocketAckSuccess<T> {
+  success: true;
+  data: T;
+}
+
+export interface SocketAckError {
+  success: false;
+  message: string;
+}
+
+export type SocketAck<T> = SocketAckSuccess<T> | SocketAckError;
+
+const ROOM_CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/;
+const COORDINATE_MIN = 0;
+const COORDINATE_MAX = 9;
+
+export const roomCodeSchema = z
+  .string({ error: 'Room code is required' })
+  .trim()
+  .transform((value) => value.toUpperCase())
+  .refine((value) => ROOM_CODE_PATTERN.test(value), 'Invalid room code');
+
+export const roomCodePayloadSchema = z
+  .object({
+    roomCode: roomCodeSchema,
+  })
+  .strict();
+
+export const readyPayloadSchema = roomCodePayloadSchema
+  .extend({
+    ready: z.boolean({
+      error: (issue) => (issue.input === undefined ? 'Ready flag is required' : 'Ready flag must be a boolean'),
+    }),
+  })
+  .strict();
+
+const coordinateSchema = z
+  .number({
+    error: (issue) => (issue.input === undefined ? 'Coordinates are required' : 'Coordinates must be numbers'),
+  })
+  .int('Coordinates must be integers from 0 to 9')
+  .min(COORDINATE_MIN, 'Coordinates must be integers from 0 to 9')
+  .max(COORDINATE_MAX, 'Coordinates must be integers from 0 to 9');
+
+export const shotPayloadSchema = roomCodePayloadSchema
+  .extend({
+    x: coordinateSchema,
+    y: coordinateSchema,
+  })
+  .strict();
+
+export type RoomCode = z.infer<typeof roomCodeSchema>;
+export type RoomCodePayload = z.infer<typeof roomCodePayloadSchema>;
+export type ReadyPayload = z.infer<typeof readyPayloadSchema>;
+export type ShotPayload = z.infer<typeof shotPayloadSchema>;
+
+export function parseRoomCodePayload(payload: unknown): RoomCodePayload {
+  return parsePayload(roomCodePayloadSchema, payload);
+}
+
+export function parseReadyPayload(payload: unknown): ReadyPayload {
+  return parsePayload(readyPayloadSchema, payload);
+}
+
+export function parseShotPayload(payload: unknown): ShotPayload {
+  return parsePayload(shotPayloadSchema, payload);
+}
+
+function parsePayload<T>(schema: z.ZodType<T>, payload: unknown): T {
+  const result = schema.safeParse(payload);
+
+  if (!result.success) {
+    throw new Error(result.error.issues[0]?.message ?? 'Invalid payload');
+  }
+
+  return result.data;
+}

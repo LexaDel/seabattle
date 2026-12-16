@@ -1,4 +1,5 @@
 import type { Coordinate, PlayerInfo, RandomFn } from '@seabattle/game-core';
+import type { GameStateView, LeaveRoomResult, RoomPlayerView, RoomView, ShotResult } from '@seabattle/game-protocol';
 
 import {
   checkCoordinate,
@@ -30,30 +31,14 @@ export const ROOM_TTL_MS = 15 * 60 * 1000;
 export const ROOM_CLEANUP_INTERVAL_MS = 60 * 1000;
 export const TURN_TIMEOUT_MS = 30 * 1000;
 
-export interface GamePlayerView {
-  id: string;
-  kills: number;
-  misses: number;
-}
-
-export interface GameStateView {
-  roomCode: string;
-  currentTurnUserId: string | null;
-  turnDeadline: string | null;
-  winnerId: string | null;
-  message: string;
-  players: GamePlayerView[];
-}
-
-export interface ShotResult {
-  cell: {
-    x: number;
-    y: number;
-    state: string;
-  };
-  message: string;
-  game: GameStateView;
-}
+export type {
+  GamePlayerView,
+  GameStateView,
+  LeaveRoomResult,
+  RoomPlayerView,
+  RoomView,
+  ShotResult,
+} from '@seabattle/game-protocol';
 
 export interface BattleState {
   players: Map<string, PlayerInfo>;
@@ -64,26 +49,6 @@ export interface BattleState {
 }
 
 export type GameStateListener = (view: GameStateView) => void;
-
-export interface RoomPlayerView {
-  id: string;
-  displayName: string;
-  ready: boolean;
-  connected: boolean;
-}
-
-export interface RoomView {
-  roomCode: string;
-  status: GameWithPlayers['status'];
-  players: RoomPlayerView[];
-  winnerId: string | null;
-  startedAt: string | null;
-  finishedAt: string | null;
-  expiresAt: string | null;
-  game: GameStateView | null;
-}
-
-export type LeaveRoomResult = { closed: false; view: RoomView } | { closed: true; roomCode: string };
 
 interface RoomMeta {
   game: GameWithPlayers;
