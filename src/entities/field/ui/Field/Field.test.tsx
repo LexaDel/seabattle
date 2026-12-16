@@ -1,7 +1,7 @@
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createField } from '../../lib/field';
+import { createField } from '../..';
 import { Field } from './Field';
 
 describe('Field', () => {

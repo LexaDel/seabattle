@@ -11,9 +11,9 @@ export class Ship implements IShip {
   private size: number;
   private health: number;
 
-  constructor(size: number) {
+  constructor(size: number, health = size) {
     this.size = size;
-    this.health = size;
+    this.health = health;
   }
 
   public getSize(): number {

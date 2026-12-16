@@ -4,8 +4,8 @@ import type { Cell } from './cell';
 import type { Row } from './field';
 
 import { CELL_STATE } from './cell';
-import { createShips, listOfShip } from './ship';
 import { checkCoordinate, createField, fillRandom } from './field';
+import { createShips, listOfShip } from './ship';
 
 function collectCells(field: Row[]): Cell[] {
   return field.reduce<Cell[]>((cells, row) => cells.concat(row.cells), []);

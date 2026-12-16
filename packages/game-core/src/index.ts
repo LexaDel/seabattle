@@ -18,3 +18,12 @@ export type { PlyResult } from './game';
 
 export { createRandom, random } from './random';
 export type { RandomFn } from './random';
+
+export {
+  deserializeAiState,
+  deserializePlayer,
+  SERIALIZATION_VERSION,
+  serializeAiState,
+  serializePlayer,
+} from './serialization';
+export type { SerializedAiState, SerializedPlayer, SerializedShip } from './serialization';

@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { makePlayerInfo } from '../../../test/factories';
-import { CELL_STATE } from './cell';
+import { makePlayerInfo } from '../../../src/test/factories';
 import { createAiState } from './ai';
 import { calculateCoordinate } from './ai';
+import { CELL_STATE } from './cell';
 import { Ship } from './ship';
 
 describe('calculateCoordinate', () => {
