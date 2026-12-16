@@ -117,4 +117,25 @@ describe('server', () => {
     const body = (await response.json()) as { message: string };
     expect(body.message).toBe('bad request');
   });
+
+  it('rate limits auth endpoints', async () => {
+    const url = `http://localhost:${port}/api/v1/auth/register`;
+    const body = JSON.stringify({ email: 'test@example.com', password: 'Password123!', displayName: 'Test' });
+
+    for (let index = 0; index < 10; index += 1) {
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+    }
+
+    const blocked = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+
+    expect(blocked.status).toBe(429);
+  });
 });

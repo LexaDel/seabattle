@@ -67,6 +67,20 @@ describe('errorHandler', () => {
     );
   });
 
+  it('uses default message when the error has no message', () => {
+    const req = { path: '/register', method: 'POST' } as Request;
+    const res = createResponse();
+    const next = vi.fn() as unknown as NextFunction;
+
+    errorHandler(new Error(''), req, res, next);
+
+    expect(res.json).toHaveBeenCalledWith(
+      expect.objectContaining({
+        message: 'Internal Server Error',
+      }),
+    );
+  });
+
   it('forwards the error when headers have already been sent', () => {
     const req = { path: '/register', method: 'POST' } as Request;
     const res = createResponse({ headersSent: true });

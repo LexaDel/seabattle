@@ -41,6 +41,21 @@ describe('createGame', () => {
     );
   });
 
+  it('creates a game with both players', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'player-id' } as never);
+    vi.mocked(prisma.game.create).mockResolvedValue({
+      id: 'game-1',
+      roomCode: 'ABCDEF',
+      player1Id: 'p1',
+      player2Id: 'p2',
+      status: 'PENDING',
+    } as never);
+
+    const game = await createGame({ player1Id: 'p1', player2Id: 'p2' });
+
+    expect(game.player2Id).toBe('p2');
+  });
+
   it('creates a game with a 6-character room code', async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1' } as never);
     vi.mocked(prisma.game.create).mockResolvedValue({
@@ -224,6 +239,32 @@ describe('finishGame', () => {
     });
     expect(prisma.user.update).toHaveBeenNthCalledWith(2, {
       where: { id: 'p2' },
+      data: { losses: { increment: 1 } },
+    });
+  });
+
+  it('awards the win to player 2', async () => {
+    vi.mocked(prisma.game.findUnique).mockResolvedValue({
+      id: 'game-1',
+      status: 'IN_PROGRESS',
+      player1Id: 'p1',
+      player2Id: 'p2',
+      winnerId: null,
+      player1: { id: 'p1', email: 'p1@example.com', displayName: 'P1' },
+      player2: { id: 'p2', email: 'p2@example.com', displayName: 'P2' },
+      winner: null,
+    } as never);
+    vi.mocked(prisma.game.update).mockResolvedValue({ id: 'game-1' } as never);
+    vi.mocked(prisma.user.update).mockResolvedValue({ id: 'p2' } as never);
+
+    await finishGame('game-1', 'p2');
+
+    expect(prisma.user.update).toHaveBeenNthCalledWith(1, {
+      where: { id: 'p2' },
+      data: { wins: { increment: 1 } },
+    });
+    expect(prisma.user.update).toHaveBeenNthCalledWith(2, {
+      where: { id: 'p1' },
       data: { losses: { increment: 1 } },
     });
   });

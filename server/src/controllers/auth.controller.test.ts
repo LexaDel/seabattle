@@ -54,6 +54,12 @@ describe('auth controllers', () => {
   });
 
   describe('logoutController', () => {
+    it('rejects invalid input', async () => {
+      const req = { body: {} } as Request;
+
+      await expect(logoutController(req, createResponse())).rejects.toThrow(/refreshToken/);
+    });
+
     it('logs out with a refresh token', async () => {
       const req = { body: { refreshToken: 'refresh' } } as Request;
       const res = createResponse();
@@ -68,6 +74,12 @@ describe('auth controllers', () => {
   });
 
   describe('refreshController', () => {
+    it('rejects invalid input', async () => {
+      const req = { body: {} } as Request;
+
+      await expect(refreshController(req, createResponse())).rejects.toThrow(/refreshToken/);
+    });
+
     it('returns a new token pair', async () => {
       const req = { body: { refreshToken: 'refresh' } } as Request;
       const res = createResponse();
