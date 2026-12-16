@@ -34,8 +34,84 @@ jobs:
       - name: Typecheck
         run: yarn typecheck
 
-      - name: Test
-        run: yarn test
+      - name: Test and coverage
+        run: yarn test:coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+          if-no-files-found: warn
+
+      - name: Coverage summary
+        if: success()
+        continue-on-error: true
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          comment-on: none
+          file-coverage-mode: none
+          threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
 
       - name: Build
         run: yarn build
+
+      - name: Prepare coverage baseline
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: |
+          mkdir -p coverage-baseline
+          cp coverage/coverage-summary.json coverage-baseline/coverage-summary.json
+
+      - name: Save coverage baseline
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: coverage-baseline
+          key: coverage-baseline-${{ github.sha }}
+
+  coverage-report:
+    name: Coverage report
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download coverage report
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+
+      - name: Restore coverage baseline
+        uses: actions/cache/restore@v4
+        with:
+          path: coverage-baseline
+          key: coverage-baseline-${{ github.event.pull_request.base.sha }}
+          restore-keys: |
+            coverage-baseline-
+
+      - name: Report coverage with comparison
+        if: hashFiles('coverage-baseline/coverage-summary.json') != ''
+        continue-on-error: true
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          json-summary-compare-path: coverage-baseline/coverage-summary.json
+          file-coverage-mode: changes-affected
+          threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
+
+      - name: Report coverage
+        if: hashFiles('coverage-baseline/coverage-summary.json') == ''
+        continue-on-error: true
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          file-coverage-mode: changes
+          threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"

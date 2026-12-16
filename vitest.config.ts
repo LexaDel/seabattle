@@ -17,8 +17,10 @@ export default defineConfig({
     restoreMocks: true,
     coverage: {
       provider: 'v8',
-      reporter: ['text', 'html', 'lcov'],
+      reporter: ['text', 'html', 'lcov', 'json', 'json-summary'],
       reportsDirectory: 'coverage',
+      reportOnFailure: true,
+      thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
       include: ['src/**/*.{ts,tsx}'],
       exclude: [
         'src/**/*.test.{ts,tsx}',

@@ -4,6 +4,7 @@ build
 # Logs & Reports
 logs
 coverage
+coverage-baseline
 *.log
 yarn-debug.log*
 yarn-error.log*
