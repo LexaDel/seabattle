@@ -9,9 +9,9 @@
     "jsx": "react-jsx",
     "moduleResolution": "bundler",
     "paths": {
+      "@seabattle/game-core": ["./packages/game-core/src"],
       "*": ["./*"]
     },
-    "rootDir": "src",
     "forceConsistentCasingInFileNames": true,
     "noImplicitReturns": true,
     "noImplicitThis": true,
@@ -24,6 +24,7 @@
   "exclude": [
     "node_modules",
     "build",
+    "server",
     "scripts",
     "acceptance-tests",
     "webpack",

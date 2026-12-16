@@ -1,4 +1,4 @@
-export { Player } from './model/Player';
-export type { History, Player as PlayerModel, PlayerInfo } from './model/types';
+export { Player } from '@seabattle/game-core';
+export type { History, PlayerInfo, PlayerModel } from '@seabattle/game-core';
 
 export { PlayerInfoForm } from './ui/PlayerInfoForm';

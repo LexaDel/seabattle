@@ -1,0 +1,256 @@
+import { io as ClientIo } from 'socket.io-client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('./config/env.js', () => ({
+  env: {
+    NODE_ENV: 'test',
+    PORT: 3001,
+    DATABASE_URL: 'postgresql://seabattle:seabattle@localhost:5432/seabattle',
+    CLIENT_ORIGIN: 'http://localhost:4173',
+    APP_URL: 'http://localhost:4173',
+    LOG_LEVEL: 'info',
+    API_VERSION: 'v1',
+    JWT_ACCESS_SECRET: 'test-secret-at-least-32-characters-long',
+    ACCESS_TOKEN_TTL_SECONDS: 900,
+    REFRESH_TOKEN_TTL_DAYS: 7,
+    MAIL_PROVIDER: 'console',
+    MAIL_FROM: 'Seabattle <no-reply@seabattle.local>',
+    AUTH_BYPASS: true,
+  },
+}));
+
+vi.mock('./controllers/user.controller.js', () => ({
+  registerController: vi.fn(),
+  statsController: vi.fn(),
+}));
+
+vi.mock('./controllers/emailVerification.controller.js', () => ({
+  verifyEmailController: vi.fn(),
+  resendVerificationController: vi.fn(),
+}));
+
+vi.mock('./controllers/passwordReset.controller.js', () => ({
+  forgotPasswordController: vi.fn(),
+  resetPasswordController: vi.fn(),
+}));
+
+vi.mock('./controllers/auth.controller.js', () => ({
+  loginController: vi.fn(),
+  logoutController: vi.fn(),
+  meController: vi.fn(),
+  refreshController: vi.fn(),
+}));
+
+import { loginController } from './controllers/auth.controller.js';
+import { resendVerificationController, verifyEmailController } from './controllers/emailVerification.controller.js';
+import { forgotPasswordController, resetPasswordController } from './controllers/passwordReset.controller.js';
+import { registerController, statsController } from './controllers/user.controller.js';
+import { createServerInstance } from './server.js';
+import { ApiError } from './utils/ApiError.js';
+
+describe('server', () => {
+  let server: ReturnType<typeof createServerInstance>;
+  let port: number;
+
+  beforeEach(async () => {
+    vi.mocked(registerController).mockImplementation(async (_req, res) => {
+      res.status(202).json({ success: true });
+    });
+    vi.mocked(loginController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(statsController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(verifyEmailController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(resendVerificationController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(forgotPasswordController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(resetPasswordController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    server = createServerInstance();
+    port = await server.start(0);
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await server.stop();
+  });
+
+  it('responds to healthcheck with status ok and package version', async () => {
+    const response = await fetch(`http://localhost:${port}/api/v1/health`);
+
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { status: string; version: string; timestamp: string };
+    expect(body.status).toBe('ok');
+    expect(typeof body.version).toBe('string');
+    expect(body.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(typeof body.timestamp).toBe('string');
+  });
+
+  it('trusts the first proxy hop for client IP rate limits', () => {
+    expect(server.app.get('trust proxy')).toBe(1);
+  });
+
+  it('accepts socket.io connections and emits disconnect', async () => {
+    const client = ClientIo(`http://localhost:${port}`);
+
+    await new Promise<void>((resolve, reject) => {
+      client.on('connect', resolve);
+      client.on('connect_error', reject);
+    });
+
+    const disconnectReason = await new Promise<string>((resolve) => {
+      client.on('disconnect', (reason) => {
+        resolve(reason);
+      });
+      client.disconnect();
+    });
+
+    expect(typeof disconnectReason).toBe('string');
+  });
+
+  it('can start on a specific port', async () => {
+    const specificServer = createServerInstance();
+    const specificPort = await specificServer.start(0);
+
+    expect(typeof specificPort).toBe('number');
+    expect(specificPort).toBeGreaterThan(0);
+
+    await specificServer.stop();
+  });
+
+  it('rejects stop when the HTTP server close fails', async () => {
+    vi.spyOn(server.httpServer, 'close').mockImplementation((callback?) => {
+      if (typeof callback === 'function') {
+        callback(new Error('close failure'));
+      }
+      return server.httpServer;
+    });
+
+    await expect(server.stop()).rejects.toThrow('close failure');
+  });
+
+  it('mounts auth routes under /api/:version/auth', async () => {
+    const response = await fetch(`http://localhost:${port}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'test@example.com', password: 'password123', displayName: 'Test' }),
+    });
+
+    expect(response.status).toBe(202);
+    expect(registerController).toHaveBeenCalled();
+  });
+
+  it('mounts the protected statistics route', async () => {
+    const response = await fetch(`http://localhost:${port}/api/v1/auth/me/stats`, {
+      headers: { Authorization: 'Bearer test-token' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(statsController).toHaveBeenCalled();
+  });
+
+  it('mounts email verification routes', async () => {
+    const verifyResponse = await fetch(`http://localhost:${port}/api/v1/auth/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: 'verify-token' }),
+    });
+
+    expect(verifyResponse.status).toBe(200);
+    expect(verifyEmailController).toHaveBeenCalled();
+
+    const resendResponse = await fetch(`http://localhost:${port}/api/v1/auth/resend-verification`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token' },
+    });
+
+    expect(resendResponse.status).toBe(200);
+    expect(resendVerificationController).toHaveBeenCalled();
+  });
+
+  it('mounts password reset routes', async () => {
+    const forgotResponse = await fetch(`http://localhost:${port}/api/v1/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'test@example.com' }),
+    });
+
+    expect(forgotResponse.status).toBe(200);
+    expect(forgotPasswordController).toHaveBeenCalled();
+
+    const resetResponse = await fetch(`http://localhost:${port}/api/v1/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: 'reset-token', password: 'NewPassword123!' }),
+    });
+
+    expect(resetResponse.status).toBe(200);
+    expect(resetPasswordController).toHaveBeenCalled();
+  });
+
+  it('passes async controller errors to the error handler', async () => {
+    vi.mocked(registerController).mockImplementation(() => {
+      throw new ApiError('bad request', 400);
+    });
+
+    const response = await fetch(`http://localhost:${port}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'test@example.com', password: 'password123', displayName: 'Test' }),
+    });
+
+    expect(response.status).toBe(400);
+    const body = (await response.json()) as { message: string };
+    expect(body.message).toBe('bad request');
+  });
+
+  it('rate limits auth endpoints', async () => {
+    const url = `http://localhost:${port}/api/v1/auth/register`;
+    const body = JSON.stringify({ email: 'test@example.com', password: 'Password123!', displayName: 'Test' });
+
+    for (let index = 0; index < 5; index += 1) {
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+    }
+
+    const blocked = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+
+    expect(blocked.status).toBe(429);
+  });
+
+  it('rate limits login attempts', async () => {
+    const url = `http://localhost:${port}/api/v1/auth/login`;
+    const body = JSON.stringify({ email: 'test@example.com', password: 'Password123!' });
+
+    for (let index = 0; index < 5; index += 1) {
+      await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+      });
+    }
+
+    const blocked = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body,
+    });
+
+    expect(blocked.status).toBe(429);
+  });
+});

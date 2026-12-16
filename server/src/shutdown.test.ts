@@ -1,0 +1,80 @@
+import { createServer } from 'node:http';
+import { Server as IoServer } from 'socket.io';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { gracefulShutdown } from './shutdown.js';
+
+describe('gracefulShutdown', () => {
+  let httpServer: ReturnType<typeof createServer>;
+  let io: IoServer;
+
+  beforeEach(() => {
+    httpServer = createServer();
+    io = new IoServer(httpServer);
+    httpServer.listen(0);
+  });
+
+  afterEach(async () => {
+    vi.restoreAllMocks();
+    await new Promise<void>((resolve) => {
+      httpServer.close(() => resolve());
+    });
+    await io.close();
+  });
+
+  it('closes Socket.IO and the HTTP server', async () => {
+    const ioCloseSpy = vi.spyOn(io, 'close');
+    const httpCloseSpy = vi.spyOn(httpServer, 'close').mockImplementation((callback?) => {
+      httpServer.closeAllConnections?.();
+      if (typeof callback === 'function') {
+        callback();
+      }
+      return httpServer;
+    });
+
+    await gracefulShutdown(httpServer, io, 'SIGTERM');
+
+    expect(ioCloseSpy).toHaveBeenCalled();
+    expect(httpCloseSpy).toHaveBeenCalled();
+  });
+
+  it('continues shutdown when Socket.IO close fails', async () => {
+    vi.spyOn(io, 'close').mockImplementation(() => Promise.reject(new Error('io failure')));
+    const httpCloseSpy = vi.spyOn(httpServer, 'close').mockImplementation((callback?) => {
+      if (typeof callback === 'function') {
+        callback();
+      }
+      return httpServer;
+    });
+
+    await gracefulShutdown(httpServer, io, 'SIGTERM');
+
+    expect(httpCloseSpy).toHaveBeenCalled();
+  });
+
+  it('sets exit code when HTTP server close fails', async () => {
+    vi.spyOn(httpServer, 'close').mockImplementation((callback?) => {
+      if (typeof callback === 'function') {
+        callback(new Error('http failure'));
+      }
+      return httpServer;
+    });
+
+    await gracefulShutdown(httpServer, io, 'SIGTERM');
+
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
+  });
+
+  it('handles an already closed HTTP server gracefully', async () => {
+    httpServer.close();
+    await new Promise<void>((resolve) => {
+      httpServer.on('close', resolve);
+    });
+
+    await gracefulShutdown(httpServer, io, 'SIGINT');
+
+    expect(process.exitCode).toBe(1);
+    process.exitCode = undefined;
+  });
+});

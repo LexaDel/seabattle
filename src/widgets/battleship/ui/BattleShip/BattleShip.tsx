@@ -1,21 +1,23 @@
+import type { PlayerInfo } from '@seabattle/game-core';
 import type { FC } from 'react';
 
-import { useEffect, useRef, useState } from 'react';
-
-import type { PlayerInfo } from '../../../../entities/player';
-import type { State } from '../../model/createInitialState';
-
-import { checkCoordinate, Field } from '../../../../entities/field';
 import {
   calculateCoordinate,
+  checkCoordinate,
   COMPUTER_NAME,
+  createAiState,
   GAME_MODE,
   GAME_OVER,
   highlightRiskCells,
   ply,
   STATUS,
   STEP_TIME,
-} from '../../../../entities/game';
+} from '@seabattle/game-core';
+import { useEffect, useRef, useState } from 'react';
+
+import type { State } from '../../model/createInitialState';
+
+import { Field } from '../../../../entities/field';
 import { PlayerInfoForm } from '../../../../entities/player';
 import { createInitialState, getPlayerNames } from '../../model/createInitialState';
 import { GameOver } from '../GameOver';
@@ -32,6 +34,7 @@ export const BattleShip: FC<BattleShipProps> = ({ players: playersProp, gameMode
   const stateRef = useRef(state);
   const queuePlayersRef = useRef<string[] | null>(null);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const aiStateRef = useRef(createAiState());
 
   if (queuePlayersRef.current === null) {
     queuePlayersRef.current = getPlayerNames(playersProp);
@@ -61,7 +64,7 @@ export const BattleShip: FC<BattleShipProps> = ({ players: playersProp, gameMode
   const computerStep = () => {
     scheduleTimeout(() => {
       const playerInfo = stateRef.current[stateRef.current.gameState] as PlayerInfo;
-      const { x, y } = calculateCoordinate(playerInfo);
+      const { x, y } = calculateCoordinate(playerInfo, aiStateRef.current);
       cellClick(x, y);
     }, 900);
   };

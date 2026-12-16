@@ -8,6 +8,9 @@ module.exports = {
   mode: 'development',
   entry: './src/app/index.tsx',
   resolve: {
+    alias: {
+      '@seabattle/game-core$': path.resolve(__dirname, 'packages/game-core/src'),
+    },
     extensions: ['.ts', '.tsx', '.js'],
   },
   output: {

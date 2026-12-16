@@ -1,11 +1,11 @@
+import { calculateCoordinate, GAME_MODE, GAME_OVER, ply, STEP_TIME } from '@seabattle/game-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { calculateCoordinate, GAME_MODE, GAME_OVER, ply, STEP_TIME } from '../../../../entities/game';
 import { BattleShip } from './BattleShip';
 
-vi.mock('../../../../entities/game', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../../../../entities/game')>();
+vi.mock('@seabattle/game-core', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@seabattle/game-core')>();
 
   return {
     ...actual,

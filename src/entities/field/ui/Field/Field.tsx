@@ -1,6 +1,5 @@
+import type { Row as RowModel } from '@seabattle/game-core';
 import type { FC } from 'react';
-
-import type { Row as RowModel } from '../../model/types';
 
 import { Row } from '../Row';
 

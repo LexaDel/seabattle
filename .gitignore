@@ -1,7 +1,12 @@
 # Dist folders
 build
+server/dist
+server/src/generated
 
 # Logs & Reports
+.env
+.env.local
+.env.*.local
 logs
 coverage
 coverage-baseline
@@ -28,5 +33,8 @@ node_modules/
 
 # Yarn Integrity file
 .yarn-integrity
+
+# Local docs
+docs/
 
 .idea

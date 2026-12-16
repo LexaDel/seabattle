@@ -2,6 +2,11 @@ import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  resolve: {
+    alias: {
+      '@seabattle/game-core': path.resolve(__dirname, 'packages/game-core/src'),
+    },
+  },
   css: {
     preprocessorOptions: {
       scss: {
@@ -12,7 +17,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    include: ['src/**/*.test.{ts,tsx}'],
+    include: ['src/**/*.test.{ts,tsx}', 'packages/**/*.test.ts'],
     clearMocks: true,
     restoreMocks: true,
     coverage: {
@@ -21,7 +26,7 @@ export default defineConfig({
       reportsDirectory: 'coverage',
       reportOnFailure: true,
       thresholds: { statements: 90, branches: 90, functions: 90, lines: 90 },
-      include: ['src/**/*.{ts,tsx}'],
+      include: ['src/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}'],
       exclude: [
         'src/**/*.test.{ts,tsx}',
         'src/**/*.d.ts',
@@ -29,6 +34,9 @@ export default defineConfig({
         'src/**/index.ts',
         'src/app/index.tsx',
         'src/app/lib/registerServiceWorker.ts',
+        'packages/**/*.test.ts',
+        'packages/**/*.d.ts',
+        'packages/**/index.ts',
       ],
     },
   },

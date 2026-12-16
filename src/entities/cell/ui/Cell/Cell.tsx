@@ -1,6 +1,5 @@
+import type { Cell as CellModel } from '@seabattle/game-core';
 import type { FC } from 'react';
-
-import type { Cell as CellModel } from '../../model/types';
 
 import './Cell.scss';
 
