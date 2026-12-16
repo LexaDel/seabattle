@@ -34,6 +34,7 @@ jobs:
       - name: Server typecheck
         env:
           DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
+          JWT_ACCESS_SECRET: ci-test-secret-at-least-32-characters-long
         run: yarn server:typecheck
 
       - name: Stylelint
@@ -89,6 +90,7 @@ jobs:
       - name: Test and coverage
         env:
           DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
+          JWT_ACCESS_SECRET: ci-test-secret-at-least-32-characters-long
         run: yarn test:coverage
 
       - name: Upload coverage report
