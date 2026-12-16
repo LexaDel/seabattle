@@ -2,6 +2,7 @@ import { Router } from 'express';
 
 import { loginController, logoutController, meController, refreshController } from '../controllers/auth.controller.js';
 import { resendVerificationController, verifyEmailController } from '../controllers/emailVerification.controller.js';
+import { forgotPasswordController, resetPasswordController } from '../controllers/passwordReset.controller.js';
 import { registerController } from '../controllers/user.controller.js';
 import { authMiddleware } from '../middleware/auth.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
@@ -19,6 +20,12 @@ const resendVerificationRateLimiter = createRateLimiter({
   keyGenerator: (req) => `resend:${String(req.userId)}`,
 });
 
+const forgotPasswordRateLimiter = createRateLimiter({
+  windowMs: 15 * 60_000,
+  max: 5,
+  keyGenerator: (req) => `${req.ip ?? 'unknown'}:${req.path}`,
+});
+
 const router = Router();
 
 router.post('/register', authRateLimiter, asyncHandler(registerController));
@@ -33,5 +40,7 @@ router.post(
   resendVerificationRateLimiter,
   asyncHandler(resendVerificationController),
 );
+router.post('/forgot-password', forgotPasswordRateLimiter, asyncHandler(forgotPasswordController));
+router.post('/reset-password', authRateLimiter, asyncHandler(resetPasswordController));
 
 export { router as authRoutes };

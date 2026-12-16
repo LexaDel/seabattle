@@ -28,7 +28,13 @@ vi.mock('./controllers/emailVerification.controller.js', () => ({
   resendVerificationController: vi.fn(),
 }));
 
+vi.mock('./controllers/passwordReset.controller.js', () => ({
+  forgotPasswordController: vi.fn(),
+  resetPasswordController: vi.fn(),
+}));
+
 import { resendVerificationController, verifyEmailController } from './controllers/emailVerification.controller.js';
+import { forgotPasswordController, resetPasswordController } from './controllers/passwordReset.controller.js';
 import { registerController } from './controllers/user.controller.js';
 import { createServerInstance } from './server.js';
 import { ApiError } from './utils/ApiError.js';
@@ -45,6 +51,12 @@ describe('server', () => {
       res.status(200).json({ success: true });
     });
     vi.mocked(resendVerificationController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(forgotPasswordController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(resetPasswordController).mockImplementation(async (_req, res) => {
       res.status(200).json({ success: true });
     });
     server = createServerInstance();
@@ -134,6 +146,26 @@ describe('server', () => {
 
     expect(resendResponse.status).toBe(200);
     expect(resendVerificationController).toHaveBeenCalled();
+  });
+
+  it('mounts password reset routes', async () => {
+    const forgotResponse = await fetch(`http://localhost:${port}/api/v1/auth/forgot-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: 'test@example.com' }),
+    });
+
+    expect(forgotResponse.status).toBe(200);
+    expect(forgotPasswordController).toHaveBeenCalled();
+
+    const resetResponse = await fetch(`http://localhost:${port}/api/v1/auth/reset-password`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: 'reset-token', password: 'NewPassword123!' }),
+    });
+
+    expect(resetResponse.status).toBe(200);
+    expect(resetPasswordController).toHaveBeenCalled();
   });
 
   it('passes async controller errors to the error handler', async () => {
