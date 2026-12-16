@@ -1,6 +1,8 @@
 import 'dotenv/config';
 import { defineConfig } from 'vitest/config';
 
+process.env.JWT_ACCESS_SECRET ??= 'test-secret-at-least-32-characters-long';
+
 export default defineConfig({
   test: {
     environment: 'node',
