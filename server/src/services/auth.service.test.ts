@@ -25,7 +25,7 @@ import { verify } from '@node-rs/argon2';
 import { prisma } from '../prisma.js';
 import { getUserById, login, logout, logoutAll, refresh } from './auth.service.js';
 
-const createUser = () => ({
+const createUser = (overrides: Partial<Record<string, unknown>> = {}) => ({
   id: 'user-1',
   email: 'test@example.com',
   displayName: 'Test User',
@@ -34,6 +34,7 @@ const createUser = () => ({
   wins: 0,
   losses: 0,
   createdAt: new Date(),
+  ...overrides,
 });
 
 const createSession = () => ({
@@ -60,6 +61,7 @@ describe('login', () => {
       id: 'user-1',
       email: 'test@example.com',
       displayName: 'Test User',
+      emailVerified: false,
       wins: 0,
       losses: 0,
     });
@@ -148,9 +150,18 @@ describe('getUserById', () => {
       id: 'user-1',
       email: 'test@example.com',
       displayName: 'Test User',
+      emailVerified: false,
       wins: 0,
       losses: 0,
     });
+  });
+
+  it('maps verified email status', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(createUser({ emailVerifiedAt: new Date() }));
+
+    const user = await getUserById('user-1');
+
+    expect(user.emailVerified).toBe(true);
   });
 
   it('throws 404 for missing user', async () => {

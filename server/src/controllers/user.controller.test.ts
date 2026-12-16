@@ -112,6 +112,7 @@ describe('registerController', () => {
       id: 'user-1',
       email: 'test@example.com',
       displayName: 'Test User',
+      emailVerified: false,
       wins: 0,
       losses: 0,
     });
@@ -130,6 +131,7 @@ describe('registerController', () => {
         id: 'user-1',
         email: 'test@example.com',
         displayName: 'Test User',
+        emailVerified: false,
         wins: 0,
         losses: 0,
       },

@@ -14,9 +14,15 @@ vi.mock('@node-rs/argon2', () => ({
   Algorithm: { Argon2id: 'Argon2id' },
 }));
 
+vi.mock('./emailVerification.service.js', () => ({
+  sendVerificationEmail: vi.fn(),
+}));
+
 import { hash } from '@node-rs/argon2';
 
+import { logger } from '../logger.js';
 import { prisma } from '../prisma.js';
+import { sendVerificationEmail } from './emailVerification.service.js';
 import { registerUser } from './user.service.js';
 
 const createUser = (overrides: Partial<Record<string, unknown>> = {}) => ({
@@ -34,6 +40,7 @@ const createUser = (overrides: Partial<Record<string, unknown>> = {}) => ({
 describe('registerUser', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(sendVerificationEmail).mockResolvedValue(undefined);
   });
 
   it('creates a user when email and display name are available', async () => {
@@ -54,12 +61,36 @@ describe('registerUser', () => {
         displayName: 'Test User',
       },
     });
+    expect(sendVerificationEmail).toHaveBeenCalledWith({
+      id: 'user-1',
+      email: 'test@example.com',
+    });
     expect(result).toEqual({
       id: 'user-1',
       email: 'test@example.com',
       displayName: 'Test User',
+      emailVerified: false,
       wins: 0,
       losses: 0,
+    });
+  });
+
+  it('still registers the user when sending the verification email fails', async () => {
+    vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
+    vi.mocked(prisma.user.create).mockResolvedValue(createUser());
+    vi.mocked(sendVerificationEmail).mockRejectedValue(new Error('mail outage'));
+    const loggerError = vi.spyOn(logger, 'error').mockImplementation(() => undefined);
+
+    const result = await registerUser({
+      email: 'test@example.com',
+      password: 'Password123!',
+      displayName: 'Test User',
+    });
+
+    expect(result.id).toBe('user-1');
+    expect(loggerError).toHaveBeenCalledWith('Failed to send verification email', {
+      userId: 'user-1',
+      error: 'mail outage',
     });
   });
 

@@ -35,7 +35,14 @@ describe('auth controllers', () => {
       const res = createResponse();
 
       vi.mocked(login).mockResolvedValue({
-        user: { id: 'user-1', email: 'test@example.com', displayName: 'Test', wins: 0, losses: 0 },
+        user: {
+          id: 'user-1',
+          email: 'test@example.com',
+          displayName: 'Test',
+          emailVerified: false,
+          wins: 0,
+          losses: 0,
+        },
         tokens: { accessToken: 'access', refreshToken: 'refresh' },
       });
 
@@ -46,7 +53,14 @@ describe('auth controllers', () => {
       expect(res.json).toHaveBeenCalledWith({
         success: true,
         data: {
-          user: { id: 'user-1', email: 'test@example.com', displayName: 'Test', wins: 0, losses: 0 },
+          user: {
+            id: 'user-1',
+            email: 'test@example.com',
+            displayName: 'Test',
+            emailVerified: false,
+            wins: 0,
+            losses: 0,
+          },
           tokens: { accessToken: 'access', refreshToken: 'refresh' },
         },
       });
@@ -105,6 +119,7 @@ describe('auth controllers', () => {
         id: 'user-1',
         email: 'test@example.com',
         displayName: 'Test',
+        emailVerified: false,
         wins: 0,
         losses: 0,
       });
@@ -114,7 +129,14 @@ describe('auth controllers', () => {
       expect(getUserById).toHaveBeenCalledWith('user-1');
       expect(res.json).toHaveBeenCalledWith({
         success: true,
-        data: { id: 'user-1', email: 'test@example.com', displayName: 'Test', wins: 0, losses: 0 },
+        data: {
+          id: 'user-1',
+          email: 'test@example.com',
+          displayName: 'Test',
+          emailVerified: false,
+          wins: 0,
+          losses: 0,
+        },
       });
     });
 

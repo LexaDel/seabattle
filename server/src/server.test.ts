@@ -7,11 +7,14 @@ vi.mock('./config/env.js', () => ({
     PORT: 3001,
     DATABASE_URL: 'postgresql://seabattle:seabattle@localhost:5432/seabattle',
     CLIENT_ORIGIN: 'http://localhost:4173',
+    APP_URL: 'http://localhost:4173',
     LOG_LEVEL: 'info',
     API_VERSION: 'v1',
     JWT_ACCESS_SECRET: 'test-secret-at-least-32-characters-long',
     ACCESS_TOKEN_TTL_SECONDS: 900,
     REFRESH_TOKEN_TTL_DAYS: 7,
+    MAIL_PROVIDER: 'console',
+    MAIL_FROM: 'Seabattle <no-reply@seabattle.local>',
     AUTH_BYPASS: true,
   },
 }));
@@ -20,6 +23,12 @@ vi.mock('./controllers/user.controller.js', () => ({
   registerController: vi.fn(),
 }));
 
+vi.mock('./controllers/emailVerification.controller.js', () => ({
+  verifyEmailController: vi.fn(),
+  resendVerificationController: vi.fn(),
+}));
+
+import { resendVerificationController, verifyEmailController } from './controllers/emailVerification.controller.js';
 import { registerController } from './controllers/user.controller.js';
 import { createServerInstance } from './server.js';
 import { ApiError } from './utils/ApiError.js';
@@ -31,6 +40,12 @@ describe('server', () => {
   beforeEach(async () => {
     vi.mocked(registerController).mockImplementation(async (_req, res) => {
       res.status(201).json({ success: true });
+    });
+    vi.mocked(verifyEmailController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(resendVerificationController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
     });
     server = createServerInstance();
     port = await server.start(0);
@@ -100,6 +115,25 @@ describe('server', () => {
 
     expect(response.status).toBe(201);
     expect(registerController).toHaveBeenCalled();
+  });
+
+  it('mounts email verification routes', async () => {
+    const verifyResponse = await fetch(`http://localhost:${port}/api/v1/auth/verify-email`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ token: 'verify-token' }),
+    });
+
+    expect(verifyResponse.status).toBe(200);
+    expect(verifyEmailController).toHaveBeenCalled();
+
+    const resendResponse = await fetch(`http://localhost:${port}/api/v1/auth/resend-verification`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token' },
+    });
+
+    expect(resendResponse.status).toBe(200);
+    expect(resendVerificationController).toHaveBeenCalled();
   });
 
   it('passes async controller errors to the error handler', async () => {

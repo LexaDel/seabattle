@@ -1,8 +1,10 @@
 import { hash, Algorithm } from '@node-rs/argon2';
 
+import { logger } from '../logger.js';
 import { prisma } from '../prisma.js';
 import { ApiError } from '../utils/ApiError.js';
 import { isUniqueConstraintError } from '../utils/isUniqueConstraintError.js';
+import { sendVerificationEmail } from './emailVerification.service.js';
 
 export interface RegisterUserInput {
   email: string;
@@ -14,6 +16,7 @@ export interface UserDto {
   id: string;
   email: string;
   displayName: string;
+  emailVerified: boolean;
   wins: number;
   losses: number;
 }
@@ -48,10 +51,20 @@ export async function registerUser(input: RegisterUserInput): Promise<UserDto> {
       },
     });
 
+    try {
+      await sendVerificationEmail({ id: user.id, email: user.email });
+    } catch (error) {
+      logger.error('Failed to send verification email', {
+        userId: user.id,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
+
     return {
       id: user.id,
       email: user.email,
       displayName: user.displayName,
+      emailVerified: user.emailVerifiedAt !== null,
       wins: user.wins,
       losses: user.losses,
     };
