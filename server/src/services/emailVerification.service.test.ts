@@ -34,8 +34,6 @@ import {
   RESEND_MAX_PER_WINDOW,
   RESEND_WINDOW_MS,
   VERIFICATION_TOKEN_TTL_MS,
-  buildVerificationLink,
-  createVerificationEmail,
   resendVerificationEmail,
   sendVerificationEmail,
   verifyEmail,
@@ -72,20 +70,6 @@ const extractToken = (value: string): string => {
   }
   return match[1];
 };
-
-describe('verification email content', () => {
-  it('builds a link to the client app', () => {
-    expect(buildVerificationLink('abc')).toBe('https://seabattle.example.com/verify-email?token=abc');
-  });
-
-  it('includes the link in text and html bodies', () => {
-    const email = createVerificationEmail('abc');
-
-    expect(email.subject).toContain('Seabattle');
-    expect(email.text).toContain('https://seabattle.example.com/verify-email?token=abc');
-    expect(email.html).toContain('https://seabattle.example.com/verify-email?token=abc');
-  });
-});
 
 describe('sendVerificationEmail', () => {
   beforeEach(() => {

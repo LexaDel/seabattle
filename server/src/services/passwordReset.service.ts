@@ -1,32 +1,16 @@
 import { hash, Algorithm } from '@node-rs/argon2';
 
-import { env } from '../config/env.js';
 import { logger } from '../logger.js';
 import { prisma } from '../prisma.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateToken, sha256 } from '../utils/crypto.js';
-import { sendMail, type MailMessage } from './mail.service.js';
+import { sendMail } from './mail.service.js';
+import { createPasswordResetEmail } from './mailTemplates.js';
 
 export const PASSWORD_RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 export const PASSWORD_RESET_REQUEST_COOLDOWN_MS = 60 * 1000;
 export const PASSWORD_RESET_REQUEST_WINDOW_MS = 60 * 60 * 1000;
 export const PASSWORD_RESET_MAX_REQUESTS_PER_WINDOW = 5;
-
-export function buildPasswordResetLink(token: string): string {
-  const url = new URL('/reset-password', env.APP_URL);
-  url.searchParams.set('token', token);
-  return url.toString();
-}
-
-export function createPasswordResetEmail(token: string): Omit<MailMessage, 'to'> {
-  const link = buildPasswordResetLink(token);
-
-  return {
-    subject: 'Сброс пароля в Seabattle',
-    text: `Здравствуйте!\n\nДля установки нового пароля перейдите по ссылке:\n${link}\n\nСсылка действует 1 час. Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо.`,
-    html: `<p>Здравствуйте!</p><p>Для установки нового пароля перейдите по ссылке: <a href="${link}">${link}</a></p><p>Ссылка действует 1 час. Если вы не запрашивали сброс пароля, просто проигнорируйте это письмо.</p>`,
-  };
-}
 
 export async function requestPasswordReset(email: string): Promise<void> {
   const user = await prisma.user.findFirst({

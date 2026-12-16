@@ -11,8 +11,9 @@ const envSchema = z.object({
   JWT_ACCESS_SECRET: z.string().min(32),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),
-  MAIL_PROVIDER: z.enum(['console', 'resend']).default('console'),
+  MAIL_PROVIDER: z.enum(['console', 'smtp', 'resend']).default('console'),
   MAIL_FROM: z.string().min(1).default('Seabattle <no-reply@seabattle.local>'),
+  MAIL_SMTP_URL: z.string().url().default('smtp://localhost:1025'),
   MAIL_API_KEY: z.string().min(1).optional(),
   AUTH_BYPASS: z
     .string()

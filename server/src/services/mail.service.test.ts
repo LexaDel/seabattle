@@ -1,9 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockEnv = vi.hoisted(() => ({
-  MAIL_PROVIDER: 'console' as 'console' | 'resend',
+  MAIL_PROVIDER: 'console' as 'console' | 'smtp' | 'resend',
   MAIL_FROM: 'Seabattle <no-reply@test.com>',
+  MAIL_SMTP_URL: 'smtp://localhost:1025',
   MAIL_API_KEY: undefined as string | undefined,
+}));
+
+const nodemailerMock = vi.hoisted(() => ({
+  createTransport: vi.fn(),
+  sendMail: vi.fn(),
+  close: vi.fn(),
+}));
+
+vi.mock('nodemailer', () => ({
+  default: { createTransport: nodemailerMock.createTransport },
 }));
 
 vi.mock('../config/env.js', () => ({ env: mockEnv }));
@@ -32,6 +43,11 @@ describe('sendMail', () => {
     vi.clearAllMocks();
     mockEnv.MAIL_PROVIDER = 'console';
     mockEnv.MAIL_API_KEY = undefined;
+    nodemailerMock.createTransport.mockReturnValue({
+      sendMail: nodemailerMock.sendMail,
+      close: nodemailerMock.close,
+    });
+    nodemailerMock.sendMail.mockResolvedValue({});
   });
 
   afterEach(() => {
@@ -45,6 +61,33 @@ describe('sendMail', () => {
       to: message.to,
       subject: message.subject,
       text: message.text,
+    });
+  });
+
+  describe('smtp transport', () => {
+    beforeEach(() => {
+      mockEnv.MAIL_PROVIDER = 'smtp';
+    });
+
+    it('sends the message through the configured SMTP server', async () => {
+      await sendMail(message);
+
+      expect(nodemailerMock.createTransport).toHaveBeenCalledWith('smtp://localhost:1025');
+      expect(nodemailerMock.sendMail).toHaveBeenCalledWith({
+        from: mockEnv.MAIL_FROM,
+        to: message.to,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      });
+      expect(nodemailerMock.close).toHaveBeenCalledTimes(1);
+    });
+
+    it('closes the SMTP transport after a failure', async () => {
+      nodemailerMock.sendMail.mockRejectedValue(new Error('smtp unavailable'));
+
+      await expect(sendMail(message)).rejects.toThrow('smtp unavailable');
+      expect(nodemailerMock.close).toHaveBeenCalledTimes(1);
     });
   });
 

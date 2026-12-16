@@ -1,8 +1,8 @@
-import { env } from '../config/env.js';
 import { prisma } from '../prisma.js';
 import { ApiError } from '../utils/ApiError.js';
 import { generateToken, sha256 } from '../utils/crypto.js';
-import { sendMail, type MailMessage } from './mail.service.js';
+import { sendMail } from './mail.service.js';
+import { createVerificationEmail } from './mailTemplates.js';
 
 export const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 export const RESEND_COOLDOWN_MS = 60 * 1000;
@@ -12,22 +12,6 @@ export const RESEND_MAX_PER_WINDOW = 5;
 export interface VerificationRecipient {
   id: string;
   email: string;
-}
-
-export function buildVerificationLink(token: string): string {
-  const url = new URL('/verify-email', env.APP_URL);
-  url.searchParams.set('token', token);
-  return url.toString();
-}
-
-export function createVerificationEmail(token: string): Omit<MailMessage, 'to'> {
-  const link = buildVerificationLink(token);
-
-  return {
-    subject: 'Подтвердите email в Seabattle',
-    text: `Здравствуйте!\n\nПодтвердите адрес электронной почты, перейдя по ссылке:\n${link}\n\nСсылка действует 24 часа. Если вы не регистрировались, просто проигнорируйте это письмо.`,
-    html: `<p>Здравствуйте!</p><p>Подтвердите адрес электронной почты, перейдя по ссылке: <a href="${link}">${link}</a></p><p>Ссылка действует 24 часа. Если вы не регистрировались, просто проигнорируйте это письмо.</p>`,
-  };
 }
 
 export async function sendVerificationEmail(user: VerificationRecipient): Promise<void> {

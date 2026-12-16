@@ -54,8 +54,6 @@ import {
   PASSWORD_RESET_MAX_REQUESTS_PER_WINDOW,
   PASSWORD_RESET_REQUEST_COOLDOWN_MS,
   PASSWORD_RESET_TOKEN_TTL_MS,
-  buildPasswordResetLink,
-  createPasswordResetEmail,
   requestPasswordReset,
   resetPassword,
 } from './passwordReset.service.js';
@@ -89,21 +87,6 @@ const extractToken = (value: string): string => {
   }
   return match[1];
 };
-
-describe('password reset email content', () => {
-  it('builds a link to the client app', () => {
-    expect(buildPasswordResetLink('abc')).toBe('https://seabattle.example.com/reset-password?token=abc');
-  });
-
-  it('includes the link and lifetime in text and html bodies', () => {
-    const email = createPasswordResetEmail('abc');
-
-    expect(email.subject).toContain('Seabattle');
-    expect(email.text).toContain('https://seabattle.example.com/reset-password?token=abc');
-    expect(email.text).toContain('1 час');
-    expect(email.html).toContain('https://seabattle.example.com/reset-password?token=abc');
-  });
-});
 
 describe('requestPasswordReset', () => {
   beforeEach(() => {

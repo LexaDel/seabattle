@@ -1,3 +1,5 @@
+import nodemailer from 'nodemailer';
+
 import { env } from '../config/env.js';
 import { logger } from '../logger.js';
 
@@ -14,11 +16,32 @@ export async function sendMail(message: MailMessage): Promise<void> {
     return;
   }
 
+  if (env.MAIL_PROVIDER === 'smtp') {
+    await sendViaSmtp(message);
+    return;
+  }
+
   logger.info('Email sent (console transport)', {
     to: message.to,
     subject: message.subject,
     text: message.text,
   });
+}
+
+async function sendViaSmtp(message: MailMessage): Promise<void> {
+  const transport = nodemailer.createTransport(env.MAIL_SMTP_URL);
+
+  try {
+    await transport.sendMail({
+      from: env.MAIL_FROM,
+      to: message.to,
+      subject: message.subject,
+      text: message.text,
+      html: message.html,
+    });
+  } finally {
+    transport.close();
+  }
 }
 
 async function sendViaResend(message: MailMessage): Promise<void> {
