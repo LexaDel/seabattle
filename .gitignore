@@ -1,5 +1,6 @@
 # Dist folders
 build
+server/dist
 
 # Logs & Reports
 logs
