@@ -5,7 +5,9 @@
   "scripts": {
     "start": "webpack serve --mode development --open --hot",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.e2e.json",
-    "lint": "oxlint src e2e playwright.config.ts && stylelint \"src/**/*.scss\"",
+    "lint": "yarn lint:js && yarn lint:styles",
+    "lint:js": "oxlint src e2e playwright.config.ts",
+    "lint:styles": "stylelint \"src/**/*.scss\"",
     "lint:fix": "oxlint src e2e playwright.config.ts --fix && stylelint \"src/**/*.scss\" --fix",
     "format": "oxfmt",
     "format:check": "oxfmt --check",

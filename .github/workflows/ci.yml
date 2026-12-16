@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Typecheck and build
+  checks:
+    name: Checks
     runs-on: ubuntu-latest
 
     steps:
@@ -28,11 +28,33 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
-      - name: Lint
-        run: yarn lint
-
       - name: Typecheck
         run: yarn typecheck
+
+      - name: Stylelint
+        run: yarn lint:styles
+
+      - name: Lint
+        run: yarn lint:js
+
+  unit:
+    name: Unit tests
+    needs: checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
 
       - name: Test and coverage
         run: yarn test:coverage
@@ -54,9 +76,6 @@ jobs:
           file-coverage-mode: none
           threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
 
-      - name: Build
-        run: yarn build
-
       - name: Prepare coverage baseline
         if: github.event_name == 'push' && github.ref == 'refs/heads/master'
         run: |
@@ -73,6 +92,7 @@ jobs:
 
   e2e:
     name: End-to-end
+    needs: checks
     runs-on: ubuntu-latest
 
     steps:
@@ -115,6 +135,7 @@ jobs:
 
   visual:
     name: Visual regression
+    needs: checks
     runs-on: ubuntu-latest
 
     steps:
@@ -149,16 +170,45 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-visual-report
           path: |
             playwright-report
             test-results
           if-no-files-found: ignore
 
+  build:
+    name: Build
+    needs: [unit, e2e, visual]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Build
+        run: yarn build
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: build
+          if-no-files-found: error
+
   coverage-report:
     name: Coverage report
+    needs: unit
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    needs: build
     runs-on: ubuntu-latest
     permissions:
       contents: read

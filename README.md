@@ -13,7 +13,15 @@ It's project for fun and improve skills
 - `yarn test:visual:update` — update Playwright screenshots for the current OS.
 - `yarn lint`, `yarn typecheck`, `yarn format:check` — run quality checks.
 
-CI publishes the coverage report as a workflow summary, an artifact, and a pull request comment with the coverage delta against the latest `master` baseline.
+## CI
+
+CI runs in three stages:
+
+1. **Checks** — `yarn typecheck`, `yarn lint:styles`, `yarn lint:js`.
+2. **Tests** — run in parallel: unit tests with coverage, end-to-end tests, and visual regression tests.
+3. **Build** — production bundle, only after all test jobs pass.
+
+Coverage is published as a workflow summary, an artifact, and a pull request comment with the delta against the latest `master` baseline.
 
 ## End-to-end tests
 
