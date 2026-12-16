@@ -10,6 +10,10 @@ import { EMAIL_VERIFICATION_REQUIRED_MESSAGE, isEmailVerified } from './services
 import { registerRoomSocketHandlers } from './socketRooms.js';
 
 export function registerSocketHandlers(io: IoServer, roomService: RoomService): void {
+  roomService.setGameStateListener((view) => {
+    io.to(view.roomCode).emit('game:state', view);
+  });
+
   io.use(async (socket, next) => {
     if (env.AUTH_BYPASS) {
       socket.data.userId = 'bypass-user-id';

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('./game.service.js', () => ({
   cleanupExpiredRooms: vi.fn(),
   createGame: vi.fn(),
+  finishGame: vi.fn(),
   getGameByRoomCode: vi.fn(),
   joinGame: vi.fn(),
   leavePendingGame: vi.fn(),
@@ -13,6 +14,7 @@ vi.mock('./game.service.js', () => ({
 import {
   cleanupExpiredRooms,
   createGame,
+  finishGame,
   getGameByRoomCode,
   joinGame,
   leavePendingGame,
@@ -44,6 +46,14 @@ const withPlayers = (overrides: Partial<Record<string, unknown>> = {}) =>
     ...overrides,
   });
 
+async function startBattle(service: RoomService): Promise<void> {
+  await service.createRoom('user-1', 'socket-1');
+  await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+  await service.setReady('ABC23456', 'user-1', true);
+  await service.setReady('ABC23456', 'user-2', true);
+  await service.startRoom('ABC23456', 'user-1');
+}
+
 describe('RoomService', () => {
   let service: RoomService;
 
@@ -53,6 +63,9 @@ describe('RoomService', () => {
     vi.mocked(createGame).mockResolvedValue(createGameState() as never);
     vi.mocked(joinGame).mockResolvedValue(withPlayers() as never);
     vi.mocked(startGame).mockResolvedValue(withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() }) as never);
+    vi.mocked(finishGame).mockResolvedValue(
+      withPlayers({ status: 'FINISHED', winnerId: 'user-1', finishedAt: new Date() }) as never,
+    );
     vi.mocked(leavePendingGame).mockResolvedValue(createGameState() as never);
     vi.mocked(surrenderGame).mockResolvedValue(
       withPlayers({ status: 'FORFEITED', winnerId: 'user-2', finishedAt: new Date() }) as never,
@@ -144,6 +157,11 @@ describe('RoomService', () => {
     const view = await service.startRoom('ABC23456', 'user-1');
 
     expect(view.status).toBe('IN_PROGRESS');
+    expect(view.game).toMatchObject({
+      currentTurnUserId: 'user-1',
+      winnerId: null,
+    });
+    expect(view.game?.turnDeadline).toBeTypeOf('string');
     expect(startGame).toHaveBeenCalledWith('game-1');
   });
 
@@ -230,6 +248,97 @@ describe('RoomService', () => {
 
   it('validates the room code', async () => {
     await expect(service.setReady('', 'user-1', true)).rejects.toThrow('Room code is required');
+  });
+
+  it('rejects a shot before the game starts', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 })).rejects.toThrow('not in progress');
+  });
+
+  it('rejects a shot out of turn', async () => {
+    await startBattle(service);
+
+    await expect(service.takeShot('ABC23456', 'user-2', { x: 0, y: 0 })).rejects.toThrow('Not your turn');
+  });
+
+  it('validates shot coordinates', async () => {
+    await startBattle(service);
+
+    await expect(service.takeShot('ABC23456', 'user-1', { x: -1, y: 0 })).rejects.toThrow(
+      'Coordinates must be integers from 0 to 9',
+    );
+    await expect(service.takeShot('ABC23456', 'user-1', { x: 0.5, y: 0 })).rejects.toThrow(
+      'Coordinates must be integers from 0 to 9',
+    );
+    await expect(service.takeShot('ABC23456', 'user-1', { x: 10, y: 0 })).rejects.toThrow(
+      'Coordinates must be integers from 0 to 9',
+    );
+  });
+
+  it('applies a shot and passes the turn', async () => {
+    await startBattle(service);
+
+    const result = await service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 });
+
+    expect(result.cell).toMatchObject({ x: 0, y: 0 });
+    expect(['hit', 'miss']).toContain(result.cell.state);
+    expect(result.game.currentTurnUserId).toBe('user-2');
+    expect(result.game.turnDeadline).toBeTypeOf('string');
+    expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-2');
+  });
+
+  it('rejects targeting the same cell twice', async () => {
+    await startBattle(service);
+    await service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 });
+    await service.takeShot('ABC23456', 'user-2', { x: 0, y: 0 });
+
+    await expect(service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 })).rejects.toThrow(
+      'out of bounds or has already been targeted',
+    );
+  });
+
+  it('finishes the game and records the winner', async () => {
+    await startBattle(service);
+    let winningResult: Awaited<ReturnType<RoomService['takeShot']>> | undefined;
+
+    for (let index = 0; index < 200; index += 1) {
+      const coordinateIndex = Math.floor(index / 2);
+      const result = await service.takeShot('ABC23456', index % 2 === 0 ? 'user-1' : 'user-2', {
+        x: Math.floor(coordinateIndex / 10),
+        y: coordinateIndex % 10,
+      });
+
+      if (result.game.winnerId) {
+        winningResult = result;
+        break;
+      }
+    }
+
+    expect(['user-1', 'user-2']).toContain(winningResult?.game.winnerId);
+    expect(winningResult?.game.currentTurnUserId).toBeNull();
+    expect(finishGame).toHaveBeenCalledWith('game-1', winningResult?.game.winnerId);
+  });
+
+  it('passes the turn on timeout and notifies listeners', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000);
+      await startBattle(service);
+      const listener = vi.fn();
+      service.setGameStateListener(listener);
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-2');
+      expect(listener).toHaveBeenCalledWith(expect.objectContaining({ currentTurnUserId: 'user-2' }));
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-1');
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
   });
 
   it('starts and stops the cleanup timer idempotently', async () => {

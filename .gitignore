@@ -2,6 +2,7 @@
 build
 server/dist
 server/src/generated
+packages/game-core/dist
 
 # Logs & Reports
 .env

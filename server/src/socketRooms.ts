@@ -43,6 +43,14 @@ export function registerRoomSocketHandlers(io: IoServer, socket: Socket, roomSer
     });
   });
 
+  socket.on('game:shot', async (payload: unknown, ackValue?: unknown) => {
+    await execute(socket, ackValue, async () => {
+      const result = await roomService.takeShot(readRoomCode(payload), userId, readShotCoordinates(payload));
+      io.to(result.game.roomCode).emit('game:state', result.game);
+      return result;
+    });
+  });
+
   socket.on('room:leave', async (payload: unknown, ackValue?: unknown) => {
     await execute(socket, ackValue, async () => {
       const result = await roomService.leaveRoom(readRoomCode(payload), userId, socket.id);
@@ -115,6 +123,20 @@ function readRoomCode(payload: unknown): string {
   }
 
   return roomCode;
+}
+
+function readShotCoordinates(payload: unknown): { x: number; y: number } {
+  if (typeof payload !== 'object' || payload === null || !('x' in payload) || !('y' in payload)) {
+    throw new ApiError('Coordinates are required', 400);
+  }
+
+  const { x, y } = payload as { x: unknown; y: unknown };
+
+  if (typeof x !== 'number' || typeof y !== 'number') {
+    throw new ApiError('Coordinates must be numbers', 400);
+  }
+
+  return { x, y };
 }
 
 function readReady(payload: unknown): boolean {

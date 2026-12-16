@@ -33,6 +33,7 @@ describe('room socket handlers', () => {
     leaveRoom: ReturnType<typeof vi.fn>;
     reconnectRoom: ReturnType<typeof vi.fn>;
     surrenderRoom: ReturnType<typeof vi.fn>;
+    takeShot: ReturnType<typeof vi.fn>;
     disconnectSocket: ReturnType<typeof vi.fn>;
   };
 
@@ -59,6 +60,11 @@ describe('room socket handlers', () => {
       leaveRoom: vi.fn().mockResolvedValue({ closed: false, view: createView() }),
       reconnectRoom: vi.fn().mockResolvedValue(createView()),
       surrenderRoom: vi.fn().mockResolvedValue(createView({ status: 'FORFEITED' })),
+      takeShot: vi.fn().mockResolvedValue({
+        cell: { x: 0, y: 0, state: 'miss' },
+        message: 'Промахнулся',
+        game: { roomCode: 'ABC23456', currentTurnUserId: 'user-2' },
+      }),
       disconnectSocket: vi.fn().mockReturnValue(null),
     };
 
@@ -93,6 +99,27 @@ describe('room socket handlers', () => {
     expect(roomService.setReady).toHaveBeenCalledWith('ABC23456', 'user-1', true);
     expect(roomService.startRoom).toHaveBeenCalledWith('ABC23456', 'user-1');
     expect(ioEmit).toHaveBeenCalledWith('room:state', expect.objectContaining({ status: 'IN_PROGRESS' }));
+  });
+
+  it('handles a shot and broadcasts the authoritative game state', async () => {
+    const ack = vi.fn();
+
+    await handlers.get('game:shot')!({ roomCode: 'ABC23456', x: 0, y: 0 } as never, ack as never);
+
+    expect(roomService.takeShot).toHaveBeenCalledWith('ABC23456', 'user-1', { x: 0, y: 0 });
+    expect(ioEmit).toHaveBeenCalledWith('game:state', expect.objectContaining({ currentTurnUserId: 'user-2' }));
+    expect(ack).toHaveBeenCalledWith({
+      success: true,
+      data: expect.objectContaining({ cell: { x: 0, y: 0, state: 'miss' } }),
+    });
+  });
+
+  it('validates shot coordinates', async () => {
+    await handlers.get('game:shot')!({ roomCode: 'ABC23456' } as never);
+    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Coordinates are required' });
+
+    await handlers.get('game:shot')!({ roomCode: 'ABC23456', x: '0', y: 0 } as never);
+    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Coordinates must be numbers' });
   });
 
   it('handles leaving a room without closing it', async () => {
