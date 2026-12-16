@@ -19,7 +19,7 @@ CI runs in three stages:
 
 1. **Checks** — `yarn typecheck`, `yarn lint:styles`, `yarn lint:js`.
 2. **Tests** — run in parallel: unit tests with coverage, end-to-end tests, and visual regression tests.
-3. **Build** — production bundle, only after all test jobs pass.
+3. **Build** — production bundle after `Checks` pass. It runs even if tests fail, so buildability is verified independently; on failed checks it is skipped.
 
 Coverage is published as a workflow summary, an artifact, and a pull request comment with the delta against the latest `master` baseline.
 

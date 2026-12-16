@@ -33,7 +33,7 @@ yarn build
 Файл `.github/workflows/ci.yml` выполняет на push/PR в `master` три этапа:
 1. `Checks` — `yarn install --frozen-lockfile`, `yarn typecheck`, `yarn lint:styles`, `yarn lint:js`.
 2. `Unit tests`, `End-to-end`, `Visual regression` — параллельно после `Checks`. Unit-тесты идут с покрытием и порогами 90%; Playwright-проекты запускаются в контейнере `mcr.microsoft.com/playwright:v1.66.0-noble` и сами собирают приложение для сервера.
-3. `Build` — `yarn build` только после успешного завершения всех тестовых job'ов; готовый `build/` публикуется артефактом.
+3. `Build` — `yarn build` после завершения всех тестовых job'ов, если `Checks` прошли. Запускается даже при падении тестов, чтобы отдельно проверить собираемость; при упавших `Checks` пропускается. Готовый `build/` публикуется артефактом.
 
 Job `Checks` может быть обязательной проверкой ветки `master`.
 Coverage публикуется как workflow summary, артефакт `coverage` и комментарий в PR с изменением покрытия относительно последнего baseline из `master` (baseline сохраняется в Actions cache на push в `master`). Сводка появляется один раз за запуск: для PR из своего репозитория её публикует job `Coverage report` вместе с комментарием, в остальных случаях — job `Unit tests`. Job `Coverage report` зависит от `Unit tests` и пропускается для PR из форков, так как `GITHUB_TOKEN` там read-only.
