@@ -3,6 +3,7 @@ import crypto from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client.js';
 
 import { prisma } from '../prisma.js';
+import { EMAIL_VERIFICATION_REQUIRED_MESSAGE } from '../services/user.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { isUniqueConstraintError } from '../utils/isUniqueConstraintError.js';
 
@@ -36,6 +37,10 @@ export async function createGame(options: CreateGameOptions): Promise<Prisma.Gam
     throw new ApiError('Player 1 not found', 404);
   }
 
+  if (!player1.emailVerifiedAt) {
+    throw new ApiError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, 403);
+  }
+
   if (player2Id) {
     const player2 = await prisma.user.findUnique({
       where: { id: player2Id },
@@ -43,6 +48,10 @@ export async function createGame(options: CreateGameOptions): Promise<Prisma.Gam
 
     if (!player2) {
       throw new ApiError('Player 2 not found', 404);
+    }
+
+    if (!player2.emailVerifiedAt) {
+      throw new ApiError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, 403);
     }
   }
 

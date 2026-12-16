@@ -62,8 +62,6 @@ describe('login', () => {
       email: 'test@example.com',
       displayName: 'Test User',
       emailVerified: false,
-      wins: 0,
-      losses: 0,
     });
     expect(result.tokens.accessToken).toBeTypeOf('string');
     expect(result.tokens.refreshToken).toBeTypeOf('string');
@@ -151,8 +149,6 @@ describe('getUserById', () => {
       email: 'test@example.com',
       displayName: 'Test User',
       emailVerified: false,
-      wins: 0,
-      losses: 0,
     });
   });
 

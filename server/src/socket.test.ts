@@ -20,6 +20,15 @@ vi.mock('./config/env.js', () => ({
   },
 }));
 
+vi.mock('./prisma.js', () => ({
+  prisma: {
+    user: {
+      findUnique: vi.fn(),
+    },
+  },
+}));
+
+import { prisma } from './prisma.js';
 import { createServerInstance } from './server.js';
 
 const JWT_ACCESS_SECRET = 'socket-test-secret-at-least-32-characters';
@@ -29,6 +38,7 @@ describe('socket auth', () => {
   let port: number;
 
   beforeEach(async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ emailVerifiedAt: new Date() } as never);
     server = createServerInstance();
     port = await server.start(0);
   });
@@ -72,6 +82,29 @@ describe('socket auth', () => {
         client.on('connect_error', (error) => {
           client.disconnect();
           reject(error);
+        });
+      }),
+    ).resolves.toBeUndefined();
+  });
+
+  it('rejects a connection when the email is not verified', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ emailVerifiedAt: null } as never);
+    const token = jwt.sign({ userId: 'user-1' }, JWT_ACCESS_SECRET, { expiresIn: '1h' });
+    const client = ClientIo(`http://localhost:${port}`, { auth: { token } });
+
+    await expect(
+      new Promise<void>((resolve, reject) => {
+        client.on('connect', () => {
+          client.disconnect();
+          reject(new Error('Should not connect'));
+        });
+        client.on('connect_error', (error) => {
+          client.disconnect();
+          if (error.message === 'Email verification is required for online play and statistics') {
+            resolve();
+          } else {
+            reject(error);
+          }
         });
       }),
     ).resolves.toBeUndefined();

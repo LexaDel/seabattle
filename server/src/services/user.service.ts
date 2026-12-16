@@ -17,8 +17,35 @@ export interface UserDto {
   email: string;
   displayName: string;
   emailVerified: boolean;
+}
+
+export interface UserStatsDto {
   wins: number;
   losses: number;
+}
+
+export const EMAIL_VERIFICATION_REQUIRED_MESSAGE = 'Email verification is required for online play and statistics';
+
+export async function isEmailVerified(userId: string): Promise<boolean> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { emailVerifiedAt: true },
+  });
+
+  return user?.emailVerifiedAt != null;
+}
+
+export async function getUserStatsById(userId: string): Promise<UserStatsDto> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { wins: true, losses: true },
+  });
+
+  if (!user) {
+    throw new ApiError('User not found', 404);
+  }
+
+  return { wins: user.wins, losses: user.losses };
 }
 
 export async function registerUser(input: RegisterUserInput): Promise<UserDto> {
@@ -65,8 +92,6 @@ export async function registerUser(input: RegisterUserInput): Promise<UserDto> {
       email: user.email,
       displayName: user.displayName,
       emailVerified: user.emailVerifiedAt !== null,
-      wins: user.wins,
-      losses: user.losses,
     };
   } catch (error) {
     if (isUniqueConstraintError(error)) {

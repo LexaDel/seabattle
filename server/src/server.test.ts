@@ -21,6 +21,7 @@ vi.mock('./config/env.js', () => ({
 
 vi.mock('./controllers/user.controller.js', () => ({
   registerController: vi.fn(),
+  statsController: vi.fn(),
 }));
 
 vi.mock('./controllers/emailVerification.controller.js', () => ({
@@ -35,7 +36,7 @@ vi.mock('./controllers/passwordReset.controller.js', () => ({
 
 import { resendVerificationController, verifyEmailController } from './controllers/emailVerification.controller.js';
 import { forgotPasswordController, resetPasswordController } from './controllers/passwordReset.controller.js';
-import { registerController } from './controllers/user.controller.js';
+import { registerController, statsController } from './controllers/user.controller.js';
 import { createServerInstance } from './server.js';
 import { ApiError } from './utils/ApiError.js';
 
@@ -46,6 +47,9 @@ describe('server', () => {
   beforeEach(async () => {
     vi.mocked(registerController).mockImplementation(async (_req, res) => {
       res.status(201).json({ success: true });
+    });
+    vi.mocked(statsController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
     });
     vi.mocked(verifyEmailController).mockImplementation(async (_req, res) => {
       res.status(200).json({ success: true });
@@ -127,6 +131,15 @@ describe('server', () => {
 
     expect(response.status).toBe(201);
     expect(registerController).toHaveBeenCalled();
+  });
+
+  it('mounts the protected statistics route', async () => {
+    const response = await fetch(`http://localhost:${port}/api/v1/auth/me/stats`, {
+      headers: { Authorization: 'Bearer test-token' },
+    });
+
+    expect(response.status).toBe(200);
+    expect(statsController).toHaveBeenCalled();
   });
 
   it('mounts email verification routes', async () => {

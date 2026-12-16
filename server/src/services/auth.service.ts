@@ -51,8 +51,6 @@ export async function login(input: LoginInput): Promise<LoginResult> {
       email: user.email,
       displayName: user.displayName,
       emailVerified: user.emailVerifiedAt !== null,
-      wins: user.wins,
-      losses: user.losses,
     },
     tokens,
   };
@@ -104,8 +102,6 @@ export async function getUserById(userId: string): Promise<UserDto> {
     email: user.email,
     displayName: user.displayName,
     emailVerified: user.emailVerifiedAt !== null,
-    wins: user.wins,
-    losses: user.losses,
   };
 }
 

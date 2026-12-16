@@ -4,6 +4,7 @@ vi.mock('../prisma.js', () => ({
   prisma: {
     user: {
       findFirst: vi.fn(),
+      findUnique: vi.fn(),
       create: vi.fn(),
     },
   },
@@ -23,7 +24,7 @@ import { hash } from '@node-rs/argon2';
 import { logger } from '../logger.js';
 import { prisma } from '../prisma.js';
 import { sendVerificationEmail } from './emailVerification.service.js';
-import { registerUser } from './user.service.js';
+import { getUserStatsById, isEmailVerified, registerUser } from './user.service.js';
 
 const createUser = (overrides: Partial<Record<string, unknown>> = {}) => ({
   id: 'user-1',
@@ -70,8 +71,6 @@ describe('registerUser', () => {
       email: 'test@example.com',
       displayName: 'Test User',
       emailVerified: false,
-      wins: 0,
-      losses: 0,
     });
   });
 
@@ -154,5 +153,55 @@ describe('registerUser', () => {
         displayName: 'Test User',
       }),
     ).rejects.toThrow('connection lost');
+  });
+});
+
+describe('isEmailVerified', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns true when the email is verified', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(createUser({ emailVerifiedAt: new Date() }));
+
+    await expect(isEmailVerified('user-1')).resolves.toBe(true);
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { id: 'user-1' },
+      select: { emailVerifiedAt: true },
+    });
+  });
+
+  it('returns false when the email is not verified', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(createUser());
+
+    await expect(isEmailVerified('user-1')).resolves.toBe(false);
+  });
+
+  it('returns false when the user does not exist', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+
+    await expect(isEmailVerified('missing')).resolves.toBe(false);
+  });
+});
+
+describe('getUserStatsById', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns wins and losses', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(createUser({ wins: 5, losses: 2 }));
+
+    await expect(getUserStatsById('user-1')).resolves.toEqual({ wins: 5, losses: 2 });
+    expect(prisma.user.findUnique).toHaveBeenCalledWith({
+      where: { id: 'user-1' },
+      select: { wins: true, losses: true },
+    });
+  });
+
+  it('throws 404 when the user does not exist', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null);
+
+    await expect(getUserStatsById('missing')).rejects.toThrow('User not found');
   });
 });

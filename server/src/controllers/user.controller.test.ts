@@ -4,10 +4,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../services/user.service.js', () => ({
   registerUser: vi.fn(),
+  getUserStatsById: vi.fn(),
 }));
 
-import { registerUser } from '../services/user.service.js';
-import { registerController } from './user.controller.js';
+import { getUserStatsById, registerUser } from '../services/user.service.js';
+import { registerController, statsController } from './user.controller.js';
 
 const createResponse = (): Response =>
   ({
@@ -113,8 +114,6 @@ describe('registerController', () => {
       email: 'test@example.com',
       displayName: 'Test User',
       emailVerified: false,
-      wins: 0,
-      losses: 0,
     });
 
     await registerController(req, res);
@@ -132,8 +131,6 @@ describe('registerController', () => {
         email: 'test@example.com',
         displayName: 'Test User',
         emailVerified: false,
-        wins: 0,
-        losses: 0,
       },
     });
   });
@@ -151,5 +148,41 @@ describe('registerController', () => {
     vi.mocked(registerUser).mockRejectedValue(serviceError);
 
     await expect(registerController(req, createResponse())).rejects.toThrow('connection lost');
+  });
+});
+
+describe('statsController', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('rejects unauthenticated requests', async () => {
+    const req = { userId: undefined } as unknown as Request;
+
+    await expect(statsController(req, createResponse())).rejects.toThrow('Unauthorized');
+    expect(getUserStatsById).not.toHaveBeenCalled();
+  });
+
+  it('returns statistics for the current user', async () => {
+    const req = { userId: 'user-1' } as unknown as Request;
+    const res = createResponse();
+
+    vi.mocked(getUserStatsById).mockResolvedValue({ wins: 7, losses: 3 });
+
+    await statsController(req, res);
+
+    expect(getUserStatsById).toHaveBeenCalledWith('user-1');
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(res.json).toHaveBeenCalledWith({
+      success: true,
+      data: { wins: 7, losses: 3 },
+    });
+  });
+
+  it('propagates service errors', async () => {
+    const req = { userId: 'missing' } as unknown as Request;
+    vi.mocked(getUserStatsById).mockRejectedValue(new Error('User not found'));
+
+    await expect(statsController(req, createResponse())).rejects.toThrow('User not found');
   });
 });

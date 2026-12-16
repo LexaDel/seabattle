@@ -40,8 +40,6 @@ describe('auth controllers', () => {
           email: 'test@example.com',
           displayName: 'Test',
           emailVerified: false,
-          wins: 0,
-          losses: 0,
         },
         tokens: { accessToken: 'access', refreshToken: 'refresh' },
       });
@@ -58,8 +56,6 @@ describe('auth controllers', () => {
             email: 'test@example.com',
             displayName: 'Test',
             emailVerified: false,
-            wins: 0,
-            losses: 0,
           },
           tokens: { accessToken: 'access', refreshToken: 'refresh' },
         },
@@ -120,8 +116,6 @@ describe('auth controllers', () => {
         email: 'test@example.com',
         displayName: 'Test',
         emailVerified: false,
-        wins: 0,
-        losses: 0,
       });
 
       await meController(req, res);
@@ -134,8 +128,6 @@ describe('auth controllers', () => {
           email: 'test@example.com',
           displayName: 'Test',
           emailVerified: false,
-          wins: 0,
-          losses: 0,
         },
       });
     });

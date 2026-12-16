@@ -3,8 +3,9 @@ import { Router } from 'express';
 import { loginController, logoutController, meController, refreshController } from '../controllers/auth.controller.js';
 import { resendVerificationController, verifyEmailController } from '../controllers/emailVerification.controller.js';
 import { forgotPasswordController, resetPasswordController } from '../controllers/passwordReset.controller.js';
-import { registerController } from '../controllers/user.controller.js';
+import { registerController, statsController } from '../controllers/user.controller.js';
 import { authMiddleware } from '../middleware/auth.middleware.js';
+import { verifiedEmailMiddleware } from '../middleware/verifiedEmail.middleware.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { createRateLimiter } from '../utils/rateLimiter.js';
 
@@ -33,6 +34,7 @@ router.post('/login', authRateLimiter, asyncHandler(loginController));
 router.post('/refresh', authRateLimiter, asyncHandler(refreshController));
 router.post('/logout', authMiddleware, asyncHandler(logoutController));
 router.get('/me', authMiddleware, asyncHandler(meController));
+router.get('/me/stats', authMiddleware, asyncHandler(verifiedEmailMiddleware), asyncHandler(statsController));
 router.post('/verify-email', authRateLimiter, asyncHandler(verifyEmailController));
 router.post(
   '/resend-verification',

@@ -4,9 +4,10 @@ import jwt from 'jsonwebtoken';
 
 import { env } from './config/env.js';
 import { logger } from './logger.js';
+import { EMAIL_VERIFICATION_REQUIRED_MESSAGE, isEmailVerified } from './services/user.service.js';
 
 export function registerSocketHandlers(io: IoServer): void {
-  io.use((socket, next) => {
+  io.use(async (socket, next) => {
     if (env.AUTH_BYPASS) {
       socket.data.userId = 'bypass-user-id';
       next();
@@ -22,6 +23,12 @@ export function registerSocketHandlers(io: IoServer): void {
 
     try {
       const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as { userId: string };
+      const emailVerified = await isEmailVerified(payload.userId);
+
+      if (!emailVerified) {
+        next(new Error(EMAIL_VERIFICATION_REQUIRED_MESSAGE));
+        return;
+      }
 
       socket.data.userId = payload.userId;
       next();

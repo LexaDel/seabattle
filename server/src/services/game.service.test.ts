@@ -33,7 +33,7 @@ describe('createGame', () => {
   });
 
   it('throws 404 when player 2 does not exist', async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ id: 'p1' } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ id: 'p1', emailVerifiedAt: new Date() } as never);
     vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(null);
 
     await expect(createGame({ player1Id: 'p1', player2Id: 'p2' })).rejects.toThrow(
@@ -41,8 +41,28 @@ describe('createGame', () => {
     );
   });
 
+  it('throws 403 when player 1 has not verified the email', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1', emailVerifiedAt: null } as never);
+
+    await expect(createGame({ player1Id: 'p1' })).rejects.toThrow(
+      new ApiError('Email verification is required for online play and statistics', 403),
+    );
+    expect(prisma.game.create).not.toHaveBeenCalled();
+  });
+
+  it('throws 403 when player 2 has not verified the email', async () => {
+    vi.mocked(prisma.user.findUnique)
+      .mockResolvedValueOnce({ id: 'p1', emailVerifiedAt: new Date() } as never)
+      .mockResolvedValueOnce({ id: 'p2', emailVerifiedAt: null } as never);
+
+    await expect(createGame({ player1Id: 'p1', player2Id: 'p2' })).rejects.toThrow(
+      new ApiError('Email verification is required for online play and statistics', 403),
+    );
+    expect(prisma.game.create).not.toHaveBeenCalled();
+  });
+
   it('creates a game with both players', async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'player-id' } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'player-id', emailVerifiedAt: new Date() } as never);
     vi.mocked(prisma.game.create).mockResolvedValue({
       id: 'game-1',
       roomCode: 'ABCDEF',
@@ -57,7 +77,7 @@ describe('createGame', () => {
   });
 
   it('creates a game with a 6-character room code', async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1' } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1', emailVerifiedAt: new Date() } as never);
     vi.mocked(prisma.game.create).mockResolvedValue({
       id: 'game-1',
       roomCode: 'ABCDEF',
@@ -81,7 +101,7 @@ describe('createGame', () => {
   });
 
   it('retries when a generated room code collides', async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1' } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1', emailVerifiedAt: new Date() } as never);
     const conflictError = Object.assign(new Error('Unique constraint'), {
       code: 'P2002',
     });
@@ -102,7 +122,7 @@ describe('createGame', () => {
   });
 
   it('throws non-unique database errors immediately', async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1' } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1', emailVerifiedAt: new Date() } as never);
     const dbError = new Error('connection lost');
     vi.mocked(prisma.game.create).mockRejectedValue(dbError);
 
@@ -110,7 +130,7 @@ describe('createGame', () => {
   });
 
   it('throws 500 when it cannot generate a unique room code', async () => {
-    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1' } as never);
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1', emailVerifiedAt: new Date() } as never);
     const conflictError = Object.assign(new Error('Unique constraint'), {
       code: 'P2002',
     });
@@ -219,7 +239,7 @@ describe('finishGame', () => {
       winner: null,
     } as never);
     vi.mocked(prisma.game.update).mockResolvedValue(finishedGame as never);
-    vi.mocked(prisma.user.update).mockResolvedValue({ id: 'p1' } as never);
+    vi.mocked(prisma.user.update).mockResolvedValue({ id: 'p1', emailVerifiedAt: new Date() } as never);
 
     const result = await finishGame('game-1', 'p1');
 
