@@ -8,11 +8,21 @@ It's project for fun and improve skills
 - `yarn build` — build the production bundle.
 - `yarn test` — run unit tests.
 - `yarn test:coverage` — run unit tests with a coverage report.
+- `yarn test:e2e` — build the app and run Playwright end-to-end tests.
 - `yarn test:visual` — build the app and run Playwright visual regression tests.
 - `yarn test:visual:update` — update Playwright screenshots for the current OS.
 - `yarn lint`, `yarn typecheck`, `yarn format:check` — run quality checks.
 
 CI publishes the coverage report as a workflow summary, an artifact, and a pull request comment with the coverage delta against the latest `master` baseline.
+
+## End-to-end tests
+
+Functional end-to-end tests live in `e2e` (`login.spec.ts`, `game.spec.ts`) and use Playwright. They cover login forms, starting games with one or two players, shots and turn switching, the computer response, and the game over screen.
+
+- `yarn test:e2e` — build the app and run functional tests.
+- `yarn test:e2e:report` — open the last HTML report.
+
+Tests seed `Math.random` and control time with `page.clock`, so ship placement, computer moves, and turn timers are deterministic. CI runs the `e2e` project in the Playwright Linux container.
 
 ## Visual tests
 
@@ -30,7 +40,7 @@ CI runs visual tests in `mcr.microsoft.com/playwright:v1.66.0-noble` and compare
 yarn build
 docker run --rm --user root -v "${PWD}:/work" -w /work -e CI=true `
   mcr.microsoft.com/playwright:v1.66.0-noble `
-  node node_modules/@playwright/test/cli.js test --update-snapshots
+  node node_modules/@playwright/test/cli.js test --project=chromium --update-snapshots
 ```
 
 Remove `--update-snapshots` to verify the Linux snapshots locally without changing them.

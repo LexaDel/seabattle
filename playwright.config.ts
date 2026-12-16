@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './e2e/visual',
+  testDir: './e2e',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -25,7 +25,16 @@ export default defineConfig({
   },
   projects: [
     {
+      name: 'e2e',
+      testIgnore: 'visual/**',
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1280, height: 800 },
+      },
+    },
+    {
       name: 'chromium',
+      testDir: './e2e/visual',
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
