@@ -71,6 +71,48 @@ jobs:
           path: coverage-baseline
           key: coverage-baseline-${{ github.sha }}
 
+  visual:
+    name: Visual regression
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Build
+        run: yarn build
+
+      - name: Run visual tests
+        run: >
+          docker run --rm
+          --user root
+          --ipc=host
+          -v "$PWD:/work"
+          -w /work
+          -e CI=true
+          mcr.microsoft.com/playwright:v1.66.0-noble
+          node node_modules/@playwright/test/cli.js test
+
+      - name: Upload visual report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          if-no-files-found: ignore
+
   coverage-report:
     name: Coverage report
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository

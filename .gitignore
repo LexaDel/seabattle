@@ -5,6 +5,9 @@ build
 logs
 coverage
 coverage-baseline
+test-results
+playwright-report
+blob-report
 *.log
 yarn-debug.log*
 yarn-error.log*
