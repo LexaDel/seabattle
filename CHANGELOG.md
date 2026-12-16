@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/LexaDel/seabattle/compare/v0.4.0...v0.5.0) (2026-12-16)
+
+
+### Features
+
+* add tests ([#36](https://github.com/LexaDel/seabattle/issues/36)) ([4237b07](https://github.com/LexaDel/seabattle/commit/4237b0712c447b84f19503feafbc80374fe5eefd))
+
 ## [0.4.0](https://github.com/LexaDel/seabattle/compare/v0.3.0...v0.4.0) (2026-12-15)
 
 
