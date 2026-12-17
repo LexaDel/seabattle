@@ -1,0 +1,427 @@
+import type { Coordinate, RandomFn } from '@seabattle/game-core';
+import type {
+  GameStateEvent,
+  GameStateView,
+  LeaveRoomResult,
+  PlayerGameView,
+  RoomView,
+  ShotResult,
+} from '@seabattle/game-protocol';
+
+import { random } from '@seabattle/game-core';
+
+import type { GameStateListener, RoomStateListener } from './room.model.js';
+
+import { logger } from '../logger.js';
+import { ApiError } from '../utils/ApiError.js';
+import {
+  cleanupExpiredRooms,
+  createGame,
+  finishGame,
+  getGameByRoomCode,
+  joinGame,
+  leavePendingGame,
+  startGame,
+  surrenderGame,
+} from './game.service.js';
+import {
+  advanceTurnAfterTimeout,
+  applyShot,
+  createBattle,
+  markForfeit,
+  pauseBattle,
+  resumeBattle,
+} from './room.battle.js';
+import { assertParticipant, createRoomMeta, getOpponentId, normalizeRoomCode, type RoomMeta } from './room.model.js';
+import { RoomStore } from './room.store.js';
+import { buildGameStateEvents, buildPlayerGameView, toGameStateView, toRoomView } from './room.view.js';
+
+export const ROOM_TTL_MS = 15 * 60 * 1000;
+export const ROOM_CLEANUP_INTERVAL_MS = 60 * 1000;
+export const TURN_TIMEOUT_MS = 30 * 1000;
+export const RECONNECT_TIMEOUT_MS = 60 * 1000;
+
+export type {
+  FieldCellView,
+  FieldCellState,
+  FieldRowView,
+  FieldView,
+  GamePlayerView,
+  GameStateEvent,
+  GameStateView,
+  LeaveRoomResult,
+  PlayerGameView,
+  RoomPlayerView,
+  RoomView,
+  ShotResult,
+} from '@seabattle/game-protocol';
+export type { BattleState, GameStateListener, RoomMeta, RoomStateListener, SocketMembership } from './room.model.js';
+
+export class RoomService {
+  private readonly store = new RoomStore();
+  private cleanupTimer?: NodeJS.Timeout;
+  private gameStateListener?: GameStateListener;
+  private roomStateListener?: RoomStateListener;
+
+  constructor(
+    private readonly ttlMs = ROOM_TTL_MS,
+    private readonly cleanupIntervalMs = ROOM_CLEANUP_INTERVAL_MS,
+    private readonly turnTimeoutMs = TURN_TIMEOUT_MS,
+    private readonly reconnectTimeoutMs = RECONNECT_TIMEOUT_MS,
+    private readonly rng: RandomFn = random,
+  ) {}
+
+  setGameStateListener(listener: GameStateListener): void {
+    this.gameStateListener = listener;
+  }
+
+  setRoomStateListener(listener: RoomStateListener): void {
+    this.roomStateListener = listener;
+  }
+
+  async createRoom(userId: string, socketId: string): Promise<RoomView> {
+    const game = await createGame({
+      player1Id: userId,
+      expiresAt: new Date(Date.now() + this.ttlMs),
+    });
+    const meta = createRoomMeta(game);
+    this.store.set(game.roomCode, meta);
+    this.store.attach(meta, userId, socketId);
+    return toRoomView(meta);
+  }
+
+  async joinRoom(roomCode: string, userId: string, socketId: string): Promise<RoomView> {
+    const game = await joinGame(normalizeRoomCode(roomCode), userId);
+    const meta = await this.getActiveMeta(game.roomCode);
+    meta.game = game;
+    this.store.attach(meta, userId, socketId);
+    return toRoomView(meta);
+  }
+
+  async setReady(roomCode: string, userId: string, ready: boolean): Promise<RoomView> {
+    const meta = await this.getActiveMeta(roomCode);
+
+    if (meta.game.status !== 'PENDING') {
+      throw new ApiError('Game has already started', 409);
+    }
+
+    assertParticipant(meta.game, userId);
+    meta.ready.set(userId, ready);
+    return toRoomView(meta);
+  }
+
+  async startRoom(roomCode: string, userId: string): Promise<RoomView> {
+    const meta = await this.getActiveMeta(roomCode);
+    const { game } = meta;
+
+    if (game.player1Id !== userId) {
+      throw new ApiError('Only the room host can start the game', 403);
+    }
+
+    if (game.status !== 'PENDING') {
+      throw new ApiError('Game has already started', 409);
+    }
+
+    if (game.player2Id === null) {
+      throw new ApiError('Game needs two players', 400);
+    }
+
+    if (!this.areAllPlayersReady(meta)) {
+      throw new ApiError('Both players must be ready', 400);
+    }
+
+    meta.game = await startGame(game.id);
+    meta.battle = createBattle(meta.game, this.rng);
+    this.scheduleTurn(meta);
+    this.emitGameState(meta);
+    return toRoomView(meta);
+  }
+
+  async takeShot(roomCode: string, userId: string, coordinate: Coordinate): Promise<ShotResult> {
+    const meta = await this.getActiveMeta(roomCode);
+    const outcome = applyShot(meta, userId, coordinate);
+
+    if (outcome.winnerId) {
+      this.clearTurnTimer(meta);
+      meta.game = await finishGame(meta.game.id, outcome.winnerId);
+    } else {
+      this.scheduleTurn(meta);
+    }
+
+    this.emitGameState(meta);
+
+    return {
+      cell: outcome.cell,
+      message: outcome.message,
+      view: buildPlayerGameView(meta, userId),
+    };
+  }
+
+  getGameState(roomCode: string): GameStateView | null {
+    const meta = this.store.get(normalizeRoomCode(roomCode));
+    return meta ? toGameStateView(meta) : null;
+  }
+
+  getPlayerGameView(roomCode: string, userId: string): PlayerGameView | null {
+    const meta = this.store.get(normalizeRoomCode(roomCode));
+
+    if (!meta || !meta.battle) {
+      return null;
+    }
+
+    assertParticipant(meta.game, userId);
+    return buildPlayerGameView(meta, userId);
+  }
+
+  getGameViews(roomCode: string): GameStateEvent[] | null {
+    const meta = this.store.get(normalizeRoomCode(roomCode));
+
+    if (!meta || !meta.battle) {
+      return null;
+    }
+
+    return buildGameStateEvents(meta);
+  }
+
+  async leaveRoom(roomCode: string, userId: string, socketId: string): Promise<LeaveRoomResult> {
+    const meta = await this.getActiveMeta(roomCode);
+    assertParticipant(meta.game, userId);
+
+    const updatedGame = await leavePendingGame(meta.game.id, userId);
+    this.store.detach(socketId);
+
+    if (updatedGame === null) {
+      const { roomCode: closedRoomCode } = meta.game;
+      this.removeRoom(closedRoomCode);
+      return { closed: true, roomCode: closedRoomCode };
+    }
+
+    meta.game = updatedGame;
+    meta.ready.delete(userId);
+    return { closed: false, view: toRoomView(meta) };
+  }
+
+  async reconnectRoom(roomCode: string, userId: string, socketId: string): Promise<RoomView> {
+    const meta = await this.getActiveMeta(roomCode);
+    assertParticipant(meta.game, userId);
+
+    if (meta.game.status === 'FINISHED' || meta.game.status === 'FORFEITED') {
+      throw new ApiError('Room is closed', 409);
+    }
+
+    this.store.attach(meta, userId, socketId);
+    this.resumeAfterReconnect(meta, userId);
+    this.emitGameState(meta);
+    return toRoomView(meta);
+  }
+
+  async surrenderRoom(roomCode: string, userId: string): Promise<RoomView> {
+    const meta = await this.getActiveMeta(roomCode);
+    assertParticipant(meta.game, userId);
+    this.clearTurnTimer(meta);
+    this.clearDisconnectPause(meta);
+    meta.game = await surrenderGame(meta.game.id, userId);
+    markForfeit(meta);
+
+    const view = toRoomView(meta);
+    this.emitGameState(meta);
+    this.removeRoom(meta.game.roomCode);
+    return view;
+  }
+
+  disconnectSocket(socketId: string): { roomCode: string; view: RoomView } | null {
+    const result = this.store.disconnect(socketId);
+
+    if (!result) {
+      return null;
+    }
+
+    this.pauseIfNeeded(result.meta, result.userId);
+    this.emitGameState(result.meta);
+    return { roomCode: result.roomCode, view: toRoomView(result.meta) };
+  }
+
+  startCleanup(): void {
+    if (this.cleanupTimer) {
+      return;
+    }
+
+    this.cleanupTimer = setInterval(() => {
+      void this.cleanup().catch((error: unknown) => {
+        logger.error('Failed to clean up expired rooms', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+    }, this.cleanupIntervalMs);
+    this.cleanupTimer.unref();
+  }
+
+  stopCleanup(): void {
+    if (this.cleanupTimer) {
+      clearInterval(this.cleanupTimer);
+      this.cleanupTimer = undefined;
+    }
+
+    for (const meta of this.store.values()) {
+      this.clearTurnTimer(meta);
+      this.clearDisconnectPause(meta);
+    }
+  }
+
+  private async cleanup(): Promise<void> {
+    const now = new Date();
+    await cleanupExpiredRooms(now);
+
+    for (const [roomCode, meta] of this.store.entries()) {
+      if (meta.game.status === 'PENDING' && meta.game.expiresAt && meta.game.expiresAt <= now) {
+        this.removeRoom(roomCode);
+      }
+    }
+  }
+
+  private async getActiveMeta(roomCode: string): Promise<RoomMeta> {
+    const normalizedCode = normalizeRoomCode(roomCode);
+    let meta = this.store.get(normalizedCode);
+
+    if (!meta) {
+      const game = await getGameByRoomCode(normalizedCode);
+      meta = createRoomMeta(game);
+      this.store.set(normalizedCode, meta);
+    }
+
+    if (meta.game.status === 'PENDING' && meta.game.expiresAt && meta.game.expiresAt.getTime() <= Date.now()) {
+      await cleanupExpiredRooms(new Date());
+      this.removeRoom(normalizedCode);
+      throw new ApiError('Room has expired', 410);
+    }
+
+    return meta;
+  }
+
+  private removeRoom(roomCode: string): void {
+    const meta = this.store.get(roomCode);
+
+    if (meta) {
+      this.clearTurnTimer(meta);
+      this.clearDisconnectPause(meta);
+    }
+
+    this.store.remove(roomCode);
+  }
+
+  private scheduleTurn(meta: RoomMeta, timeoutMs = this.turnTimeoutMs): void {
+    const { battle } = meta;
+
+    if (!battle?.currentTurnUserId || meta.game.status !== 'IN_PROGRESS') {
+      return;
+    }
+
+    this.clearTurnTimer(meta);
+    const expectedTurn = battle.currentTurnUserId;
+    const deadline = Date.now() + timeoutMs;
+    battle.turnDeadline = deadline;
+    meta.turnTimer = setTimeout(() => {
+      this.expireTurn(meta, expectedTurn, deadline);
+    }, timeoutMs);
+    meta.turnTimer.unref();
+  }
+
+  private expireTurn(meta: RoomMeta, expectedTurn: string, expectedDeadline: number): void {
+    if (!advanceTurnAfterTimeout(meta, expectedTurn, expectedDeadline)) {
+      return;
+    }
+
+    this.scheduleTurn(meta);
+    this.emitGameState(meta);
+  }
+
+  private emitGameState(meta: RoomMeta): void {
+    const events = buildGameStateEvents(meta);
+
+    if (events.length > 0) {
+      this.gameStateListener?.(events);
+    }
+  }
+
+  private clearTurnTimer(meta: RoomMeta): void {
+    if (meta.turnTimer) {
+      clearTimeout(meta.turnTimer);
+      meta.turnTimer = undefined;
+    }
+  }
+
+  private pauseIfNeeded(meta: RoomMeta, userId: string): void {
+    if (meta.game.status !== 'IN_PROGRESS' || !meta.battle || meta.pause) {
+      return;
+    }
+
+    if ((meta.connections.get(userId)?.size ?? 0) > 0) {
+      return;
+    }
+
+    this.clearTurnTimer(meta);
+    this.clearDisconnectPause(meta);
+    meta.pause = pauseBattle(meta, userId, this.reconnectTimeoutMs);
+    const { deadline } = meta.pause;
+    meta.disconnectTimer = setTimeout(() => {
+      void this.forfeitDisconnected(meta, userId, deadline).catch((error: unknown) => {
+        logger.error('Failed to forfeit disconnected player', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+    }, this.reconnectTimeoutMs);
+    meta.disconnectTimer.unref();
+  }
+
+  private resumeAfterReconnect(meta: RoomMeta, userId: string): void {
+    const pause = meta.pause;
+
+    if (!pause || pause.userId !== userId) {
+      return;
+    }
+
+    this.clearDisconnectPause(meta);
+    resumeBattle(meta);
+    this.scheduleTurn(meta, pause.turnRemainingMs ?? this.turnTimeoutMs);
+
+    const opponentId = getOpponentId(meta.game, userId);
+    this.pauseIfNeeded(meta, opponentId);
+  }
+
+  private clearDisconnectPause(meta: RoomMeta): void {
+    if (meta.disconnectTimer) {
+      clearTimeout(meta.disconnectTimer);
+      meta.disconnectTimer = undefined;
+    }
+
+    meta.pause = undefined;
+  }
+
+  private async forfeitDisconnected(meta: RoomMeta, userId: string, expectedDeadline: number): Promise<void> {
+    if (
+      meta.pause?.userId !== userId ||
+      meta.pause.deadline !== expectedDeadline ||
+      meta.game.status !== 'IN_PROGRESS' ||
+      this.store.get(meta.game.roomCode) !== meta
+    ) {
+      return;
+    }
+
+    meta.game = await surrenderGame(meta.game.id, userId);
+    markForfeit(meta);
+    this.clearDisconnectPause(meta);
+
+    const view = toRoomView(meta);
+    this.emitGameState(meta);
+    this.roomStateListener?.(view);
+    this.removeRoom(meta.game.roomCode);
+  }
+
+  private areAllPlayersReady(meta: RoomMeta): boolean {
+    const { game } = meta;
+
+    return (
+      meta.ready.get(game.player1Id) === true && game.player2Id !== null && meta.ready.get(game.player2Id) === true
+    );
+  }
+}

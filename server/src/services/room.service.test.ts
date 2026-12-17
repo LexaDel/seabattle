@@ -1,0 +1,663 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('./game.service.js', () => ({
+  cleanupExpiredRooms: vi.fn(),
+  createGame: vi.fn(),
+  finishGame: vi.fn(),
+  getGameByRoomCode: vi.fn(),
+  joinGame: vi.fn(),
+  leavePendingGame: vi.fn(),
+  startGame: vi.fn(),
+  surrenderGame: vi.fn(),
+}));
+
+import {
+  cleanupExpiredRooms,
+  createGame,
+  finishGame,
+  getGameByRoomCode,
+  joinGame,
+  leavePendingGame,
+  startGame,
+  surrenderGame,
+} from './game.service.js';
+import { RoomService } from './room.service.js';
+
+const createGameState = (overrides: Partial<Record<string, unknown>> = {}) => ({
+  id: 'game-1',
+  roomCode: 'ABC23456',
+  player1Id: 'user-1',
+  player2Id: null,
+  winnerId: null,
+  status: 'PENDING',
+  startedAt: null,
+  finishedAt: null,
+  expiresAt: new Date(Date.now() + 60_000),
+  player1: { id: 'user-1', email: 'host@example.com', displayName: 'Host' },
+  player2: null,
+  winner: null,
+  ...overrides,
+});
+
+const withPlayers = (overrides: Partial<Record<string, unknown>> = {}) =>
+  createGameState({
+    player2Id: 'user-2',
+    player2: { id: 'user-2', email: 'guest@example.com', displayName: 'Guest' },
+    ...overrides,
+  });
+
+async function startBattle(service: RoomService): Promise<void> {
+  await service.createRoom('user-1', 'socket-1');
+  await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+  await service.setReady('ABC23456', 'user-1', true);
+  await service.setReady('ABC23456', 'user-2', true);
+  await service.startRoom('ABC23456', 'user-1');
+}
+
+describe('RoomService', () => {
+  let service: RoomService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    service = new RoomService(60_000, 1_000);
+    vi.mocked(createGame).mockResolvedValue(createGameState() as never);
+    vi.mocked(joinGame).mockResolvedValue(withPlayers() as never);
+    vi.mocked(startGame).mockResolvedValue(withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() }) as never);
+    vi.mocked(finishGame).mockResolvedValue(
+      withPlayers({ status: 'FINISHED', winnerId: 'user-1', finishedAt: new Date() }) as never,
+    );
+    vi.mocked(leavePendingGame).mockResolvedValue(createGameState() as never);
+    vi.mocked(surrenderGame).mockResolvedValue(
+      withPlayers({ status: 'FORFEITED', winnerId: 'user-2', finishedAt: new Date() }) as never,
+    );
+    vi.mocked(cleanupExpiredRooms).mockResolvedValue(0);
+  });
+
+  it('creates a room with a TTL and a connected host', async () => {
+    const view = await service.createRoom('user-1', 'socket-1');
+
+    expect(createGame).toHaveBeenCalledWith({
+      player1Id: 'user-1',
+      expiresAt: expect.any(Date) as unknown as Date,
+    });
+    expect(view).toMatchObject({
+      roomCode: 'ABC23456',
+      status: 'PENDING',
+      players: [{ id: 'user-1', displayName: 'Host', ready: false, connected: true }],
+    });
+  });
+
+  it('joins a second player and normalizes the room code', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    const view = await service.joinRoom('abc23456', 'user-2', 'socket-2');
+
+    expect(joinGame).toHaveBeenCalledWith('ABC23456', 'user-2');
+    expect(view.players).toHaveLength(2);
+    expect(view.players[1]).toMatchObject({ id: 'user-2', ready: false, connected: true });
+  });
+
+  it('restores a room from the database when it is absent in memory', async () => {
+    vi.mocked(getGameByRoomCode).mockResolvedValue(withPlayers() as never);
+
+    const view = await service.reconnectRoom('ABC23456', 'user-2', 'socket-2');
+
+    expect(getGameByRoomCode).toHaveBeenCalledWith('ABC23456');
+    expect(view.players).toHaveLength(2);
+    expect(view.players[1].connected).toBe(true);
+  });
+
+  it('updates readiness in both directions', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    expect((await service.setReady('ABC23456', 'user-1', true)).players[0].ready).toBe(true);
+    expect((await service.setReady('ABC23456', 'user-1', false)).players[0].ready).toBe(false);
+  });
+
+  it('rejects readiness from a non-participant', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.setReady('ABC23456', 'user-3', true)).rejects.toThrow('not a participant');
+  });
+
+  it('rejects readiness after the game has started', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+    await service.startRoom('ABC23456', 'user-1');
+
+    await expect(service.setReady('ABC23456', 'user-1', true)).rejects.toThrow('already started');
+  });
+
+  it('allows only the host to start', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+
+    await expect(service.startRoom('ABC23456', 'user-2')).rejects.toThrow('Only the room host');
+  });
+
+  it('requires two players and readiness from both', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('needs two players');
+
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+
+    await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('Both players must be ready');
+  });
+
+  it('starts the game when both players are ready', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+
+    const view = await service.startRoom('ABC23456', 'user-1');
+
+    expect(view.status).toBe('IN_PROGRESS');
+    expect(view.game).toMatchObject({
+      currentTurnUserId: 'user-1',
+      winnerId: null,
+    });
+    expect(view.game?.turnDeadline).toBeTypeOf('string');
+    expect(startGame).toHaveBeenCalledWith('game-1');
+  });
+
+  it('rejects starting an already started game', async () => {
+    vi.mocked(getGameByRoomCode).mockResolvedValue(withPlayers({ status: 'IN_PROGRESS' }) as never);
+
+    await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('already started');
+  });
+
+  it('removes the second player from a pending room', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+
+    const result = await service.leaveRoom('ABC23456', 'user-2', 'socket-2');
+
+    expect(result.closed).toBe(false);
+    if (!result.closed) {
+      expect(result.view.players).toHaveLength(1);
+    }
+  });
+
+  it('closes a pending room when the host leaves', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    vi.mocked(leavePendingGame).mockResolvedValue(null);
+
+    const result = await service.leaveRoom('ABC23456', 'user-1', 'socket-1');
+
+    expect(result).toEqual({ closed: true, roomCode: 'ABC23456' });
+    expect(service.disconnectSocket('socket-1')).toBeNull();
+  });
+
+  it('rejects reconnect for a non-participant', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.reconnectRoom('ABC23456', 'user-3', 'socket-3')).rejects.toThrow('not a participant');
+  });
+
+  it('rejects reconnect to a closed room', async () => {
+    vi.mocked(getGameByRoomCode).mockResolvedValue(withPlayers({ status: 'FINISHED' }) as never);
+
+    await expect(service.reconnectRoom('ABC23456', 'user-1', 'socket-1')).rejects.toThrow('Room is closed');
+  });
+
+  it('surrenders an active game and removes its room state', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+    await service.startRoom('ABC23456', 'user-1');
+
+    const view = await service.surrenderRoom('ABC23456', 'user-1');
+
+    expect(view.status).toBe('FORFEITED');
+    expect(view.winnerId).toBe('user-2');
+    expect(service.disconnectSocket('socket-1')).toBeNull();
+  });
+
+  it('tracks socket disconnection and remaining connections', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.reconnectRoom('ABC23456', 'user-1', 'socket-2');
+
+    const first = service.disconnectSocket('socket-1');
+    expect(first?.view.players[0].connected).toBe(true);
+
+    const second = service.disconnectSocket('socket-2');
+    expect(second?.view.players[0].connected).toBe(false);
+    expect(service.disconnectSocket('unknown')).toBeNull();
+  });
+
+  it('pauses on disconnect and resumes with the remaining turn time', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000);
+      await startBattle(service);
+
+      await vi.advanceTimersByTimeAsync(400);
+      const disconnected = service.disconnectSocket('socket-2');
+      expect(disconnected?.view.players[1].connected).toBe(false);
+
+      const paused = service.getGameState('ABC23456');
+      expect(paused?.pausedUserId).toBe('user-2');
+      expect(paused?.turnDeadline).toBeNull();
+      expect(paused?.reconnectDeadline).toBeTypeOf('string');
+      await expect(service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 })).rejects.toThrow('paused');
+
+      await vi.advanceTimersByTimeAsync(500);
+      await service.reconnectRoom('ABC23456', 'user-2', 'socket-3');
+
+      const resumed = service.getGameState('ABC23456');
+      expect(resumed?.pausedUserId).toBeNull();
+      expect(resumed?.reconnectDeadline).toBeNull();
+      expect(resumed?.turnDeadline).not.toBeNull();
+
+      const remaining = new Date(resumed!.turnDeadline!).getTime() - Date.now();
+      expect(remaining).toBe(600);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels the disconnect forfeit after a reconnect', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000);
+      await startBattle(service);
+      service.disconnectSocket('socket-2');
+      await service.reconnectRoom('ABC23456', 'user-2', 'socket-3');
+
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(surrenderGame).not.toHaveBeenCalled();
+      expect(service.getGameState('ABC23456')?.pausedUserId).toBeNull();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('forfeits a disconnected player after the reconnect window', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000);
+      vi.mocked(surrenderGame).mockResolvedValue(
+        withPlayers({ status: 'FORFEITED', winnerId: 'user-1', finishedAt: new Date() }) as never,
+      );
+      const roomStateListener = vi.fn();
+      service.setRoomStateListener(roomStateListener);
+      await startBattle(service);
+
+      service.disconnectSocket('socket-2');
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(surrenderGame).toHaveBeenCalledWith('game-1', 'user-2');
+      expect(roomStateListener).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'FORFEITED', winnerId: 'user-1' }),
+      );
+      expect(service.getGameState('ABC23456')).toBeNull();
+      expect(service.disconnectSocket('socket-1')).toBeNull();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears the reconnect timer when the opponent surrenders', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000);
+      await startBattle(service);
+      service.disconnectSocket('socket-2');
+
+      await service.surrenderRoom('ABC23456', 'user-1');
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(surrenderGame).toHaveBeenCalledTimes(1);
+      expect(surrenderGame).toHaveBeenCalledWith('game-1', 'user-1');
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not pause while the disconnected player has another connection', async () => {
+    await startBattle(service);
+    await service.reconnectRoom('ABC23456', 'user-2', 'socket-3');
+
+    service.disconnectSocket('socket-2');
+
+    const state = service.getGameState('ABC23456');
+    expect(state?.pausedUserId).toBeNull();
+    expect(state?.turnDeadline).not.toBeNull();
+  });
+
+  it('pauses for the other player if they are still offline after a reconnect', async () => {
+    await startBattle(service);
+    service.disconnectSocket('socket-2');
+    service.disconnectSocket('socket-1');
+
+    await service.reconnectRoom('ABC23456', 'user-2', 'socket-3');
+
+    expect(service.getGameState('ABC23456')?.pausedUserId).toBe('user-1');
+  });
+
+  it('does not start a reconnect forfeit in a pending room', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000);
+      await service.createRoom('user-1', 'socket-1');
+
+      service.disconnectSocket('socket-1');
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(surrenderGame).not.toHaveBeenCalled();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('rejects attaching one socket to two rooms', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    vi.mocked(createGame).mockResolvedValue(createGameState({ roomCode: 'XYZ23456' }) as never);
+
+    await expect(service.createRoom('user-1', 'socket-1')).rejects.toThrow('another room');
+  });
+
+  it('keeps concurrent rooms isolated', async () => {
+    const roomB = withPlayers({
+      id: 'game-2',
+      roomCode: 'BBB23456',
+      player1Id: 'user-3',
+      player2Id: 'user-4',
+      player1: { id: 'user-3', email: 'host3@example.com', displayName: 'Host3' },
+      player2: { id: 'user-4', email: 'guest4@example.com', displayName: 'Guest4' },
+    });
+
+    vi.mocked(createGame)
+      .mockResolvedValueOnce(createGameState() as never)
+      .mockResolvedValueOnce(
+        createGameState({
+          id: 'game-2',
+          roomCode: 'BBB23456',
+          player1Id: 'user-3',
+          player1: { id: 'user-3', email: 'host3@example.com', displayName: 'Host3' },
+        }) as never,
+      );
+    vi.mocked(joinGame).mockImplementation(
+      async (roomCode: string) => (roomCode === 'BBB23456' ? roomB : withPlayers()) as never,
+    );
+    vi.mocked(startGame).mockImplementation(
+      async (gameId: string) =>
+        (gameId === 'game-2'
+          ? { ...roomB, status: 'IN_PROGRESS', startedAt: new Date(), expiresAt: null }
+          : withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() })) as never,
+    );
+
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+    await service.startRoom('ABC23456', 'user-1');
+
+    await service.createRoom('user-3', 'socket-3');
+    await service.joinRoom('BBB23456', 'user-4', 'socket-4');
+    await service.setReady('BBB23456', 'user-3', true);
+    await service.setReady('BBB23456', 'user-4', true);
+    await service.startRoom('BBB23456', 'user-3');
+
+    await service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 });
+
+    expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-2');
+    expect(service.getGameState('BBB23456')?.currentTurnUserId).toBe('user-3');
+
+    service.disconnectSocket('socket-2');
+
+    expect(service.getGameState('ABC23456')?.pausedUserId).toBe('user-2');
+    expect(service.getGameState('BBB23456')?.pausedUserId).toBeNull();
+    expect(service.getGameViews('ABC23456')?.map((event) => event.userId)).toEqual(['user-1', 'user-2']);
+    expect(service.getGameViews('BBB23456')?.map((event) => event.userId)).toEqual(['user-3', 'user-4']);
+  });
+
+  it('expires a pending room lazily', async () => {
+    vi.mocked(createGame).mockResolvedValue(createGameState({ expiresAt: new Date(Date.now() - 1000) }) as never);
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.setReady('ABC23456', 'user-1', true)).rejects.toThrow('Room has expired');
+    expect(cleanupExpiredRooms).toHaveBeenCalled();
+  });
+
+  it('validates the room code', async () => {
+    await expect(service.setReady('', 'user-1', true)).rejects.toThrow('Room code is required');
+  });
+
+  it('rejects a shot before the game starts', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 })).rejects.toThrow('not in progress');
+  });
+
+  it('rejects a shot out of turn', async () => {
+    await startBattle(service);
+
+    await expect(service.takeShot('ABC23456', 'user-2', { x: 0, y: 0 })).rejects.toThrow('Not your turn');
+  });
+
+  it('validates shot coordinates', async () => {
+    await startBattle(service);
+
+    await expect(service.takeShot('ABC23456', 'user-1', { x: -1, y: 0 })).rejects.toThrow(
+      'Coordinates must be integers from 0 to 9',
+    );
+    await expect(service.takeShot('ABC23456', 'user-1', { x: 0.5, y: 0 })).rejects.toThrow(
+      'Coordinates must be integers from 0 to 9',
+    );
+    await expect(service.takeShot('ABC23456', 'user-1', { x: 10, y: 0 })).rejects.toThrow(
+      'Coordinates must be integers from 0 to 9',
+    );
+  });
+
+  it('applies a shot and passes the turn', async () => {
+    await startBattle(service);
+
+    const result = await service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 });
+
+    expect(result.cell).toMatchObject({ x: 0, y: 0 });
+    expect(['hit', 'miss']).toContain(result.cell.state);
+    expect(result.view.game.currentTurnUserId).toBe('user-2');
+    expect(result.view.game.turnDeadline).toBeTypeOf('string');
+    expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-2');
+  });
+
+  it('reveals own ships but hides the enemy ship layout', async () => {
+    await startBattle(service);
+
+    const player1 = service.getPlayerGameView('ABC23456', 'user-1');
+    const player2 = service.getPlayerGameView('ABC23456', 'user-2');
+
+    expect(player1).not.toBeNull();
+    expect(player2).not.toBeNull();
+
+    const ownCells1 = player1!.ownField.rows.flatMap((row) => row.cells);
+    const enemyCells1 = player1!.enemyField.rows.flatMap((row) => row.cells);
+    const ownCells2 = player2!.ownField.rows.flatMap((row) => row.cells);
+
+    expect(ownCells1.some((cell) => cell.ship !== -1)).toBe(true);
+    expect(enemyCells1.every((cell) => cell.ship === -1)).toBe(true);
+    expect(player1!.ownField.size).toBe(10);
+    expect(player1!.ownField.rows).toHaveLength(10);
+    expect(player1!.enemyField.rows.every((row) => row.cells.length === 10)).toBe(true);
+    expect(ownCells1.filter((cell) => cell.ship !== -1)).toHaveLength(20);
+
+    // Both views of the same physical board agree on ship hits.
+    expect(ownCells2.some((cell) => cell.ship !== -1)).toBe(true);
+    expect(player2!.enemyField.rows.flatMap((row) => row.cells).every((cell) => cell.ship === -1)).toBe(true);
+  });
+
+  it('shows hits and misses to both players without leaking the enemy layout', async () => {
+    await startBattle(service);
+    const player2View = service.getPlayerGameView('ABC23456', 'user-2')!;
+    const target = player2View.ownField.rows.flatMap((row) => row.cells).find((cell) => cell.ship !== -1)!;
+
+    const result = await service.takeShot('ABC23456', 'user-1', { x: target.x, y: target.y });
+
+    expect(result.cell.state).toBe('hit');
+    expect(result.view.enemyField.rows[target.x].cells[target.y].state).toBe('hit');
+    expect(result.view.enemyField.rows[target.x].cells[target.y].ship).toBe(-1);
+    expect(player2View.ownField.rows[target.x].cells[target.y].ship).not.toBe(-1);
+
+    const opponentView = service.getPlayerGameView('ABC23456', 'user-2')!;
+    expect(opponentView.ownField.rows[target.x].cells[target.y].state).toBe('hit');
+  });
+
+  it('hides enemy risk highlights on the own field while showing them to the shooter', async () => {
+    await startBattle(service);
+    const player1View = service.getPlayerGameView('ABC23456', 'user-1')!;
+    const ownCells = player1View.ownField.rows.flatMap((row) => row.cells);
+    const hasEmptyNeighbour = (x: number, y: number) =>
+      [
+        { x: x + 1, y },
+        { x: x - 1, y },
+        { x, y: y + 1 },
+        { x, y: y - 1 },
+      ].some(
+        ({ x: nx, y: ny }) =>
+          nx >= 0 &&
+          nx < 10 &&
+          ny >= 0 &&
+          ny < 10 &&
+          ownCells.find((cell) => cell.x === nx && cell.y === ny)?.ship === -1,
+      );
+    const shipCell = ownCells.find((cell) => cell.ship !== -1 && hasEmptyNeighbour(cell.x, cell.y))!;
+
+    await service.takeShot('ABC23456', 'user-1', { x: 9, y: 9 });
+    await service.takeShot('ABC23456', 'user-2', { x: shipCell.x, y: shipCell.y });
+
+    const hitView = service.getPlayerGameView('ABC23456', 'user-2')!;
+    const ownView = service.getPlayerGameView('ABC23456', 'user-1')!;
+    expect(ownView.ownField.rows.flatMap((row) => row.cells).every((cell) => !cell.highlight)).toBe(true);
+    expect(hitView.enemyField.rows.flatMap((row) => row.cells).some((cell) => cell.highlight)).toBe(true);
+  });
+
+  it('emits per-player views to the game state listener', async () => {
+    const listener = vi.fn();
+    service = new RoomService(60_000, 1_000);
+    service.setGameStateListener(listener);
+
+    await startBattle(service);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    const events = listener.mock.calls[0][0] as Array<{ userId: string; view: { ownField: unknown } }>;
+    expect(events.map((event) => event.userId)).toEqual(['user-1', 'user-2']);
+    expect(events[0].view.ownField).toBeDefined();
+    expect(events[1].view.ownField).toBeDefined();
+    expect(events[0].view).not.toBe(events[1].view);
+  });
+
+  it('returns null game views for an unknown or unstarted room', async () => {
+    expect(service.getGameViews('ABC23456')).toBeNull();
+    expect(service.getPlayerGameView('ABC23456', 'user-1')).toBeNull();
+
+    await service.createRoom('user-1', 'socket-1');
+
+    expect(service.getGameViews('ABC23456')).toBeNull();
+    expect(service.getPlayerGameView('ABC23456', 'user-1')).toBeNull();
+  });
+
+  it('rejects targeting the same cell twice', async () => {
+    await startBattle(service);
+    await service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 });
+    await service.takeShot('ABC23456', 'user-2', { x: 0, y: 0 });
+
+    await expect(service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 })).rejects.toThrow(
+      'out of bounds or has already been targeted',
+    );
+  });
+
+  it('finishes the game and records the winner', async () => {
+    await startBattle(service);
+    let winningResult: Awaited<ReturnType<RoomService['takeShot']>> | undefined;
+
+    for (let index = 0; index < 200; index += 1) {
+      const coordinateIndex = Math.floor(index / 2);
+      const result = await service.takeShot('ABC23456', index % 2 === 0 ? 'user-1' : 'user-2', {
+        x: Math.floor(coordinateIndex / 10),
+        y: coordinateIndex % 10,
+      });
+
+      if (result.view.game.winnerId) {
+        winningResult = result;
+        break;
+      }
+    }
+
+    expect(['user-1', 'user-2']).toContain(winningResult?.view.game.winnerId);
+    expect(winningResult?.view.game.currentTurnUserId).toBeNull();
+    expect(finishGame).toHaveBeenCalledWith('game-1', winningResult?.view.game.winnerId);
+  });
+
+  it('passes the turn on timeout and notifies listeners', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000);
+      await startBattle(service);
+      const listener = vi.fn();
+      service.setGameStateListener(listener);
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-2');
+      expect(listener).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            userId: 'user-1',
+            view: expect.objectContaining({
+              game: expect.objectContaining({ currentTurnUserId: 'user-2' }),
+            }),
+          }),
+          expect.objectContaining({
+            userId: 'user-2',
+            view: expect.objectContaining({
+              game: expect.objectContaining({ currentTurnUserId: 'user-2' }),
+            }),
+          }),
+        ]),
+      );
+
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-1');
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('starts and stops the cleanup timer idempotently', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service.startCleanup();
+      service.startCleanup();
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(cleanupExpiredRooms).toHaveBeenCalledTimes(1);
+
+      service.stopCleanup();
+      service.stopCleanup();
+      await vi.advanceTimersByTimeAsync(2000);
+      expect(cleanupExpiredRooms).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

@@ -1,0 +1,151 @@
+import type { Row } from '@seabattle/game-core';
+import type {
+  FieldCellState,
+  FieldView,
+  GamePlayerView,
+  GameStateEvent,
+  GameStateView,
+  PlayerGameView,
+  RoomPlayerView,
+  RoomView,
+} from '@seabattle/game-protocol';
+
+import { CELL_STATE, SIZE_FIELD } from '@seabattle/game-core';
+
+import { ApiError } from '../utils/ApiError.js';
+import { getOpponentId, type RoomMeta } from './room.model.js';
+
+export function toRoomView(meta: RoomMeta): RoomView {
+  const { game } = meta;
+  const players: RoomPlayerView[] = [toPlayerView(meta, game.player1.id, game.player1.displayName)];
+
+  if (game.player2) {
+    players.push(toPlayerView(meta, game.player2.id, game.player2.displayName));
+  }
+
+  return {
+    roomCode: game.roomCode,
+    status: game.status,
+    players,
+    winnerId: game.winnerId,
+    startedAt: game.startedAt?.toISOString() ?? null,
+    finishedAt: game.finishedAt?.toISOString() ?? null,
+    expiresAt: game.expiresAt?.toISOString() ?? null,
+    game: toGameStateView(meta),
+  };
+}
+
+export function toGameStateView(meta: RoomMeta): GameStateView | null {
+  const { battle, game } = meta;
+
+  if (!battle) {
+    return null;
+  }
+
+  const players: GamePlayerView[] = [];
+  const player1 = battle.players.get(game.player1Id);
+
+  if (player1) {
+    players.push({
+      id: game.player1Id,
+      displayName: game.player1.displayName,
+      kills: player1.kills,
+      misses: player1.misses,
+    });
+  }
+
+  if (game.player2Id && game.player2) {
+    const player2 = battle.players.get(game.player2Id);
+
+    if (player2) {
+      players.push({
+        id: game.player2Id,
+        displayName: game.player2.displayName,
+        kills: player2.kills,
+        misses: player2.misses,
+      });
+    }
+  }
+
+  return {
+    roomCode: game.roomCode,
+    status: game.status,
+    currentTurnUserId: battle.currentTurnUserId,
+    turnDeadline: battle.turnDeadline === null ? null : new Date(battle.turnDeadline).toISOString(),
+    winnerId: battle.winnerId,
+    message: battle.message,
+    players,
+    pausedUserId: meta.pause?.userId ?? null,
+    reconnectDeadline: meta.pause ? new Date(meta.pause.deadline).toISOString() : null,
+  };
+}
+
+export function buildPlayerGameView(meta: RoomMeta, userId: string): PlayerGameView {
+  const game = toGameStateView(meta);
+  const { battle } = meta;
+
+  if (!game || !battle) {
+    throw new ApiError('Game is not in progress', 409);
+  }
+
+  const opponentId = getOpponentId(meta.game, userId);
+  const own = battle.players.get(opponentId);
+  const enemy = battle.players.get(userId);
+
+  if (!own || !enemy) {
+    throw new ApiError('Player state is not initialized', 500);
+  }
+
+  return {
+    game,
+    ownField: toFieldView(own.field, true),
+    enemyField: toFieldView(enemy.field, false),
+  };
+}
+
+export function buildGameStateEvents(meta: RoomMeta): GameStateEvent[] {
+  const events: GameStateEvent[] = [];
+
+  for (const userId of meta.battle?.players.keys() ?? []) {
+    events.push({ userId, view: buildPlayerGameView(meta, userId) });
+  }
+
+  return events;
+}
+
+function toPlayerView(meta: RoomMeta, id: string, displayName: string): RoomPlayerView {
+  return {
+    id,
+    displayName,
+    ready: meta.ready.get(id) ?? false,
+    connected: (meta.connections.get(id)?.size ?? 0) > 0,
+  };
+}
+
+function toFieldView(field: Row[], revealShips: boolean): FieldView {
+  return {
+    size: SIZE_FIELD,
+    rows: field.map((row) => ({
+      x: row.x,
+      cells: row.cells.map((cell) => ({
+        x: cell.x,
+        y: cell.y,
+        state: toFieldCellState(cell.state),
+        ship: revealShips ? cell.ship : -1,
+        highlight: !revealShips && cell.highlight,
+      })),
+    })),
+  };
+}
+
+function toFieldCellState(state: CELL_STATE): FieldCellState {
+  if (state === CELL_STATE.HIT) {
+    return 'hit';
+  }
+
+  if (state === CELL_STATE.MISS) {
+    return 'miss';
+  }
+
+  return 'empty';
+}
