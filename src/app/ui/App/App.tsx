@@ -1,33 +1,22 @@
 import type { FC } from 'react';
 
-import { GAME_MODE } from '@seabattle/game-core';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { LoginForm } from '../../../features/login';
-import { BattleShip } from '../../../widgets/battleship';
+import { AuthProvider } from '../../../features/auth';
+import { createQueryClient } from '../../lib';
+import { AppRouter } from '../../router';
 
-interface AppState {
-  isLoggedIn: boolean;
-  players: string[];
-}
-
-const initialState: AppState = {
-  isLoggedIn: false,
-  players: [],
-};
+import './App.scss';
 
 export const App: FC = () => {
-  const [{ isLoggedIn, players }, setAppState] = useState<AppState>(initialState);
+  const [queryClient] = useState(createQueryClient);
 
-  const handleLogin = (loggedIn: boolean, newPlayers: string[]) => {
-    setAppState({ isLoggedIn: loggedIn, players: newPlayers });
-  };
-
-  if (!isLoggedIn) {
-    return <LoginForm onLogin={handleLogin} />;
-  }
-
-  const gameMode = players.length === 1 ? GAME_MODE.USER_VS_PC : GAME_MODE.USER_VS_USER;
-
-  return <BattleShip players={players} gameMode={gameMode} />;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <AppRouter />
+      </AuthProvider>
+    </QueryClientProvider>
+  );
 };

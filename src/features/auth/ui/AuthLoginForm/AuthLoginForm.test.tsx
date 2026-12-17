@@ -1,0 +1,104 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiError } from '../../../../shared/api';
+import { createDeferred, renderWithAuth, TEST_TOKENS, TEST_USER } from '../../../../test/authTestUtils';
+import { AuthLoginForm } from './AuthLoginForm';
+
+const api = vi.hoisted(() => ({
+  getMe: vi.fn(),
+  login: vi.fn(),
+  logout: vi.fn(),
+  refreshTokens: vi.fn(),
+  register: vi.fn(),
+  resendVerificationEmail: vi.fn(),
+  verifyEmail: vi.fn(),
+  forgotPassword: vi.fn(),
+  resetPassword: vi.fn(),
+}));
+
+vi.mock('../../api/authApi', () => api);
+
+function renderForm() {
+  const onSuccess = vi.fn();
+  const onRegister = vi.fn();
+  const onForgotPassword = vi.fn();
+
+  renderWithAuth(<AuthLoginForm onSuccess={onSuccess} onRegister={onRegister} onForgotPassword={onForgotPassword} />);
+
+  return { onSuccess, onRegister, onForgotPassword };
+}
+
+describe('AuthLoginForm', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    window.localStorage.clear();
+  });
+
+  it('validates email and password before submitting', async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const submit = screen.getByRole('button', { name: 'Войти' });
+
+    await user.click(submit);
+    expect(screen.getByRole('alert').textContent).toBe('Введите email');
+
+    await user.type(screen.getByLabelText('Email'), 'not-an-email');
+    await user.click(submit);
+    expect(screen.getByRole('alert').textContent).toBe('Введите корректный email');
+
+    await user.clear(screen.getByLabelText('Email'));
+    await user.type(screen.getByLabelText('Email'), 'alice@example.com');
+    await user.click(submit);
+    expect(screen.getByRole('alert').textContent).toBe('Введите пароль');
+    expect(api.login).not.toHaveBeenCalled();
+  });
+
+  it('shows the pending state and logs in', async () => {
+    const user = userEvent.setup();
+    const { onSuccess } = renderForm();
+    const deferred = createDeferred<{ user: typeof TEST_USER; tokens: typeof TEST_TOKENS }>();
+    api.login.mockReturnValue(deferred.promise);
+
+    await user.type(screen.getByLabelText('Email'), ' alice@example.com ');
+    await user.type(screen.getByLabelText('Пароль'), 'Password1!');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+
+    const pendingButton = screen.getByRole('button', { name: 'Входим…' }) as HTMLButtonElement;
+    expect(pendingButton.disabled).toBe(true);
+
+    deferred.resolve({ user: TEST_USER, tokens: TEST_TOKENS });
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+    expect(api.login).toHaveBeenCalledWith({ email: 'alice@example.com', password: 'Password1!' });
+    expect(window.localStorage.getItem('seabattle.auth.tokens')).toBe(JSON.stringify(TEST_TOKENS));
+  });
+
+  it('shows a translated login error', async () => {
+    const user = userEvent.setup();
+    const { onSuccess } = renderForm();
+    api.login.mockRejectedValue(new ApiError('Invalid email or password', 401));
+
+    await user.type(screen.getByLabelText('Email'), 'alice@example.com');
+    await user.type(screen.getByLabelText('Пароль'), 'wrong');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+
+    expect(screen.getByRole('alert').textContent).toBe('Неверный email или пароль');
+    expect(screen.getByRole('button', { name: 'Войти' })).toBeTruthy();
+    expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('navigates to registration and password recovery', async () => {
+    const user = userEvent.setup();
+    const { onRegister, onForgotPassword } = renderForm();
+
+    await user.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
+    await user.click(screen.getByRole('button', { name: 'Забыли пароль?' }));
+
+    expect(onRegister).toHaveBeenCalledTimes(1);
+    expect(onForgotPassword).toHaveBeenCalledTimes(1);
+  });
+});

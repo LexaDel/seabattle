@@ -1,5 +1,7 @@
 import type { FC } from 'react';
 
+import { Input } from '@/shared/ui/Input';
+
 import './Form.scss';
 
 interface FormProps {
@@ -13,7 +15,7 @@ export const Form: FC<FormProps> = ({ title, id }) => {
       <label className="form-title" htmlFor={id}>
         {title}
       </label>
-      <input id={id} type="text" placeholder={id} />
+      <Input id={id} type="text" placeholder={id} />
     </div>
   );
 };

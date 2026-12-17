@@ -1,0 +1,8 @@
+@use 'shared/styles/variables' as *;
+
+.layout {
+  background: $color-primary;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}

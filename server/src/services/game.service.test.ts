@@ -24,6 +24,7 @@ import { prisma } from '../prisma.js';
 import { ApiError } from '../utils/ApiError.js';
 import {
   cleanupExpiredRooms,
+  closeGame,
   createGame,
   finishGame,
   getGame,
@@ -579,6 +580,42 @@ describe('surrenderGame', () => {
       where: { id: 'p1' },
       data: { losses: { increment: 1 } },
     });
+  });
+});
+
+describe('closeGame', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('throws 404 when the game does not exist', async () => {
+    vi.mocked(prisma.game.findUnique).mockResolvedValue(null);
+
+    await expect(closeGame('missing')).rejects.toThrow('Game not found');
+  });
+
+  it('requires a game in progress', async () => {
+    vi.mocked(prisma.game.findUnique).mockResolvedValue(createRoomGame() as never);
+
+    await expect(closeGame('game-1')).rejects.toThrow('not in progress');
+  });
+
+  it('finishes without a winner and does not update statistics', async () => {
+    vi.mocked(prisma.game.findUnique).mockResolvedValue(
+      createRoomGame({ status: 'IN_PROGRESS', player2Id: 'p2' }) as never,
+    );
+    vi.mocked(prisma.game.update).mockResolvedValue(createRoomGame({ status: 'FINISHED' }) as never);
+
+    await closeGame('game-1');
+
+    expect(prisma.game.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'game-1' },
+        data: expect.objectContaining({ status: 'FINISHED', winnerId: null, finishedAt: expect.any(Date) }),
+        include: expect.any(Object),
+      }),
+    );
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 });
 

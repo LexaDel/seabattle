@@ -1,0 +1,157 @@
+@use 'shared/styles/variables' as *;
+
+.online-lobby {
+    background: rgb(255 255 255 / 90%);
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgb(0 0 0 / 35%);
+    color: $color-primary;
+    max-width: 760px;
+    padding: 24px;
+    width: 100%;
+}
+
+.online-lobby-header {
+    align-items: center;
+    display: flex;
+    gap: 16px;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
+.online-lobby-eyebrow {
+    color: $color-border-light;
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    margin: 0 0 4px;
+    text-transform: uppercase;
+}
+
+.online-lobby-title {
+    font-size: 32px;
+    margin: 0;
+}
+
+
+.online-lobby-connection,
+.online-lobby-waiting,
+.online-lobby-started {
+    margin: 0 0 16px;
+}
+
+.online-lobby-error {
+    background: #fdecea;
+    border-radius: 6px;
+    color: #8a1c12;
+    margin-bottom: 16px;
+    padding: 10px 12px;
+}
+
+.online-lobby-actions {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.online-lobby-panel,
+.online-lobby-room {
+    border: $default-input-border;
+    border-radius: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+}
+
+.online-lobby-panel h2 {
+    font-size: 20px;
+    margin: 0;
+}
+
+.online-lobby-panel p {
+    flex: 1;
+    margin: 0;
+}
+
+.online-lobby-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.online-lobby-code-input {
+    min-height: calc(#{$default-input-height} + 6px);
+    padding: 4px 8px;
+    text-transform: uppercase;
+}
+
+.online-lobby-restore {
+    align-items: center;
+    background: #fff6db;
+    border-radius: 6px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    padding: 12px;
+}
+
+.online-lobby-restore-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.online-lobby-code {
+    font-size: 18px;
+    margin: 0;
+}
+
+.online-lobby-players {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.online-lobby-player {
+    align-items: center;
+    display: grid;
+    gap: 8px;
+    grid-template-columns: 1fr auto auto;
+}
+
+.online-lobby-online {
+    color: #176b2c;
+}
+
+.online-lobby-offline {
+    color: #8a1c12;
+}
+
+.online-lobby-room-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.online-lobby-leave {
+    align-self: flex-start;
+}
+
+@media (max-width: $breakpoint-mobile) {
+    .online-lobby {
+        padding: 16px;
+    }
+
+    .online-lobby-actions {
+        grid-template-columns: 1fr;
+    }
+
+    .online-lobby-player {
+        align-items: start;
+        grid-template-columns: 1fr;
+    }
+}

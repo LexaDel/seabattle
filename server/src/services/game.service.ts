@@ -235,6 +235,31 @@ export async function surrenderGame(gameId: string, loserId: string): Promise<Ga
   });
 }
 
+export async function closeGame(gameId: string): Promise<GameWithPlayers> {
+  const game = await prisma.game.findUnique({
+    where: { id: gameId },
+    include: gameInclude,
+  });
+
+  if (!game) {
+    throw new ApiError('Game not found', 404);
+  }
+
+  if (game.status !== 'IN_PROGRESS') {
+    throw new ApiError('Game is not in progress', 409);
+  }
+
+  return prisma.game.update({
+    where: { id: gameId },
+    data: {
+      status: 'FINISHED',
+      finishedAt: new Date(),
+      winnerId: null,
+    },
+    include: gameInclude,
+  });
+}
+
 export async function cleanupExpiredRooms(now = new Date()): Promise<number> {
   const result = await prisma.game.deleteMany({
     where: {

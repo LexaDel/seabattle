@@ -1,6 +1,7 @@
 import type { FC, JSX } from 'react';
 
 import { useState } from 'react';
+import { Button } from '@/shared/ui/Button';
 
 import { Form } from '../Form';
 import { List } from '../List';
@@ -46,7 +47,7 @@ export const LoginForm: FC<LoginFormProps> = ({ onLogin }) => {
       </div>
       <div className="login-form-container">{renderPlayerNameForms(countPlayers)}</div>
       <div className="login-start-container">
-        <button onClick={handleStartGame}>Начать игру</button>
+        <Button onClick={handleStartGame}>Начать игру</Button>
       </div>
     </div>
   );

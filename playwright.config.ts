@@ -1,7 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 export default defineConfig({
-  testDir: './e2e',
+  testDir: '.',
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
@@ -26,7 +26,8 @@ export default defineConfig({
   projects: [
     {
       name: 'e2e',
-      testIgnore: 'visual/**',
+      testMatch: 'e2e/**/*.spec.ts',
+      testIgnore: 'e2e/visual/**',
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
@@ -34,7 +35,7 @@ export default defineConfig({
     },
     {
       name: 'chromium',
-      testDir: './e2e/visual',
+      testMatch: ['e2e/visual/**/*.spec.ts', 'src/shared/ui/**/*.visual.spec.ts'],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
@@ -42,7 +43,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'node node_modules/serve/build/main.js build -l 4173',
+    command: 'node node_modules/serve/build/main.js -s build -l 4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     url: 'http://127.0.0.1:4173',

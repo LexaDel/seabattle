@@ -21,6 +21,10 @@ export function registerSocketHandlers(io: IoServer, roomService: RoomService): 
     io.to(view.roomCode).emit(ROOM_EVENTS.STATE, view);
   });
 
+  roomService.setRoomClosedListener((event) => {
+    io.to(event.roomCode).emit(ROOM_EVENTS.CLOSED, event);
+  });
+
   io.use(async (socket, next) => {
     if (env.AUTH_BYPASS) {
       socket.data.userId = 'bypass-user-id';

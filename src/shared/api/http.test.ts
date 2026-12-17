@@ -1,0 +1,129 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ApiError, apiRequest } from './http';
+
+const originalApiUrl = process.env.API_URL;
+
+function jsonResponse(payload: unknown, ok = true, status = 200): Response {
+  return {
+    ok,
+    status,
+    json: async () => payload,
+  } as Response;
+}
+
+describe('apiRequest', () => {
+  const fetchMock = vi.fn();
+
+  beforeEach(() => {
+    delete process.env.API_URL;
+    vi.stubGlobal('fetch', fetchMock);
+    fetchMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+
+    if (originalApiUrl === undefined) {
+      delete process.env.API_URL;
+    } else {
+      process.env.API_URL = originalApiUrl;
+    }
+  });
+
+  it('returns data from a successful GET request', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: true, data: { id: 1 } }));
+
+    const result = await apiRequest<{ id: number }>('/health');
+
+    expect(result).toEqual({ id: 1 });
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:3001/api/v1/health', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+      body: undefined,
+    });
+  });
+
+  it('sends JSON body and bearer token for authenticated POST requests', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: true, data: { message: 'ok' } }));
+
+    await apiRequest('/auth/logout', {
+      method: 'POST',
+      body: { refreshToken: 'refresh' },
+      accessToken: 'access',
+    });
+
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:3001/api/v1/auth/logout', {
+      method: 'POST',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer access',
+      },
+      body: JSON.stringify({ refreshToken: 'refresh' }),
+    });
+  });
+
+  it('uses API_URL as the server base URL', async () => {
+    process.env.API_URL = 'https://api.example.com/';
+    vi.resetModules();
+    fetchMock.mockResolvedValue(jsonResponse({ success: true, data: null }));
+
+    const { apiRequest: requestWithEnv } = await import('./http');
+    await requestWithEnv('/ping');
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'https://api.example.com/api/v1/ping',
+      expect.objectContaining({ method: 'GET' }),
+    );
+  });
+
+  it('throws ApiError with the server message and status', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ success: false, status: 401, message: 'Invalid email or password' }, false, 401),
+    );
+
+    await expect(apiRequest('/auth/login')).rejects.toMatchObject({
+      name: 'ApiError',
+      message: 'Invalid email or password',
+      status: 401,
+    });
+  });
+
+  it('falls back to a generic message when the response has no JSON payload', async () => {
+    fetchMock.mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => {
+        throw new Error('not json');
+      },
+    } as unknown as Response);
+
+    await expect(apiRequest('/broken')).rejects.toMatchObject({
+      message: 'Ошибка сервера (500)',
+      status: 500,
+    });
+  });
+
+  it('falls back to a generic message when the server message is empty', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: false, message: '' }, false, 400));
+
+    await expect(apiRequest('/auth/register')).rejects.toMatchObject({
+      message: 'Ошибка сервера (400)',
+      status: 400,
+    });
+  });
+
+  it('wraps network failures into ApiError with status 0', async () => {
+    fetchMock.mockRejectedValue(new TypeError('Failed to fetch'));
+
+    const error = await apiRequest('/health').catch((reason: unknown) => reason);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error).toMatchObject({
+      message: 'Не удалось подключиться к серверу. Проверьте соединение.',
+      status: 0,
+    });
+  });
+});

@@ -1,0 +1,51 @@
+@use 'shared/styles/variables' as *;
+
+.auth-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.auth-form-title {
+    color: $color-primary;
+    font-size: 24px;
+    margin: 0;
+}
+
+.auth-form-subtitle {
+    color: $color-primary;
+    font-size: 14px;
+    margin: 0;
+}
+
+
+.auth-form-hint {
+    color: $color-border-light;
+    font-size: 12px;
+    margin: 0;
+}
+
+.auth-form-error {
+    color: #b42318;
+    font-size: 14px;
+    margin: 0;
+}
+
+.auth-form-text {
+    color: $color-primary;
+    font-size: 15px;
+    margin: 0;
+}
+
+
+.auth-form-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}
+
+.auth-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}

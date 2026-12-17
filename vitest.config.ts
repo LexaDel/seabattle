@@ -4,7 +4,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      '@': path.resolve(__dirname, 'src'),
       '@seabattle/game-core': path.resolve(__dirname, 'packages/game-core/src'),
+      '@seabattle/game-protocol': path.resolve(__dirname, 'packages/game-protocol/src'),
     },
   },
   css: {
@@ -34,6 +36,8 @@ export default defineConfig({
         'src/**/index.ts',
         'src/app/index.tsx',
         'src/app/lib/registerServiceWorker.ts',
+        'src/pages/ui-showcase/**',
+        'src/app/router/ui/UiShowcaseRoute/**',
         'packages/**/*.test.ts',
         'packages/**/*.d.ts',
         'packages/**/index.ts',

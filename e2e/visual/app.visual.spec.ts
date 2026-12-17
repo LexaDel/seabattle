@@ -5,14 +5,103 @@ import {
   clickStart,
   fillLoginForm,
   freezeClock,
+  openHome,
   openLogin,
   PLAYERS,
   playUntilGameOver,
   seedRandom,
 } from '../helpers';
+import { ONLINE_GUEST, ONLINE_HOST, seedOnlineUser, startOnlineLobbyServer } from '../onlineLobbyServer';
+import { mockProfileStats } from '../profileHelpers';
 
 test.beforeEach(async ({ page }) => {
   await seedRandom(page);
+});
+
+test('home screen', async ({ page }) => {
+  await openHome(page);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('home.png', { fullPage: true });
+});
+
+test('auth login screen', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: 'Войти' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('auth-login.png', { fullPage: true });
+});
+
+test('forgot password modal', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: 'Войти' }).first().click();
+  await page.getByRole('button', { name: 'Забыли пароль?' }).click();
+  await expect(page.getByRole('dialog', { name: 'Восстановление пароля' })).toBeVisible();
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('forgot-password-modal.png', { fullPage: true });
+});
+
+test('online lobby waiting for an opponent', async ({ page }) => {
+  const server = await startOnlineLobbyServer();
+
+  try {
+    await seedOnlineUser(page, ONLINE_HOST);
+    await openHome(page);
+    await page.getByRole('button', { name: /Играть по сети/ }).click();
+    await page.getByRole('button', { name: 'Создать комнату' }).click();
+    await expect(page.getByText('ABC23456')).toBeVisible();
+    await blurActiveElement(page);
+
+    await expect(page).toHaveScreenshot('online-lobby.png', { fullPage: true });
+  } finally {
+    await server.close();
+  }
+});
+
+test('online game board', async ({ browser }) => {
+  const server = await startOnlineLobbyServer();
+  const hostContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const guestContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+
+  try {
+    const host = await hostContext.newPage();
+    const guest = await guestContext.newPage();
+
+    await Promise.all([seedOnlineUser(host, ONLINE_HOST), seedOnlineUser(guest, ONLINE_GUEST)]);
+    await Promise.all([openHome(host), openHome(guest)]);
+
+    await host.getByRole('button', { name: /Играть по сети/ }).click();
+    await host.getByRole('button', { name: 'Создать комнату' }).click();
+    await guest.getByRole('button', { name: /Играть по сети/ }).click();
+    await guest.getByLabel('Код комнаты').fill('ABC23456');
+    await guest.getByRole('button', { name: 'Войти по коду' }).click();
+    await host.getByRole('button', { name: 'Я готов' }).click();
+    await guest.getByRole('button', { name: 'Я готов' }).click();
+    await host.getByRole('button', { name: 'Начать игру' }).click();
+
+    await expect(host.locator('.cell')).toHaveCount(200);
+    await blurActiveElement(host);
+
+    await expect(host).toHaveScreenshot('online-game.png', { fullPage: true });
+  } finally {
+    await Promise.all([hostContext.close(), guestContext.close()]);
+    await server.close();
+  }
+});
+
+test('profile screen', async ({ page }) => {
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockProfileStats(page);
+  await openHome(page);
+  await page.getByRole('button', { name: ONLINE_HOST.displayName }).click();
+  await page.getByRole('menuitem', { name: 'Профиль' }).click();
+  await expect(page.getByText('70%')).toBeVisible();
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('profile.png', { fullPage: true });
 });
 
 test('login screen for one player', async ({ page }) => {

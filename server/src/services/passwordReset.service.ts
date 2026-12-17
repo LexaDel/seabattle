@@ -13,8 +13,10 @@ export const PASSWORD_RESET_REQUEST_WINDOW_MS = 60 * 60 * 1000;
 export const PASSWORD_RESET_MAX_REQUESTS_PER_WINDOW = 5;
 
 export async function requestPasswordReset(email: string): Promise<void> {
+  const normalizedEmail = email.toLowerCase().trim();
+
   const user = await prisma.user.findFirst({
-    where: { email: { equals: email, mode: 'insensitive' } },
+    where: { email: normalizedEmail },
   });
 
   if (!user) {

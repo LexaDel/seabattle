@@ -26,7 +26,8 @@ function createHarness() {
   const io = { use: vi.fn(), on: vi.fn(), to } as unknown as IoServer;
   const setGameStateListener = vi.fn();
   const setRoomStateListener = vi.fn();
-  const roomService = { setGameStateListener, setRoomStateListener } as unknown as RoomService;
+  const setRoomClosedListener = vi.fn();
+  const roomService = { setGameStateListener, setRoomStateListener, setRoomClosedListener } as unknown as RoomService;
 
   registerSocketHandlers(io, roomService);
 

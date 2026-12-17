@@ -1,13 +1,19 @@
-import type { Row as RowModel } from '@seabattle/game-core';
 import type { FC } from 'react';
+
+import type { CellView } from '../../../cell';
 
 import { Row } from '../Row';
 
 import './Field.scss';
 
+export interface RowView {
+  x: number;
+  cells: CellView[];
+}
+
 export interface FieldProps {
   playerID?: string;
-  field: RowModel[];
+  field: RowView[];
   onCellClick?: (x: number, y: number) => void;
 }
 

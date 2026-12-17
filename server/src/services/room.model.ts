@@ -15,6 +15,7 @@ export interface BattleState {
 
 export type GameStateListener = (events: GameStateEvent[]) => void;
 export type RoomStateListener = (view: RoomView) => void;
+export type RoomClosedListener = (event: { roomCode: string; reason: string }) => void;
 
 export interface DisconnectPause {
   userId: string;

@@ -10,6 +10,8 @@ module.exports = {
   resolve: {
     alias: {
       '@seabattle/game-core$': path.resolve(__dirname, 'packages/game-core/src'),
+      '@seabattle/game-protocol$': path.resolve(__dirname, 'packages/game-protocol/src'),
+      '@/*': path.resolve(__dirname, 'src/*'),
     },
     extensions: ['.ts', '.tsx', '.js'],
   },
@@ -50,11 +52,17 @@ module.exports = {
     new HtmlWebpackPlugin({
       template: './src/app/index.html',
     }),
+    new HtmlWebpackPlugin({
+      template: './src/app/index.html',
+      filename: '404.html',
+    }),
     new MiniCssExtractPlugin({
       filename: 'css/seabattle.min.css',
     }),
     new webpack.DefinePlugin({
       'process.env.PUBLIC_URL': JSON.stringify(''),
+      'process.env.API_URL': JSON.stringify(process.env.API_URL ?? 'http://localhost:3001'),
+      'process.env.WS_URL': JSON.stringify(process.env.WS_URL || 'ws://localhost:3001'),
     }),
   ],
   optimization: {
@@ -63,5 +71,6 @@ module.exports = {
   devServer: {
     hot: true,
     open: true,
+    historyApiFallback: true,
   },
 };

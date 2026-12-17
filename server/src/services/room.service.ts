@@ -10,12 +10,13 @@ import type {
 
 import { random } from '@seabattle/game-core';
 
-import type { GameStateListener, RoomStateListener } from './room.model.js';
+import type { GameStateListener, RoomClosedListener, RoomStateListener } from './room.model.js';
 
 import { logger } from '../logger.js';
 import { ApiError } from '../utils/ApiError.js';
 import {
   cleanupExpiredRooms,
+  closeGame,
   createGame,
   finishGame,
   getGameByRoomCode,
@@ -39,7 +40,7 @@ import { buildGameStateEvents, buildPlayerGameView, toGameStateView, toRoomView 
 export const ROOM_TTL_MS = 15 * 60 * 1000;
 export const ROOM_CLEANUP_INTERVAL_MS = 60 * 1000;
 export const TURN_TIMEOUT_MS = 30 * 1000;
-export const RECONNECT_TIMEOUT_MS = 60 * 1000;
+export const RECONNECT_TIMEOUT_MS = 15 * 60 * 1000;
 
 export type {
   FieldCellView,
@@ -62,6 +63,7 @@ export class RoomService {
   private cleanupTimer?: NodeJS.Timeout;
   private gameStateListener?: GameStateListener;
   private roomStateListener?: RoomStateListener;
+  private roomClosedListener?: RoomClosedListener;
 
   constructor(
     private readonly ttlMs = ROOM_TTL_MS,
@@ -77,6 +79,10 @@ export class RoomService {
 
   setRoomStateListener(listener: RoomStateListener): void {
     this.roomStateListener = listener;
+  }
+
+  setRoomClosedListener(listener: RoomClosedListener): void {
+    this.roomClosedListener = listener;
   }
 
   async createRoom(userId: string, socketId: string): Promise<RoomView> {
@@ -351,11 +357,23 @@ export class RoomService {
   }
 
   private pauseIfNeeded(meta: RoomMeta, userId: string): void {
-    if (meta.game.status !== 'IN_PROGRESS' || !meta.battle || meta.pause) {
+    if (meta.game.status !== 'IN_PROGRESS' || !meta.battle) {
       return;
     }
 
     if ((meta.connections.get(userId)?.size ?? 0) > 0) {
+      return;
+    }
+
+    if (meta.pause) {
+      if (meta.pause.userId !== userId) {
+        void this.closeDisconnectedRoom(meta, 'Both players disconnected').catch((error: unknown) => {
+          logger.error('Failed to close room after both players disconnected', {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      }
+
       return;
     }
 
@@ -364,8 +382,11 @@ export class RoomService {
     meta.pause = pauseBattle(meta, userId, this.reconnectTimeoutMs);
     const { deadline } = meta.pause;
     meta.disconnectTimer = setTimeout(() => {
-      void this.forfeitDisconnected(meta, userId, deadline).catch((error: unknown) => {
-        logger.error('Failed to forfeit disconnected player', {
+      void this.closeDisconnectedRoom(meta, 'Reconnect window expired', {
+        userId,
+        deadline,
+      }).catch((error: unknown) => {
+        logger.error('Failed to close room after the reconnect window', {
           error: error instanceof Error ? error.message : String(error),
         });
       });
@@ -397,23 +418,33 @@ export class RoomService {
     meta.pause = undefined;
   }
 
-  private async forfeitDisconnected(meta: RoomMeta, userId: string, expectedDeadline: number): Promise<void> {
-    if (
-      meta.pause?.userId !== userId ||
-      meta.pause.deadline !== expectedDeadline ||
-      meta.game.status !== 'IN_PROGRESS' ||
-      this.store.get(meta.game.roomCode) !== meta
-    ) {
+  private async closeDisconnectedRoom(
+    meta: RoomMeta,
+    reason: string,
+    expected?: { userId: string; deadline: number },
+  ): Promise<void> {
+    if (this.store.get(meta.game.roomCode) !== meta || meta.game.status !== 'IN_PROGRESS') {
       return;
     }
 
-    meta.game = await surrenderGame(meta.game.id, userId);
-    markForfeit(meta);
+    if (expected && (meta.pause?.userId !== expected.userId || meta.pause.deadline !== expected.deadline)) {
+      return;
+    }
+
+    meta.game = await closeGame(meta.game.id);
+
+    if (meta.battle) {
+      meta.battle.currentTurnUserId = null;
+      meta.battle.turnDeadline = null;
+      meta.battle.winnerId = null;
+    }
+
     this.clearDisconnectPause(meta);
 
     const view = toRoomView(meta);
     this.emitGameState(meta);
     this.roomStateListener?.(view);
+    this.roomClosedListener?.({ roomCode: meta.game.roomCode, reason });
     this.removeRoom(meta.game.roomCode);
   }
 
