@@ -1,6 +1,6 @@
 import type { Server as IoServer } from 'socket.io';
 
-import { GAME_EVENTS, userRoom } from '@seabattle/game-protocol';
+import { GAME_EVENTS, ROOM_EVENTS, userRoom } from '@seabattle/game-protocol';
 import jwt from 'jsonwebtoken';
 
 import type { RoomService } from './services/room.service.js';
@@ -15,6 +15,10 @@ export function registerSocketHandlers(io: IoServer, roomService: RoomService): 
     for (const { userId, view } of events) {
       io.to(userRoom(userId)).emit(GAME_EVENTS.STATE, view);
     }
+  });
+
+  roomService.setRoomStateListener((view) => {
+    io.to(view.roomCode).emit(ROOM_EVENTS.STATE, view);
   });
 
   io.use(async (socket, next) => {

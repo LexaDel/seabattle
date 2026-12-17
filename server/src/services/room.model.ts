@@ -1,5 +1,5 @@
 import type { PlayerInfo } from '@seabattle/game-core';
-import type { GameStateEvent } from '@seabattle/game-protocol';
+import type { GameStateEvent, RoomView } from '@seabattle/game-protocol';
 
 import type { GameWithPlayers } from './game.service.js';
 
@@ -14,6 +14,13 @@ export interface BattleState {
 }
 
 export type GameStateListener = (events: GameStateEvent[]) => void;
+export type RoomStateListener = (view: RoomView) => void;
+
+export interface DisconnectPause {
+  userId: string;
+  deadline: number;
+  turnRemainingMs: number | null;
+}
 
 export interface RoomMeta {
   game: GameWithPlayers;
@@ -21,6 +28,8 @@ export interface RoomMeta {
   connections: Map<string, Set<string>>;
   battle?: BattleState;
   turnTimer?: NodeJS.Timeout;
+  pause?: DisconnectPause;
+  disconnectTimer?: NodeJS.Timeout;
 }
 
 export interface SocketMembership {
@@ -55,6 +64,14 @@ export function getOpponentId(game: GameWithPlayers, userId: string): string {
   }
 
   return game.player1Id === userId ? game.player2Id : game.player1Id;
+}
+
+export function getDisplayName(game: GameWithPlayers, userId: string): string {
+  if (game.player1Id === userId) {
+    return game.player1.displayName;
+  }
+
+  return game.player2?.displayName ?? 'соперник';
 }
 
 export function normalizeRoomCode(roomCode: string): string {

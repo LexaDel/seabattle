@@ -50,7 +50,7 @@ export class RoomStore {
     this.disconnect(socketId);
   }
 
-  disconnect(socketId: string): { roomCode: string; meta: RoomMeta } | null {
+  disconnect(socketId: string): { roomCode: string; userId: string; meta: RoomMeta } | null {
     const membership = this.socketMemberships.get(socketId);
 
     if (!membership) {
@@ -71,6 +71,6 @@ export class RoomStore {
       meta.connections.delete(membership.userId);
     }
 
-    return { roomCode: membership.roomCode, meta };
+    return { roomCode: membership.roomCode, userId: membership.userId, meta };
   }
 }

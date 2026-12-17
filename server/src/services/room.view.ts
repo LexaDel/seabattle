@@ -75,6 +75,8 @@ export function toGameStateView(meta: RoomMeta): GameStateView | null {
     winnerId: battle.winnerId,
     message: battle.message,
     players,
+    pausedUserId: meta.pause?.userId ?? null,
+    reconnectDeadline: meta.pause ? new Date(meta.pause.deadline).toISOString() : null,
   };
 }
 

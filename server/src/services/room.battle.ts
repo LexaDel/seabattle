@@ -14,7 +14,14 @@ import {
 import type { GameWithPlayers } from './game.service.js';
 
 import { ApiError } from '../utils/ApiError.js';
-import { assertParticipant, getOpponentId, type BattleState, type RoomMeta } from './room.model.js';
+import {
+  assertParticipant,
+  getDisplayName,
+  getOpponentId,
+  type BattleState,
+  type DisconnectPause,
+  type RoomMeta,
+} from './room.model.js';
 
 export interface ShotOutcome {
   cell: {
@@ -55,6 +62,10 @@ export function createBattle(game: GameWithPlayers, rng: RandomFn): BattleState 
 export function applyShot(meta: RoomMeta, userId: string, coordinate: Coordinate): ShotOutcome {
   if (meta.game.status !== 'IN_PROGRESS' || !meta.battle) {
     throw new ApiError('Game is not in progress', 409);
+  }
+
+  if (meta.pause) {
+    throw new ApiError('Game is paused while waiting for a player to reconnect', 409);
   }
 
   assertParticipant(meta.game, userId);
@@ -119,6 +130,27 @@ export function markForfeit(meta: RoomMeta): void {
     meta.battle.winnerId = meta.game.winnerId;
     meta.battle.currentTurnUserId = null;
     meta.battle.turnDeadline = null;
+  }
+}
+
+export function pauseBattle(meta: RoomMeta, userId: string, reconnectTimeoutMs: number): DisconnectPause {
+  const now = Date.now();
+  const { battle } = meta;
+  const turnRemainingMs = battle?.turnDeadline ? Math.max(0, battle.turnDeadline - now) : null;
+
+  if (battle) {
+    battle.turnDeadline = null;
+    battle.message = `${getDisplayName(meta.game, userId)} отключился. Ожидание переподключения`;
+  }
+
+  return { userId, deadline: now + reconnectTimeoutMs, turnRemainingMs };
+}
+
+export function resumeBattle(meta: RoomMeta): void {
+  const { battle } = meta;
+
+  if (battle?.currentTurnUserId) {
+    battle.message = `Ходит ${getDisplayName(meta.game, battle.currentTurnUserId)}`;
   }
 }
 

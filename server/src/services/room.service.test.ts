@@ -231,6 +231,142 @@ describe('RoomService', () => {
     expect(service.disconnectSocket('unknown')).toBeNull();
   });
 
+  it('pauses on disconnect and resumes with the remaining turn time', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000);
+      await startBattle(service);
+
+      await vi.advanceTimersByTimeAsync(400);
+      const disconnected = service.disconnectSocket('socket-2');
+      expect(disconnected?.view.players[1].connected).toBe(false);
+
+      const paused = service.getGameState('ABC23456');
+      expect(paused?.pausedUserId).toBe('user-2');
+      expect(paused?.turnDeadline).toBeNull();
+      expect(paused?.reconnectDeadline).toBeTypeOf('string');
+      await expect(service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 })).rejects.toThrow('paused');
+
+      await vi.advanceTimersByTimeAsync(500);
+      await service.reconnectRoom('ABC23456', 'user-2', 'socket-3');
+
+      const resumed = service.getGameState('ABC23456');
+      expect(resumed?.pausedUserId).toBeNull();
+      expect(resumed?.reconnectDeadline).toBeNull();
+      expect(resumed?.turnDeadline).not.toBeNull();
+
+      const remaining = new Date(resumed!.turnDeadline!).getTime() - Date.now();
+      expect(remaining).toBe(600);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('cancels the disconnect forfeit after a reconnect', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000);
+      await startBattle(service);
+      service.disconnectSocket('socket-2');
+      await service.reconnectRoom('ABC23456', 'user-2', 'socket-3');
+
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(surrenderGame).not.toHaveBeenCalled();
+      expect(service.getGameState('ABC23456')?.pausedUserId).toBeNull();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('forfeits a disconnected player after the reconnect window', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000);
+      vi.mocked(surrenderGame).mockResolvedValue(
+        withPlayers({ status: 'FORFEITED', winnerId: 'user-1', finishedAt: new Date() }) as never,
+      );
+      const roomStateListener = vi.fn();
+      service.setRoomStateListener(roomStateListener);
+      await startBattle(service);
+
+      service.disconnectSocket('socket-2');
+      await vi.advanceTimersByTimeAsync(1000);
+
+      expect(surrenderGame).toHaveBeenCalledWith('game-1', 'user-2');
+      expect(roomStateListener).toHaveBeenCalledWith(
+        expect.objectContaining({ status: 'FORFEITED', winnerId: 'user-1' }),
+      );
+      expect(service.getGameState('ABC23456')).toBeNull();
+      expect(service.disconnectSocket('socket-1')).toBeNull();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears the reconnect timer when the opponent surrenders', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000);
+      await startBattle(service);
+      service.disconnectSocket('socket-2');
+
+      await service.surrenderRoom('ABC23456', 'user-1');
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(surrenderGame).toHaveBeenCalledTimes(1);
+      expect(surrenderGame).toHaveBeenCalledWith('game-1', 'user-1');
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not pause while the disconnected player has another connection', async () => {
+    await startBattle(service);
+    await service.reconnectRoom('ABC23456', 'user-2', 'socket-3');
+
+    service.disconnectSocket('socket-2');
+
+    const state = service.getGameState('ABC23456');
+    expect(state?.pausedUserId).toBeNull();
+    expect(state?.turnDeadline).not.toBeNull();
+  });
+
+  it('pauses for the other player if they are still offline after a reconnect', async () => {
+    await startBattle(service);
+    service.disconnectSocket('socket-2');
+    service.disconnectSocket('socket-1');
+
+    await service.reconnectRoom('ABC23456', 'user-2', 'socket-3');
+
+    expect(service.getGameState('ABC23456')?.pausedUserId).toBe('user-1');
+  });
+
+  it('does not start a reconnect forfeit in a pending room', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000);
+      await service.createRoom('user-1', 'socket-1');
+
+      service.disconnectSocket('socket-1');
+      await vi.advanceTimersByTimeAsync(5000);
+
+      expect(surrenderGame).not.toHaveBeenCalled();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
   it('rejects attaching one socket to two rooms', async () => {
     await service.createRoom('user-1', 'socket-1');
     vi.mocked(createGame).mockResolvedValue(createGameState({ roomCode: 'XYZ23456' }) as never);

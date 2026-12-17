@@ -10,7 +10,7 @@ import type {
 
 import { random } from '@seabattle/game-core';
 
-import type { GameStateListener } from './room.model.js';
+import type { GameStateListener, RoomStateListener } from './room.model.js';
 
 import { logger } from '../logger.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -24,14 +24,22 @@ import {
   startGame,
   surrenderGame,
 } from './game.service.js';
-import { advanceTurnAfterTimeout, applyShot, createBattle, markForfeit } from './room.battle.js';
-import { assertParticipant, createRoomMeta, normalizeRoomCode, type RoomMeta } from './room.model.js';
+import {
+  advanceTurnAfterTimeout,
+  applyShot,
+  createBattle,
+  markForfeit,
+  pauseBattle,
+  resumeBattle,
+} from './room.battle.js';
+import { assertParticipant, createRoomMeta, getOpponentId, normalizeRoomCode, type RoomMeta } from './room.model.js';
 import { RoomStore } from './room.store.js';
 import { buildGameStateEvents, buildPlayerGameView, toGameStateView, toRoomView } from './room.view.js';
 
 export const ROOM_TTL_MS = 15 * 60 * 1000;
 export const ROOM_CLEANUP_INTERVAL_MS = 60 * 1000;
 export const TURN_TIMEOUT_MS = 30 * 1000;
+export const RECONNECT_TIMEOUT_MS = 60 * 1000;
 
 export type {
   FieldCellView,
@@ -47,22 +55,28 @@ export type {
   RoomView,
   ShotResult,
 } from '@seabattle/game-protocol';
-export type { BattleState, GameStateListener, RoomMeta, SocketMembership } from './room.model.js';
+export type { BattleState, GameStateListener, RoomMeta, RoomStateListener, SocketMembership } from './room.model.js';
 
 export class RoomService {
   private readonly store = new RoomStore();
   private cleanupTimer?: NodeJS.Timeout;
   private gameStateListener?: GameStateListener;
+  private roomStateListener?: RoomStateListener;
 
   constructor(
     private readonly ttlMs = ROOM_TTL_MS,
     private readonly cleanupIntervalMs = ROOM_CLEANUP_INTERVAL_MS,
     private readonly turnTimeoutMs = TURN_TIMEOUT_MS,
+    private readonly reconnectTimeoutMs = RECONNECT_TIMEOUT_MS,
     private readonly rng: RandomFn = random,
   ) {}
 
   setGameStateListener(listener: GameStateListener): void {
     this.gameStateListener = listener;
+  }
+
+  setRoomStateListener(listener: RoomStateListener): void {
+    this.roomStateListener = listener;
   }
 
   async createRoom(userId: string, socketId: string): Promise<RoomView> {
@@ -196,6 +210,7 @@ export class RoomService {
     }
 
     this.store.attach(meta, userId, socketId);
+    this.resumeAfterReconnect(meta, userId);
     this.emitGameState(meta);
     return toRoomView(meta);
   }
@@ -204,6 +219,7 @@ export class RoomService {
     const meta = await this.getActiveMeta(roomCode);
     assertParticipant(meta.game, userId);
     this.clearTurnTimer(meta);
+    this.clearDisconnectPause(meta);
     meta.game = await surrenderGame(meta.game.id, userId);
     markForfeit(meta);
 
@@ -220,6 +236,8 @@ export class RoomService {
       return null;
     }
 
+    this.pauseIfNeeded(result.meta, result.userId);
+    this.emitGameState(result.meta);
     return { roomCode: result.roomCode, view: toRoomView(result.meta) };
   }
 
@@ -246,6 +264,7 @@ export class RoomService {
 
     for (const meta of this.store.values()) {
       this.clearTurnTimer(meta);
+      this.clearDisconnectPause(meta);
     }
   }
 
@@ -284,12 +303,13 @@ export class RoomService {
 
     if (meta) {
       this.clearTurnTimer(meta);
+      this.clearDisconnectPause(meta);
     }
 
     this.store.remove(roomCode);
   }
 
-  private scheduleTurn(meta: RoomMeta): void {
+  private scheduleTurn(meta: RoomMeta, timeoutMs = this.turnTimeoutMs): void {
     const { battle } = meta;
 
     if (!battle?.currentTurnUserId || meta.game.status !== 'IN_PROGRESS') {
@@ -298,11 +318,11 @@ export class RoomService {
 
     this.clearTurnTimer(meta);
     const expectedTurn = battle.currentTurnUserId;
-    const deadline = Date.now() + this.turnTimeoutMs;
+    const deadline = Date.now() + timeoutMs;
     battle.turnDeadline = deadline;
     meta.turnTimer = setTimeout(() => {
       this.expireTurn(meta, expectedTurn, deadline);
-    }, this.turnTimeoutMs);
+    }, timeoutMs);
     meta.turnTimer.unref();
   }
 
@@ -328,6 +348,73 @@ export class RoomService {
       clearTimeout(meta.turnTimer);
       meta.turnTimer = undefined;
     }
+  }
+
+  private pauseIfNeeded(meta: RoomMeta, userId: string): void {
+    if (meta.game.status !== 'IN_PROGRESS' || !meta.battle || meta.pause) {
+      return;
+    }
+
+    if ((meta.connections.get(userId)?.size ?? 0) > 0) {
+      return;
+    }
+
+    this.clearTurnTimer(meta);
+    this.clearDisconnectPause(meta);
+    meta.pause = pauseBattle(meta, userId, this.reconnectTimeoutMs);
+    const { deadline } = meta.pause;
+    meta.disconnectTimer = setTimeout(() => {
+      void this.forfeitDisconnected(meta, userId, deadline).catch((error: unknown) => {
+        logger.error('Failed to forfeit disconnected player', {
+          error: error instanceof Error ? error.message : String(error),
+        });
+      });
+    }, this.reconnectTimeoutMs);
+    meta.disconnectTimer.unref();
+  }
+
+  private resumeAfterReconnect(meta: RoomMeta, userId: string): void {
+    const pause = meta.pause;
+
+    if (!pause || pause.userId !== userId) {
+      return;
+    }
+
+    this.clearDisconnectPause(meta);
+    resumeBattle(meta);
+    this.scheduleTurn(meta, pause.turnRemainingMs ?? this.turnTimeoutMs);
+
+    const opponentId = getOpponentId(meta.game, userId);
+    this.pauseIfNeeded(meta, opponentId);
+  }
+
+  private clearDisconnectPause(meta: RoomMeta): void {
+    if (meta.disconnectTimer) {
+      clearTimeout(meta.disconnectTimer);
+      meta.disconnectTimer = undefined;
+    }
+
+    meta.pause = undefined;
+  }
+
+  private async forfeitDisconnected(meta: RoomMeta, userId: string, expectedDeadline: number): Promise<void> {
+    if (
+      meta.pause?.userId !== userId ||
+      meta.pause.deadline !== expectedDeadline ||
+      meta.game.status !== 'IN_PROGRESS' ||
+      this.store.get(meta.game.roomCode) !== meta
+    ) {
+      return;
+    }
+
+    meta.game = await surrenderGame(meta.game.id, userId);
+    markForfeit(meta);
+    this.clearDisconnectPause(meta);
+
+    const view = toRoomView(meta);
+    this.emitGameState(meta);
+    this.roomStateListener?.(view);
+    this.removeRoom(meta.game.roomCode);
   }
 
   private areAllPlayersReady(meta: RoomMeta): boolean {

@@ -46,6 +46,8 @@ export interface GameStateView {
   winnerId: string | null;
   message: string;
   players: GamePlayerView[];
+  pausedUserId: string | null;
+  reconnectDeadline: string | null;
 }
 
 export type FieldCellState = 'empty' | 'miss' | 'hit';
