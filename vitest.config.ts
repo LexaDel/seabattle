@@ -36,6 +36,8 @@ export default defineConfig({
         'src/**/index.ts',
         'src/app/index.tsx',
         'src/app/lib/registerServiceWorker.ts',
+        'src/pages/ui-showcase/**',
+        'src/app/router/ui/UiShowcaseRoute/**',
         'packages/**/*.test.ts',
         'packages/**/*.d.ts',
         'packages/**/index.ts',

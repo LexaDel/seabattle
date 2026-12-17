@@ -7,9 +7,8 @@ test('shows the main menu and locks online features for a guest', async ({ page 
 
   await expect(page.getByRole('button', { name: /Локальная игра/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /Играть по сети/ })).toBeDisabled();
-  await expect(page.getByRole('button', { name: /Профиль/ })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Войти / Зарегистрироваться' })).toBeEnabled();
-  await expect(page.getByText('Войдите в аккаунт')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Войти' }).first()).toBeEnabled();
+  await expect(page.getByText('Войдите в аккаунт')).toHaveCount(1);
 });
 
 test('returns from the local game setup to the main menu', async ({ page }) => {
@@ -19,15 +18,15 @@ test('returns from the local game setup to the main menu', async ({ page }) => {
   await expect(page.getByText('Выберите количество игроков')).toBeVisible();
 
   await page.getByRole('button', { name: /На главную/ }).click();
-  await expect(page.getByRole('heading', { name: 'Морской бой' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Локальная игра/ })).toBeVisible();
 });
 
 test('opens the auth screen from the main menu', async ({ page }) => {
   await openHome(page);
 
-  await page.getByRole('button', { name: 'Войти / Зарегистрироваться' }).click();
+  await page.getByRole('button', { name: 'Войти' }).first().click();
   await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();
 
   await page.getByRole('button', { name: '← На главную' }).click();
-  await expect(page.getByRole('heading', { name: 'Морской бой' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Локальная игра/ })).toBeVisible();
 });

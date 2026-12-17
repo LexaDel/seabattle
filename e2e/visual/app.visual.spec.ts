@@ -27,7 +27,7 @@ test('home screen', async ({ page }) => {
 
 test('auth login screen', async ({ page }) => {
   await openHome(page);
-  await page.getByRole('button', { name: 'Войти / Зарегистрироваться' }).click();
+  await page.getByRole('button', { name: 'Войти' }).first().click();
   await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();
   await blurActiveElement(page);
 
@@ -36,7 +36,7 @@ test('auth login screen', async ({ page }) => {
 
 test('forgot password modal', async ({ page }) => {
   await openHome(page);
-  await page.getByRole('button', { name: 'Войти / Зарегистрироваться' }).click();
+  await page.getByRole('button', { name: 'Войти' }).first().click();
   await page.getByRole('button', { name: 'Забыли пароль?' }).click();
   await expect(page.getByRole('dialog', { name: 'Восстановление пароля' })).toBeVisible();
   await blurActiveElement(page);
@@ -96,7 +96,8 @@ test('profile screen', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
   await mockProfileStats(page);
   await openHome(page);
-  await page.getByRole('button', { name: /Профиль/ }).click();
+  await page.getByRole('button', { name: ONLINE_HOST.displayName }).click();
+  await page.getByRole('menuitem', { name: 'Профиль' }).click();
   await expect(page.getByText('70%')).toBeVisible();
   await blurActiveElement(page);
 

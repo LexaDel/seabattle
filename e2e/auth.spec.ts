@@ -112,14 +112,13 @@ test('logs in and logs out', async ({ page }) => {
   });
 
   await openHome(page);
-  await page.getByRole('button', { name: 'Войти / Зарегистрироваться' }).click();
+  await page.getByRole('button', { name: 'Войти' }).first().click();
   await page.getByLabel('Email').fill('alice@example.com');
   await page.getByLabel('Пароль', { exact: true }).fill('Password1!');
   await page.getByRole('button', { name: 'Войти', exact: true }).click();
 
   await expect(page.getByText('Alice')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Играть по сети' })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Выйти' })).toBeVisible();
 
   const storedTokens = await page.evaluate((key) => window.localStorage.getItem(key), STORAGE_KEY);
   expect(storedTokens).toBe(JSON.stringify(OLD_TOKENS));
@@ -127,9 +126,10 @@ test('logs in and logs out', async ({ page }) => {
   const loginRequest = requests.find((request) => request.path === '/api/v1/auth/login');
   expect(loginRequest?.body).toEqual({ email: 'alice@example.com', password: 'Password1!' });
 
-  await page.getByRole('button', { name: 'Выйти' }).click();
+  await page.getByRole('button', { name: USER.displayName }).click();
+  await page.getByRole('menuitem', { name: 'Выйти' }).click();
 
-  await expect(page.getByRole('button', { name: 'Войти / Зарегистрироваться' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Войти' }).first()).toBeVisible();
   await expect.poll(() => requests.some((request) => request.path === '/api/v1/auth/logout')).toBe(true);
 
   const logoutRequest = requests.find((request) => request.path === '/api/v1/auth/logout');
@@ -144,7 +144,7 @@ test('shows a translated login error', async ({ page }) => {
   });
 
   await openHome(page);
-  await page.getByRole('button', { name: 'Войти / Зарегистрироваться' }).click();
+  await page.getByRole('button', { name: 'Войти' }).first().click();
   await page.getByLabel('Email').fill('alice@example.com');
   await page.getByLabel('Пароль', { exact: true }).fill('wrong');
   await page.getByRole('button', { name: 'Войти', exact: true }).click();
@@ -162,7 +162,7 @@ test('registers an account and requests a password reset', async ({ page }) => {
   });
 
   await openHome(page);
-  await page.getByRole('button', { name: 'Войти / Зарегистрироваться' }).click();
+  await page.getByRole('button', { name: 'Войти' }).first().click();
   await page.getByRole('button', { name: 'Зарегистрироваться' }).click();
   expect(new URL(page.url()).pathname).toBe('/signin');
   await expect(page.getByRole('heading', { name: 'Регистрация' })).toBeVisible();
@@ -243,7 +243,7 @@ test('confirms an email via a deep link', async ({ page }) => {
   expect(new URL(page.url()).pathname).toBe('/login');
 
   await page.getByRole('button', { name: '← На главную' }).click();
-  await expect(page.getByRole('heading', { name: 'Морской бой' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Локальная игра/ })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/');
 });
 
