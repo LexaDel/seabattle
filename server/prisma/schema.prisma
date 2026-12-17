@@ -85,5 +85,7 @@ model Game {
   winner  User? @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
 
   @@index([status, expiresAt])
+  @@index([player1Id, status])
+  @@index([player2Id, status])
   @@map("games")
 }

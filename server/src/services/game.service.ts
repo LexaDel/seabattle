@@ -3,7 +3,7 @@ import crypto from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client.js';
 
 import { prisma } from '../prisma.js';
-import { EMAIL_VERIFICATION_REQUIRED_MESSAGE } from '../services/user.service.js';
+import { EMAIL_VERIFICATION_REQUIRED_MESSAGE } from './user.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { isUniqueConstraintError } from '../utils/isUniqueConstraintError.js';
 
@@ -54,6 +54,12 @@ export async function createGame(options: CreateGameOptions): Promise<GameWithPl
     if (!player2.emailVerifiedAt) {
       throw new ApiError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, 403);
     }
+  }
+
+  await assertNoActiveGame(player1Id);
+
+  if (player2Id) {
+    await assertNoActiveGame(player2Id);
   }
 
   const maxAttempts = 10;
@@ -125,6 +131,8 @@ export async function joinGame(roomCode: string, player2Id: string): Promise<Gam
   if (game.player2Id !== null) {
     throw new ApiError('Room is full', 409);
   }
+
+  await assertNoActiveGame(player2Id, game.id);
 
   return prisma.game.update({
     where: { id: game.id },
@@ -262,8 +270,12 @@ export async function finishGame(gameId: string, winnerId: string): Promise<Game
       throw new ApiError('Game not found', 404);
     }
 
-    if (game.status === 'FINISHED') {
+    if (game.status === 'FINISHED' || game.status === 'FORFEITED') {
       throw new ApiError('Game is already finished', 409);
+    }
+
+    if (game.status !== 'IN_PROGRESS') {
+      throw new ApiError('Game is not in progress', 409);
     }
 
     if (game.player2Id === null) {
@@ -302,6 +314,21 @@ export async function finishGame(gameId: string, winnerId: string): Promise<Game
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const ROOM_CODE_LENGTH = 8;
+
+async function assertNoActiveGame(userId: string, excludeGameId?: string): Promise<void> {
+  const activeGame = await prisma.game.findFirst({
+    where: {
+      status: { in: ['PENDING', 'IN_PROGRESS'] },
+      OR: [{ player1Id: userId }, { player2Id: userId }],
+      ...(excludeGameId ? { NOT: { id: excludeGameId } } : {}),
+    },
+    select: { id: true },
+  });
+
+  if (activeGame) {
+    throw new ApiError('Player already has an active game', 409);
+  }
+}
 
 function generateRoomCode(): string {
   return Array.from(

@@ -9,6 +9,7 @@ vi.mock('../prisma.js', () => {
     game: {
       create: vi.fn(),
       findUnique: vi.fn(),
+      findFirst: vi.fn(),
       update: vi.fn(),
       delete: vi.fn(),
       deleteMany: vi.fn(),
@@ -35,6 +36,7 @@ import {
 describe('createGame', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(prisma.game.findFirst).mockResolvedValue(null);
   });
 
   it('throws 404 when player 1 does not exist', async () => {
@@ -68,6 +70,35 @@ describe('createGame', () => {
 
     await expect(createGame({ player1Id: 'p1', player2Id: 'p2' })).rejects.toThrow(
       new ApiError('Email verification is required for online play and statistics', 403),
+    );
+    expect(prisma.game.create).not.toHaveBeenCalled();
+  });
+
+  it('throws 409 when player 1 already has an active game', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1', emailVerifiedAt: new Date() } as never);
+    vi.mocked(prisma.game.findFirst).mockResolvedValue({ id: 'active-game' } as never);
+
+    await expect(createGame({ player1Id: 'p1' })).rejects.toThrow(
+      new ApiError('Player already has an active game', 409),
+    );
+    expect(prisma.game.create).not.toHaveBeenCalled();
+    expect(prisma.game.findFirst).toHaveBeenCalledWith({
+      where: {
+        status: { in: ['PENDING', 'IN_PROGRESS'] },
+        OR: [{ player1Id: 'p1' }, { player2Id: 'p1' }],
+      },
+      select: { id: true },
+    });
+  });
+
+  it('throws 409 when player 2 already has an active game', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'player-id', emailVerifiedAt: new Date() } as never);
+    vi.mocked(prisma.game.findFirst)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'active-game' } as never);
+
+    await expect(createGame({ player1Id: 'p1', player2Id: 'p2' })).rejects.toThrow(
+      new ApiError('Player already has an active game', 409),
     );
     expect(prisma.game.create).not.toHaveBeenCalled();
   });
@@ -204,6 +235,29 @@ describe('finishGame', () => {
     await expect(finishGame('game-1', 'p1')).rejects.toThrow(new ApiError('Game is already finished', 409));
   });
 
+  it('throws 409 when the game was forfeited', async () => {
+    vi.mocked(prisma.game.findUnique).mockResolvedValue({
+      id: 'game-1',
+      status: 'FORFEITED',
+      player1Id: 'p1',
+      player2Id: 'p2',
+    } as never);
+
+    await expect(finishGame('game-1', 'p1')).rejects.toThrow(new ApiError('Game is already finished', 409));
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('throws 409 when the game has not started', async () => {
+    vi.mocked(prisma.game.findUnique).mockResolvedValue({
+      id: 'game-1',
+      status: 'PENDING',
+      player1Id: 'p1',
+      player2Id: 'p2',
+    } as never);
+
+    await expect(finishGame('game-1', 'p1')).rejects.toThrow(new ApiError('Game is not in progress', 409));
+  });
+
   it('throws 400 when player 2 has not joined', async () => {
     vi.mocked(prisma.game.findUnique).mockResolvedValue({
       id: 'game-1',
@@ -324,6 +378,7 @@ describe('joinGame', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(prisma.user.findUnique).mockResolvedValue(verifiedPlayer);
+    vi.mocked(prisma.game.findFirst).mockResolvedValue(null);
   });
 
   it('throws 404 when the player does not exist', async () => {
@@ -371,6 +426,22 @@ describe('joinGame', () => {
     vi.mocked(prisma.game.findUnique).mockResolvedValue(createRoomGame({ player2Id: 'p3' }) as never);
 
     await expect(joinGame('ABC23456', 'p2')).rejects.toThrow('Room is full');
+  });
+
+  it('rejects a player who already has another active game', async () => {
+    vi.mocked(prisma.game.findUnique).mockResolvedValue(createRoomGame() as never);
+    vi.mocked(prisma.game.findFirst).mockResolvedValue({ id: 'other-game' } as never);
+
+    await expect(joinGame('ABC23456', 'p2')).rejects.toThrow(new ApiError('Player already has an active game', 409));
+    expect(prisma.game.update).not.toHaveBeenCalled();
+    expect(prisma.game.findFirst).toHaveBeenCalledWith({
+      where: {
+        status: { in: ['PENDING', 'IN_PROGRESS'] },
+        OR: [{ player1Id: 'p2' }, { player2Id: 'p2' }],
+        NOT: { id: 'game-1' },
+      },
+      select: { id: true },
+    });
   });
 
   it('adds the second player', async () => {
