@@ -16,6 +16,7 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
     connectionStatus,
     room,
     gameView,
+    restoreCode,
     error,
     pendingAction,
     currentUserId,
@@ -26,6 +27,8 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
     leaveRoom,
     surrenderRoom,
     takeShot,
+    reconnectRoom,
+    dismissRestore,
     retryConnection,
   } = useOnlineLobby();
   const [roomCode, setRoomCode] = useState('');
@@ -98,6 +101,27 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
         <button type="button" className="online-lobby-primary" onClick={retryConnection}>
           Повторить подключение
         </button>
+      )}
+
+      {room === null && restoreCode !== null && (
+        <div className="online-lobby-restore" role="status">
+          <span>
+            Найдена комната <strong>{restoreCode}</strong>. Восстановить игру?
+          </span>
+          <div className="online-lobby-restore-actions">
+            <button
+              type="button"
+              className="online-lobby-primary"
+              disabled={!isOnline || isBusy}
+              onClick={() => void reconnectRoom()}
+            >
+              {pendingAction === 'reconnect' ? 'Восстанавливаем…' : 'Восстановить игру'}
+            </button>
+            <button type="button" className="online-lobby-back" onClick={dismissRestore}>
+              Не сейчас
+            </button>
+          </div>
+        </div>
       )}
 
       {room === null ? (

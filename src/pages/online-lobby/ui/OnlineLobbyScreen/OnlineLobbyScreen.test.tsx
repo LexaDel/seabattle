@@ -11,8 +11,9 @@ interface LobbyMock {
   connectionStatus: 'connecting' | 'online' | 'error';
   room: RoomView | null;
   gameView: PlayerGameView | null;
+  restoreCode: string | null;
   error: string | null;
-  pendingAction: 'create' | 'join' | 'ready' | 'start' | 'leave' | 'shot' | null;
+  pendingAction: 'create' | 'join' | 'ready' | 'start' | 'leave' | 'shot' | 'reconnect' | null;
   currentUserId: string;
   createRoom: ReturnType<typeof vi.fn>;
   joinRoom: ReturnType<typeof vi.fn>;
@@ -21,6 +22,8 @@ interface LobbyMock {
   leaveRoom: ReturnType<typeof vi.fn>;
   surrenderRoom: ReturnType<typeof vi.fn>;
   takeShot: ReturnType<typeof vi.fn>;
+  reconnectRoom: ReturnType<typeof vi.fn>;
+  dismissRestore: ReturnType<typeof vi.fn>;
   retryConnection: ReturnType<typeof vi.fn>;
 }
 
@@ -28,6 +31,7 @@ const lobby = vi.hoisted((): LobbyMock => ({
   connectionStatus: 'online',
   room: null,
   gameView: null,
+  restoreCode: null,
   error: null,
   pendingAction: null,
   currentUserId: 'user-1',
@@ -38,6 +42,8 @@ const lobby = vi.hoisted((): LobbyMock => ({
   leaveRoom: vi.fn(),
   surrenderRoom: vi.fn(),
   takeShot: vi.fn(),
+  reconnectRoom: vi.fn(),
+  dismissRestore: vi.fn(),
   retryConnection: vi.fn(),
 }));
 
@@ -50,6 +56,7 @@ describe('OnlineLobbyScreen', () => {
       connectionStatus: 'online',
       room: null,
       gameView: null,
+      restoreCode: null,
       error: null,
       pendingAction: null,
       currentUserId: 'user-1',
@@ -69,6 +76,20 @@ describe('OnlineLobbyScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Войти по коду' }));
 
     expect(lobby.joinRoom).toHaveBeenCalledWith('ABC23456');
+  });
+
+  it('offers to restore a room after a reload', async () => {
+    const user = userEvent.setup();
+    lobby.restoreCode = 'ABC23456';
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    expect(screen.getByText(/Найдена комната/)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'Восстановить игру' }));
+    expect(lobby.reconnectRoom).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: 'Не сейчас' }));
+    expect(lobby.dismissRestore).toHaveBeenCalledTimes(1);
   });
 
   it('renders the online game and forwards a shot', async () => {

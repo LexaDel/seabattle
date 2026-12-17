@@ -16,20 +16,23 @@ import type { LobbyPendingAction } from './onlineLobbyStore';
 import { createSocket, emitWithAck } from '../../../shared/api';
 import { getAuthTokens, useAuth } from '../../auth';
 import { getOnlineLobbyErrorMessage } from './errors';
+import { clearRoomCode, loadRoomCode, saveRoomCode } from './restoreRoomStorage';
 import { useOnlineLobbyActions } from './useOnlineLobbyActions';
 import { useOnlineLobbyState } from './useOnlineLobbyState';
 
 export function useOnlineLobby() {
   const { user } = useAuth();
   const socketRef = useRef<Socket | null>(null);
-  const { connectionStatus, room, gameView, error, pendingAction } = useOnlineLobbyState();
+  const { connectionStatus, room, gameView, restoreCode, error, pendingAction } = useOnlineLobbyState();
   const {
     getConnectionStatus,
     getRoom,
     getPendingAction,
+    getRestoreCode,
     setConnectionStatus,
     setRoom,
     setGameView,
+    setRestoreCode,
     setError,
     setPendingAction,
     reset,
@@ -38,6 +41,7 @@ export function useOnlineLobby() {
   useEffect(() => {
     const tokens = getAuthTokens();
     reset();
+    setRestoreCode(loadRoomCode());
 
     if (tokens === null) {
       setConnectionStatus('error');
@@ -86,6 +90,8 @@ export function useOnlineLobby() {
     const handleRoomState = (view: RoomView) => {
       if (active) {
         setRoom(view);
+        setRestoreCode(view.roomCode);
+        saveRoomCode(view.roomCode);
 
         if (view.status === 'PENDING') {
           setGameView(null);
@@ -96,6 +102,8 @@ export function useOnlineLobby() {
       if (active) {
         setRoom(null);
         setGameView(null);
+        setRestoreCode(null);
+        clearRoomCode();
         setError(getOnlineLobbyErrorMessage(new Error(event.reason)));
       }
     };
@@ -126,7 +134,7 @@ export function useOnlineLobby() {
       socketRef.current = null;
       reset();
     };
-  }, [getRoom, reset, setConnectionStatus, setError, setGameView, setRoom]);
+  }, [getRoom, reset, setConnectionStatus, setError, setGameView, setRestoreCode, setRoom]);
 
   async function performAction<T>(
     action: Exclude<LobbyPendingAction, null>,
@@ -158,6 +166,8 @@ export function useOnlineLobby() {
   const createRoom = (): Promise<boolean> =>
     performAction<RoomView>('create', ROOM_EVENTS.CREATE, undefined, (view) => {
       setRoom(view);
+      setRestoreCode(view.roomCode);
+      saveRoomCode(view.roomCode);
     });
 
   const joinRoom = (roomCode: string): Promise<boolean> => {
@@ -170,6 +180,8 @@ export function useOnlineLobby() {
 
     return performAction<RoomView>('join', ROOM_EVENTS.JOIN, { roomCode: parsed.data }, (view) => {
       setRoom(view);
+      setRestoreCode(view.roomCode);
+      saveRoomCode(view.roomCode);
     });
   };
 
@@ -206,6 +218,8 @@ export function useOnlineLobby() {
 
     return performAction<LeaveRoomResult>('leave', ROOM_EVENTS.LEAVE, { roomCode: currentRoom.roomCode }, (result) => {
       setRoom(result.closed ? null : result.view);
+      setRestoreCode(null);
+      clearRoomCode();
     });
   };
 
@@ -218,6 +232,8 @@ export function useOnlineLobby() {
 
     return performAction<RoomView>('leave', ROOM_EVENTS.SURRENDER, { roomCode: currentRoom.roomCode }, (view) => {
       setRoom(view);
+      setRestoreCode(null);
+      clearRoomCode();
     });
   };
 
@@ -233,6 +249,25 @@ export function useOnlineLobby() {
     });
   };
 
+  const reconnectRoom = (): Promise<boolean> => {
+    const roomCode = getRestoreCode();
+
+    if (roomCode === null) {
+      return Promise.resolve(false);
+    }
+
+    return performAction<RoomView>('reconnect', ROOM_EVENTS.RECONNECT, { roomCode }, (view) => {
+      setRoom(view);
+      setRestoreCode(view.roomCode);
+      saveRoomCode(view.roomCode);
+    });
+  };
+
+  const dismissRestore = () => {
+    setRestoreCode(null);
+    clearRoomCode();
+  };
+
   const retryConnection = () => {
     setConnectionStatus('connecting');
     setError(null);
@@ -243,6 +278,7 @@ export function useOnlineLobby() {
     connectionStatus,
     room,
     gameView,
+    restoreCode,
     error,
     pendingAction,
     currentUserId: user?.id ?? '',
@@ -253,6 +289,8 @@ export function useOnlineLobby() {
     leaveRoom,
     surrenderRoom,
     takeShot,
+    reconnectRoom,
+    dismissRestore,
     retryConnection,
   };
 }

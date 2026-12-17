@@ -33,6 +33,7 @@ vi.mock('./prisma.js', () => ({
 
 vi.mock('./services/game.service.js', () => ({
   cleanupExpiredRooms: vi.fn(),
+  closeGame: vi.fn(),
   createGame: vi.fn(),
   finishGame: vi.fn(),
   getGameByRoomCode: vi.fn(),

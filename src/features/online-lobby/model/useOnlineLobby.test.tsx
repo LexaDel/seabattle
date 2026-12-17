@@ -6,6 +6,7 @@ import { QueryTestProvider, createDeferred, seedAuthTokens, TEST_TOKENS, TEST_US
 import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '../../../test/onlineLobbyTestUtils';
 import { useAuthStore } from '../../auth/model/authStore';
 import { useOnlineLobbyStore } from './onlineLobbyStore';
+import { loadRoomCode, saveRoomCode } from './restoreRoomStorage';
 import { useOnlineLobby } from './useOnlineLobby';
 
 const socketApi = vi.hoisted(() => ({
@@ -50,6 +51,7 @@ describe('useOnlineLobby', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     window.localStorage.clear();
+    window.sessionStorage.clear();
     useOnlineLobbyStore.getState().reset();
     seedAuthTokens();
     socket = new FakeSocket();
@@ -102,6 +104,32 @@ describe('useOnlineLobby', () => {
       expect(await first).toBe(true);
     });
     expect(result.current.pendingAction).toBeNull();
+  });
+
+  it('offers and restores a room from sessionStorage after a reload', async () => {
+    saveRoomCode('ABC23456');
+    const view = createRoomView();
+    socketApi.emitWithAck.mockResolvedValue(view);
+    const { result } = renderLobby();
+
+    expect(result.current.restoreCode).toBe('ABC23456');
+    expect(result.current.room).toBeNull();
+
+    await act(async () => {
+      expect(await result.current.reconnectRoom()).toBe(true);
+    });
+
+    expect(socketApi.emitWithAck).toHaveBeenCalledWith(socket, ROOM_EVENTS.RECONNECT, {
+      roomCode: 'ABC23456',
+    });
+    expect(result.current.room).toEqual(view);
+
+    act(() => {
+      result.current.dismissRestore();
+    });
+
+    expect(result.current.restoreCode).toBeNull();
+    expect(loadRoomCode()).toBeNull();
   });
 
   it('connects and creates a room', async () => {

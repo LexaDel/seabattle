@@ -48,6 +48,13 @@ test('creates, joins, readies and starts an online game with two clients', async
     await expect(guest.locator('.board-pair section').nth(0).locator('.cell').first()).toHaveClass(/miss/);
     await expect(host.getByText('Ход соперника')).toBeVisible();
     await expect(guest.getByText('Ваш ход')).toBeVisible();
+
+    await host.reload();
+    await expect(host.getByRole('button', { name: 'Восстановить игру' })).toBeVisible();
+    await host.getByRole('button', { name: 'Восстановить игру' }).click();
+
+    await expect(host.locator('.cell')).toHaveCount(200);
+    await expect(host.getByText('Ваше поле')).toBeVisible();
   } finally {
     await Promise.all([hostContext.close(), guestContext.close()]);
     await server.close();

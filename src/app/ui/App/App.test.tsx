@@ -24,6 +24,7 @@ const onlineLobby = vi.hoisted(() => ({
   connectionStatus: 'online',
   room: null,
   gameView: null,
+  restoreCode: null,
   error: null,
   pendingAction: null,
   currentUserId: 'user-1',
@@ -34,6 +35,8 @@ const onlineLobby = vi.hoisted(() => ({
   leaveRoom: vi.fn(),
   surrenderRoom: vi.fn(),
   takeShot: vi.fn(),
+  reconnectRoom: vi.fn(),
+  dismissRestore: vi.fn(),
   retryConnection: vi.fn(),
 }));
 

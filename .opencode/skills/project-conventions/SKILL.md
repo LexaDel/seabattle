@@ -62,7 +62,7 @@ export const Cell: FC<CellProps> = ({ cell, onCellClick }) => {
 - `src/app` — entry point, `ui/App`, data router в `router`, QueryClient и service worker в `lib`, глобальные стили в `styles`.
 - `src/features/auth` — auth-формы, токены в Zustand, query/mutation hooks для API и восстановление сессии.
 - `src/features/login` — форма выбора игроков для локальной игры.
-- `src/features/online-lobby` — Socket.IO-лобби, создание/вход в комнату, ready/start, reconnect и состояние в Zustand.
+- `src/features/online-lobby` — Socket.IO-лобби, создание/вход в комнату, ready/start, reconnect до 15 минут, восстановление комнаты по коду из `sessionStorage` и состояние в Zustand. После окна или отключения второго игрока восстановление не предлагать.
 - `src/features/online-game` — адаптация серверного `PlayerGameView` к `BattleShipGameView` и онлайн-поля игрока/соперника.
 - `src/features/profile` — запрос статистики и вычисление процента побед.
 - `src/widgets/battleship` — игровой экран, очередь ходов, таймеры и начальное состояние.

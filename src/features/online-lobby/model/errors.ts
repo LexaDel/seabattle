@@ -16,6 +16,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   'Use surrender to leave an active game': 'Во время партии выйти можно только через сдачу.',
   'Player is not a participant of this room': 'Вы не участвуете в этой комнате.',
   'Host left the room': 'Создатель покинул комнату.',
+  'Both players disconnected': 'Оба игрока отключились. Комната закрыта.',
+  'Reconnect window expired': 'Время на восстановление игры истекло. Комната закрыта.',
 };
 
 export function getOnlineLobbyErrorMessage(error: unknown): string {

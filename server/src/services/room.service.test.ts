@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./game.service.js', () => ({
   cleanupExpiredRooms: vi.fn(),
+  closeGame: vi.fn(),
   createGame: vi.fn(),
   finishGame: vi.fn(),
   getGameByRoomCode: vi.fn(),
@@ -13,6 +14,7 @@ vi.mock('./game.service.js', () => ({
 
 import {
   cleanupExpiredRooms,
+  closeGame,
   createGame,
   finishGame,
   getGameByRoomCode,
@@ -70,6 +72,7 @@ describe('RoomService', () => {
     vi.mocked(surrenderGame).mockResolvedValue(
       withPlayers({ status: 'FORFEITED', winnerId: 'user-2', finishedAt: new Date() }) as never,
     );
+    vi.mocked(closeGame).mockResolvedValue(withPlayers({ status: 'FINISHED', finishedAt: new Date() }) as never);
     vi.mocked(cleanupExpiredRooms).mockResolvedValue(0);
   });
 
@@ -283,31 +286,46 @@ describe('RoomService', () => {
     }
   });
 
-  it('forfeits a disconnected player after the reconnect window', async () => {
+  it('closes a disconnected room after the reconnect window without a forfeit', async () => {
     vi.useFakeTimers();
 
     try {
       service = new RoomService(60_000, 1_000, 1_000, 1_000);
-      vi.mocked(surrenderGame).mockResolvedValue(
-        withPlayers({ status: 'FORFEITED', winnerId: 'user-1', finishedAt: new Date() }) as never,
-      );
       const roomStateListener = vi.fn();
+      const roomClosedListener = vi.fn();
       service.setRoomStateListener(roomStateListener);
+      service.setRoomClosedListener(roomClosedListener);
       await startBattle(service);
 
       service.disconnectSocket('socket-2');
       await vi.advanceTimersByTimeAsync(1000);
 
-      expect(surrenderGame).toHaveBeenCalledWith('game-1', 'user-2');
-      expect(roomStateListener).toHaveBeenCalledWith(
-        expect.objectContaining({ status: 'FORFEITED', winnerId: 'user-1' }),
-      );
+      expect(closeGame).toHaveBeenCalledWith('game-1');
+      expect(surrenderGame).not.toHaveBeenCalled();
+      expect(roomStateListener).toHaveBeenCalledWith(expect.objectContaining({ status: 'FINISHED', winnerId: null }));
+      expect(roomClosedListener).toHaveBeenCalledWith({ roomCode: 'ABC23456', reason: 'Reconnect window expired' });
       expect(service.getGameState('ABC23456')).toBeNull();
       expect(service.disconnectSocket('socket-1')).toBeNull();
     } finally {
       service.stopCleanup();
       vi.useRealTimers();
     }
+  });
+
+  it('closes the room when both players disconnect before the reconnect window', async () => {
+    const roomClosedListener = vi.fn();
+    service.setRoomClosedListener(roomClosedListener);
+    await startBattle(service);
+
+    service.disconnectSocket('socket-2');
+    service.disconnectSocket('socket-1');
+
+    await vi.waitFor(() => {
+      expect(closeGame).toHaveBeenCalledWith('game-1');
+      expect(roomClosedListener).toHaveBeenCalledWith({ roomCode: 'ABC23456', reason: 'Both players disconnected' });
+    });
+    expect(surrenderGame).not.toHaveBeenCalled();
+    expect(service.getGameState('ABC23456')).toBeNull();
   });
 
   it('clears the reconnect timer when the opponent surrenders', async () => {
@@ -340,14 +358,13 @@ describe('RoomService', () => {
     expect(state?.turnDeadline).not.toBeNull();
   });
 
-  it('pauses for the other player if they are still offline after a reconnect', async () => {
+  it('rejects reconnect after both players disconnect', async () => {
     await startBattle(service);
     service.disconnectSocket('socket-2');
     service.disconnectSocket('socket-1');
 
-    await service.reconnectRoom('ABC23456', 'user-2', 'socket-3');
-
-    expect(service.getGameState('ABC23456')?.pausedUserId).toBe('user-1');
+    await expect(service.reconnectRoom('ABC23456', 'user-2', 'socket-3')).rejects.toThrow('Room is closed');
+    expect(closeGame).toHaveBeenCalledWith('game-1');
   });
 
   it('does not start a reconnect forfeit in a pending room', async () => {
