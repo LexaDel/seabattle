@@ -1,4 +1,5 @@
 import { Button } from '@/shared/ui/Button';
+import { Input } from '@/shared/ui/Input';
 
 import type { FC, FormEvent } from 'react';
 
@@ -69,53 +70,41 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         </Button>
       }
     >
-      <label className="auth-field">
-        <span className="auth-field-label">Имя игрока</span>
-        <input
-          className="auth-field-input"
-          type="text"
-          name="displayName"
-          autoComplete="nickname"
-          value={displayName}
-          onChange={(event) => setDisplayName(event.target.value)}
-        />
-      </label>
+      <Input
+        label="Имя игрока"
+        type="text"
+        name="displayName"
+        autoComplete="nickname"
+        value={displayName}
+        onChange={(event) => setDisplayName(event.target.value)}
+      />
 
-      <label className="auth-field">
-        <span className="auth-field-label">Email</span>
-        <input
-          className="auth-field-input"
-          type="email"
-          name="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </label>
+      <Input
+        label="Email"
+        type="email"
+        name="email"
+        autoComplete="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
 
-      <label className="auth-field">
-        <span className="auth-field-label">Пароль</span>
-        <input
-          className="auth-field-input"
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </label>
+      <Input
+        label="Пароль"
+        type="password"
+        name="password"
+        autoComplete="new-password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
 
-      <label className="auth-field">
-        <span className="auth-field-label">Повторите пароль</span>
-        <input
-          className="auth-field-input"
-          type="password"
-          name="confirmPassword"
-          autoComplete="new-password"
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-        />
-      </label>
+      <Input
+        label="Повторите пароль"
+        type="password"
+        name="confirmPassword"
+        autoComplete="new-password"
+        value={confirmPassword}
+        onChange={(event) => setConfirmPassword(event.target.value)}
+      />
 
       <p className="auth-form-hint">Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.</p>
     </AuthForm>

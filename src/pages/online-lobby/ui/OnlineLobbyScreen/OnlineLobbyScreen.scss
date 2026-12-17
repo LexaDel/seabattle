@@ -78,11 +78,7 @@
     gap: 6px;
 }
 
-.online-lobby-field input {
-    border: $default-input-border;
-    border-radius: 4px;
-    color: $default-input-font-color;
-    font-size: $default-input-font-size;
+.online-lobby-code-input {
     min-height: calc(#{$default-input-height} + 6px);
     padding: 4px 8px;
     text-transform: uppercase;

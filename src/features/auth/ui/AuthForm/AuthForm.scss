@@ -18,32 +18,6 @@
     margin: 0;
 }
 
-.auth-field {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-}
-
-.auth-field-label {
-    color: $color-primary;
-    font-size: 14px;
-    font-weight: bold;
-}
-
-.auth-field-input {
-    border: $default-input-border;
-    border-radius: 4px;
-    color: $default-input-font-color;
-    font-size: $default-input-font-size;
-    height: calc(#{$default-input-height} + 12px);
-    padding: 0 10px;
-    width: 100%;
-
-    &:focus-visible {
-        outline: 2px solid $color-primary;
-        outline-offset: 2px;
-    }
-}
 
 .auth-form-hint {
     color: $color-border-light;

@@ -1,4 +1,5 @@
 import { Button } from '@/shared/ui/Button';
+import { Input } from '@/shared/ui/Input';
 
 import type { FC, FormEvent } from 'react';
 
@@ -67,29 +68,23 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
         </Button>
       }
     >
-      <label className="auth-field">
-        <span className="auth-field-label">Новый пароль</span>
-        <input
-          className="auth-field-input"
-          type="password"
-          name="password"
-          autoComplete="new-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-      </label>
+      <Input
+        label="Новый пароль"
+        type="password"
+        name="password"
+        autoComplete="new-password"
+        value={password}
+        onChange={(event) => setPassword(event.target.value)}
+      />
 
-      <label className="auth-field">
-        <span className="auth-field-label">Повторите пароль</span>
-        <input
-          className="auth-field-input"
-          type="password"
-          name="confirmPassword"
-          autoComplete="new-password"
-          value={confirmPassword}
-          onChange={(event) => setConfirmPassword(event.target.value)}
-        />
-      </label>
+      <Input
+        label="Повторите пароль"
+        type="password"
+        name="confirmPassword"
+        autoComplete="new-password"
+        value={confirmPassword}
+        onChange={(event) => setConfirmPassword(event.target.value)}
+      />
 
       <p className="auth-form-hint">Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.</p>
     </AuthForm>

@@ -1,4 +1,5 @@
 import { Button } from '@/shared/ui/Button';
+import { Input } from '@/shared/ui/Input';
 
 import type { FC, FormEvent } from 'react';
 
@@ -57,17 +58,14 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
         </Button>
       }
     >
-      <label className="auth-field">
-        <span className="auth-field-label">Email</span>
-        <input
-          className="auth-field-input"
-          type="email"
-          name="email"
-          autoComplete="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-        />
-      </label>
+      <Input
+        label="Email"
+        type="email"
+        name="email"
+        autoComplete="email"
+        value={email}
+        onChange={(event) => setEmail(event.target.value)}
+      />
     </AuthForm>
   );
 };

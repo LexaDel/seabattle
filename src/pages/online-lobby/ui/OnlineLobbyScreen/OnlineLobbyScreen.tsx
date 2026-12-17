@@ -3,6 +3,7 @@ import type { FC, FormEvent } from 'react';
 import { useState } from 'react';
 
 import { Button } from '@/shared/ui/Button';
+import { Input } from '@/shared/ui/Input';
 
 import { OnlineGame } from '../../../../features/online-game';
 import { useOnlineLobby } from '../../../../features/online-lobby';
@@ -143,7 +144,8 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
             <h2>Войти по коду</h2>
             <label className="online-lobby-field">
               <span>Код комнаты</span>
-              <input
+              <Input
+                className="online-lobby-code-input"
                 value={roomCode}
                 maxLength={8}
                 autoCapitalize="characters"

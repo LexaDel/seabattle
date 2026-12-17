@@ -1,0 +1,44 @@
+@use 'shared/styles/variables' as *;
+
+.ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ui-field-label {
+  color: $color-primary;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.ui-input {
+  border: $default-input-border;
+  border-radius: 4px;
+  color: $default-input-font-color;
+  font-size: $default-input-font-size;
+  min-height: calc(#{$default-input-height} + 12px);
+  padding: 0 10px;
+  width: 100%;
+
+  &:focus-visible {
+    outline: 2px solid $color-primary;
+    outline-offset: 2px;
+  }
+}
+
+.ui-input--error {
+  border-color: #b42318;
+}
+
+.ui-field-hint {
+  color: $color-border-light;
+  font-size: 12px;
+  margin: 0;
+}
+
+.ui-field-error {
+  color: #b42318;
+  font-size: 14px;
+  margin: 0;
+}
