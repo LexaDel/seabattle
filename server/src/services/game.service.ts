@@ -3,9 +3,9 @@ import crypto from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client.js';
 
 import { prisma } from '../prisma.js';
-import { EMAIL_VERIFICATION_REQUIRED_MESSAGE } from './user.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { isUniqueConstraintError } from '../utils/isUniqueConstraintError.js';
+import { EMAIL_VERIFICATION_REQUIRED_MESSAGE } from './user.service.js';
 
 const gameInclude = {
   player1: {

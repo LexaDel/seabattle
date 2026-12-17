@@ -374,6 +374,61 @@ describe('RoomService', () => {
     await expect(service.createRoom('user-1', 'socket-1')).rejects.toThrow('another room');
   });
 
+  it('keeps concurrent rooms isolated', async () => {
+    const roomB = withPlayers({
+      id: 'game-2',
+      roomCode: 'BBB23456',
+      player1Id: 'user-3',
+      player2Id: 'user-4',
+      player1: { id: 'user-3', email: 'host3@example.com', displayName: 'Host3' },
+      player2: { id: 'user-4', email: 'guest4@example.com', displayName: 'Guest4' },
+    });
+
+    vi.mocked(createGame)
+      .mockResolvedValueOnce(createGameState() as never)
+      .mockResolvedValueOnce(
+        createGameState({
+          id: 'game-2',
+          roomCode: 'BBB23456',
+          player1Id: 'user-3',
+          player1: { id: 'user-3', email: 'host3@example.com', displayName: 'Host3' },
+        }) as never,
+      );
+    vi.mocked(joinGame).mockImplementation(
+      async (roomCode: string) => (roomCode === 'BBB23456' ? roomB : withPlayers()) as never,
+    );
+    vi.mocked(startGame).mockImplementation(
+      async (gameId: string) =>
+        (gameId === 'game-2'
+          ? { ...roomB, status: 'IN_PROGRESS', startedAt: new Date(), expiresAt: null }
+          : withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() })) as never,
+    );
+
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+    await service.startRoom('ABC23456', 'user-1');
+
+    await service.createRoom('user-3', 'socket-3');
+    await service.joinRoom('BBB23456', 'user-4', 'socket-4');
+    await service.setReady('BBB23456', 'user-3', true);
+    await service.setReady('BBB23456', 'user-4', true);
+    await service.startRoom('BBB23456', 'user-3');
+
+    await service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 });
+
+    expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-2');
+    expect(service.getGameState('BBB23456')?.currentTurnUserId).toBe('user-3');
+
+    service.disconnectSocket('socket-2');
+
+    expect(service.getGameState('ABC23456')?.pausedUserId).toBe('user-2');
+    expect(service.getGameState('BBB23456')?.pausedUserId).toBeNull();
+    expect(service.getGameViews('ABC23456')?.map((event) => event.userId)).toEqual(['user-1', 'user-2']);
+    expect(service.getGameViews('BBB23456')?.map((event) => event.userId)).toEqual(['user-3', 'user-4']);
+  });
+
   it('expires a pending room lazily', async () => {
     vi.mocked(createGame).mockResolvedValue(createGameState({ expiresAt: new Date(Date.now() - 1000) }) as never);
     await service.createRoom('user-1', 'socket-1');

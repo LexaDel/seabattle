@@ -310,6 +310,7 @@ describe('finishGame', () => {
     const result = await finishGame('game-1', 'p1');
 
     expect(result).toEqual(finishedGame);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.game.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({
@@ -564,6 +565,7 @@ describe('surrenderGame', () => {
 
     await surrenderGame('game-1', 'p1');
 
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
     expect(prisma.game.update).toHaveBeenCalledWith(
       expect.objectContaining({
         data: expect.objectContaining({ status: 'FORFEITED', winnerId: 'p2' }),
