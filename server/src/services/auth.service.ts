@@ -31,8 +31,10 @@ const DUMMY_PASSWORD_HASH =
 export async function login(input: LoginInput): Promise<LoginResult> {
   const { email, password } = input;
 
+  const normalizedEmail = email.toLowerCase().trim();
+
   const user = await prisma.user.findFirst({
-    where: { email: { equals: email, mode: 'insensitive' } },
+    where: { email: normalizedEmail },
   });
 
   const isPasswordValid = await verify(user?.passwordHash ?? DUMMY_PASSWORD_HASH, password, {

@@ -114,7 +114,7 @@ describe('requestPasswordReset', () => {
     await requestPasswordReset('test@example.com');
 
     expect(prisma.user.findFirst).toHaveBeenCalledWith({
-      where: { email: { equals: 'test@example.com', mode: 'insensitive' } },
+      where: { email: 'test@example.com' },
     });
     expect(prisma.emailToken.updateMany).toHaveBeenCalledWith({
       where: { userId: 'user-1', type: 'RESET_PASSWORD', usedAt: null },

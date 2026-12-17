@@ -1,58 +1,60 @@
-import { PrismaClient } from './generated/prisma/client.js';
+import 'dotenv/config';
 
-const prisma = new PrismaClient();
+import { hash, Algorithm } from '@node-rs/argon2';
+
+import { prisma } from '../src/prisma.js';
+
+const DEV_PASSWORD = 'password123';
 
 async function main() {
+  const passwordHash = await hash(DEV_PASSWORD, { algorithm: Algorithm.Argon2id });
+
   const aliceEmail = 'alice@example.com';
   const bobEmail = 'bob@example.com';
 
-  try {
-    // Check if users already exist
-    const existingAlice = await prisma.user.findUnique({
-      where: { email: aliceEmail },
-    });
-    
-    const existingBob = await prisma.user.findUnique({
-      where: { email: bobEmail },
-    });
+  const existingAlice = await prisma.user.findUnique({
+    where: { email: aliceEmail },
+  });
 
-    if (existingAlice && existingBob) {
-      console.log('Development users already exist');
-      return;
-    }
+  const existingBob = await prisma.user.findUnique({
+    where: { email: bobEmail },
+  });
 
-    // Create Alice
-    if (!existingAlice) {
-      await prisma.user.create({
-        data: {
-          email: aliceEmail,
-          passwordHash: '$argon2id$v=19$m=65536,t=3,p=4$...',
-          displayName: 'Alice',
-          emailVerifiedAt: new Date(),
-        },
-      });
-      console.log('Created Alice user');
-    }
-
-    // Create Bob
-    if (!existingBob) {
-      await prisma.user.create({
-        data: {
-          email: bobEmail,
-          passwordHash: '$argon2id$v=19$m=65536,t=3,p=4$...',
-          displayName: 'Bob',
-          emailVerifiedAt: new Date(),
-        },
-      });
-      console.log('Created Bob user');
-    }
-
-    console.log('Development users created successfully');
-  } catch (error) {
-    console.error('Error creating development users:', error);
-  } finally {
+  if (existingAlice && existingBob) {
+    console.log('Development users already exist');
     await prisma.$disconnect();
+    return;
   }
+
+  if (!existingAlice) {
+    await prisma.user.create({
+      data: {
+        email: aliceEmail,
+        passwordHash,
+        displayName: 'Alice',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    console.log(`Created Alice (${aliceEmail} / ${DEV_PASSWORD})`);
+  }
+
+  if (!existingBob) {
+    await prisma.user.create({
+      data: {
+        email: bobEmail,
+        passwordHash,
+        displayName: 'Bob',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    console.log(`Created Bob (${bobEmail} / ${DEV_PASSWORD})`);
+  }
+
+  await prisma.$disconnect();
 }
 
-main();
+main().catch(async (error) => {
+  console.error('Error creating development users:', error);
+  await prisma.$disconnect();
+  process.exit(1);
+});

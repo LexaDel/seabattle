@@ -2,20 +2,14 @@
 
 ## Database Seeding
 
-For easier testing of online multiplayer features, you can add two test users to your development database:
+For easier testing of online multiplayer features, seed two test users with verified emails:
 
-1. Run `yarn server:dev` to start the dev server
-2. Create two test users manually via the registration form:
-   - Email: `alice@example.com`, Password: `password123`
-   - Email: `bob@example.com`, Password: `password123`
-3. Verify their emails in the database by setting `emailVerifiedAt` to a valid date
-
-Alternatively, you can add the following users directly to your database:
-```sql
-INSERT INTO users (id, email, password_hash, display_name, email_verified_at, wins, losses, created_at)
-VALUES 
-  ('alice-id', 'alice@example.com', '$argon2id$v=19$m=65536,t=3,p=4$...', 'Alice', NOW(), 0, 0, NOW()),
-  ('bob-id', 'bob@example.com', '$argon2id$v=19$m=65536,t=3,p=4$...', 'Bob', NOW(), 0, 0, NOW());
+```bash
+yarn workspace @seabattle/server db:seed
 ```
 
-Note: The password hash should be a valid argon2id hash for the password "password123".
+This creates:
+- Email: `alice@example.com`, Password: `password123`, Display name: `Alice`
+- Email: `bob@example.com`, Password: `password123`, Display name: `Bob`
+
+Alternatively, you can create users manually via the registration form and then verify their emails in the database by setting `email_verified_at` to a valid date.

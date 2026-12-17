@@ -44,7 +44,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         {...props}
         className={['ui-button', mode, sizeClass, className].filter(Boolean).join(' ')}
         style={{ ...(backgroundColor ? { backgroundColor } : {}), ...style }}
-        aria-label={typeof children === 'string' ? children : props['aria-label']}
+        aria-label={props['aria-label'] ?? (typeof children === 'string' ? children : undefined)}
       >
         {children}
       </button>

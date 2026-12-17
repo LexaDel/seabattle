@@ -16,12 +16,9 @@ interface HomeScreenProps {
   user: HomeUser | null;
   restoreError?: string | null;
   onLocalGame: () => void;
-  onAuth: () => void;
-  onLogout: () => void;
   onResendVerification: () => Promise<void>;
   onRetryRestore: () => Promise<void>;
   onOnlineGame?: () => void;
-  onProfile?: () => void;
 }
 
 type ResendState = 'idle' | 'sending' | 'sent' | 'error';
@@ -30,12 +27,9 @@ export const HomeScreen: FC<HomeScreenProps> = ({
   user,
   restoreError = null,
   onLocalGame,
-  onAuth,
-  onLogout,
   onResendVerification,
   onRetryRestore,
   onOnlineGame,
-  onProfile,
 }) => {
   const [resendState, setResendState] = useState<ResendState>('idle');
   const [resendMessage, setResendMessage] = useState<string | null>(null);
@@ -43,7 +37,6 @@ export const HomeScreen: FC<HomeScreenProps> = ({
   const onlineAvailable = user?.emailVerified === true;
   const unavailableHint = user === null ? 'Войдите в аккаунт' : 'Подтвердите email';
   const onlineHintId = 'home-online-hint';
-  const profileHintId = 'home-profile-hint';
 
   const handleResendVerification = async () => {
     setResendState('sending');
@@ -61,32 +54,12 @@ export const HomeScreen: FC<HomeScreenProps> = ({
 
   return (
     <div className="home">
-      <header className="home-header">
-        <div className="home-brand">
-          <p className="home-eyebrow">Онлайн-морской бой</p>
-          <h1 className="home-title">Морской бой</h1>
-        </div>
-        <div className="home-session">
-          <span className="home-session-label">{user === null ? 'Гость' : user.displayName}</span>
-          {user === null ? (
-            <Button size="small" onClick={onAuth}>
-              Войти / Зарегистрироваться
-            </Button>
-          ) : (
-            <Button size="small" onClick={onLogout}>
-              Выйти
-            </Button>
-          )}
-        </div>
-      </header>
-
-      <main className="home-main">
+      <div className="home-main">
         {restoreError !== null && (
           <div className="home-banner home-banner-error" role="alert">
             <span>{restoreError}</span>
             <Button
               size="small"
-             
               onClick={() => {
                 void onRetryRestore();
               }}
@@ -101,7 +74,6 @@ export const HomeScreen: FC<HomeScreenProps> = ({
             <span>Подтвердите email, чтобы открыть сетевую игру и профиль.</span>
             <Button
               size="small"
-             
               disabled={resendState === 'sending'}
               onClick={() => {
                 void handleResendVerification();
@@ -145,24 +117,8 @@ export const HomeScreen: FC<HomeScreenProps> = ({
               </span>
             )}
           </button>
-
-          <button
-            type="button"
-            className="home-card"
-            disabled={!onlineAvailable}
-            aria-describedby={onlineAvailable ? undefined : profileHintId}
-            onClick={onProfile}
-          >
-            <span className="home-card-title">Профиль</span>
-            <span className="home-card-description">Победы, поражения и процент побед.</span>
-            {!onlineAvailable && (
-              <span className="home-card-hint" id={profileHintId}>
-                {unavailableHint}
-              </span>
-            )}
-          </button>
         </nav>
-      </main>
+      </div>
     </div>
   );
 };

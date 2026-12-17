@@ -7,6 +7,7 @@ vi.mock('../prisma.js', () => ({
       findUnique: vi.fn(),
       create: vi.fn(),
     },
+    $queryRaw: vi.fn(),
   },
 }));
 
@@ -42,6 +43,7 @@ describe('registerUser', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(sendVerificationEmail).mockResolvedValue(undefined);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([]);
   });
 
   it('creates a user when email and display name are available', async () => {
@@ -109,9 +111,8 @@ describe('registerUser', () => {
   });
 
   it('returns null when the display name is already taken without revealing it', async () => {
-    vi.mocked(prisma.user.findFirst)
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(createUser({ displayName: 'TEST USER' }));
+    vi.mocked(prisma.user.findFirst).mockResolvedValue(null);
+    vi.mocked(prisma.$queryRaw).mockResolvedValue([{ id: 'user-2' }]);
 
     await expect(
       registerUser({

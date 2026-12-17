@@ -1,9 +1,9 @@
 import type { FC } from 'react';
 
 import { Suspense } from 'react';
-import { Outlet } from 'react-router';
 
 import { useAuth } from '../../../../features/auth';
+import { Layout } from '../../../ui/Layout';
 import { AppLoading } from '../AppLoading';
 
 export const AppRootRoute: FC = () => {
@@ -15,7 +15,7 @@ export const AppRootRoute: FC = () => {
 
   return (
     <Suspense fallback={<AppLoading message="Загружаем экран…" />}>
-      <Outlet />
+      <Layout />
     </Suspense>
   );
 };

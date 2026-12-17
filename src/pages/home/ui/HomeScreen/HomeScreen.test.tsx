@@ -17,7 +17,6 @@ const defaultProps = {
   onResendVerification: vi.fn(async () => {}),
   onRetryRestore: vi.fn(async () => {}),
   onOnlineGame: vi.fn(),
-  onProfile: vi.fn(),
 };
 
 function renderHome(overrides: Partial<typeof defaultProps> = {}) {
@@ -29,72 +28,48 @@ function renderHome(overrides: Partial<typeof defaultProps> = {}) {
 
 describe('HomeScreen', () => {
   it('offers a local game to a guest and locks online features', () => {
-    const props = renderHome();
+    renderHome();
 
-    expect(screen.getByRole('heading', { name: 'Морской бой' })).toBeTruthy();
-    expect(screen.getByText('Гость')).toBeTruthy();
-    expect(screen.getAllByText('Войдите в аккаунт')).toHaveLength(2);
-    expect(screen.queryByRole('button', { name: 'Выйти' })).toBeNull();
+    expect(screen.getAllByText('Войдите в аккаунт')).toHaveLength(1);
 
     const localButton = screen.getByRole('button', { name: /Локальная игра/ }) as HTMLButtonElement;
     const onlineButton = screen.getByRole('button', { name: /Играть по сети/ }) as HTMLButtonElement;
-    const profileButton = screen.getByRole('button', { name: /Профиль/ }) as HTMLButtonElement;
-
     expect(localButton.disabled).toBe(false);
     expect(onlineButton.disabled).toBe(true);
-    expect(profileButton.disabled).toBe(true);
-    expect(props.onLocalGame).not.toHaveBeenCalled();
   });
 
-  it('opens the local game and the auth screen from the main menu', async () => {
+  it('opens the local game from the main menu', async () => {
     const user = userEvent.setup();
     const props = renderHome();
 
     await user.click(screen.getByRole('button', { name: /Локальная игра/ }));
-    await user.click(screen.getByRole('button', { name: 'Войти / Зарегистрироваться' }));
 
     expect(props.onLocalGame).toHaveBeenCalledTimes(1);
-    expect(props.onAuth).toHaveBeenCalledTimes(1);
   });
 
-  it('asks an unverified user to confirm the email and allows logout', async () => {
-    const user = userEvent.setup();
-    const props = renderHome({ user: { displayName: 'Alice', emailVerified: false } });
+  it('asks an unverified user to confirm the email', () => {
+    renderHome({ user: { displayName: 'Alice', emailVerified: false } });
 
-    expect(screen.getByText('Alice')).toBeTruthy();
-    expect(screen.getAllByText('Подтвердите email')).toHaveLength(2);
-    expect(screen.getByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: 'Войти / Зарегистрироваться' })).toBeNull();
+    expect(screen.getAllByText('Подтвердите email')).toHaveLength(1);
+    expect(
+      screen.getByText('Подтвердите email, чтобы открыть сетевую игру и профиль.'),
+    ).toBeTruthy();
 
     const onlineButton = screen.getByRole('button', { name: /Играть по сети/ }) as HTMLButtonElement;
-    const profileButton = screen.getByRole('button', { name: /Профиль/ }) as HTMLButtonElement;
-
     expect(onlineButton.disabled).toBe(true);
-    expect(profileButton.disabled).toBe(true);
-
-    await user.click(screen.getByRole('button', { name: 'Выйти' }));
-    expect(props.onLogout).toHaveBeenCalledTimes(1);
   });
 
   it('unlocks online features for a verified user', async () => {
     const user = userEvent.setup();
     const props = renderHome({ user: { displayName: 'Alice', emailVerified: true } });
 
-    expect(screen.queryByText('Подтвердите email')).toBeNull();
     expect(screen.queryByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Войти / Зарегистрироваться' })).toBeNull();
 
     const onlineButton = screen.getByRole('button', { name: /Играть по сети/ }) as HTMLButtonElement;
-    const profileButton = screen.getByRole('button', { name: /Профиль/ }) as HTMLButtonElement;
-
     expect(onlineButton.disabled).toBe(false);
-    expect(profileButton.disabled).toBe(false);
-
     await user.click(onlineButton);
-    await user.click(profileButton);
 
     expect(props.onOnlineGame).toHaveBeenCalledTimes(1);
-    expect(props.onProfile).toHaveBeenCalledTimes(1);
   });
 
   it('resends the verification email and shows the result', async () => {
@@ -137,9 +112,9 @@ describe('HomeScreen', () => {
   it('shows a session restore error and retries', async () => {
     const user = userEvent.setup();
     const onRetryRestore = vi.fn(async () => {});
-    renderHome({ restoreError: 'Не удалось подключиться к серверу', onRetryRestore });
+    renderHome({ restoreError: 'Не удалось восстановить сессию', onRetryRestore });
 
-    expect(screen.getByRole('alert').textContent).toContain('Не удалось подключиться к серверу');
+    expect(screen.getByRole('alert').textContent).toContain('Не удалось восстановить сессию');
 
     await user.click(screen.getByRole('button', { name: 'Повторить' }));
 

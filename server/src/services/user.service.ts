@@ -49,21 +49,23 @@ export async function getUserStatsById(userId: string): Promise<UserStatsDto> {
 }
 
 export async function registerUser(input: RegisterUserInput): Promise<UserDto | null> {
-  const { email, password, displayName } = input;
+  const email = input.email.toLowerCase().trim();
+  const displayName = input.displayName.trim();
+  const { password } = input;
 
   const existingByEmail = await prisma.user.findFirst({
-    where: { email: { equals: email, mode: 'insensitive' } },
+    where: { email },
   });
 
   if (existingByEmail) {
     return null;
   }
 
-  const existingByDisplayName = await prisma.user.findFirst({
-    where: { displayName: { equals: displayName, mode: 'insensitive' } },
-  });
+  const existingByDisplayName = await prisma.$queryRaw<{ id: string }[]>`
+    SELECT id FROM users WHERE LOWER(display_name) = LOWER(${displayName}) LIMIT 1
+  `;
 
-  if (existingByDisplayName) {
+  if (existingByDisplayName.length > 0) {
     return null;
   }
 

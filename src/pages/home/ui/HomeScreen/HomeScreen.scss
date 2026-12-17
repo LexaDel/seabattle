@@ -9,42 +9,6 @@
     width: 100%;
 }
 
-.home-header {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 16px;
-    justify-content: space-between;
-    margin-bottom: 20px;
-}
-
-.home-eyebrow {
-    color: $color-border-light;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    margin: 0 0 4px;
-    text-transform: uppercase;
-}
-
-.home-title {
-    color: $color-primary;
-    font-size: 32px;
-    margin: 0;
-}
-
-.home-session {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-}
-
-.home-session-label {
-    color: $color-primary;
-    font-weight: bold;
-}
-
-
 .home-banner {
     align-items: center;
     border-radius: 6px;
@@ -65,7 +29,6 @@
     background: #fff6db;
     color: #6b4e00;
 }
-
 
 .home-banner-error-text {
     color: #b42318;
@@ -136,10 +99,6 @@
 @media (max-width: $breakpoint-mobile) {
     .home {
         padding: 16px;
-    }
-
-    .home-title {
-        font-size: 26px;
     }
 
     .home-menu {

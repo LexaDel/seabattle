@@ -65,7 +65,7 @@ describe('App', () => {
   it('shows the main menu first', async () => {
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Морской бой' })).toBeTruthy();
+    expect(await screen.findByText('Seabattle')).toBeTruthy();
     expect(screen.getByRole('button', { name: /Локальная игра/ })).toBeTruthy();
   });
 
@@ -77,7 +77,7 @@ describe('App', () => {
     expect(await screen.findByText('Выберите количество игроков')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /На главную/ }));
-    expect(await screen.findByRole('heading', { name: 'Морской бой' })).toBeTruthy();
+    expect(await screen.findByText('Seabattle')).toBeTruthy();
   });
 
   it('opens the online lobby for a verified user', async () => {
@@ -85,7 +85,7 @@ describe('App', () => {
     api.login.mockResolvedValue({ user: TEST_USER, tokens: TEST_TOKENS });
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Войти / Зарегистрироваться' }));
+    await user.click(await screen.findByRole('button', { name: 'Войти' }));
     await user.type(await screen.findByLabelText('Email'), TEST_USER.email);
     await user.type(screen.getByLabelText('Пароль'), 'Password1!');
     await user.click(screen.getByRole('button', { name: 'Войти' }));
@@ -113,7 +113,7 @@ describe('App', () => {
     window.history.replaceState({}, '', '/online');
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Морской бой' })).toBeTruthy();
+    expect(await screen.findByText('Seabattle')).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -122,14 +122,15 @@ describe('App', () => {
     api.login.mockResolvedValue({ user: TEST_USER, tokens: TEST_TOKENS });
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Войти / Зарегистрироваться' }));
+    await user.click(await screen.findByRole('button', { name: 'Войти' }));
     await user.type(await screen.findByLabelText('Email'), TEST_USER.email);
     await user.type(screen.getByLabelText('Пароль'), 'Password1!');
     await user.click(screen.getByRole('button', { name: 'Войти' }));
 
     expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: /Профиль/ }));
+    await user.click(screen.getByRole('button', { name: TEST_USER.displayName }));
+    await user.click(screen.getByRole('menuitem', { name: 'Профиль' }));
 
     expect(await screen.findByRole('heading', { name: 'Профиль' })).toBeTruthy();
     expect(window.location.pathname).toBe('/profile');
@@ -140,12 +141,12 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Войти / Зарегистрироваться' }));
+    await user.click(await screen.findByRole('button', { name: 'Войти' }));
     expect(await screen.findByRole('heading', { name: 'Вход' })).toBeTruthy();
     expect(window.location.pathname).toBe('/login');
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));
-    expect(await screen.findByRole('heading', { name: 'Морской бой' })).toBeTruthy();
+    expect(await screen.findByText('Seabattle')).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -153,7 +154,7 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Войти / Зарегистрироваться' }));
+    await user.click(await screen.findByRole('button', { name: 'Войти' }));
     await user.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
 
     expect(await screen.findByRole('heading', { name: 'Регистрация' })).toBeTruthy();
@@ -176,12 +177,12 @@ describe('App', () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Войти / Зарегистрироваться' }));
+    await user.click(await screen.findByRole('button', { name: 'Войти' }));
     await user.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
     expect(await screen.findByRole('heading', { name: 'Регистрация' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));
-    expect(await screen.findByRole('heading', { name: 'Морской бой' })).toBeTruthy();
+    expect(await screen.findByText('Seabattle')).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -189,7 +190,7 @@ describe('App', () => {
     window.history.replaceState({}, '', '/unknown/path');
     render(<App />);
 
-    expect(await screen.findByRole('heading', { name: 'Морской бой' })).toBeTruthy();
+    expect(await screen.findByText('Seabattle')).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -227,18 +228,18 @@ describe('App', () => {
     api.logout.mockResolvedValue({ message: 'ok' });
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: 'Войти / Зарегистрироваться' }));
+    await user.click(await screen.findByRole('button', { name: 'Войти' }));
     await user.type(screen.getByLabelText('Email'), TEST_USER.email);
     await user.type(screen.getByLabelText('Пароль'), 'Password1!');
     await user.click(screen.getByRole('button', { name: 'Войти' }));
 
     expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Выйти' })).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'Выйти' }));
+    await user.click(screen.getByRole('button', { name: TEST_USER.displayName }));
+    await user.click(screen.getByRole('menuitem', { name: 'Выйти' }));
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'Войти / Зарегистрироваться' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Войти' })).toBeTruthy();
     });
     expect(api.logout).toHaveBeenCalledWith(TEST_TOKENS.accessToken, TEST_TOKENS.refreshToken);
   });
@@ -257,9 +258,10 @@ describe('App', () => {
     expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
 
     api.logout.mockResolvedValue({ message: 'ok' });
-    await user.click(screen.getByRole('button', { name: 'Выйти' }));
+    await user.click(screen.getByRole('button', { name: TEST_USER.displayName }));
+    await user.click(screen.getByRole('menuitem', { name: 'Выйти' }));
     await waitFor(() => {
-      expect(screen.getByText('Гость')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Войти' })).toBeTruthy();
     });
   });
 
@@ -292,7 +294,7 @@ describe('App', () => {
     expect(window.location.search).toBe('');
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));
-    expect(await screen.findByRole('heading', { name: 'Морской бой' })).toBeTruthy();
+    expect(await screen.findByText('Seabattle')).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 

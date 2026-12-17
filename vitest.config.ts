@@ -4,6 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   resolve: {
     alias: {
+      '@': path.resolve(__dirname, 'src'),
       '@seabattle/game-core': path.resolve(__dirname, 'packages/game-core/src'),
       '@seabattle/game-protocol': path.resolve(__dirname, 'packages/game-protocol/src'),
     },
