@@ -1,33 +1,31 @@
 import type { FC } from 'react';
 
-import { GAME_MODE } from '@seabattle/game-core';
 import { useState } from 'react';
 
-import { LoginForm } from '../../../features/login';
-import { BattleShip } from '../../../widgets/battleship';
+import type { HomeUser } from '../../../pages/home';
 
-interface AppState {
-  isLoggedIn: boolean;
-  players: string[];
-}
+import { AuthScreen } from '../../../pages/auth';
+import { HomeScreen } from '../../../pages/home';
+import { LocalGameScreen } from '../../../pages/local-game';
 
-const initialState: AppState = {
-  isLoggedIn: false,
-  players: [],
-};
+type Screen = 'home' | 'local' | 'auth';
+
+const user: HomeUser | null = null;
 
 export const App: FC = () => {
-  const [{ isLoggedIn, players }, setAppState] = useState<AppState>(initialState);
+  const [screen, setScreen] = useState<Screen>('home');
 
-  const handleLogin = (loggedIn: boolean, newPlayers: string[]) => {
-    setAppState({ isLoggedIn: loggedIn, players: newPlayers });
+  const goHome = () => {
+    setScreen('home');
   };
 
-  if (!isLoggedIn) {
-    return <LoginForm onLogin={handleLogin} />;
+  if (screen === 'local') {
+    return <LocalGameScreen onBack={goHome} />;
   }
 
-  const gameMode = players.length === 1 ? GAME_MODE.USER_VS_PC : GAME_MODE.USER_VS_USER;
+  if (screen === 'auth') {
+    return <AuthScreen onBack={goHome} />;
+  }
 
-  return <BattleShip players={players} gameMode={gameMode} />;
+  return <HomeScreen user={user} onLocalGame={() => setScreen('local')} onAuth={() => setScreen('auth')} />;
 };

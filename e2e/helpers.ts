@@ -33,8 +33,14 @@ export async function blurActiveElement(page: Page): Promise<void> {
   });
 }
 
-export async function openLogin(page: Page): Promise<void> {
+export async function openHome(page: Page): Promise<void> {
   await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Морской бой' })).toBeVisible();
+}
+
+export async function openLogin(page: Page): Promise<void> {
+  await openHome(page);
+  await page.getByRole('button', { name: /Локальная игра/ }).click();
   await expect(page.getByText('Выберите количество игроков')).toBeVisible();
 }
 

@@ -5,6 +5,7 @@ import {
   clickStart,
   fillLoginForm,
   freezeClock,
+  openHome,
   openLogin,
   PLAYERS,
   playUntilGameOver,
@@ -13,6 +14,13 @@ import {
 
 test.beforeEach(async ({ page }) => {
   await seedRandom(page);
+});
+
+test('home screen', async ({ page }) => {
+  await openHome(page);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('home.png', { fullPage: true });
 });
 
 test('login screen for one player', async ({ page }) => {
