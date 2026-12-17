@@ -10,6 +10,7 @@ module.exports = {
   resolve: {
     alias: {
       '@seabattle/game-core$': path.resolve(__dirname, 'packages/game-core/src'),
+      '@seabattle/game-protocol$': path.resolve(__dirname, 'packages/game-protocol/src'),
     },
     extensions: ['.ts', '.tsx', '.js'],
   },
@@ -56,6 +57,7 @@ module.exports = {
     new webpack.DefinePlugin({
       'process.env.PUBLIC_URL': JSON.stringify(''),
       'process.env.API_URL': JSON.stringify(process.env.API_URL ?? 'http://localhost:3001'),
+      'process.env.WS_URL': JSON.stringify(process.env.WS_URL || 'ws://localhost:3001'),
     }),
   ],
   optimization: {

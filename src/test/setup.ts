@@ -2,8 +2,10 @@ import { cleanup } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
 import { useAuthStore } from '../features/auth/model/authStore';
+import { useOnlineLobbyStore } from '../features/online-lobby/model/onlineLobbyStore';
 
 afterEach(() => {
   cleanup();
   useAuthStore.getState().clearTokens();
+  useOnlineLobbyStore.getState().reset();
 });

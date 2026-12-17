@@ -8,6 +8,8 @@ import { AuthDeepLinkRedirect } from './ui/AuthDeepLinkRedirect';
 import { AuthRoute } from './ui/AuthRoute';
 import { HomeRoute } from './ui/HomeRoute';
 import { LocalGameRoute } from './ui/LocalGameRoute';
+import { OnlineLobbyRoute } from './ui/OnlineLobbyRoute';
+import { Protected } from './ui/Protected';
 import { RegisterRoute } from './ui/RegisterRoute';
 
 export type CreatedRouter = ReturnType<typeof createBrowserRouter>;
@@ -25,6 +27,9 @@ export function useRouter(): RouterFactory {
       <Route Component={AppRootRoute}>
         <Route Component={HomeRoute} path={APP_PATHS.home} />
         <Route Component={LocalGameRoute} path={APP_PATHS.localGame} />
+        <Route element={<Protected requireVerifiedEmail />}>
+          <Route Component={OnlineLobbyRoute} path={APP_PATHS.onlineLobby} />
+        </Route>
         <Route Component={AuthRoute} path={APP_PATHS.login} />
         <Route Component={RegisterRoute} path={APP_PATHS.signin} />
         <Route element={<AuthDeepLinkRedirect mode="forgot-password" />} path={APP_PATHS.legacyForgotPassword} />

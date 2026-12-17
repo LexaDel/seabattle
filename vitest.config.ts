@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       '@seabattle/game-core': path.resolve(__dirname, 'packages/game-core/src'),
+      '@seabattle/game-protocol': path.resolve(__dirname, 'packages/game-protocol/src'),
     },
   },
   css: {

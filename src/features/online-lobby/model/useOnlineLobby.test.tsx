@@ -1,0 +1,243 @@
+import { ROOM_EVENTS } from '@seabattle/game-protocol';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { QueryTestProvider, createDeferred, seedAuthTokens, TEST_TOKENS, TEST_USER } from '../../../test/authTestUtils';
+import { createRoomView, LOBBY_GUEST, LOBBY_HOST } from '../../../test/onlineLobbyTestUtils';
+import { useAuthStore } from '../../auth/model/authStore';
+import { useOnlineLobbyStore } from './onlineLobbyStore';
+import { useOnlineLobby } from './useOnlineLobby';
+
+const socketApi = vi.hoisted(() => ({
+  createSocket: vi.fn(),
+  emitWithAck: vi.fn(),
+}));
+
+vi.mock('../../../shared/api/socket', () => socketApi);
+vi.mock('../../auth/model/useAuth', () => ({ useAuth: () => ({ user: TEST_USER }) }));
+
+type Handler = (payload?: unknown) => void;
+
+class FakeSocket {
+  private readonly handlers = new Map<string, Handler[]>();
+  readonly connect = vi.fn(() => {
+    this.fire('connect');
+  });
+  readonly disconnect = vi.fn();
+  readonly removeAllListeners = vi.fn(() => {
+    this.handlers.clear();
+  });
+
+  on(event: string, handler: Handler): this {
+    this.handlers.set(event, [...(this.handlers.get(event) ?? []), handler]);
+    return this;
+  }
+
+  fire(event: string, payload?: unknown): void {
+    for (const handler of this.handlers.get(event) ?? []) {
+      handler(payload);
+    }
+  }
+}
+
+function renderLobby() {
+  return renderHook(() => useOnlineLobby(), { wrapper: QueryTestProvider });
+}
+
+describe('useOnlineLobby', () => {
+  let socket: FakeSocket;
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    window.localStorage.clear();
+    useOnlineLobbyStore.getState().reset();
+    seedAuthTokens();
+    socket = new FakeSocket();
+    socketApi.createSocket.mockReturnValue(socket);
+  });
+
+  it('requires an authenticated session', async () => {
+    useAuthStore.getState().clearTokens();
+    const { result } = renderLobby();
+
+    expect(result.current.connectionStatus).toBe('error');
+    expect(result.current.error).toBe('Войдите в аккаунт, чтобы играть по сети.');
+    expect(socketApi.createSocket).not.toHaveBeenCalled();
+    expect(await result.current.createRoom()).toBe(false);
+  });
+
+  it('handles room state and room error events', () => {
+    const { result } = renderLobby();
+    const view = createRoomView();
+
+    act(() => {
+      socket.fire(ROOM_EVENTS.STATE, view);
+    });
+
+    expect(result.current.room).toEqual(view);
+
+    act(() => {
+      socket.fire(ROOM_EVENTS.ERROR, { message: 'Room is full' });
+    });
+
+    expect(result.current.error).toBe('В комнате уже два игрока.');
+  });
+
+  it('tracks a pending action and ignores a duplicate request', async () => {
+    const { result } = renderLobby();
+    const deferred = createDeferred<ReturnType<typeof createRoomView>>();
+    socketApi.emitWithAck.mockReturnValue(deferred.promise);
+    let first!: Promise<boolean>;
+
+    act(() => {
+      first = result.current.createRoom();
+    });
+
+    expect(result.current.pendingAction).toBe('create');
+    expect(await result.current.createRoom()).toBe(false);
+
+    deferred.resolve(createRoomView());
+
+    await act(async () => {
+      expect(await first).toBe(true);
+    });
+    expect(result.current.pendingAction).toBeNull();
+  });
+
+  it('connects and creates a room', async () => {
+    const view = createRoomView();
+    socketApi.emitWithAck.mockResolvedValue(view);
+    const { result } = renderLobby();
+
+    expect(result.current.connectionStatus).toBe('online');
+    expect(socketApi.createSocket).toHaveBeenCalledWith(TEST_TOKENS.accessToken);
+
+    await act(async () => {
+      expect(await result.current.createRoom()).toBe(true);
+    });
+
+    expect(socketApi.emitWithAck).toHaveBeenCalledWith(socket, ROOM_EVENTS.CREATE, undefined);
+    expect(result.current.room).toEqual(view);
+  });
+
+  it('validates and joins a room by code', async () => {
+    const { result } = renderLobby();
+
+    await act(async () => {
+      expect(await result.current.joinRoom('bad')).toBe(false);
+    });
+
+    expect(result.current.error).toBe('Введите код комнаты: 8 букв или цифр.');
+    expect(socketApi.emitWithAck).not.toHaveBeenCalled();
+
+    const view = createRoomView({ players: [LOBBY_HOST, LOBBY_GUEST] });
+    socketApi.emitWithAck.mockResolvedValue(view);
+
+    await act(async () => {
+      expect(await result.current.joinRoom('abc23456')).toBe(true);
+    });
+
+    expect(socketApi.emitWithAck).toHaveBeenCalledWith(socket, ROOM_EVENTS.JOIN, { roomCode: 'ABC23456' });
+    expect(result.current.room).toEqual(view);
+  });
+
+  it('sets readiness and starts a game', async () => {
+    const { result } = renderLobby();
+    const view = createRoomView({ players: [LOBBY_HOST, LOBBY_GUEST] });
+
+    act(() => {
+      useOnlineLobbyStore.getState().setRoom(view);
+    });
+    socketApi.emitWithAck.mockResolvedValue(view);
+
+    await act(async () => {
+      expect(await result.current.setReady(true)).toBe(true);
+      expect(await result.current.startRoom()).toBe(true);
+    });
+
+    expect(socketApi.emitWithAck).toHaveBeenNthCalledWith(1, socket, ROOM_EVENTS.READY, {
+      roomCode: 'ABC23456',
+      ready: true,
+    });
+    expect(socketApi.emitWithAck).toHaveBeenNthCalledWith(2, socket, ROOM_EVENTS.START, {
+      roomCode: 'ABC23456',
+    });
+  });
+
+  it('shows server errors and closes a room', async () => {
+    const { result } = renderLobby();
+    socketApi.emitWithAck.mockRejectedValue(new Error('Room not found'));
+
+    await act(async () => {
+      expect(await result.current.joinRoom('ABC23456')).toBe(false);
+    });
+
+    expect(result.current.error).toBe('Комната не найдена. Проверьте код.');
+
+    act(() => {
+      useOnlineLobbyStore.getState().setRoom(createRoomView());
+      socket.fire(ROOM_EVENTS.CLOSED, { roomCode: 'ABC23456', reason: 'Host left the room' });
+    });
+
+    expect(result.current.room).toBeNull();
+    expect(result.current.error).toBe('Создатель покинул комнату.');
+  });
+
+  it('reconnects to the current room', async () => {
+    renderLobby();
+    const view = createRoomView();
+
+    act(() => {
+      useOnlineLobbyStore.getState().setRoom(view);
+    });
+    socketApi.emitWithAck.mockResolvedValue(view);
+
+    act(() => {
+      socket.fire('connect');
+    });
+
+    await waitFor(() => {
+      expect(socketApi.emitWithAck).toHaveBeenCalledWith(socket, ROOM_EVENTS.RECONNECT, {
+        roomCode: 'ABC23456',
+      });
+    });
+  });
+
+  it('handles a connection error and retries', async () => {
+    const { result } = renderLobby();
+
+    act(() => {
+      socket.fire('connect_error', new Error('Unauthorized'));
+    });
+
+    expect(result.current.connectionStatus).toBe('error');
+    expect(result.current.error).toBe('Сессия истекла. Войдите снова.');
+
+    act(() => {
+      result.current.retryConnection();
+    });
+
+    expect(result.current.connectionStatus).toBe('online');
+    expect(socket.connect).toHaveBeenCalledTimes(2);
+  });
+
+  it('leaves a room and disconnects on unmount', async () => {
+    const { result, unmount } = renderLobby();
+    socketApi.emitWithAck.mockResolvedValue({ closed: true, roomCode: 'ABC23456' });
+
+    act(() => {
+      useOnlineLobbyStore.getState().setRoom(createRoomView());
+    });
+
+    await act(async () => {
+      expect(await result.current.leaveRoom()).toBe(true);
+    });
+
+    expect(result.current.room).toBeNull();
+
+    unmount();
+
+    expect(socket.disconnect).toHaveBeenCalledTimes(1);
+    expect(useOnlineLobbyStore.getState().connectionStatus).toBe('connecting');
+  });
+});

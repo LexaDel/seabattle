@@ -20,6 +20,22 @@ const api = vi.hoisted(() => ({
 
 vi.mock('../../../features/auth/api/authApi', () => api);
 
+const onlineLobby = vi.hoisted(() => ({
+  connectionStatus: 'online',
+  room: null,
+  error: null,
+  pendingAction: null,
+  currentUserId: 'user-1',
+  createRoom: vi.fn(),
+  joinRoom: vi.fn(),
+  setReady: vi.fn(),
+  startRoom: vi.fn(),
+  leaveRoom: vi.fn(),
+  retryConnection: vi.fn(),
+}));
+
+vi.mock('../../../features/online-lobby/model/useOnlineLobby', () => ({ useOnlineLobby: () => onlineLobby }));
+
 describe('App', () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -47,6 +63,43 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: /На главную/ }));
     expect(await screen.findByRole('heading', { name: 'Морской бой' })).toBeTruthy();
+  });
+
+  it('opens the online lobby for a verified user', async () => {
+    const user = userEvent.setup();
+    api.login.mockResolvedValue({ user: TEST_USER, tokens: TEST_TOKENS });
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Войти / Зарегистрироваться' }));
+    await user.type(await screen.findByLabelText('Email'), TEST_USER.email);
+    await user.type(screen.getByLabelText('Пароль'), 'Password1!');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+
+    expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /Играть по сети/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Сетевая игра' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/online');
+    expect(screen.getByRole('button', { name: 'Создать комнату' })).toBeTruthy();
+  });
+
+  it('redirects a guest from the online lobby to login', async () => {
+    window.history.replaceState({}, '', '/online');
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Вход' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/login');
+  });
+
+  it('redirects an unverified user from the online lobby to home', async () => {
+    seedAuthTokens();
+    api.getMe.mockResolvedValue({ ...TEST_USER, emailVerified: false });
+    window.history.replaceState({}, '', '/online');
+    render(<App />);
+
+    expect(await screen.findByRole('heading', { name: 'Морской бой' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/');
   });
 
   it('opens the auth screen and returns to the main menu', async () => {

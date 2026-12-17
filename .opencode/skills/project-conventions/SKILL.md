@@ -62,6 +62,7 @@ export const Cell: FC<CellProps> = ({ cell, onCellClick }) => {
 - `src/app` — entry point, `ui/App`, data router в `router`, QueryClient и service worker в `lib`, глобальные стили в `styles`.
 - `src/features/auth` — auth-формы, токены в Zustand, query/mutation hooks для API и восстановление сессии.
 - `src/features/login` — форма выбора игроков для локальной игры.
+- `src/features/online-lobby` — Socket.IO-лобби, создание/вход в комнату, ready/start, reconnect и состояние в Zustand.
 - `src/widgets/battleship` — игровой экран, очередь ходов, таймеры и начальное состояние.
 - `src/entities/cell` — клетка, координаты и `CELL_STATE`.
 - `src/entities/field` — поле, строки, расстановка и проверка координат.
@@ -72,7 +73,7 @@ export const Cell: FC<CellProps> = ({ cell, onCellClick }) => {
 
 ## Routing
 - Router живёт в `src/app/router`. `useRouter.tsx` возвращает фабрику router, создаёт его через `createBrowserRouter` + `createRoutesFromElements` и кэширует в `useRef`; `AppRouter` только передаёт результат в `RouterProvider`.
-- Глобальные loading/Suspense/`Outlet` размещай в `AppRootRoute`. Route-компоненты держи в `src/app/router/ui/*Route`, а не в `App.tsx`.
+- Глобальные loading/Suspense/`Outlet` размещай в `AppRootRoute`. Route-компоненты держи в `src/app/router/ui/*Route`, а не в `App.tsx`. Маршруты с авторизацией оборачивай в `Protected`; для онлайн-игры и профиля используй `requireVerifiedEmail`.
 - Все пути объявляй в `src/app/router/config/paths.ts` (`APP_PATHS`) и используй в route tree, навигации и вычислении basename. Не дублируй строковые пути по проекту.
 - Страницы загружай через `lazyPage` из `src/app/router/lib/lazyPage.ts`; lazy-импорты собраны в `src/app/router/config/lazyPages.ts`:
 

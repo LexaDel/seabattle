@@ -10,6 +10,7 @@
     "moduleResolution": "bundler",
     "paths": {
       "@seabattle/game-core": ["./packages/game-core/src"],
+      "@seabattle/game-protocol": ["./packages/game-protocol/src"],
       "*": ["./*"]
     },
     "forceConsistentCasingInFileNames": true,

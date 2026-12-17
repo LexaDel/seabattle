@@ -11,6 +11,7 @@ import {
   playUntilGameOver,
   seedRandom,
 } from '../helpers';
+import { ONLINE_HOST, seedOnlineUser, startOnlineLobbyServer } from '../onlineLobbyServer';
 
 test.beforeEach(async ({ page }) => {
   await seedRandom(page);
@@ -40,6 +41,23 @@ test('forgot password modal', async ({ page }) => {
   await blurActiveElement(page);
 
   await expect(page).toHaveScreenshot('forgot-password-modal.png', { fullPage: true });
+});
+
+test('online lobby waiting for an opponent', async ({ page }) => {
+  const server = await startOnlineLobbyServer();
+
+  try {
+    await seedOnlineUser(page, ONLINE_HOST);
+    await openHome(page);
+    await page.getByRole('button', { name: /Играть по сети/ }).click();
+    await page.getByRole('button', { name: 'Создать комнату' }).click();
+    await expect(page.getByText('ABC23456')).toBeVisible();
+    await blurActiveElement(page);
+
+    await expect(page).toHaveScreenshot('online-lobby.png', { fullPage: true });
+  } finally {
+    await server.close();
+  }
 });
 
 test('login screen for one player', async ({ page }) => {

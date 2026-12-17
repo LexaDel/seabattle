@@ -16,6 +16,7 @@ export const HomeRoute: FC = () => {
       restoreError={restoreError}
       onLocalGame={() => navigate(APP_PATHS.localGame)}
       onAuth={() => navigate(APP_PATHS.login)}
+      onOnlineGame={() => navigate(APP_PATHS.onlineLobby)}
       onLogout={() => {
         void logout();
       }}

@@ -15,7 +15,7 @@ It's project for fun and improve skills
 
 ## Local backend and email
 
-Start PostgreSQL and Mailpit, then configure and run the server:
+Start PostgreSQL and Mailpit, then configure and run the server. The client dev server runs at `http://localhost:8080`; the example `CLIENT_ORIGIN` and `APP_URL` values match it.
 
 ```bash
 docker compose up -d postgres mailpit
@@ -26,7 +26,7 @@ yarn server:dev
 
 Mailpit accepts SMTP on `localhost:1025` and provides a web inbox at `http://localhost:8025`. The example server configuration uses `MAIL_PROVIDER=smtp` and `MAIL_SMTP_URL=smtp://localhost:1025`, so verification and password-reset emails stay local.
 
-For production email delivery, set `MAIL_PROVIDER=resend`, `MAIL_API_KEY`, and a `MAIL_FROM` address on a domain verified in Resend. `APP_URL` must point to the client application because email links are built as `${APP_URL}/verify-email?token=...` and `${APP_URL}/reset-password?token=...`. The client uses `http://localhost:3001` for API requests by default; set `API_URL` when building the client to target another server. `yarn serve:build` uses SPA fallback so email deep links open the application.
+For production email delivery, set `MAIL_PROVIDER=resend`, `MAIL_API_KEY`, and a `MAIL_FROM` address on a domain verified in Resend. `APP_URL` must point to the client application because email links are built as `${APP_URL}/verify-email?token=...` and `${APP_URL}/reset-password?token=...`. The client uses `http://localhost:3001` for API requests and `ws://localhost:3001` for Socket.IO by default; set `API_URL` and `WS_URL` when building for another server. The root `.env.example` documents both variables. `yarn serve:build` uses SPA fallback so email deep links open the application.
 
 ## CI
 
@@ -40,7 +40,7 @@ Coverage is published as a workflow summary, an artifact, and a pull request com
 
 ## End-to-end tests
 
-Functional end-to-end tests live in `e2e` (`home.spec.ts`, `auth.spec.ts`, `login.spec.ts`, `game.spec.ts`) and use Playwright. They cover the main menu, account flows with a mocked auth API (login/logout, registration, password reset, email confirmation deep links, session restore and resend verification), local login forms, starting games with one or two players, shots and turn switching, the computer response, and the game over screen.
+Functional end-to-end tests live in `e2e` (`home.spec.ts`, `auth.spec.ts`, `login.spec.ts`, `game.spec.ts`, `online-lobby.spec.ts`) and use Playwright. They cover the main menu, account flows with a mocked auth API (login/logout, registration, password reset, email confirmation deep links, session restore and resend verification), local login forms, starting games with one or two players, shots and turn switching, the computer response, and the game over screen. The online-lobby scenario uses two browser contexts and a real test Socket.IO server to cover room creation, joining by code, server errors, readiness and game start.
 
 - `yarn test:e2e` — build the app and run functional tests.
 - `yarn test:e2e:report` — open the last HTML report.

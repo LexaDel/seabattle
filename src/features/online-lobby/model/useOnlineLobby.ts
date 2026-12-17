@@ -1,0 +1,212 @@
+import type { LeaveRoomResult, RoomClosedEvent, RoomErrorEvent, RoomView } from '@seabattle/game-protocol';
+import type { Socket } from 'socket.io-client';
+
+import { ROOM_EVENTS, roomCodeSchema } from '@seabattle/game-protocol';
+import { useEffect, useRef } from 'react';
+
+import type { LobbyPendingAction } from './onlineLobbyStore';
+
+import { createSocket, emitWithAck } from '../../../shared/api';
+import { getAuthTokens, useAuth } from '../../auth';
+import { getOnlineLobbyErrorMessage } from './errors';
+import { useOnlineLobbyActions } from './useOnlineLobbyActions';
+import { useOnlineLobbyState } from './useOnlineLobbyState';
+
+export function useOnlineLobby() {
+  const { user } = useAuth();
+  const socketRef = useRef<Socket | null>(null);
+  const { connectionStatus, room, error, pendingAction } = useOnlineLobbyState();
+  const {
+    getConnectionStatus,
+    getRoom,
+    getPendingAction,
+    setConnectionStatus,
+    setRoom,
+    setError,
+    setPendingAction,
+    reset,
+  } = useOnlineLobbyActions();
+
+  useEffect(() => {
+    const tokens = getAuthTokens();
+    reset();
+
+    if (tokens === null) {
+      setConnectionStatus('error');
+      setError('Войдите в аккаунт, чтобы играть по сети.');
+      return;
+    }
+
+    let active = true;
+    const socket = createSocket(tokens.accessToken);
+    socketRef.current = socket;
+
+    const handleConnect = () => {
+      if (!active) {
+        return;
+      }
+
+      setConnectionStatus('online');
+      setError(null);
+      const currentRoom = getRoom();
+
+      if (currentRoom !== null) {
+        void emitWithAck<RoomView>(socket, ROOM_EVENTS.RECONNECT, { roomCode: currentRoom.roomCode })
+          .then((view) => {
+            if (active) {
+              setRoom(view);
+            }
+          })
+          .catch((reconnectError: unknown) => {
+            if (active) {
+              setError(getOnlineLobbyErrorMessage(reconnectError));
+            }
+          });
+      }
+    };
+    const handleDisconnect = () => {
+      if (active) {
+        setConnectionStatus('connecting');
+      }
+    };
+    const handleConnectError = (connectError: Error) => {
+      if (active) {
+        setConnectionStatus('error');
+        setError(getOnlineLobbyErrorMessage(connectError));
+      }
+    };
+    const handleRoomState = (view: RoomView) => {
+      if (active) {
+        setRoom(view);
+      }
+    };
+    const handleRoomClosed = (event: RoomClosedEvent) => {
+      if (active) {
+        setRoom(null);
+        setError(getOnlineLobbyErrorMessage(new Error(event.reason)));
+      }
+    };
+    const handleRoomError = (event: RoomErrorEvent) => {
+      if (active) {
+        setError(getOnlineLobbyErrorMessage(new Error(event.message)));
+      }
+    };
+
+    socket.on('connect', handleConnect);
+    socket.on('disconnect', handleDisconnect);
+    socket.on('connect_error', handleConnectError);
+    socket.on(ROOM_EVENTS.STATE, handleRoomState);
+    socket.on(ROOM_EVENTS.CLOSED, handleRoomClosed);
+    socket.on(ROOM_EVENTS.ERROR, handleRoomError);
+    socket.connect();
+
+    return () => {
+      active = false;
+      socket.removeAllListeners();
+      socket.disconnect();
+      socketRef.current = null;
+      reset();
+    };
+  }, [getRoom, reset, setConnectionStatus, setError, setRoom]);
+
+  async function performAction<T>(
+    action: Exclude<LobbyPendingAction, null>,
+    event: string,
+    payload: unknown,
+    onSuccess: (result: T) => void,
+  ): Promise<boolean> {
+    const socket = socketRef.current;
+
+    if (socket === null || getPendingAction() !== null || getConnectionStatus() !== 'online') {
+      return false;
+    }
+
+    setPendingAction(action);
+    setError(null);
+
+    try {
+      const result = await emitWithAck<T>(socket, event, payload);
+      onSuccess(result);
+      return true;
+    } catch (actionError) {
+      setError(getOnlineLobbyErrorMessage(actionError));
+      return false;
+    } finally {
+      setPendingAction(null);
+    }
+  }
+
+  const createRoom = (): Promise<boolean> =>
+    performAction<RoomView>('create', ROOM_EVENTS.CREATE, undefined, (view) => {
+      setRoom(view);
+    });
+
+  const joinRoom = (roomCode: string): Promise<boolean> => {
+    const parsed = roomCodeSchema.safeParse(roomCode);
+
+    if (!parsed.success) {
+      setError('Введите код комнаты: 8 букв или цифр.');
+      return Promise.resolve(false);
+    }
+
+    return performAction<RoomView>('join', ROOM_EVENTS.JOIN, { roomCode: parsed.data }, (view) => {
+      setRoom(view);
+    });
+  };
+
+  const setReady = (ready: boolean): Promise<boolean> => {
+    const currentRoom = getRoom();
+
+    if (currentRoom === null) {
+      return Promise.resolve(false);
+    }
+
+    return performAction<RoomView>('ready', ROOM_EVENTS.READY, { roomCode: currentRoom.roomCode, ready }, (view) => {
+      setRoom(view);
+    });
+  };
+
+  const startRoom = (): Promise<boolean> => {
+    const currentRoom = getRoom();
+
+    if (currentRoom === null) {
+      return Promise.resolve(false);
+    }
+
+    return performAction<RoomView>('start', ROOM_EVENTS.START, { roomCode: currentRoom.roomCode }, (view) => {
+      setRoom(view);
+    });
+  };
+
+  const leaveRoom = (): Promise<boolean> => {
+    const currentRoom = getRoom();
+
+    if (currentRoom === null) {
+      return Promise.resolve(true);
+    }
+
+    return performAction<LeaveRoomResult>('leave', ROOM_EVENTS.LEAVE, { roomCode: currentRoom.roomCode }, (result) => {
+      setRoom(result.closed ? null : result.view);
+    });
+  };
+
+  const retryConnection = () => {
+    setConnectionStatus('connecting');
+    setError(null);
+    socketRef.current?.connect();
+  };
+
+  return {
+    connectionStatus,
+    room,
+    error,
+    pendingAction,
+    currentUserId: user?.id ?? '',
+    createRoom,
+    joinRoom,
+    setReady,
+    startRoom,
+    leaveRoom,
+    retryConnection,
+  };
+}
