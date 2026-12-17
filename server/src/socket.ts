@@ -1,6 +1,6 @@
 import type { Server as IoServer } from 'socket.io';
 
-import { GAME_EVENTS } from '@seabattle/game-protocol';
+import { GAME_EVENTS, userRoom } from '@seabattle/game-protocol';
 import jwt from 'jsonwebtoken';
 
 import type { RoomService } from './services/room.service.js';
@@ -11,8 +11,10 @@ import { EMAIL_VERIFICATION_REQUIRED_MESSAGE, isEmailVerified } from './services
 import { registerRoomSocketHandlers } from './socketRooms.js';
 
 export function registerSocketHandlers(io: IoServer, roomService: RoomService): void {
-  roomService.setGameStateListener((view) => {
-    io.to(view.roomCode).emit(GAME_EVENTS.STATE, view);
+  roomService.setGameStateListener((events) => {
+    for (const { userId, view } of events) {
+      io.to(userRoom(userId)).emit(GAME_EVENTS.STATE, view);
+    }
   });
 
   io.use(async (socket, next) => {

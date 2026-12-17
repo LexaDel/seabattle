@@ -283,9 +283,104 @@ describe('RoomService', () => {
 
     expect(result.cell).toMatchObject({ x: 0, y: 0 });
     expect(['hit', 'miss']).toContain(result.cell.state);
-    expect(result.game.currentTurnUserId).toBe('user-2');
-    expect(result.game.turnDeadline).toBeTypeOf('string');
+    expect(result.view.game.currentTurnUserId).toBe('user-2');
+    expect(result.view.game.turnDeadline).toBeTypeOf('string');
     expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-2');
+  });
+
+  it('reveals own ships but hides the enemy ship layout', async () => {
+    await startBattle(service);
+
+    const player1 = service.getPlayerGameView('ABC23456', 'user-1');
+    const player2 = service.getPlayerGameView('ABC23456', 'user-2');
+
+    expect(player1).not.toBeNull();
+    expect(player2).not.toBeNull();
+
+    const ownCells1 = player1!.ownField.rows.flatMap((row) => row.cells);
+    const enemyCells1 = player1!.enemyField.rows.flatMap((row) => row.cells);
+    const ownCells2 = player2!.ownField.rows.flatMap((row) => row.cells);
+
+    expect(ownCells1.some((cell) => cell.ship !== -1)).toBe(true);
+    expect(enemyCells1.every((cell) => cell.ship === -1)).toBe(true);
+    expect(player1!.ownField.size).toBe(10);
+    expect(player1!.ownField.rows).toHaveLength(10);
+    expect(player1!.enemyField.rows.every((row) => row.cells.length === 10)).toBe(true);
+    expect(ownCells1.filter((cell) => cell.ship !== -1)).toHaveLength(20);
+
+    // Both views of the same physical board agree on ship hits.
+    expect(ownCells2.some((cell) => cell.ship !== -1)).toBe(true);
+    expect(player2!.enemyField.rows.flatMap((row) => row.cells).every((cell) => cell.ship === -1)).toBe(true);
+  });
+
+  it('shows hits and misses to both players without leaking the enemy layout', async () => {
+    await startBattle(service);
+    const player2View = service.getPlayerGameView('ABC23456', 'user-2')!;
+    const target = player2View.ownField.rows.flatMap((row) => row.cells).find((cell) => cell.ship !== -1)!;
+
+    const result = await service.takeShot('ABC23456', 'user-1', { x: target.x, y: target.y });
+
+    expect(result.cell.state).toBe('hit');
+    expect(result.view.enemyField.rows[target.x].cells[target.y].state).toBe('hit');
+    expect(result.view.enemyField.rows[target.x].cells[target.y].ship).toBe(-1);
+    expect(player2View.ownField.rows[target.x].cells[target.y].ship).not.toBe(-1);
+
+    const opponentView = service.getPlayerGameView('ABC23456', 'user-2')!;
+    expect(opponentView.ownField.rows[target.x].cells[target.y].state).toBe('hit');
+  });
+
+  it('hides enemy risk highlights on the own field while showing them to the shooter', async () => {
+    await startBattle(service);
+    const player1View = service.getPlayerGameView('ABC23456', 'user-1')!;
+    const ownCells = player1View.ownField.rows.flatMap((row) => row.cells);
+    const hasEmptyNeighbour = (x: number, y: number) =>
+      [
+        { x: x + 1, y },
+        { x: x - 1, y },
+        { x, y: y + 1 },
+        { x, y: y - 1 },
+      ].some(
+        ({ x: nx, y: ny }) =>
+          nx >= 0 &&
+          nx < 10 &&
+          ny >= 0 &&
+          ny < 10 &&
+          ownCells.find((cell) => cell.x === nx && cell.y === ny)?.ship === -1,
+      );
+    const shipCell = ownCells.find((cell) => cell.ship !== -1 && hasEmptyNeighbour(cell.x, cell.y))!;
+
+    await service.takeShot('ABC23456', 'user-1', { x: 9, y: 9 });
+    await service.takeShot('ABC23456', 'user-2', { x: shipCell.x, y: shipCell.y });
+
+    const hitView = service.getPlayerGameView('ABC23456', 'user-2')!;
+    const ownView = service.getPlayerGameView('ABC23456', 'user-1')!;
+    expect(ownView.ownField.rows.flatMap((row) => row.cells).every((cell) => !cell.highlight)).toBe(true);
+    expect(hitView.enemyField.rows.flatMap((row) => row.cells).some((cell) => cell.highlight)).toBe(true);
+  });
+
+  it('emits per-player views to the game state listener', async () => {
+    const listener = vi.fn();
+    service = new RoomService(60_000, 1_000);
+    service.setGameStateListener(listener);
+
+    await startBattle(service);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    const events = listener.mock.calls[0][0] as Array<{ userId: string; view: { ownField: unknown } }>;
+    expect(events.map((event) => event.userId)).toEqual(['user-1', 'user-2']);
+    expect(events[0].view.ownField).toBeDefined();
+    expect(events[1].view.ownField).toBeDefined();
+    expect(events[0].view).not.toBe(events[1].view);
+  });
+
+  it('returns null game views for an unknown or unstarted room', async () => {
+    expect(service.getGameViews('ABC23456')).toBeNull();
+    expect(service.getPlayerGameView('ABC23456', 'user-1')).toBeNull();
+
+    await service.createRoom('user-1', 'socket-1');
+
+    expect(service.getGameViews('ABC23456')).toBeNull();
+    expect(service.getPlayerGameView('ABC23456', 'user-1')).toBeNull();
   });
 
   it('rejects targeting the same cell twice', async () => {
@@ -309,15 +404,15 @@ describe('RoomService', () => {
         y: coordinateIndex % 10,
       });
 
-      if (result.game.winnerId) {
+      if (result.view.game.winnerId) {
         winningResult = result;
         break;
       }
     }
 
-    expect(['user-1', 'user-2']).toContain(winningResult?.game.winnerId);
-    expect(winningResult?.game.currentTurnUserId).toBeNull();
-    expect(finishGame).toHaveBeenCalledWith('game-1', winningResult?.game.winnerId);
+    expect(['user-1', 'user-2']).toContain(winningResult?.view.game.winnerId);
+    expect(winningResult?.view.game.currentTurnUserId).toBeNull();
+    expect(finishGame).toHaveBeenCalledWith('game-1', winningResult?.view.game.winnerId);
   });
 
   it('passes the turn on timeout and notifies listeners', async () => {
@@ -331,7 +426,22 @@ describe('RoomService', () => {
 
       await vi.advanceTimersByTimeAsync(1000);
       expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-2');
-      expect(listener).toHaveBeenCalledWith(expect.objectContaining({ currentTurnUserId: 'user-2' }));
+      expect(listener).toHaveBeenCalledWith(
+        expect.arrayContaining([
+          expect.objectContaining({
+            userId: 'user-1',
+            view: expect.objectContaining({
+              game: expect.objectContaining({ currentTurnUserId: 'user-2' }),
+            }),
+          }),
+          expect.objectContaining({
+            userId: 'user-2',
+            view: expect.objectContaining({
+              game: expect.objectContaining({ currentTurnUserId: 'user-2' }),
+            }),
+          }),
+        ]),
+      );
 
       await vi.advanceTimersByTimeAsync(1000);
       expect(service.getGameState('ABC23456')?.currentTurnUserId).toBe('user-1');

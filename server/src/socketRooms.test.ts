@@ -63,7 +63,11 @@ describe('room socket handlers', () => {
       takeShot: vi.fn().mockResolvedValue({
         cell: { x: 0, y: 0, state: 'miss' },
         message: 'Промахнулся',
-        game: { roomCode: 'ABC23456', currentTurnUserId: 'user-2' },
+        view: {
+          game: { roomCode: 'ABC23456', currentTurnUserId: 'user-2' },
+          ownField: { size: 10, rows: [] },
+          enemyField: { size: 10, rows: [] },
+        },
       }),
       disconnectSocket: vi.fn().mockReturnValue(null),
     };
@@ -101,17 +105,24 @@ describe('room socket handlers', () => {
     expect(ioEmit).toHaveBeenCalledWith('room:state', expect.objectContaining({ status: 'IN_PROGRESS' }));
   });
 
-  it('handles a shot and broadcasts the authoritative game state', async () => {
+  it('handles a shot and returns the per-player view', async () => {
     const ack = vi.fn();
 
     await handlers.get('game:shot')!({ roomCode: 'ABC23456', x: 0, y: 0 } as never, ack as never);
 
     expect(roomService.takeShot).toHaveBeenCalledWith('ABC23456', 'user-1', { x: 0, y: 0 });
-    expect(ioEmit).toHaveBeenCalledWith('game:state', expect.objectContaining({ currentTurnUserId: 'user-2' }));
+    expect(ioEmit).not.toHaveBeenCalledWith('game:state', expect.anything());
     expect(ack).toHaveBeenCalledWith({
       success: true,
-      data: expect.objectContaining({ cell: { x: 0, y: 0, state: 'miss' } }),
+      data: expect.objectContaining({
+        cell: { x: 0, y: 0, state: 'miss' },
+        view: expect.objectContaining({ game: expect.objectContaining({ currentTurnUserId: 'user-2' }) }),
+      }),
     });
+  });
+
+  it('joins the personal room used for private game views', () => {
+    expect(socket.join).toHaveBeenCalledWith('user:user-1');
   });
 
   it('validates shot coordinates', async () => {

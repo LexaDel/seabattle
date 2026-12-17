@@ -7,6 +7,7 @@ import {
   parseShotPayload,
   ROOM_EVENTS,
   roomCodeSchema,
+  userRoom,
 } from './index';
 
 describe('game protocol', () => {
@@ -15,6 +16,7 @@ describe('game protocol', () => {
     expect(ROOM_EVENTS.STATE).toBe('room:state');
     expect(GAME_EVENTS.SHOT).toBe('game:shot');
     expect(GAME_EVENTS.STATE).toBe('game:state');
+    expect(userRoom('user-1')).toBe('user:user-1');
   });
 
   it('normalizes a valid room code', () => {

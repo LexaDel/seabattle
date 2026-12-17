@@ -18,6 +18,10 @@ export const GAME_EVENTS = {
   STATE: 'game:state',
 } as const;
 
+export function userRoom(userId: string): string {
+  return `user:${userId}`;
+}
+
 export type RoomStatus = 'PENDING' | 'IN_PROGRESS' | 'FINISHED' | 'FORFEITED';
 
 export interface RoomPlayerView {
@@ -29,17 +33,51 @@ export interface RoomPlayerView {
 
 export interface GamePlayerView {
   id: string;
+  displayName: string;
   kills: number;
   misses: number;
 }
 
 export interface GameStateView {
   roomCode: string;
+  status: RoomStatus;
   currentTurnUserId: string | null;
   turnDeadline: string | null;
   winnerId: string | null;
   message: string;
   players: GamePlayerView[];
+}
+
+export type FieldCellState = 'empty' | 'miss' | 'hit';
+
+export interface FieldCellView {
+  x: number;
+  y: number;
+  state: FieldCellState;
+  /** Ship id on the player's own field, `-1` for unknown or empty cells. */
+  ship: number;
+  highlight: boolean;
+}
+
+export interface FieldRowView {
+  x: number;
+  cells: FieldCellView[];
+}
+
+export interface FieldView {
+  size: number;
+  rows: FieldRowView[];
+}
+
+export interface PlayerGameView {
+  game: GameStateView;
+  ownField: FieldView;
+  enemyField: FieldView;
+}
+
+export interface GameStateEvent {
+  userId: string;
+  view: PlayerGameView;
 }
 
 export interface RoomView {
@@ -62,7 +100,7 @@ export interface ShotResult {
     state: string;
   };
   message: string;
-  game: GameStateView;
+  view: PlayerGameView;
 }
 
 export interface RoomClosedEvent {
