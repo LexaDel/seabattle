@@ -11,6 +11,7 @@
     "paths": {
       "@seabattle/game-core": ["./packages/game-core/src"],
       "@seabattle/game-protocol": ["./packages/game-protocol/src"],
+      "@/*": ["./src/*"],
       "*": ["./*"]
     },
     "forceConsistentCasingInFileNames": true,

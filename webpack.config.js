@@ -11,6 +11,7 @@ module.exports = {
     alias: {
       '@seabattle/game-core$': path.resolve(__dirname, 'packages/game-core/src'),
       '@seabattle/game-protocol$': path.resolve(__dirname, 'packages/game-protocol/src'),
+      '@/*': path.resolve(__dirname, 'src/*'),
     },
     extensions: ['.ts', '.tsx', '.js'],
   },

@@ -1,5 +1,7 @@
 import type { FC } from 'react';
 
+import { Button } from '@/shared/ui/Button';
+
 import { getAuthErrorMessage, useAuth } from '../../../../features/auth';
 import { getWinRate, useProfileQuery } from '../../../../features/profile';
 
@@ -21,9 +23,9 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
           <p className="profile-screen-eyebrow">Аккаунт</p>
           <h1 className="profile-screen-title">Профиль</h1>
         </div>
-        <button type="button" className="profile-screen-back" onClick={onBack}>
+        <Button size="small" onClick={onBack}>
           ← На главную
-        </button>
+        </Button>
       </header>
 
       <dl className="profile-screen-name">
@@ -36,15 +38,14 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
       {error !== null && (
         <div className="profile-screen-error" role="alert">
           <span>{getAuthErrorMessage(error)}</span>
-          <button
-            type="button"
-            className="profile-screen-retry"
+          <Button
+            size="small"
             onClick={() => {
               void refetch();
             }}
           >
             Повторить
-          </button>
+          </Button>
         </div>
       )}
 

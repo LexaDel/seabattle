@@ -2,6 +2,8 @@ import type { FC } from 'react';
 
 import { useState } from 'react';
 
+import { Button } from '@/shared/ui/Button';
+
 import {
   AuthForgotPasswordForm,
   AuthLayout,
@@ -66,9 +68,9 @@ export const AuthScreen: FC<AuthScreenProps> = ({ onBack, onRegister, initialMod
             <AuthNotice
               title="Письмо отправлено"
               actions={
-                <button type="button" className="auth-form-submit" onClick={goToLogin}>
+                <Button primary onClick={goToLogin}>
                   Ко входу
-                </button>
+                </Button>
               }
             >
               Если аккаунт с таким email существует, мы отправили ссылку для сброса пароля.
@@ -86,9 +88,9 @@ export const AuthScreen: FC<AuthScreenProps> = ({ onBack, onRegister, initialMod
                 title="Не удалось сбросить пароль"
                 tone="error"
                 actions={
-                  <button type="button" className="auth-form-submit" onClick={goToLogin}>
-                    Ко входу
-                  </button>
+                  <Button primary onClick={goToLogin}>
+                  Ко входу
+                </Button>
                 }
               >
                 В ссылке нет токена для сброса пароля.
@@ -108,9 +110,9 @@ export const AuthScreen: FC<AuthScreenProps> = ({ onBack, onRegister, initialMod
             <AuthNotice
               title="Пароль обновлён"
               actions={
-                <button type="button" className="auth-form-submit" onClick={goToLogin}>
+                <Button primary onClick={goToLogin}>
                   Войти
-                </button>
+                </Button>
               }
             >
               Теперь войдите в аккаунт с новым паролем.

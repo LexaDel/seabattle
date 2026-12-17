@@ -34,7 +34,7 @@ export default defineConfig({
     },
     {
       name: 'chromium',
-      testDir: './e2e/visual',
+      testMatch: ['e2e/visual/**/*.spec.ts', 'src/shared/ui/**/*.visual.spec.ts'],
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },

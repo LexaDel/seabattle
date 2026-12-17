@@ -2,6 +2,8 @@ import type { FC } from 'react';
 
 import { useEffect, useState } from 'react';
 
+import { Button } from '@/shared/ui/Button';
+
 import { useVerifyEmailMutation } from '../../api/useVerifyEmailMutation';
 import { getAuthErrorMessage } from '../../model/errors';
 import { useAuth } from '../../model/useAuth';
@@ -67,9 +69,9 @@ export const AuthVerifyEmail: FC<AuthVerifyEmailProps> = ({ token, onLogin }) =>
       title="Не удалось подтвердить email"
       tone="error"
       actions={
-        <button type="button" className="auth-form-submit" onClick={onLogin}>
+        <Button primary onClick={onLogin}>
           Войти
-        </button>
+        </Button>
       }
     >
       {error}

@@ -1,3 +1,5 @@
+import { Button } from '@/shared/ui/Button';
+
 import type { FC, FormEvent } from 'react';
 
 import { useState } from 'react';
@@ -50,9 +52,9 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
       submitLabel="Отправить ссылку"
       submittingLabel="Отправляем…"
       links={
-        <button type="button" className="auth-form-link" onClick={onLogin}>
+        <Button variant="link" onClick={onLogin}>
           Ко входу
-        </button>
+        </Button>
       }
     >
       <label className="auth-field">

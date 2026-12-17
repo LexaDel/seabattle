@@ -1,3 +1,5 @@
+import { Button } from '@/shared/ui/Button';
+
 import type { FC, FormEvent } from 'react';
 
 import { useState } from 'react';
@@ -60,9 +62,9 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
       submitLabel="Сохранить пароль"
       submittingLabel="Сохраняем…"
       links={
-        <button type="button" className="auth-form-link" onClick={onLogin}>
+        <Button variant="link" onClick={onLogin}>
           Ко входу
-        </button>
+        </Button>
       }
     >
       <label className="auth-field">

@@ -1,3 +1,5 @@
+import { Button } from '@/shared/ui/Button';
+
 import type { FC, FormEvent } from 'react';
 
 import { useState } from 'react';
@@ -62,9 +64,9 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
       submitLabel="Зарегистрироваться"
       submittingLabel="Регистрируем…"
       links={
-        <button type="button" className="auth-form-link" onClick={onLogin}>
+        <Button variant="link" onClick={onLogin}>
           Уже есть аккаунт? Войти
-        </button>
+        </Button>
       }
     >
       <label className="auth-field">

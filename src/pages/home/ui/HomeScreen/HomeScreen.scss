@@ -44,25 +44,6 @@
     font-weight: bold;
 }
 
-.home-auth,
-.home-logout {
-    background-color: $color-surface;
-    border: $default-input-border;
-    color: $default-input-font-color;
-    cursor: pointer;
-    font-size: $default-input-font-size;
-    height: calc(#{$default-input-height} + 4px);
-    padding: 0 14px;
-
-    &:hover {
-        border-color: $color-primary;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $color-primary;
-        outline-offset: 2px;
-    }
-}
 
 .home-banner {
     align-items: center;
@@ -85,30 +66,6 @@
     color: #6b4e00;
 }
 
-.home-banner-button {
-    background-color: $color-surface;
-    border: $default-input-border;
-    border-radius: 4px;
-    color: $default-input-font-color;
-    cursor: pointer;
-    font-size: 14px;
-    min-height: calc(#{$default-input-height} + 4px);
-    padding: 0 10px;
-
-    &:hover:not(:disabled) {
-        border-color: $color-primary;
-    }
-
-    &:disabled {
-        cursor: wait;
-        opacity: 0.7;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $color-primary;
-        outline-offset: 2px;
-    }
-}
 
 .home-banner-error-text {
     color: #b42318;

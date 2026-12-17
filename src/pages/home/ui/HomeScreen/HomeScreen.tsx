@@ -1,4 +1,5 @@
 import type { FC } from 'react';
+import { Button } from '@/shared/ui/Button';
 
 import { useState } from 'react';
 
@@ -68,13 +69,13 @@ export const HomeScreen: FC<HomeScreenProps> = ({
         <div className="home-session">
           <span className="home-session-label">{user === null ? 'Гость' : user.displayName}</span>
           {user === null ? (
-            <button type="button" className="home-auth" onClick={onAuth}>
+            <Button size="small" onClick={onAuth}>
               Войти / Зарегистрироваться
-            </button>
+            </Button>
           ) : (
-            <button type="button" className="home-logout" onClick={onLogout}>
+            <Button size="small" onClick={onLogout}>
               Выйти
-            </button>
+            </Button>
           )}
         </div>
       </header>
@@ -83,31 +84,31 @@ export const HomeScreen: FC<HomeScreenProps> = ({
         {restoreError !== null && (
           <div className="home-banner home-banner-error" role="alert">
             <span>{restoreError}</span>
-            <button
-              type="button"
-              className="home-banner-button"
+            <Button
+              size="small"
+             
               onClick={() => {
                 void onRetryRestore();
               }}
             >
               Повторить
-            </button>
+            </Button>
           </div>
         )}
 
         {user !== null && !user.emailVerified && (
           <div className="home-banner home-banner-warning">
             <span>Подтвердите email, чтобы открыть сетевую игру и профиль.</span>
-            <button
-              type="button"
-              className="home-banner-button"
+            <Button
+              size="small"
+             
               disabled={resendState === 'sending'}
               onClick={() => {
                 void handleResendVerification();
               }}
             >
               {resendState === 'sending' ? 'Отправляем…' : 'Отправить письмо ещё раз'}
-            </button>
+            </Button>
             {resendMessage !== null && (
               <span
                 className={resendState === 'error' ? 'home-banner-error-text' : 'home-banner-success-text'}

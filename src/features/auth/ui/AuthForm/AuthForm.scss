@@ -63,31 +63,6 @@
     margin: 0;
 }
 
-.auth-form-submit {
-    background-color: $color-primary;
-    border: 1px solid $color-primary;
-    border-radius: 4px;
-    color: $color-surface;
-    cursor: pointer;
-    font-size: $default-input-font-size;
-    font-weight: bold;
-    min-height: calc(#{$default-input-height} + 12px);
-    padding: 0 14px;
-
-    &:hover:not(:disabled) {
-        background-color: #33547a;
-    }
-
-    &:disabled {
-        cursor: wait;
-        opacity: 0.7;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $color-primary;
-        outline-offset: 2px;
-    }
-}
 
 .auth-form-links {
     display: flex;
@@ -99,19 +74,4 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px 16px;
-}
-
-.auth-form-link {
-    background: none;
-    border: none;
-    color: $color-primary;
-    cursor: pointer;
-    font-size: 14px;
-    padding: 0;
-    text-decoration: underline;
-
-    &:focus-visible {
-        outline: 2px solid $color-primary;
-        outline-offset: 2px;
-    }
 }

@@ -2,6 +2,8 @@ import type { FC } from 'react';
 
 import { useState } from 'react';
 
+import { Button } from '@/shared/ui/Button';
+
 import { AuthLayout, AuthNotice, AuthRegisterForm } from '../../../../features/auth';
 
 interface RegisterScreenProps {
@@ -18,9 +20,9 @@ export const RegisterScreen: FC<RegisterScreenProps> = ({ onBack, onLogin }) => 
         <AuthNotice
           title="Проверьте почту"
           actions={
-            <button type="button" className="auth-form-submit" onClick={onLogin}>
+            <Button primary onClick={onLogin}>
               Ко входу
-            </button>
+            </Button>
           }
         >
           Если регистрация возможна, мы отправили ссылку для подтверждения на указанный email.

@@ -1,3 +1,5 @@
+import { Button } from '@/shared/ui/Button';
+
 import type { FC, FormEvent } from 'react';
 
 import { useState } from 'react';
@@ -58,12 +60,12 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
       submittingLabel="Входим…"
       links={
         <>
-          <button type="button" className="auth-form-link" onClick={onForgotPassword}>
+          <Button variant="link" onClick={onForgotPassword}>
             Забыли пароль?
-          </button>
-          <button type="button" className="auth-form-link" onClick={onRegister}>
+          </Button>
+          <Button variant="link" onClick={onRegister}>
             Зарегистрироваться
-          </button>
+          </Button>
         </>
       }
     >

@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+import { Button } from '@/shared/ui/Button';
 
 import { useEffect, useRef } from 'react';
 
@@ -34,9 +35,9 @@ export const AuthModal: FC<AuthModalProps> = ({ children, label, onClose }) => {
   return (
     <div className="auth-modal-backdrop">
       <section className="auth-modal" role="dialog" aria-modal="true" aria-label={label}>
-        <button ref={closeButtonRef} type="button" className="auth-modal-close" aria-label="Закрыть" onClick={onClose}>
+        <Button ref={closeButtonRef} className="auth-modal-close" aria-label="Закрыть" onClick={onClose}>
           ×
-        </button>
+        </Button>
         {children}
       </section>
     </div>

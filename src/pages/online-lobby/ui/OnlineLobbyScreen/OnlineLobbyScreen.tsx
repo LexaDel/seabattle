@@ -2,6 +2,8 @@ import type { FC, FormEvent } from 'react';
 
 import { useState } from 'react';
 
+import { Button } from '@/shared/ui/Button';
+
 import { OnlineGame } from '../../../../features/online-game';
 import { useOnlineLobby } from '../../../../features/online-lobby';
 
@@ -80,9 +82,9 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
           <p className="online-lobby-eyebrow">Онлайн</p>
           <h1 className="online-lobby-title">Сетевая игра</h1>
         </div>
-        <button type="button" className="online-lobby-back" onClick={() => void handleLeave()}>
+        <Button size="small" onClick={() => void handleLeave()}>
           ← На главную
-        </button>
+        </Button>
       </header>
 
       <p className="online-lobby-connection" role="status">
@@ -98,9 +100,9 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
       )}
 
       {connectionStatus === 'error' && (
-        <button type="button" className="online-lobby-primary" onClick={retryConnection}>
+        <Button primary onClick={retryConnection}>
           Повторить подключение
-        </button>
+        </Button>
       )}
 
       {room === null && restoreCode !== null && (
@@ -109,17 +111,16 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
             Найдена комната <strong>{restoreCode}</strong>. Восстановить игру?
           </span>
           <div className="online-lobby-restore-actions">
-            <button
-              type="button"
-              className="online-lobby-primary"
+            <Button
+              primary
               disabled={!isOnline || isBusy}
               onClick={() => void reconnectRoom()}
             >
               {pendingAction === 'reconnect' ? 'Восстанавливаем…' : 'Восстановить игру'}
-            </button>
-            <button type="button" className="online-lobby-back" onClick={dismissRestore}>
+            </Button>
+            <Button size="small" onClick={dismissRestore}>
               Не сейчас
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -129,14 +130,13 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
           <section className="online-lobby-panel">
             <h2>Создать комнату</h2>
             <p>Получите код и отправьте его сопернику.</p>
-            <button
-              type="button"
-              className="online-lobby-primary"
+            <Button
+              primary
               disabled={!isOnline || isBusy}
               onClick={() => void createRoom()}
             >
               {pendingAction === 'create' ? 'Создаём…' : 'Создать комнату'}
-            </button>
+            </Button>
           </section>
 
           <form className="online-lobby-panel" onSubmit={handleJoin}>
@@ -151,9 +151,9 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
                 onChange={(event) => setRoomCode(event.target.value.toUpperCase())}
               />
             </label>
-            <button type="submit" className="online-lobby-primary" disabled={!isOnline || isBusy}>
+            <Button primary type="submit" disabled={!isOnline || isBusy}>
               {pendingAction === 'join' ? 'Входим…' : 'Войти по коду'}
-            </button>
+            </Button>
           </form>
         </div>
       ) : (
@@ -186,9 +186,8 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
 
           {room.status === 'PENDING' ? (
             <div className="online-lobby-room-actions">
-              <button
-                type="button"
-                className="online-lobby-primary"
+              <Button
+                primary
                 disabled={!isOnline || isBusy}
                 onClick={() => void setReady(currentPlayer?.ready !== true)}
               >
@@ -197,16 +196,15 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
                   : currentPlayer?.ready === true
                     ? 'Отменить готовность'
                     : 'Я готов'}
-              </button>
+              </Button>
               {isHost && (
-                <button
-                  type="button"
-                  className="online-lobby-primary"
+                <Button
+                  primary
                   disabled={!isOnline || isBusy || !allPlayersReady}
                   onClick={() => void startRoom()}
                 >
                   {pendingAction === 'start' ? 'Начинаем…' : 'Начать игру'}
-                </button>
+                </Button>
               )}
             </div>
           ) : (
@@ -215,14 +213,14 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
             </p>
           )}
 
-          <button
-            type="button"
+          <Button
+            size="small"
             className="online-lobby-leave"
             disabled={!isOnline || isBusy}
             onClick={() => void handleLeave()}
           >
             {pendingAction === 'leave' ? 'Выходим…' : 'Покинуть комнату'}
-          </button>
+          </Button>
         </section>
       )}
     </section>

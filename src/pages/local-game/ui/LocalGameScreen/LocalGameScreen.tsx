@@ -1,5 +1,7 @@
 import type { FC } from 'react';
 
+import { Button } from '@/shared/ui/Button';
+
 import { GAME_MODE } from '@seabattle/game-core';
 import { useState } from 'react';
 
@@ -37,9 +39,9 @@ export const LocalGameScreen: FC<LocalGameScreenProps> = ({ onBack }) => {
 
   return (
     <div className="local-game">
-      <button type="button" className="local-game-back" onClick={onBack}>
+      <Button size="small" onClick={onBack}>
         ← На главную
-      </button>
+      </Button>
       <LoginForm onLogin={handleLogin} />
     </div>
   );

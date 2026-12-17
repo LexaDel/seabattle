@@ -1,0 +1,74 @@
+@use 'shared/styles/variables' as *;
+
+.ui-button {
+  border: 0;
+  border-radius: 4px;
+  cursor: pointer;
+  display: inline-block;
+  font-family: 'Nunito Sans', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  transition: background-color 0.2s ease;
+
+  &:focus-visible {
+    outline: 2px solid $color-primary;
+    outline-offset: 2px;
+  }
+}
+
+.ui-button--primary {
+  background-color: $color-primary;
+  border: 1px solid $color-primary;
+  color: $color-surface;
+}
+
+.ui-button--primary:hover:not(:disabled) {
+  background-color: $color-primary-hover;
+}
+
+.ui-button--secondary {
+  background-color: $color-surface;
+  border: $default-input-border;
+  color: $color-primary;
+}
+
+.ui-button--secondary:hover:not(:disabled) {
+  background-color: rgba($color-primary, 0.1);
+  border-color: $color-primary;
+}
+
+.ui-button--link {
+  background: none;
+  border: none;
+  border-radius: 0;
+  color: $color-primary;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: inherit;
+  min-height: auto;
+  padding: 0;
+  text-decoration: underline;
+}
+
+.ui-button--small {
+  font-size: 14px;
+  min-height: calc(#{$default-input-height} + 4px);
+  padding: 0 12px;
+}
+
+.ui-button--medium {
+  font-size: $default-input-font-size;
+  min-height: calc(#{$default-input-height} + 12px);
+  padding: 0 14px;
+}
+
+.ui-button--large {
+  font-size: 16px;
+  min-height: 44px;
+  padding: 10px 24px;
+}
+
+.ui-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}

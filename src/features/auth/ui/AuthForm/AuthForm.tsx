@@ -1,4 +1,5 @@
 import type { FC, FormEvent, ReactNode } from 'react';
+import { Button } from '@/shared/ui/Button';
 
 import './AuthForm.scss';
 
@@ -38,9 +39,9 @@ export const AuthForm: FC<AuthFormProps> = ({
         </p>
       )}
 
-      <button type="submit" className="auth-form-submit" disabled={submitting}>
+      <Button primary type="submit" disabled={submitting}>
         {submitting ? submittingLabel : submitLabel}
-      </button>
+      </Button>
 
       {links !== undefined && <div className="auth-form-links">{links}</div>}
     </form>
