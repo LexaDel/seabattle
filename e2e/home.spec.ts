@@ -26,8 +26,8 @@ test('opens the auth screen from the main menu', async ({ page }) => {
   await openHome(page);
 
   await page.getByRole('button', { name: 'Войти / Зарегистрироваться' }).click();
-  await expect(page.getByRole('heading', { name: 'Вход и регистрация' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();
 
-  await page.getByRole('button', { name: 'На главную' }).click();
+  await page.getByRole('button', { name: '← На главную' }).click();
   await expect(page.getByRole('heading', { name: 'Морской бой' })).toBeVisible();
 });

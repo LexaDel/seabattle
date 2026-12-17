@@ -16,39 +16,30 @@
     width: 100%;
 }
 
+.auth-screen-header {
+    align-items: center;
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 16px;
+}
+
 .auth-screen-eyebrow {
     color: $color-border-light;
     font-size: 12px;
     letter-spacing: 0.08em;
-    margin: 0 0 4px;
+    margin: 0;
     text-transform: uppercase;
-}
-
-.auth-screen-title {
-    color: $color-primary;
-    font-size: 28px;
-    margin: 0 0 12px;
-}
-
-.auth-screen-text {
-    color: $color-primary;
-    margin: 0 0 8px;
-}
-
-.auth-screen-note {
-    color: $color-border-light;
-    font-style: italic;
-    margin: 0 0 20px;
 }
 
 .auth-screen-back {
     background-color: $color-surface;
     border: $default-input-border;
+    border-radius: 4px;
     color: $default-input-font-color;
     cursor: pointer;
-    font-size: $default-input-font-size;
-    height: calc(#{$default-input-height} + 4px);
-    padding: 0 14px;
+    font-size: 14px;
+    min-height: calc(#{$default-input-height} + 4px);
+    padding: 0 12px;
 
     &:hover {
         border-color: $color-primary;
@@ -57,5 +48,11 @@
     &:focus-visible {
         outline: 2px solid $color-primary;
         outline-offset: 2px;
+    }
+}
+
+@media (max-width: $breakpoint-mobile) {
+    .auth-screen-card {
+        padding: 16px;
     }
 }

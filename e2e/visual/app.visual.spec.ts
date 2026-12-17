@@ -23,6 +23,25 @@ test('home screen', async ({ page }) => {
   await expect(page).toHaveScreenshot('home.png', { fullPage: true });
 });
 
+test('auth login screen', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: 'Войти / Зарегистрироваться' }).click();
+  await expect(page.getByRole('heading', { name: 'Вход' })).toBeVisible();
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('auth-login.png', { fullPage: true });
+});
+
+test('forgot password modal', async ({ page }) => {
+  await openHome(page);
+  await page.getByRole('button', { name: 'Войти / Зарегистрироваться' }).click();
+  await page.getByRole('button', { name: 'Забыли пароль?' }).click();
+  await expect(page.getByRole('dialog', { name: 'Восстановление пароля' })).toBeVisible();
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('forgot-password-modal.png', { fullPage: true });
+});
+
 test('login screen for one player', async ({ page }) => {
   await openLogin(page);
   await blurActiveElement(page);

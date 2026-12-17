@@ -25,15 +25,18 @@
     "test:visual": "yarn build && playwright test --project=chromium",
     "test:visual:update": "yarn build && playwright test --project=chromium --update-snapshots",
     "test:visual:report": "playwright show-report",
-    "serve:build": "serve build -l 4173",
+    "serve:build": "serve -s build -l 4173",
     "server:dev": "yarn workspace @seabattle/server dev",
     "server:build": "yarn workspace @seabattle/server build",
     "server:start": "yarn workspace @seabattle/server start",
     "server:typecheck": "yarn workspace @seabattle/server typecheck"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.108.7",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "react-router": "8.5.5",
+    "zustand": "^5.1.0"
   },
   "resolutions": {
     "css-what": "^8.1.0",

@@ -55,6 +55,7 @@ module.exports = {
     }),
     new webpack.DefinePlugin({
       'process.env.PUBLIC_URL': JSON.stringify(''),
+      'process.env.API_URL': JSON.stringify(process.env.API_URL ?? 'http://localhost:3001'),
     }),
   ],
   optimization: {

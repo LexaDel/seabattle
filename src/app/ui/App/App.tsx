@@ -1,31 +1,22 @@
 import type { FC } from 'react';
 
+import { QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import type { HomeUser } from '../../../pages/home';
+import { AuthProvider } from '../../../features/auth';
+import { createQueryClient } from '../../lib';
+import { AppRouter } from '../../router';
 
-import { AuthScreen } from '../../../pages/auth';
-import { HomeScreen } from '../../../pages/home';
-import { LocalGameScreen } from '../../../pages/local-game';
-
-type Screen = 'home' | 'local' | 'auth';
-
-const user: HomeUser | null = null;
+import './App.scss';
 
 export const App: FC = () => {
-  const [screen, setScreen] = useState<Screen>('home');
+  const [queryClient] = useState(createQueryClient);
 
-  const goHome = () => {
-    setScreen('home');
-  };
-
-  if (screen === 'local') {
-    return <LocalGameScreen onBack={goHome} />;
-  }
-
-  if (screen === 'auth') {
-    return <AuthScreen onBack={goHome} />;
-  }
-
-  return <HomeScreen user={user} onLocalGame={() => setScreen('local')} onAuth={() => setScreen('auth')} />;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <AppRouter />
+      </AuthProvider>
+    </QueryClientProvider>
+  );
 };

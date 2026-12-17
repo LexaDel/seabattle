@@ -1,0 +1,1 @@
+export { LocalGameRoute } from './LocalGameRoute';

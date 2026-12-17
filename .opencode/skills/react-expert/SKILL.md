@@ -127,13 +127,13 @@ function useWindowWidth(): number {
 - Use `key` props correctly (stable, unique identifiers)
 - Clean up effects (return cleanup function)
 - Use semantic HTML and ARIA for accessibility
-- Memoize when passing callbacks/objects to memoized children
+- Memoize callbacks/objects only when stability is required (memoized children, effect dependencies); do not add `useCallback`/`useMemo` by default
 - Use Suspense boundaries for async operations
 
 ### MUST NOT DO
 - Mutate state directly
 - Use array index as key for dynamic lists
-- Create functions inside JSX (causes re-renders)
+- Add memoization to every callback or inline handler; simple inline event handlers are acceptable
 - Forget useEffect cleanup (memory leaks)
 - Ignore React strict mode warnings
 - Skip error boundaries in production

@@ -42,7 +42,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'node node_modules/serve/build/main.js build -l 4173',
+    command: 'node node_modules/serve/build/main.js -s build -l 4173',
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
     url: 'http://127.0.0.1:4173',
