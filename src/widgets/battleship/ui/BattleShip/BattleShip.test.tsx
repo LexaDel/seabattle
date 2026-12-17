@@ -1,8 +1,17 @@
+import type { FC } from 'react';
+
 import { calculateCoordinate, GAME_MODE, GAME_OVER, ply, STEP_TIME } from '@seabattle/game-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { useLocalBattleShip } from '../../../../pages/local-game/model/useLocalBattleShip';
 import { BattleShip } from './BattleShip';
+
+const LocalBattle: FC<{ players: string[]; gameMode: string }> = ({ players, gameMode }) => {
+  const { gameView, onShot } = useLocalBattleShip(players, gameMode);
+
+  return <BattleShip gameView={gameView} onShot={onShot} />;
+};
 
 vi.mock('@seabattle/game-core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@seabattle/game-core')>();
@@ -34,7 +43,7 @@ describe('BattleShip', () => {
   });
 
   it('renders both players and a 10x10 field', () => {
-    render(<BattleShip players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
+    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
 
     expect(screen.getByText('Alice')).toBeTruthy();
     expect(screen.getByText('Bob')).toBeTruthy();
@@ -43,7 +52,7 @@ describe('BattleShip', () => {
   });
 
   it('applies a shot and passes the turn to the next player', () => {
-    render(<BattleShip players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
+    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
     const firstCell = document.querySelector('.cell') as HTMLElement;
 
     fireEvent.click(firstCell);
@@ -74,7 +83,7 @@ describe('BattleShip', () => {
       player,
       winner: player.name,
     }));
-    render(<BattleShip players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
+    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
 
     fireEvent.click(document.querySelector('.cell') as HTMLElement);
 
@@ -96,7 +105,7 @@ describe('BattleShip', () => {
       player,
       winner: '',
     }));
-    render(<BattleShip players={['Alice']} gameMode={GAME_MODE.USER_VS_PC} />);
+    render(<LocalBattle players={['Alice']} gameMode={GAME_MODE.USER_VS_PC} />);
 
     fireEvent.click(document.querySelector('.cell') as HTMLElement);
     expect(plyMock).toHaveBeenCalledTimes(1);

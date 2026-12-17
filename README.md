@@ -15,7 +15,7 @@ It's project for fun and improve skills
 
 ## Local backend and email
 
-Start PostgreSQL and Mailpit, then configure and run the server. The client dev server runs at `http://localhost:8080`; the example `CLIENT_ORIGIN` and `APP_URL` values match it.
+Start PostgreSQL and Mailpit, then configure and run the server. The client dev server runs at `http://localhost:8080`; the example `CLIENT_ORIGIN` and `APP_URL` values match it. In development, CORS accepts any `localhost` or `127.0.0.1` origin and port, so `8081` and other dev ports work too. In production, `CLIENT_ORIGIN` remains the single allowed origin.
 
 ```bash
 docker compose up -d postgres mailpit
@@ -40,7 +40,7 @@ Coverage is published as a workflow summary, an artifact, and a pull request com
 
 ## End-to-end tests
 
-Functional end-to-end tests live in `e2e` (`home.spec.ts`, `auth.spec.ts`, `login.spec.ts`, `game.spec.ts`, `online-lobby.spec.ts`) and use Playwright. They cover the main menu, account flows with a mocked auth API (login/logout, registration, password reset, email confirmation deep links, session restore and resend verification), local login forms, starting games with one or two players, shots and turn switching, the computer response, and the game over screen. The online-lobby scenario uses two browser contexts and a real test Socket.IO server to cover room creation, joining by code, server errors, readiness and game start.
+Functional end-to-end tests live in `e2e` (`home.spec.ts`, `auth.spec.ts`, `login.spec.ts`, `game.spec.ts`, `online-lobby.spec.ts`, `profile.spec.ts`) and use Playwright. They cover the main menu, account flows with a mocked auth API (login/logout, registration, password reset, email confirmation deep links, session restore and resend verification), local login forms, starting games with one or two players, shots and turn switching, the computer response, and the game over screen. The online-lobby scenario uses two browser contexts and a real test Socket.IO server to cover room creation, joining by code, server errors, readiness, game start and online shots on both fields. Profile tests cover display name, wins, losses and win rate.
 
 - `yarn test:e2e` — build the app and run functional tests.
 - `yarn test:e2e:report` — open the last HTML report.

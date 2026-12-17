@@ -1,13 +1,14 @@
-import { GAME_MODE } from '@seabattle/game-core';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
+import type { BattleShipGameView } from '../../../../widgets/battleship/model/types';
+
 import { LocalGameScreen } from './LocalGameScreen';
 
 vi.mock('../../../../widgets/battleship', () => ({
-  BattleShip: ({ players, gameMode }: { players: string[]; gameMode: string }) => (
-    <div data-testid="battle-ship">{`${gameMode}:${players.join(',')}`}</div>
+  BattleShip: ({ gameView }: { gameView: BattleShipGameView }) => (
+    <div data-testid="battle-ship">{gameView.players.map((player) => player.name).join(',')}</div>
   ),
 }));
 
@@ -30,7 +31,7 @@ describe('LocalGameScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Начать игру' }));
 
-    expect(screen.getByTestId('battle-ship').textContent).toBe(`${GAME_MODE.USER_VS_PC}:player-1`);
+    expect(screen.getByTestId('battle-ship').textContent).toBe('player-1,computer');
   });
 
   it('starts a two-player game', async () => {
@@ -40,6 +41,6 @@ describe('LocalGameScreen', () => {
     await user.selectOptions(screen.getByRole('combobox'), '2');
     await user.click(screen.getByRole('button', { name: 'Начать игру' }));
 
-    expect(screen.getByTestId('battle-ship').textContent).toBe(`${GAME_MODE.USER_VS_USER}:player-1,player-2`);
+    expect(screen.getByTestId('battle-ship').textContent).toBe('player-1,player-2');
   });
 });

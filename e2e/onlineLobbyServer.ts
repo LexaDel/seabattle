@@ -1,12 +1,19 @@
 import type { Page } from '@playwright/test';
-import type { RoomView, SocketAck } from '@seabattle/game-protocol';
+import type { FieldView, PlayerGameView, RoomView, ShotResult, SocketAck } from '@seabattle/game-protocol';
 
+import { GAME_EVENTS } from '@seabattle/game-protocol';
 import { createServer } from 'node:http';
 import { Server } from 'socket.io';
 
-import { LOBBY_GUEST, LOBBY_HOST } from '../src/test/onlineLobbyTestUtils';
+import { createFieldView, createPlayerGameView, LOBBY_GUEST, LOBBY_HOST } from '../src/test/onlineLobbyTestUtils';
 
-const PORT = 3001;
+const PORT = 3002;
+
+declare global {
+  interface Window {
+    seabattleWsUrl?: string;
+  }
+}
 const STORAGE_KEY = 'seabattle.auth.tokens';
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -30,15 +37,18 @@ export const ONLINE_GUEST = {
 
 type User = typeof ONLINE_HOST;
 type Ack = (response: SocketAck<RoomView>) => void;
+type ShotAck = (response: SocketAck<ShotResult>) => void;
 
 export async function seedOnlineUser(page: Page, user: User): Promise<void> {
   await page.addInitScript(
-    ({ key, tokens }) => {
+    ({ key, tokens, wsUrl }) => {
       window.localStorage.setItem(key, JSON.stringify(tokens));
+      window.seabattleWsUrl = wsUrl;
     },
     {
       key: STORAGE_KEY,
       tokens: { accessToken: user.id, refreshToken: `refresh-${user.id}` },
+      wsUrl: 'ws://localhost:3002',
     },
   );
 
@@ -62,6 +72,7 @@ export async function startOnlineLobbyServer(): Promise<{ close: () => Promise<v
     cors: { origin: '*', methods: ['GET', 'POST'] },
   });
   let view = createRoomView([LOBBY_HOST]);
+  let gameViews = new Map<string, PlayerGameView>();
 
   io.use((socket, next) => {
     const token = socket.handshake.auth.token;
@@ -76,6 +87,7 @@ export async function startOnlineLobbyServer(): Promise<{ close: () => Promise<v
   });
 
   io.on('connection', (socket) => {
+    socket.join(socket.data.userId as string);
     socket.on('room:create', (_payload: unknown, ack: Ack) => {
       view = createRoomView([LOBBY_HOST]);
       socket.join(view.roomCode);
@@ -107,9 +119,60 @@ export async function startOnlineLobbyServer(): Promise<{ close: () => Promise<v
     });
 
     socket.on('room:start', (_payload: unknown, ack: Ack) => {
-      view = { ...view, status: 'IN_PROGRESS', startedAt: new Date().toISOString() };
+      const startedAt = new Date().toISOString();
+      const game = {
+        roomCode: view.roomCode,
+        status: 'IN_PROGRESS' as const,
+        currentTurnUserId: ONLINE_HOST.id,
+        turnDeadline: null,
+        winnerId: null,
+        message: 'Ходит Alice',
+        players: [
+          { id: ONLINE_HOST.id, displayName: ONLINE_HOST.displayName, kills: 0, misses: 0 },
+          { id: ONLINE_GUEST.id, displayName: ONLINE_GUEST.displayName, kills: 0, misses: 0 },
+        ],
+        pausedUserId: null,
+        reconnectDeadline: null,
+      };
+      gameViews = new Map([
+        [ONLINE_HOST.id, createPlayerGameView({ game, ownField: createFieldView(), enemyField: createFieldView() })],
+        [ONLINE_GUEST.id, createPlayerGameView({ game, ownField: createFieldView(), enemyField: createFieldView() })],
+      ]);
+      view = { ...view, status: 'IN_PROGRESS', startedAt, game };
       ack({ success: true, data: view });
       io.to(view.roomCode).emit('room:state', view);
+
+      for (const [userId, playerView] of gameViews) {
+        io.to(userId).emit(GAME_EVENTS.STATE, playerView);
+      }
+    });
+
+    socket.on('game:shot', (payload: { x: number; y: number }, ack: ShotAck) => {
+      const currentView = gameViews.get(socket.data.userId as string);
+      if (currentView === undefined) {
+        ack({ success: false, message: 'Game is not in progress' });
+        return;
+      }
+
+      const otherUserId = socket.data.userId === ONLINE_HOST.id ? ONLINE_GUEST.id : ONLINE_HOST.id;
+      const otherView = gameViews.get(otherUserId);
+
+      currentView.enemyField = markMiss(currentView.enemyField, payload.x, payload.y);
+      if (otherView !== undefined) {
+        otherView.ownField = markMiss(otherView.ownField, payload.x, payload.y);
+      }
+
+      for (const [userId, playerView] of gameViews) {
+        playerView.game = { ...playerView.game, currentTurnUserId: otherUserId };
+        io.to(userId).emit(GAME_EVENTS.STATE, playerView);
+      }
+
+      view = { ...view, game: view.game === null ? null : { ...view.game, currentTurnUserId: otherUserId } };
+      io.to(view.roomCode).emit('room:state', view);
+      ack({
+        success: true,
+        data: { cell: { x: payload.x, y: payload.y, state: 'miss' }, message: 'Промахнулся', view: currentView },
+      });
     });
 
     socket.on('room:reconnect', (_payload: unknown, ack: Ack) => {
@@ -121,6 +184,11 @@ export async function startOnlineLobbyServer(): Promise<{ close: () => Promise<v
       };
       ack({ success: true, data: view });
       io.to(view.roomCode).emit('room:state', view);
+
+      const playerView = gameViews.get(socket.data.userId as string);
+      if (playerView !== undefined) {
+        socket.emit(GAME_EVENTS.STATE, playerView);
+      }
     });
   });
 
@@ -147,5 +215,15 @@ function createRoomView(players: RoomView['players']): RoomView {
     finishedAt: null,
     expiresAt: null,
     game: null,
+  };
+}
+
+function markMiss(field: FieldView, x: number, y: number): FieldView {
+  return {
+    ...field,
+    rows: field.rows.map((row) => ({
+      ...row,
+      cells: row.cells.map((cell) => (cell.x === x && cell.y === y ? { ...cell, state: 'miss' as const } : cell)),
+    })),
   };
 }

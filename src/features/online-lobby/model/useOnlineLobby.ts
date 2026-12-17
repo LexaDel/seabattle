@@ -1,7 +1,14 @@
-import type { LeaveRoomResult, RoomClosedEvent, RoomErrorEvent, RoomView } from '@seabattle/game-protocol';
+import type {
+  LeaveRoomResult,
+  PlayerGameView,
+  RoomClosedEvent,
+  RoomErrorEvent,
+  RoomView,
+  ShotResult,
+} from '@seabattle/game-protocol';
 import type { Socket } from 'socket.io-client';
 
-import { ROOM_EVENTS, roomCodeSchema } from '@seabattle/game-protocol';
+import { GAME_EVENTS, ROOM_EVENTS, roomCodeSchema } from '@seabattle/game-protocol';
 import { useEffect, useRef } from 'react';
 
 import type { LobbyPendingAction } from './onlineLobbyStore';
@@ -15,13 +22,14 @@ import { useOnlineLobbyState } from './useOnlineLobbyState';
 export function useOnlineLobby() {
   const { user } = useAuth();
   const socketRef = useRef<Socket | null>(null);
-  const { connectionStatus, room, error, pendingAction } = useOnlineLobbyState();
+  const { connectionStatus, room, gameView, error, pendingAction } = useOnlineLobbyState();
   const {
     getConnectionStatus,
     getRoom,
     getPendingAction,
     setConnectionStatus,
     setRoom,
+    setGameView,
     setError,
     setPendingAction,
     reset,
@@ -78,17 +86,27 @@ export function useOnlineLobby() {
     const handleRoomState = (view: RoomView) => {
       if (active) {
         setRoom(view);
+
+        if (view.status === 'PENDING') {
+          setGameView(null);
+        }
       }
     };
     const handleRoomClosed = (event: RoomClosedEvent) => {
       if (active) {
         setRoom(null);
+        setGameView(null);
         setError(getOnlineLobbyErrorMessage(new Error(event.reason)));
       }
     };
     const handleRoomError = (event: RoomErrorEvent) => {
       if (active) {
         setError(getOnlineLobbyErrorMessage(new Error(event.message)));
+      }
+    };
+    const handleGameState = (view: PlayerGameView) => {
+      if (active) {
+        setGameView(view);
       }
     };
 
@@ -98,6 +116,7 @@ export function useOnlineLobby() {
     socket.on(ROOM_EVENTS.STATE, handleRoomState);
     socket.on(ROOM_EVENTS.CLOSED, handleRoomClosed);
     socket.on(ROOM_EVENTS.ERROR, handleRoomError);
+    socket.on(GAME_EVENTS.STATE, handleGameState);
     socket.connect();
 
     return () => {
@@ -107,7 +126,7 @@ export function useOnlineLobby() {
       socketRef.current = null;
       reset();
     };
-  }, [getRoom, reset, setConnectionStatus, setError, setRoom]);
+  }, [getRoom, reset, setConnectionStatus, setError, setGameView, setRoom]);
 
   async function performAction<T>(
     action: Exclude<LobbyPendingAction, null>,
@@ -190,6 +209,30 @@ export function useOnlineLobby() {
     });
   };
 
+  const surrenderRoom = (): Promise<boolean> => {
+    const currentRoom = getRoom();
+
+    if (currentRoom === null) {
+      return Promise.resolve(false);
+    }
+
+    return performAction<RoomView>('leave', ROOM_EVENTS.SURRENDER, { roomCode: currentRoom.roomCode }, (view) => {
+      setRoom(view);
+    });
+  };
+
+  const takeShot = (x: number, y: number): Promise<boolean> => {
+    const currentRoom = getRoom();
+
+    if (currentRoom === null) {
+      return Promise.resolve(false);
+    }
+
+    return performAction<ShotResult>('shot', GAME_EVENTS.SHOT, { roomCode: currentRoom.roomCode, x, y }, (result) => {
+      setGameView(result.view);
+    });
+  };
+
   const retryConnection = () => {
     setConnectionStatus('connecting');
     setError(null);
@@ -199,6 +242,7 @@ export function useOnlineLobby() {
   return {
     connectionStatus,
     room,
+    gameView,
     error,
     pendingAction,
     currentUserId: user?.id ?? '',
@@ -207,6 +251,8 @@ export function useOnlineLobby() {
     setReady,
     startRoom,
     leaveRoom,
+    surrenderRoom,
+    takeShot,
     retryConnection,
   };
 }

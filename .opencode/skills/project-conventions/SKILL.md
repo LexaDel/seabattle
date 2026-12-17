@@ -63,6 +63,8 @@ export const Cell: FC<CellProps> = ({ cell, onCellClick }) => {
 - `src/features/auth` — auth-формы, токены в Zustand, query/mutation hooks для API и восстановление сессии.
 - `src/features/login` — форма выбора игроков для локальной игры.
 - `src/features/online-lobby` — Socket.IO-лобби, создание/вход в комнату, ready/start, reconnect и состояние в Zustand.
+- `src/features/online-game` — адаптация серверного `PlayerGameView` к `BattleShipGameView` и онлайн-поля игрока/соперника.
+- `src/features/profile` — запрос статистики и вычисление процента побед.
 - `src/widgets/battleship` — игровой экран, очередь ходов, таймеры и начальное состояние.
 - `src/entities/cell` — клетка, координаты и `CELL_STATE`.
 - `src/entities/field` — поле, строки, расстановка и проверка координат.
@@ -82,7 +84,7 @@ export const LazyAuthPage = lazyPage(() => import('../../../pages/auth'));
 ```
 
 - Для такого lazy-импорта публичный `index.ts` страницы дополнительно содержит default re-export экрана. Именованный экспорт тоже сохраняется; сам компонент по-прежнему объявляется named `FC`, без `export default function`.
-- Алиасы `~`/`@` не настроены: используй относительные пути. Сохраняй deep links `/verify-email` и `/reset-password`, очистку token из URL и поддержку basename для размещения в подпути.
+- Алиасы `~`/`@` не настроены: используй относительные пути. Сохраняй deep links `/verify-email` и `/reset-password`, очистку token из URL и поддержку basename для размещения в подпути. Production build генерирует `404.html` для SPA fallback при F5 на любом маршруте.
 - Auth-маршруты: `/login` и `/signin`. Forgot/reset password открываются через `AuthModal` поверх логина, без отдельной страницы forgot; `/reset-password?token=...` открывает reset-модалку. Старые `/auth*` маршруты перенаправляются на новые.
 
 ## Data and state
@@ -93,6 +95,10 @@ export const LazyAuthPage = lazyPage(() => import('../../../pages/auth'));
 - Доступ к Zustand из React инкапсулируй в hooks (`useAuthTokens`, `useClearSession`, `useAuthorizedRequest`). `getAuthTokens()` используй только внутри таких hooks или для кода вне React, например будущего Socket.IO-клиента.
 - QueryClient создаётся через `src/app/lib/queryClient.ts` и подключается в `App`. Его defaults: `networkMode: 'always'`, retry отключены, `refetchOnReconnect`/`refetchOnWindowFocus` отключены, `staleTime: Infinity`.
 - В тестах используй `QueryTestProvider`/`AuthTestProvider` и `renderWithQuery`/`renderWithAuth` из `src/test/authTestUtils.tsx`. Мокай сырой `authApi`, а не TanStack Query. Глобальный Zustand сбрасывается между тестами в `src/test/setup.ts`; для async-обновлений Query используй `findBy*`/`waitFor`.
+
+## BattleShip
+- `BattleShip` — презентационный компонент: принимает `gameView` и `onShot`, не хранит игровое состояние и не работает с Socket.IO. Локальный режим передаёт `useLocalBattleShip`, онлайн — `useOnlineGameView` с серверным `PlayerGameView`.
+- Локальная игра показывает одно поле и сохраняет таймеры/AI. Онлайн показывает одновременно `ownField` и `enemyField`; выстрелы разрешены только по `enemyField` в ход текущего пользователя.
 
 ## SCSS
 - Переменные храни в `src/shared/styles/_variables.scss` и подключай через `@use 'shared/styles/variables' as *;`. Путь разрешается от `src` через `sassOptions.loadPaths` в `sass-loader`.

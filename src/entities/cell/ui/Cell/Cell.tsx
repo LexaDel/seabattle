@@ -1,10 +1,17 @@
-import type { Cell as CellModel } from '@seabattle/game-core';
 import type { FC } from 'react';
 
 import './Cell.scss';
 
+export interface CellView {
+  x: number;
+  y: number;
+  state: string;
+  ship: number;
+  highlight: boolean;
+}
+
 export interface CellProps {
-  cell: CellModel;
+  cell: CellView;
   onCellClick?: (x: number, y: number) => void;
 }
 

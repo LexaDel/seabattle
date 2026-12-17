@@ -2,7 +2,13 @@ import type { SocketAck } from '@seabattle/game-protocol';
 
 import { io, type Socket } from 'socket.io-client';
 
-const WS_URL = (process.env.WS_URL || 'ws://localhost:3001').replace(/\/$/, '');
+declare global {
+  interface Window {
+    seabattleWsUrl?: string;
+  }
+}
+
+const WS_URL = (window.seabattleWsUrl ?? process.env.WS_URL ?? 'ws://localhost:3001').replace(/\/$/, '');
 const ACK_TIMEOUT_MS = 10_000;
 
 export function createSocket(accessToken: string): Socket {

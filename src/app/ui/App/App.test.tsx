@@ -23,6 +23,7 @@ vi.mock('../../../features/auth/api/authApi', () => api);
 const onlineLobby = vi.hoisted(() => ({
   connectionStatus: 'online',
   room: null,
+  gameView: null,
   error: null,
   pendingAction: null,
   currentUserId: 'user-1',
@@ -31,10 +32,21 @@ const onlineLobby = vi.hoisted(() => ({
   setReady: vi.fn(),
   startRoom: vi.fn(),
   leaveRoom: vi.fn(),
+  surrenderRoom: vi.fn(),
+  takeShot: vi.fn(),
   retryConnection: vi.fn(),
 }));
 
 vi.mock('../../../features/online-lobby/model/useOnlineLobby', () => ({ useOnlineLobby: () => onlineLobby }));
+
+const profileQuery = vi.hoisted(() => ({
+  data: { wins: 7, losses: 3 },
+  error: null,
+  isLoading: false,
+  refetch: vi.fn(),
+}));
+
+vi.mock('../../../features/profile/api/useProfileQuery', () => ({ useProfileQuery: () => profileQuery }));
 
 describe('App', () => {
   beforeEach(() => {
@@ -100,6 +112,25 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Морской бой' })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
+  });
+
+  it('opens the profile for a verified user', async () => {
+    const user = userEvent.setup();
+    api.login.mockResolvedValue({ user: TEST_USER, tokens: TEST_TOKENS });
+    render(<App />);
+
+    await user.click(await screen.findByRole('button', { name: 'Войти / Зарегистрироваться' }));
+    await user.type(await screen.findByLabelText('Email'), TEST_USER.email);
+    await user.type(screen.getByLabelText('Пароль'), 'Password1!');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+
+    expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: /Профиль/ }));
+
+    expect(await screen.findByRole('heading', { name: 'Профиль' })).toBeTruthy();
+    expect(window.location.pathname).toBe('/profile');
+    expect(screen.getByText('70%')).toBeTruthy();
   });
 
   it('opens the auth screen and returns to the main menu', async () => {

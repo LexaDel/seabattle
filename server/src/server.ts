@@ -3,6 +3,7 @@ import express from 'express';
 import { createServer } from 'node:http';
 import { Server as IoServer } from 'socket.io';
 
+import { getCorsOrigin } from './config/cors.js';
 import { env } from './config/env.js';
 import { healthHandler } from './health.js';
 import { logger } from './logger.js';
@@ -22,12 +23,13 @@ export interface Server {
 
 export function createServerInstance(): Server {
   const app = express();
+  const corsOrigin = getCorsOrigin(env.NODE_ENV, env.CLIENT_ORIGIN);
 
   app.set('trust proxy', 1);
 
   app.use(
     cors({
-      origin: env.CLIENT_ORIGIN,
+      origin: corsOrigin,
       credentials: true,
     }),
   );
@@ -41,7 +43,7 @@ export function createServerInstance(): Server {
 
   const io = new IoServer(httpServer, {
     cors: {
-      origin: env.CLIENT_ORIGIN,
+      origin: corsOrigin,
       credentials: true,
     },
   });

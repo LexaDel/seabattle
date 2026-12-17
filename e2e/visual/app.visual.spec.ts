@@ -11,7 +11,8 @@ import {
   playUntilGameOver,
   seedRandom,
 } from '../helpers';
-import { ONLINE_HOST, seedOnlineUser, startOnlineLobbyServer } from '../onlineLobbyServer';
+import { ONLINE_GUEST, ONLINE_HOST, seedOnlineUser, startOnlineLobbyServer } from '../onlineLobbyServer';
+import { mockProfileStats } from '../profileHelpers';
 
 test.beforeEach(async ({ page }) => {
   await seedRandom(page);
@@ -58,6 +59,48 @@ test('online lobby waiting for an opponent', async ({ page }) => {
   } finally {
     await server.close();
   }
+});
+
+test('online game board', async ({ browser }) => {
+  const server = await startOnlineLobbyServer();
+  const hostContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+  const guestContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+
+  try {
+    const host = await hostContext.newPage();
+    const guest = await guestContext.newPage();
+
+    await Promise.all([seedOnlineUser(host, ONLINE_HOST), seedOnlineUser(guest, ONLINE_GUEST)]);
+    await Promise.all([openHome(host), openHome(guest)]);
+
+    await host.getByRole('button', { name: /Играть по сети/ }).click();
+    await host.getByRole('button', { name: 'Создать комнату' }).click();
+    await guest.getByRole('button', { name: /Играть по сети/ }).click();
+    await guest.getByLabel('Код комнаты').fill('ABC23456');
+    await guest.getByRole('button', { name: 'Войти по коду' }).click();
+    await host.getByRole('button', { name: 'Я готов' }).click();
+    await guest.getByRole('button', { name: 'Я готов' }).click();
+    await host.getByRole('button', { name: 'Начать игру' }).click();
+
+    await expect(host.locator('.cell')).toHaveCount(200);
+    await blurActiveElement(host);
+
+    await expect(host).toHaveScreenshot('online-game.png', { fullPage: true });
+  } finally {
+    await Promise.all([hostContext.close(), guestContext.close()]);
+    await server.close();
+  }
+});
+
+test('profile screen', async ({ page }) => {
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockProfileStats(page);
+  await openHome(page);
+  await page.getByRole('button', { name: /Профиль/ }).click();
+  await expect(page.getByText('70%')).toBeVisible();
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('profile.png', { fullPage: true });
 });
 
 test('login screen for one player', async ({ page }) => {

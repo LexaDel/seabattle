@@ -25,6 +25,27 @@
     }
 }
 
+.board-pair {
+    align-items: flex-start;
+    display: flex;
+    gap: 24px;
+    justify-content: center;
+}
+
+.board-title {
+    color: $color-surface;
+    font-size: 18px;
+    margin: 0 0 8px;
+    text-align: center;
+}
+
+@media (max-width: $breakpoint-layout) {
+    .board-pair {
+        align-items: center;
+        flex-direction: column;
+    }
+}
+
 @media (max-width: $breakpoint-layout) {
     .board {
         flex: 0 0 auto;

@@ -1,13 +1,13 @@
 import type { FC } from 'react';
 
-import type { CellModel } from '../../../cell';
+import type { CellView } from '../../../cell';
 
 import { Cell } from '../../../cell';
 
 import './Row.scss';
 
 export interface RowProps {
-  cells: CellModel[];
+  cells: CellView[];
   onCellClick?: (x: number, y: number) => void;
 }
 

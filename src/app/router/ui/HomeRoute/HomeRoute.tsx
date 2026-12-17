@@ -17,6 +17,7 @@ export const HomeRoute: FC = () => {
       onLocalGame={() => navigate(APP_PATHS.localGame)}
       onAuth={() => navigate(APP_PATHS.login)}
       onOnlineGame={() => navigate(APP_PATHS.onlineLobby)}
+      onProfile={() => navigate(APP_PATHS.profile)}
       onLogout={() => {
         void logout();
       }}

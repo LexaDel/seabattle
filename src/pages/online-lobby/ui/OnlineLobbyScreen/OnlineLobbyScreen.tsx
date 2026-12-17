@@ -2,6 +2,7 @@ import type { FC, FormEvent } from 'react';
 
 import { useState } from 'react';
 
+import { OnlineGame } from '../../../../features/online-game';
 import { useOnlineLobby } from '../../../../features/online-lobby';
 
 import './OnlineLobbyScreen.scss';
@@ -14,6 +15,7 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
   const {
     connectionStatus,
     room,
+    gameView,
     error,
     pendingAction,
     currentUserId,
@@ -22,6 +24,8 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
     setReady,
     startRoom,
     leaveRoom,
+    surrenderRoom,
+    takeShot,
     retryConnection,
   } = useOnlineLobby();
   const [roomCode, setRoomCode] = useState('');
@@ -43,10 +47,28 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
   };
 
   const handleLeave = async () => {
-    if (room === null || (await leaveRoom())) {
+    if (room === null || (await (room.status === 'IN_PROGRESS' ? surrenderRoom() : leaveRoom()))) {
       onBack();
     }
   };
+
+  if (room !== null && room.status !== 'PENDING' && gameView !== null) {
+    const canShoot =
+      isOnline &&
+      pendingAction === null &&
+      gameView.game.status === 'IN_PROGRESS' &&
+      gameView.game.currentTurnUserId === currentUserId &&
+      gameView.game.pausedUserId === null;
+
+    return (
+      <OnlineGame
+        view={gameView}
+        currentUserId={currentUserId}
+        onShot={canShoot ? takeShot : undefined}
+        onBack={() => void handleLeave()}
+      />
+    );
+  }
 
   return (
     <section className="online-lobby">

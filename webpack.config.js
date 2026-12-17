@@ -51,6 +51,10 @@ module.exports = {
     new HtmlWebpackPlugin({
       template: './src/app/index.html',
     }),
+    new HtmlWebpackPlugin({
+      template: './src/app/index.html',
+      filename: '404.html',
+    }),
     new MiniCssExtractPlugin({
       filename: 'css/seabattle.min.css',
     }),
@@ -66,5 +70,6 @@ module.exports = {
   devServer: {
     hot: true,
     open: true,
+    historyApiFallback: true,
   },
 };

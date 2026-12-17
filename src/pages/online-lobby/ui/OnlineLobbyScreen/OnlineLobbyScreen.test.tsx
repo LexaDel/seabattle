@@ -1,29 +1,33 @@
-import type { RoomView } from '@seabattle/game-protocol';
+import type { PlayerGameView, RoomView } from '@seabattle/game-protocol';
 
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createRoomView, LOBBY_GUEST, LOBBY_HOST } from '../../../../test/onlineLobbyTestUtils';
+import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '../../../../test/onlineLobbyTestUtils';
 import { OnlineLobbyScreen } from './OnlineLobbyScreen';
 
 interface LobbyMock {
   connectionStatus: 'connecting' | 'online' | 'error';
   room: RoomView | null;
+  gameView: PlayerGameView | null;
   error: string | null;
-  pendingAction: 'create' | 'join' | 'ready' | 'start' | 'leave' | null;
+  pendingAction: 'create' | 'join' | 'ready' | 'start' | 'leave' | 'shot' | null;
   currentUserId: string;
   createRoom: ReturnType<typeof vi.fn>;
   joinRoom: ReturnType<typeof vi.fn>;
   setReady: ReturnType<typeof vi.fn>;
   startRoom: ReturnType<typeof vi.fn>;
   leaveRoom: ReturnType<typeof vi.fn>;
+  surrenderRoom: ReturnType<typeof vi.fn>;
+  takeShot: ReturnType<typeof vi.fn>;
   retryConnection: ReturnType<typeof vi.fn>;
 }
 
 const lobby = vi.hoisted((): LobbyMock => ({
   connectionStatus: 'online',
   room: null,
+  gameView: null,
   error: null,
   pendingAction: null,
   currentUserId: 'user-1',
@@ -32,6 +36,8 @@ const lobby = vi.hoisted((): LobbyMock => ({
   setReady: vi.fn(),
   startRoom: vi.fn(),
   leaveRoom: vi.fn(),
+  surrenderRoom: vi.fn(),
+  takeShot: vi.fn(),
   retryConnection: vi.fn(),
 }));
 
@@ -43,6 +49,7 @@ describe('OnlineLobbyScreen', () => {
     Object.assign(lobby, {
       connectionStatus: 'online',
       room: null,
+      gameView: null,
       error: null,
       pendingAction: null,
       currentUserId: 'user-1',
@@ -62,6 +69,19 @@ describe('OnlineLobbyScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Войти по коду' }));
 
     expect(lobby.joinRoom).toHaveBeenCalledWith('ABC23456');
+  });
+
+  it('renders the online game and forwards a shot', async () => {
+    const user = userEvent.setup();
+    lobby.room = createRoomView({ status: 'IN_PROGRESS' });
+    lobby.gameView = createPlayerGameView();
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    expect(document.querySelectorAll('.cell')).toHaveLength(200);
+
+    await user.click(document.querySelectorAll('.board-pair section')[1].querySelector('.cell') as HTMLElement);
+
+    expect(lobby.takeShot).toHaveBeenCalledWith(0, 0);
   });
 
   it('shows the room code, waits for an opponent and toggles readiness', async () => {

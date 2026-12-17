@@ -9,6 +9,7 @@ import { AuthRoute } from './ui/AuthRoute';
 import { HomeRoute } from './ui/HomeRoute';
 import { LocalGameRoute } from './ui/LocalGameRoute';
 import { OnlineLobbyRoute } from './ui/OnlineLobbyRoute';
+import { ProfileRoute } from './ui/ProfileRoute';
 import { Protected } from './ui/Protected';
 import { RegisterRoute } from './ui/RegisterRoute';
 
@@ -29,6 +30,7 @@ export function useRouter(): RouterFactory {
         <Route Component={LocalGameRoute} path={APP_PATHS.localGame} />
         <Route element={<Protected requireVerifiedEmail />}>
           <Route Component={OnlineLobbyRoute} path={APP_PATHS.onlineLobby} />
+          <Route Component={ProfileRoute} path={APP_PATHS.profile} />
         </Route>
         <Route Component={AuthRoute} path={APP_PATHS.login} />
         <Route Component={RegisterRoute} path={APP_PATHS.signin} />

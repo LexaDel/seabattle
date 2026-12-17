@@ -1,9 +1,9 @@
-import { ROOM_EVENTS } from '@seabattle/game-protocol';
+import { GAME_EVENTS, ROOM_EVENTS } from '@seabattle/game-protocol';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { QueryTestProvider, createDeferred, seedAuthTokens, TEST_TOKENS, TEST_USER } from '../../../test/authTestUtils';
-import { createRoomView, LOBBY_GUEST, LOBBY_HOST } from '../../../test/onlineLobbyTestUtils';
+import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '../../../test/onlineLobbyTestUtils';
 import { useAuthStore } from '../../auth/model/authStore';
 import { useOnlineLobbyStore } from './onlineLobbyStore';
 import { useOnlineLobby } from './useOnlineLobby';
@@ -219,6 +219,27 @@ describe('useOnlineLobby', () => {
 
     expect(result.current.connectionStatus).toBe('online');
     expect(socket.connect).toHaveBeenCalledTimes(2);
+  });
+
+  it('takes a shot and stores the server game view', async () => {
+    const { result } = renderLobby();
+    const view = createPlayerGameView();
+    socketApi.emitWithAck.mockResolvedValue({ cell: { x: 2, y: 3, state: 'miss' }, message: 'Промахнулся', view });
+
+    act(() => {
+      useOnlineLobbyStore.getState().setRoom(createRoomView({ status: 'IN_PROGRESS' }));
+    });
+
+    await act(async () => {
+      expect(await result.current.takeShot(2, 3)).toBe(true);
+    });
+
+    expect(socketApi.emitWithAck).toHaveBeenCalledWith(socket, GAME_EVENTS.SHOT, {
+      roomCode: 'ABC23456',
+      x: 2,
+      y: 3,
+    });
+    expect(result.current.gameView).toEqual(view);
   });
 
   it('leaves a room and disconnects on unmount', async () => {
