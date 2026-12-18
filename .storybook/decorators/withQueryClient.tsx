@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { createQueryClient } from '../../src/app/lib/queryClient';
+import { createQueryClient } from '@/app/lib';
 
 export interface StorybookQueryFixture {
   queryKey: QueryKey;

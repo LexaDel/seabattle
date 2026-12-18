@@ -3,10 +3,10 @@ import type { ReactNode } from 'react';
 
 import { useMemo } from 'react';
 
-import type { AuthContextValue } from '../../src/features/auth/model/AuthContext';
-import type { AuthStatus, AuthUser, LoginInput } from '../../src/features/auth/model/types';
+import type { AuthContextValue } from '@/features/auth/model/AuthContext';
+import type { AuthStatus, AuthUser, LoginInput } from '@/features/auth';
 
-import { AuthContext } from '../../src/features/auth/model/AuthContext';
+import { AuthContext } from '@/features/auth/model/AuthContext';
 
 export type StorybookAuthParameters = Partial<AuthContextValue>;
 
