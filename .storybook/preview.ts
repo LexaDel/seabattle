@@ -1,5 +1,7 @@
 import type { Preview } from '@storybook/react-webpack5';
 
+import '../src/app/styles/global.scss';
+
 const preview: Preview = {
   parameters: {
     controls: {

@@ -3,7 +3,7 @@
     "outDir": "build/dist",
     "module": "esnext",
     "target": "es6",
-    "lib": ["es2015", "es2017", "dom"],
+    "lib": ["es2015", "es2017", "es2022.error", "dom"],
     "types": ["node", "jest"],
     "sourceMap": true,
     "jsx": "react-jsx",
@@ -23,6 +23,7 @@
     "noUnusedLocals": true,
     "allowJs": true
   },
+  "include": ["**/*", ".storybook/**/*"],
   "exclude": [
     "node_modules",
     "build",

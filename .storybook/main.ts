@@ -1,96 +1,48 @@
 import type { StorybookConfig } from '@storybook/react-webpack5';
 import type { Configuration as WebpackConfig } from 'webpack';
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
 const projectWebpackConfig = require('../webpack.config.js') as WebpackConfig;
-
-const PROJECT_SASS_LOAD_PATHS = ['src'];
-
-interface LoaderUseItem {
-  loader?: string;
-  options?: Record<string, unknown>;
-}
+const STYLE_LOADER = require.resolve('style-loader', {
+  paths: [require.resolve('@storybook/builder-webpack5')],
+});
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object';
 }
 
-function addLoadPathsToSassLoader(rule: Record<string, unknown>): void {
-  if (!rule.use) {
-    return;
+function replaceCssExtractLoaderWithStyleLoader(loader: unknown): unknown {
+  if (typeof loader === 'string' && loader.includes('mini-css-extract-plugin')) {
+    return STYLE_LOADER;
   }
 
-  const useItems: unknown[] = Array.isArray(rule.use) ? [...rule.use] : [rule.use];
+  if (isObject(loader) && typeof loader.loader === 'string' && loader.loader.includes('mini-css-extract-plugin')) {
+    return { ...loader, loader: STYLE_LOADER };
+  }
 
-  useItems.forEach((item, index) => {
-    if (typeof item === 'function') {
-      return;
-    }
-
-    if (typeof item === 'string') {
-      if (item.includes('sass-loader')) {
-        useItems[index] = {
-          loader: item,
-          options: {
-            sassOptions: {
-              loadPaths: PROJECT_SASS_LOAD_PATHS,
-            },
-          },
-        };
-      }
-
-      return;
-    }
-
-    if (!isObject(item)) {
-      return;
-    }
-
-    const loader = item.loader;
-
-    if (typeof loader === 'string' && loader.includes('sass-loader')) {
-      const options = (item.options ?? {}) as Record<string, unknown>;
-      const sassOptions = (options.sassOptions ?? {}) as Record<string, unknown>;
-      const existingLoadPaths = Array.isArray(sassOptions.loadPaths)
-        ? (sassOptions.loadPaths as string[])
-        : [];
-
-      item.options = {
-        ...options,
-        sassOptions: {
-          ...sassOptions,
-          loadPaths: [...existingLoadPaths, ...PROJECT_SASS_LOAD_PATHS],
-        },
-      };
-    }
-  });
-
-  rule.use = useItems as LoaderUseItem[];
+  return loader;
 }
 
-function patchSassLoaderRules(rules: unknown[]): void {
-  rules.forEach((rule) => {
-    if (!isObject(rule)) {
-      return;
-    }
+function adaptProjectRuleForStorybook(rule: unknown): unknown {
+  if (!isObject(rule) || !rule.use) {
+    return rule;
+  }
 
-    if (rule.use) {
-      addLoadPathsToSassLoader(rule);
-    }
+  const use = Array.isArray(rule.use) ? rule.use : [rule.use];
 
-    if (Array.isArray(rule.oneOf)) {
-      patchSassLoaderRules(rule.oneOf);
-    }
-  });
+  return {
+    ...rule,
+    use: use.map(replaceCssExtractLoaderWithStyleLoader),
+  };
 }
+
+const projectModuleRules = (projectWebpackConfig.module?.rules ?? []).filter(Boolean).map(adaptProjectRuleForStorybook);
 
 const config: StorybookConfig = {
   stories: ['../src/**/*.stories.ts', '../src/**/*.stories.tsx'],
-  addons: [
-    '@storybook/addon-essentials',
-    '@storybook/addon-interactions',
-    '@storybook/addon-a11y',
-  ],
+  addons: ['@storybook/addon-a11y'],
   framework: {
     name: '@storybook/react-webpack5',
     options: {},
@@ -110,9 +62,10 @@ const config: StorybookConfig = {
       ...(projectWebpackConfig.resolve?.extensions ?? []),
     ];
 
-    if (config.module?.rules) {
-      patchSassLoaderRules(config.module.rules);
-    }
+    config.module = config.module ?? {};
+    config.module.rules = [...(config.module.rules ?? []), ...projectModuleRules] as NonNullable<
+      typeof config.module.rules
+    >;
 
     return config;
   },
