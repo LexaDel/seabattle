@@ -52,3 +52,26 @@
     box-shadow: var(--shadow-error);
   }
 }
+
+.ui-input-wrap {
+  align-items: center;
+  display: flex;
+  position: relative;
+}
+
+.ui-input-wrap .ui-input {
+  width: 100%;
+}
+
+.ui-input-wrap__icon {
+  align-items: center;
+  color: var(--text-muted);
+  display: inline-flex;
+  left: var(--space-4);
+  pointer-events: none;
+  position: absolute;
+}
+
+.ui-input-wrap--icon .ui-input {
+  padding-left: 44px;
+}

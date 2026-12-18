@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import { FormField } from '../FormField';
+import { SimpleInput } from '../Input';
 import { EyeIcon } from './EyeIcon';
 import { EyeOffIcon } from './EyeOffIcon';
 
@@ -31,15 +32,16 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
     return (
       <FormField label={label} hint={hint} error={error} htmlFor={controlId} hintId={hintId} errorId={errorId}>
         <div className={clsx('ui-input-wrap', 'ui-input-wrap--password', error && 'ui-input-wrap--error')}>
-          <input
+          <SimpleInput
             ref={ref}
             id={controlId}
             {...props}
             disabled={disabled}
             type={visible ? 'text' : 'password'}
             aria-describedby={describedBy}
-            aria-invalid={error ? true : props['aria-invalid']}
-            className={clsx('ui-input', error && 'ui-input--error', !error && valid && 'ui-input--valid', className)}
+            className={className}
+            error={Boolean(error)}
+            valid={valid}
           />
           <button
             type="button"
