@@ -29,7 +29,10 @@
     "server:dev": "yarn workspace @seabattle/server dev",
     "server:build": "yarn workspace @seabattle/server build",
     "server:start": "yarn workspace @seabattle/server start",
-    "server:typecheck": "yarn workspace @seabattle/server typecheck"
+    "server:typecheck": "yarn workspace @seabattle/server typecheck",
+    "storybook": "storybook dev -p 6006",
+    "build-storybook": "storybook build",
+    "test:storybook": "test-storybook"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
