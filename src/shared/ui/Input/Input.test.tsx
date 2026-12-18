@@ -26,10 +26,10 @@ describe('Input', () => {
     expect(input.closest('label')?.className).toContain('ui-field');
   });
 
-  it('renders hint and error', () => {
+  it('renders error and hides hint when error is present', () => {
     render(<Input label="Пароль" hint="Минимум 8 символов" error="Слишком короткий пароль" />);
 
-    expect(screen.getByText('Минимум 8 символов').className).toContain('ui-field-hint');
+    expect(screen.queryByText('Минимум 8 символов')).toBeNull();
     expect(screen.getByRole('alert').textContent).toBe('Слишком короткий пароль');
     expect(screen.getByLabelText(/Пароль/).className).toContain('ui-input--error');
   });

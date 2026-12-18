@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
 
+import { FormField } from '../FormField';
+
 import './Input.scss';
 
 export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -21,32 +23,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
       />
     );
 
-    if (label === undefined && error === undefined && hint === undefined) {
-      return input;
-    }
-
-    const control = (
-      <>
-        {label !== undefined && <span className="ui-field-label">{label}</span>}
+    return (
+      <FormField label={label} hint={hint} error={error} htmlFor={id}>
         {input}
-        {hint !== undefined && <p className="ui-field-hint">{hint}</p>}
-        {error !== undefined && (
-          <p className="ui-field-error" role="alert">
-            {error}
-          </p>
-        )}
-      </>
+      </FormField>
     );
-
-    if (label !== undefined) {
-      return (
-        <label className="ui-field" htmlFor={id}>
-          {control}
-        </label>
-      );
-    }
-
-    return <div className="ui-field">{control}</div>;
   },
 );
 
