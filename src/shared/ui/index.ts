@@ -8,6 +8,8 @@ export { Button } from './Button';
 export type { ButtonProps } from './Button';
 export { Checkbox } from './Checkbox';
 export type { CheckboxProps } from './Checkbox';
+export { FilterGroup, FilterGroupItem } from './FilterGroup';
+export type { FilterGroupItemProps, FilterGroupProps } from './FilterGroup';
 export { FormField } from './FormField';
 export type { FormFieldProps } from './FormField';
 export { PageHeader } from './PageHeader';
