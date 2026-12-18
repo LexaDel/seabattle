@@ -2,6 +2,7 @@ import type { IShip } from '@seabattle/game-core';
 import type { FC, JSX } from 'react';
 
 import { ShipForm } from '@/entities/ship';
+import clsx from 'clsx';
 
 import './PlayerInfoForm.scss';
 
@@ -24,8 +25,8 @@ function renderShips(ships: Map<number, IShip>): JSX.Element[] {
 }
 
 export const PlayerInfoForm: FC<PlayerInfoProps> = ({ active, player, position }) => {
-  const className = ['player-info-container', active && 'active', position].filter(Boolean).join(' ');
-  const playerNameCls = ['player-name', player.isPC === true && 'computer'].filter(Boolean).join(' ');
+  const className = clsx('player-info-container', active && 'active', position);
+  const playerNameCls = clsx('player-name', player.isPC && 'computer');
   return (
     <div className={className}>
       <div className={playerNameCls}>{player.name}</div>

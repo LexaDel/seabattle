@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import './Input.scss';
@@ -11,12 +12,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, hint, id, ...props }, ref) => {
     const input = (
-      <input
-        ref={ref}
-        id={id}
-        {...props}
-        className={['ui-input', error ? 'ui-input--error' : undefined, className].filter(Boolean).join(' ')}
-      />
+      <input ref={ref} id={id} {...props} className={clsx('ui-input', error && 'ui-input--error', className)} />
     );
 
     if (label === undefined && error === undefined && hint === undefined) {
