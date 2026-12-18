@@ -10,16 +10,25 @@ import './Header.scss';
 
 export const Header: FC = () => (
   <header className="layout-header">
-    <div className="layout-header-inner">
-      <div className="layout-brand">Seabattle</div>
+    <div className="layout-header__inner">
+      <NavLink to={APP_PATHS.home} className="layout-header__brand" aria-label="Seabattle — на главную">
+        <span className="layout-header__brand-mark" aria-hidden="true">
+          ⚓
+        </span>
+        <span className="layout-header__brand-text">Seabattle</span>
+      </NavLink>
 
-      <nav className="layout-nav" aria-label="Основное меню">
-        <NavLink to={APP_PATHS.home} end className={({ isActive }) => `layout-nav-link${isActive ? ' is-active' : ''}`}>
+      <nav className="layout-header__nav" aria-label="Основная навигация">
+        <NavLink
+          to={APP_PATHS.home}
+          end
+          className={({ isActive }) => `layout-header__nav-link${isActive ? ' is-active' : ''}`}
+        >
           Играть
         </NavLink>
       </nav>
 
-      <div className="layout-header-actions">
+      <div className="layout-header__actions">
         <ThemeToggle />
         <UserMenu />
       </div>

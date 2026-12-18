@@ -3,51 +3,49 @@
 .layout-user {
   align-items: center;
   display: flex;
-  gap: 12px;
-  margin-left: auto;
+  gap: var(--space-3);
 }
 
-.layout-user-menu {
+.layout-user__menu {
   position: relative;
 }
 
-.layout-user-trigger {
+.layout-user__trigger {
   min-width: 120px;
 }
 
-.layout-user-dropdown {
-  background: $color-surface;
-  border: $default-input-border;
-  border-radius: 6px;
-  box-shadow: 0 8px 20px rgb(0 0 0 / 12%);
+.layout-user__dropdown {
+  background: var(--bg-elevated);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-panel);
   display: flex;
   flex-direction: column;
-  margin-top: 8px;
-  min-width: 160px;
-  padding: 4px;
+  min-width: 180px;
+  padding: var(--space-1);
   position: absolute;
   right: 0;
-  top: 100%;
-  z-index: 10;
+  top: calc(100% + 8px);
+  z-index: 30;
 }
 
-.layout-user-menu-item {
+.layout-user__menu-item {
   background: none;
   border: 0;
-  border-radius: 4px;
-  color: $color-primary;
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
   cursor: pointer;
-  font-size: 14px;
+  font-size: var(--fs-sm);
   padding: 10px 12px;
   text-align: left;
   width: 100%;
 
   &:hover {
-    background: rgba($color-primary, 0.08);
+    background: var(--bg-surface);
   }
 
   &:focus-visible {
-    outline: 2px solid $color-primary;
+    outline: 2px solid var(--border-focus);
     outline-offset: 2px;
   }
 }

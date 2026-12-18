@@ -31,7 +31,7 @@ export const UserMenu: FC = () => {
 
     return (
       <div className="layout-user">
-        <Button size="small" onClick={() => navigate(APP_PATHS.login)}>
+        <Button size="sm" variant="secondary" onClick={() => navigate(APP_PATHS.login)}>
           Войти
         </Button>
       </div>
@@ -50,10 +50,11 @@ export const UserMenu: FC = () => {
 
   return (
     <div className="layout-user">
-      <div className="layout-user-menu" ref={menuRef}>
+      <div className="layout-user__menu" ref={menuRef}>
         <Button
-          size="small"
-          className="layout-user-trigger"
+          size="sm"
+          variant="secondary"
+          className="layout-user__trigger"
           aria-haspopup="menu"
           aria-expanded={isOpen}
           onClick={() => setIsOpen((open) => !open)}
@@ -61,13 +62,13 @@ export const UserMenu: FC = () => {
           {user.displayName}
         </Button>
         {isOpen && (
-          <div className="layout-user-dropdown" role="menu" aria-label="Меню пользователя">
-            <Button className="layout-user-menu-item" role="menuitem" onClick={handleProfileClick}>
+          <div className="layout-user__dropdown" role="menu" aria-label="Меню пользователя">
+            <button type="button" className="layout-user__menu-item" role="menuitem" onClick={handleProfileClick}>
               Профиль
-            </Button>
-            <Button className="layout-user-menu-item" role="menuitem" onClick={handleLogoutClick}>
+            </button>
+            <button type="button" className="layout-user__menu-item" role="menuitem" onClick={handleLogoutClick}>
               Выйти
-            </Button>
+            </button>
           </div>
         )}
       </div>
