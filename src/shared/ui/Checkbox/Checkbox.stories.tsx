@@ -45,3 +45,15 @@ export const Disabled: Story = {
     await expect(canvas.getByLabelText('Запомнить меня')).toBeDisabled();
   },
 };
+
+export const LongText: Story = {
+  args: {
+    label:
+      'Я принимаю условия использования и подтверждаю, что прочитал длинный текст, который должен переноситься корректно',
+  },
+  render: (args) => (
+    <div style={{ width: 320 }}>
+      <Checkbox {...args} />
+    </div>
+  ),
+};

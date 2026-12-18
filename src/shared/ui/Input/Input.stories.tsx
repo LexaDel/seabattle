@@ -38,7 +38,7 @@ export const WithHint: Story = {
 
 export const Valid: Story = {
   args: {
-    value: 'captain@fleet.sea',
+    defaultValue: 'captain@fleet.sea',
     valid: true,
   },
 };
@@ -46,7 +46,7 @@ export const Valid: Story = {
 export const Error: Story = {
   args: {
     label: 'Пароль',
-    value: '123',
+    defaultValue: '123',
     error: 'Слишком короткий пароль',
     hint: 'Минимум 8 символов',
   },
@@ -62,11 +62,24 @@ export const Error: Story = {
 
 export const Disabled: Story = {
   args: {
-    value: 'captain@fleet.sea',
+    defaultValue: 'captain@fleet.sea',
     disabled: true,
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByLabelText('Email')).toBeDisabled();
   },
+};
+
+export const LongText: Story = {
+  args: {
+    label: 'Очень длинная метка поля для проверки переноса и в ограниченной ширине',
+    hint: 'Длинная подсказка: используйте адрес электронной почты, который вы сможете подтвердить позже.',
+    defaultValue: 'very-long-email-address-for-layout-check@example-seabattle-domain.test',
+  },
+  render: (args) => (
+    <div style={{ width: 320 }}>
+      <Input {...args} />
+    </div>
+  ),
 };

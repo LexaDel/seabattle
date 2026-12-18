@@ -47,7 +47,7 @@ export const Error: Story = {
 export const Disabled: Story = {
   args: {
     disabled: true,
-    value: 'secret123',
+    defaultValue: 'secret123',
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -55,4 +55,17 @@ export const Disabled: Story = {
     await expect(canvas.getByLabelText('Пароль')).toBeDisabled();
     await expect(canvas.getByRole('button', { name: 'Показать пароль' })).toBeDisabled();
   },
+};
+
+export const LongText: Story = {
+  args: {
+    label: 'Очень длинный пароль для проверки длинного текста и переноса подсказки',
+    hint: 'Подсказка тоже может быть длинной и должна оставаться читаемой на узком экране.',
+    defaultValue: 'very-long-password-value-for-layout-check',
+  },
+  render: (args) => (
+    <div style={{ width: 320 }}>
+      <PasswordInput {...args} />
+    </div>
+  ),
 };
