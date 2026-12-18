@@ -1,34 +1,368 @@
-// colors
+// =============================================================================
+// Design tokens v9
+// Source: docs/design-system.md
+// =============================================================================
 
-$color-primary: #264161;
-$color-primary-hover: #33547a;
-$color-surface: #fff;
-$color-border: #a8b3bf;
-$color-border-light: #777;
-$color-border-dark: #000;
-$color-text-muted: #d3d9df;
-$color-board-bg: #445a70;
-$color-hit: #f00;
-$color-miss: #666;
-$color-highlight: #d1d1d1;
+// -----------------------------------------------------------------------------
+// 1. Theme-agnostic tokens
+// -----------------------------------------------------------------------------
 
-// breakpoints
+// Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 / 48 px
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-5: 24px;
+$space-6: 32px;
+$space-7: 48px;
 
-$breakpoint-layout: 1200px;
-$breakpoint-mobile: 640px;
+// Radius scale: sm / md / lg / xl / full
+$radius-sm: 4px;
+$radius-md: 8px;
+$radius-lg: 10px;
+$radius-xl: 12px;
+$radius-full: 999px;
 
-// size
+// Typography
+$font-display: 'Rubik', system-ui, sans-serif;
+$font-body: 'Inter', system-ui, sans-serif;
+$font-mono: 'JetBrains Mono', ui-monospace, monospace;
+$fs-xs: 11px;
+$fs-sm: 12px;
+$fs-md: 13px;
+$fs-base: 14px;
+$fs-lg: 15px;
+$fs-xl: 16px;
+$fs-2xl: 18px;
+$fs-3xl: 20px;
+$fs-4xl: 24px;
+$fs-5xl: 26px;
+$fs-6xl: 28px;
+$fs-7xl: 30px;
+$fw-regular: 400;
+$fw-medium: 500;
+$fw-semibold: 600;
+$fw-bold: 700;
 
-$default-input-height: 25px;
-$default-input-width: 250px;
-$field-size: 300px;
+// Cell / board
+$cell-size: 36px;
+$cell-size-md: 32px; // max-width: 1199px
+$cell-size-sm: 28px; // max-width: 767px
+$cell-gap: 2px;
+$coord-col-width: 24px;
+$board-padding: $space-3;
+
+// Transitions
+$transition-fast: 0.12s ease;
+$transition-base: 0.15s ease;
+$transition-slow: 0.3s ease;
+
+// Accents (shared across themes)
+$accent-cyan: #14b8a6;
+$accent-blue: #0ea5e9;
+$accent-coral: #f43f5e;
+$accent-amber: #f59e0b;
+$accent-gold: #d97706;
+$accent-silver: #94a3b8;
+$accent-bronze: #b45309;
+
+// Breakpoints (source values)
+$breakpoint-lg: 1199px; // cell 32px, Play/dashboard single column, KPI 2 cols
+$breakpoint-md: 900px;  // auth aside hidden, battle/difficulty/mode single column
+$breakpoint-sm: 767px;  // cell 28px, mobile nav, PageHeader/KPI/podium/etc adapt
+
+// Legacy breakpoint aliases (kept for gradual migration)
+$breakpoint-layout: $breakpoint-lg;
+$breakpoint-mobile: $breakpoint-sm;
+
+// Field
 $field-cells: 10;
+$field-size: $cell-size * $field-cells;
 
-// font
+// -----------------------------------------------------------------------------
+// 2. Dark theme semantic colors (default theme)
+// -----------------------------------------------------------------------------
 
-$default-input-font-size: 16px;
-$default-input-font-color: $color-primary;
+$ds-surface-page: #0a1628;
+$ds-surface-panel: #0f2137;
+$ds-surface-raised: #16304c;
+$ds-surface-water: #050d1a;
+$ds-cell-empty: rgb(255 255 255 / 4%);
+$ds-cell-border: #1e3a54;
+$ds-cell-hover: rgb(56 189 248 / 10%);
+$ds-cell-hover-border: rgb(56 189 248 / 45%);
+$ds-ship-bg: rgb(45 212 191 / 32%);
+$ds-ship-bg-hover: rgb(45 212 191 / 45%);
+$ds-ship-border: #2dd4bf;
+$ds-ship-border-width: 1.5px;
+$ds-ship-dot: #5eead4;
+$ds-ship-dot-size: 6px;
+$ds-ship-dot-size-edge: 8px;
+$ds-ship-shadow: 0 0 0 1px rgb(45 212 191 / 20%), 0 2px 6px rgb(0 0 0 / 35%);
+$ds-hit: #fb7185;
+$ds-hit-bg: rgb(251 113 133 / 30%);
+$ds-hit-glow: rgb(251 113 133 / 50%);
+$ds-miss: #7e97b0;
+$ds-sunk: #dc2626;
+$ds-sunk-bg: rgb(153 27 27 / 40%);
+$ds-sunk-x: #fca5a5;
+$ds-text-primary: #e8f1f8;
+$ds-text-secondary: #a8bdd0;
+$ds-text-muted: #8fa8bf;
+$ds-line: #1e3a54;
+$ds-line-hover: #3a7099;
+$ds-accent-cyan-fg: #2dd4bf;
+$ds-accent-blue-fg: #38bdf8;
+$ds-accent-coral-fg: #fb7185;
+$ds-accent-amber-fg: #fbbf24;
+$ds-on-accent: #0a1628;
+$ds-tint-win: rgb(45 212 191 / 15%);
+$ds-tint-win-b: rgb(45 212 191 / 35%);
+$ds-tint-loss: rgb(251 113 133 / 15%);
+$ds-tint-loss-b: rgb(251 113 133 / 35%);
+$ds-shadow-focus: 0 0 0 4px rgb(45 212 191 / 15%);
+$ds-shadow-error: 0 0 0 4px rgb(251 113 133 / 15%);
+$ds-shadow-panel: none;
+$ds-board-border: rgb(45 212 191 / 45%);
+$ds-board-glow: rgb(45 212 191 / 8%);
 
-// border
+// -----------------------------------------------------------------------------
+// 3. Light theme semantic colors
+// -----------------------------------------------------------------------------
 
-$default-input-border: 1px solid $color-border;
+$ds-surface-page-light: #f4f6fa;
+$ds-surface-panel-light: #fff;
+$ds-surface-raised-light: #eef2f8;
+$ds-surface-water-light: #fff;
+$ds-cell-empty-light: rgb(10 22 40 / 3%);
+$ds-cell-border-light: #c8d3e0;
+$ds-cell-hover-light: rgb(3 105 161 / 8%);
+$ds-cell-hover-border-light: rgb(3 105 161 / 45%);
+$ds-ship-bg-light: rgb(13 148 136 / 45%);
+$ds-ship-bg-hover-light: rgb(13 148 136 / 60%);
+$ds-ship-border-light: #0f766e;
+$ds-ship-border-width-light: 2px;
+$ds-ship-dot-light: #115e59;
+$ds-ship-dot-size-light: 7px;
+$ds-ship-dot-size-edge-light: 9px;
+$ds-ship-shadow-light: 0 0 0 1px rgb(13 148 136 / 35%),
+  0 2px 6px rgb(10 22 40 / 15%), inset 0 0 0 1px rgb(15 118 110 / 30%);
+$ds-hit-light: #be123c;
+$ds-hit-bg-light: rgb(190 18 60 / 18%);
+$ds-hit-glow-light: rgb(190 18 60 / 35%);
+$ds-miss-light: #6b7a8c;
+$ds-sunk-light: #991b1b;
+$ds-sunk-bg-light: rgb(153 27 27 / 22%);
+$ds-sunk-x-light: #7f1d1d;
+$ds-text-primary-light: #0a1628;
+$ds-text-secondary-light: #4a5a6e;
+$ds-text-muted-light: #6b7a8c;
+$ds-line-light: #d4dce8;
+$ds-line-hover-light: #9cb3cc;
+$ds-accent-cyan-fg-light: #0d9488;
+$ds-accent-blue-fg-light: #0369a1;
+$ds-accent-coral-fg-light: #be123c;
+$ds-accent-amber-fg-light: #b45309;
+$ds-on-accent-light: #fff;
+$ds-tint-win-light: rgb(13 148 136 / 12%);
+$ds-tint-win-b-light: rgb(13 148 136 / 30%);
+$ds-tint-loss-light: rgb(190 18 60 / 10%);
+$ds-tint-loss-b-light: rgb(190 18 60 / 30%);
+$ds-shadow-focus-light: 0 0 0 4px rgb(20 184 166 / 20%);
+$ds-shadow-error-light: 0 0 0 4px rgb(190 18 60 / 15%);
+$ds-shadow-panel-light: 0 1px 2px rgb(10 22 40 / 4%),
+  0 1px 3px rgb(10 22 40 / 6%);
+$ds-board-border-light: rgb(13 148 136 / 45%);
+$ds-board-glow-light: rgb(13 148 136 / 8%);
+
+// -----------------------------------------------------------------------------
+// 4. CSS custom properties
+// -----------------------------------------------------------------------------
+
+:root {
+  // Spacing
+  --space-1: #{$space-1};
+  --space-2: #{$space-2};
+  --space-3: #{$space-3};
+  --space-4: #{$space-4};
+  --space-5: #{$space-5};
+  --space-6: #{$space-6};
+  --space-7: #{$space-7};
+
+  // Radius
+  --radius-sm: #{$radius-sm};
+  --radius-md: #{$radius-md};
+  --radius-lg: #{$radius-lg};
+  --radius-xl: #{$radius-xl};
+  --radius-full: #{$radius-full};
+
+  // Typography
+  --font-display: #{$font-display};
+  --font-body: #{$font-body};
+  --font-mono: #{$font-mono};
+  --fs-xs: #{$fs-xs};
+  --fs-sm: #{$fs-sm};
+  --fs-md: #{$fs-md};
+  --fs-base: #{$fs-base};
+  --fs-lg: #{$fs-lg};
+  --fs-xl: #{$fs-xl};
+  --fs-2xl: #{$fs-2xl};
+  --fs-3xl: #{$fs-3xl};
+  --fs-4xl: #{$fs-4xl};
+  --fs-5xl: #{$fs-5xl};
+  --fs-6xl: #{$fs-6xl};
+  --fs-7xl: #{$fs-7xl};
+  --fw-regular: #{$fw-regular};
+  --fw-medium: #{$fw-medium};
+  --fw-semibold: #{$fw-semibold};
+  --fw-bold: #{$fw-bold};
+
+  // Cell / board
+  --cell-size: #{$cell-size};
+  --cell-gap: #{$cell-gap};
+  --coord-col-width: #{$coord-col-width};
+  --board-padding: #{$board-padding};
+
+  // Transitions
+  --transition-fast: #{$transition-fast};
+  --transition-base: #{$transition-base};
+  --transition-slow: #{$transition-slow};
+
+  // Accents
+  --accent-cyan: #{$accent-cyan};
+  --accent-blue: #{$accent-blue};
+  --accent-coral: #{$accent-coral};
+  --accent-amber: #{$accent-amber};
+  --accent-gold: #{$accent-gold};
+  --accent-silver: #{$accent-silver};
+  --accent-bronze: #{$accent-bronze};
+
+  // Semantic colors (dark default)
+  --surface-page: #{$ds-surface-page};
+  --surface-panel: #{$ds-surface-panel};
+  --surface-raised: #{$ds-surface-raised};
+  --surface-water: #{$ds-surface-water};
+  --cell-empty: #{$ds-cell-empty};
+  --cell-border: #{$ds-cell-border};
+  --cell-hover: #{$ds-cell-hover};
+  --cell-hover-border: #{$ds-cell-hover-border};
+  --ship-bg: #{$ds-ship-bg};
+  --ship-bg-hover: #{$ds-ship-bg-hover};
+  --ship-border: #{$ds-ship-border};
+  --ship-border-width: #{$ds-ship-border-width};
+  --ship-dot: #{$ds-ship-dot};
+  --ship-dot-size: #{$ds-ship-dot-size};
+  --ship-dot-size-edge: #{$ds-ship-dot-size-edge};
+  --ship-shadow: #{$ds-ship-shadow};
+  --hit: #{$ds-hit};
+  --hit-bg: #{$ds-hit-bg};
+  --hit-glow: #{$ds-hit-glow};
+  --miss: #{$ds-miss};
+  --sunk: #{$ds-sunk};
+  --sunk-bg: #{$ds-sunk-bg};
+  --sunk-x: #{$ds-sunk-x};
+  --text-primary: #{$ds-text-primary};
+  --text-secondary: #{$ds-text-secondary};
+  --text-muted: #{$ds-text-muted};
+  --line: #{$ds-line};
+  --line-hover: #{$ds-line-hover};
+  --accent-cyan-fg: #{$ds-accent-cyan-fg};
+  --accent-blue-fg: #{$ds-accent-blue-fg};
+  --accent-coral-fg: #{$ds-accent-coral-fg};
+  --accent-amber-fg: #{$ds-accent-amber-fg};
+  --on-accent: #{$ds-on-accent};
+  --tint-win: #{$ds-tint-win};
+  --tint-win-b: #{$ds-tint-win-b};
+  --tint-loss: #{$ds-tint-loss};
+  --tint-loss-b: #{$ds-tint-loss-b};
+  --shadow-focus: #{$ds-shadow-focus};
+  --shadow-error: #{$ds-shadow-error};
+  --shadow-panel: #{$ds-shadow-panel};
+  --board-border: #{$ds-board-border};
+  --board-glow: #{$ds-board-glow};
+}
+
+// Light theme overrides
+[data-theme='light'] {
+  --surface-page: #{$ds-surface-page-light};
+  --surface-panel: #{$ds-surface-panel-light};
+  --surface-raised: #{$ds-surface-raised-light};
+  --surface-water: #{$ds-surface-water-light};
+  --cell-empty: #{$ds-cell-empty-light};
+  --cell-border: #{$ds-cell-border-light};
+  --cell-hover: #{$ds-cell-hover-light};
+  --cell-hover-border: #{$ds-cell-hover-border-light};
+  --ship-bg: #{$ds-ship-bg-light};
+  --ship-bg-hover: #{$ds-ship-bg-hover-light};
+  --ship-border: #{$ds-ship-border-light};
+  --ship-border-width: #{$ds-ship-border-width-light};
+  --ship-dot: #{$ds-ship-dot-light};
+  --ship-dot-size: #{$ds-ship-dot-size-light};
+  --ship-dot-size-edge: #{$ds-ship-dot-size-edge-light};
+  --ship-shadow: #{$ds-ship-shadow-light};
+  --hit: #{$ds-hit-light};
+  --hit-bg: #{$ds-hit-bg-light};
+  --hit-glow: #{$ds-hit-glow-light};
+  --miss: #{$ds-miss-light};
+  --sunk: #{$ds-sunk-light};
+  --sunk-bg: #{$ds-sunk-bg-light};
+  --sunk-x: #{$ds-sunk-x-light};
+  --text-primary: #{$ds-text-primary-light};
+  --text-secondary: #{$ds-text-secondary-light};
+  --text-muted: #{$ds-text-muted-light};
+  --line: #{$ds-line-light};
+  --line-hover: #{$ds-line-hover-light};
+  --accent-cyan-fg: #{$ds-accent-cyan-fg-light};
+  --accent-blue-fg: #{$ds-accent-blue-fg-light};
+  --accent-coral-fg: #{$ds-accent-coral-fg-light};
+  --accent-amber-fg: #{$ds-accent-amber-fg-light};
+  --on-accent: #{$ds-on-accent-light};
+  --tint-win: #{$ds-tint-win-light};
+  --tint-win-b: #{$ds-tint-win-b-light};
+  --tint-loss: #{$ds-tint-loss-light};
+  --tint-loss-b: #{$ds-tint-loss-b-light};
+  --shadow-focus: #{$ds-shadow-focus-light};
+  --shadow-error: #{$ds-shadow-error-light};
+  --shadow-panel: #{$ds-shadow-panel-light};
+  --board-border: #{$ds-board-border-light};
+  --board-glow: #{$ds-board-glow-light};
+}
+
+// -----------------------------------------------------------------------------
+// 5. Responsive cell size
+// -----------------------------------------------------------------------------
+
+@media (max-width: #{$breakpoint-lg}) {
+  :root {
+    --cell-size: #{$cell-size-md};
+  }
+}
+
+@media (max-width: #{$breakpoint-sm}) {
+  :root {
+    --cell-size: #{$cell-size-sm};
+  }
+}
+
+// -----------------------------------------------------------------------------
+// 6. Legacy SCSS variable aliases (temporary, for gradual migration)
+// -----------------------------------------------------------------------------
+
+$color-primary: $ds-accent-blue-fg;
+$color-primary-hover: $ds-accent-blue-fg;
+$color-surface: $ds-surface-page;
+$color-border: $ds-line;
+$color-border-light: $ds-text-muted;
+$color-border-dark: $ds-cell-border;
+$color-text-muted: $ds-text-muted;
+$color-board-bg: $ds-surface-water;
+$color-hit: $ds-hit;
+$color-miss: $ds-miss;
+$color-highlight: $ds-cell-hover;
+$default-input-height: 44px;
+$default-input-width: 250px;
+$default-input-font-size: $fs-lg;
+$default-input-font-color: $ds-text-primary;
+$default-input-border: 1px solid $ds-line;
+
+
