@@ -1,16 +1,13 @@
+import type { QueryFixture } from '@/test/fixtures';
 import type { Decorator } from '@storybook/react';
-import type { QueryKey } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 
+import { createQueryClient } from '@/app/lib';
+import { EMPTY_QUERY_FIXTURES } from '@/test/fixtures';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { createQueryClient } from '@/app/lib';
-
-export interface StorybookQueryFixture {
-  queryKey: QueryKey;
-  data: unknown;
-}
+export type StorybookQueryFixture = QueryFixture;
 
 export interface StorybookQueryClientParameters {
   queries?: StorybookQueryFixture[];
@@ -18,7 +15,7 @@ export interface StorybookQueryClientParameters {
 
 interface StorybookQueryClientProviderProps {
   children: ReactNode;
-  queries: StorybookQueryFixture[];
+  queries: readonly StorybookQueryFixture[];
 }
 
 function StorybookQueryClientProvider({ children, queries }: StorybookQueryClientProviderProps) {
@@ -36,7 +33,7 @@ function StorybookQueryClientProvider({ children, queries }: StorybookQueryClien
 }
 
 export const withQueryClient: Decorator = (Story, context) => {
-  const { queries = [] } = (context.parameters.queryClient ?? {}) as StorybookQueryClientParameters;
+  const { queries = EMPTY_QUERY_FIXTURES } = (context.parameters.queryClient ?? {}) as StorybookQueryClientParameters;
 
   return (
     <StorybookQueryClientProvider key={context.id} queries={queries}>
