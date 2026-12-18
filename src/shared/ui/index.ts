@@ -20,6 +20,8 @@ export { Panel } from './Panel';
 export type { PanelProps } from './Panel';
 export { ProgressBar } from './ProgressBar';
 export type { ProgressBarColor, ProgressBarProps } from './ProgressBar';
+export { StatCard } from './StatCard';
+export type { StatCardProps } from './StatCard';
 export { Input, type InputProps } from './Input';
 export { PasswordInput } from './PasswordInput';
 export type { PasswordInputProps } from './PasswordInput';
