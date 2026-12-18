@@ -16,9 +16,11 @@ describe('BarChart', () => {
     );
 
     expect(screen.getByRole('img', { name: 'Матчи по дням' })).toBeTruthy();
-    expect(screen.getByText('1')).toBeTruthy();
-    expect(screen.getByText('2')).toBeTruthy();
+    expect(screen.getAllByText('1').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('2').length).toBeGreaterThan(0);
     expect(container.querySelectorAll('.ui-bar-chart__bar')).toHaveLength(2);
     expect(container.querySelector('.ui-bar-chart__bar--loss')).toBeTruthy();
+    expect(container.querySelector('table')).toBeTruthy();
+    expect(screen.getAllByRole('row').length).toBeGreaterThan(1);
   });
 });

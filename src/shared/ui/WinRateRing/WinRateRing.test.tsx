@@ -16,9 +16,10 @@ describe('WinRateRing', () => {
       />,
     );
 
-    expect(screen.getByText('57.8%')).toBeTruthy();
+    expect(screen.getAllByText('57.8%').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Винрейт').length).toBeGreaterThan(0);
-    expect(screen.getByText('Победы — 74')).toBeTruthy();
-    expect(screen.getByText('Поражения — 50')).toBeTruthy();
+    expect(screen.getAllByText('Победы — 74').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Поражения — 50').length).toBeGreaterThan(0);
+    expect(screen.getByRole('table', { name: 'Винрейт' })).toBeTruthy();
   });
 });

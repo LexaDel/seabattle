@@ -63,6 +63,21 @@ export const WinRateRing: FC<WinRateRingProps> = ({ percent, label, valueLabel, 
           </div>
         ))}
       </div>
+      <table className="ui-win-rate-ring__sr-only">
+        <caption>{label}</caption>
+        <tbody>
+          <tr>
+            <th>Значение</th>
+            <td>{displayValue}</td>
+          </tr>
+          {legend.map((item, index) => (
+            <tr key={index}>
+              <th>Показатель {index + 1}</th>
+              <td>{item.label}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 };
