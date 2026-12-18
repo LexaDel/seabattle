@@ -22,6 +22,8 @@ export { ProgressBar } from './ProgressBar';
 export type { ProgressBarColor, ProgressBarProps } from './ProgressBar';
 export { SelectionCard } from './SelectionCard';
 export type { SelectionCardProps } from './SelectionCard';
+export { ShipRow } from './ShipRow';
+export type { ShipRowProps } from './ShipRow';
 export { StatCard } from './StatCard';
 export type { StatCardProps } from './StatCard';
 export { Input, type InputProps } from './Input';

@@ -1,0 +1,45 @@
+.ui-ship-row {
+  align-items: center;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  cursor: grab;
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  transition: border-color var(--transition-base);
+
+  &:hover {
+    border-color: var(--accent-blue-fg);
+  }
+}
+
+.ui-ship-row--placed {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.ui-ship-row__preview {
+  display: flex;
+  gap: 2px;
+}
+
+.ui-ship-row__seg {
+  background: var(--ship-bg);
+  border: 1px solid var(--ship-border);
+  border-radius: 3px;
+  height: 16px;
+  width: 16px;
+}
+
+.ui-ship-row__name {
+  color: var(--text-secondary);
+  flex: 1;
+  font-size: var(--fs-md);
+}
+
+.ui-ship-row__count {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+}
