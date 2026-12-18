@@ -1,13 +1,9 @@
-import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
-
 import type { FC, FormEvent } from 'react';
 
+import { Button, Input } from '@/shared/ui';
 import { useState } from 'react';
 
-import { getAuthErrorMessage } from '../../model/errors';
-import { useAuth } from '../../model/useAuth';
-import { validateEmail } from '../../model/validation';
+import { getAuthErrorMessage, useAuth, validateEmail } from '../../model';
 import { AuthForm } from '../AuthForm';
 
 interface AuthLoginFormProps {

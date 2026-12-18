@@ -1,6 +1,6 @@
+import { useAuthorizedRequest } from '@/features/auth';
 import { useQuery } from '@tanstack/react-query';
 
-import { useAuthorizedRequest } from '../../auth';
 import { getMyStats } from './profileApi';
 
 export const PROFILE_STATS_QUERY_KEY = ['profile', 'stats'] as const;

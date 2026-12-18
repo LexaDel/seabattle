@@ -1,2 +1,2 @@
-export { ProfileScreen } from './ui/ProfileScreen';
-export { ProfileScreen as default } from './ui/ProfileScreen';
+export { ProfileScreen } from './ui';
+export { ProfileScreen as default } from './ui';

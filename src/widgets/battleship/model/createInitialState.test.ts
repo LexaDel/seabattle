@@ -1,9 +1,9 @@
+import type { PlayerInfo } from '@/entities/player';
+
+import { COMPUTER_NAME, STATUS } from '@/entities/game';
+import { listOfShip } from '@/entities/ship';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { PlayerInfo } from '../../../entities/player';
-
-import { COMPUTER_NAME, STATUS } from '../../../entities/game';
-import { listOfShip } from '../../../entities/ship';
 import { createInitialState, getPlayerNames } from './createInitialState';
 
 function countOccupiedCells(player: PlayerInfo): number {

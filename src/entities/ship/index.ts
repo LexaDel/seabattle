@@ -1,4 +1,5 @@
 export { createShips, listOfShip, Ship } from '@seabattle/game-core';
 export type { IShip } from '@seabattle/game-core';
 
-export { ShipForm } from './ui/ShipForm';
+export { ShipForm, ShipRow } from './ui';
+export type { ShipRowProps } from './ui';

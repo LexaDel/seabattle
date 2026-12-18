@@ -1,7 +1,7 @@
+import { makeCell } from '@/test/factories';
 import { fireEvent, render } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { makeCell } from '../../../../test/factories';
 import { Row } from './Row';
 
 describe('Row', () => {

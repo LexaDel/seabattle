@@ -1,2 +1,2 @@
-export { UiShowcaseScreen } from './ui/UiShowcaseScreen';
-export { UiShowcaseScreen as default } from './ui/UiShowcaseScreen';
+export { UiShowcaseScreen } from './ui';
+export { UiShowcaseScreen as default } from './ui';

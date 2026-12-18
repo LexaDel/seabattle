@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 
-import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
+import { Button, Input } from '@/shared/ui';
+import { SHOWCASE_BUTTON_GROUPS, SHOWCASE_INPUT_FIXTURES } from '@/test/fixtures';
 
 const containerStyle: CSSProperties = {
   padding: '24px',
@@ -28,48 +28,25 @@ export const UiShowcaseScreen = () => (
     <section data-testid="button-showcase" style={sectionStyle}>
       <h2>Buttons</h2>
 
-      <div style={rowStyle}>
-        <Button variant="primary">Primary</Button>
-        <Button variant="secondary">Secondary</Button>
-        <Button variant="link">Link</Button>
-      </div>
-
-      <div style={rowStyle}>
-        <Button size="small">Small</Button>
-        <Button size="medium">Medium</Button>
-        <Button size="large">Large</Button>
-      </div>
-
-      <div style={rowStyle}>
-        <Button disabled>Disabled</Button>
-        <Button variant="primary" disabled>
-          Disabled primary
-        </Button>
-      </div>
+      {SHOWCASE_BUTTON_GROUPS.map((group) => (
+        <div key={group.id} style={rowStyle}>
+          {group.items.map((item) => (
+            <Button key={item.label} variant={item.variant} size={item.size} disabled={item.disabled}>
+              {item.label}
+            </Button>
+          ))}
+        </div>
+      ))}
     </section>
 
     <section data-testid="input-showcase" style={sectionStyle}>
       <h2>Inputs</h2>
 
-      <div style={rowStyle}>
-        <Input placeholder="Plain" />
-      </div>
-
-      <div style={rowStyle}>
-        <Input label="With label" placeholder="Value" />
-      </div>
-
-      <div style={rowStyle}>
-        <Input label="With hint" hint="This is a hint" />
-      </div>
-
-      <div style={rowStyle}>
-        <Input label="With error" error="This is an error" />
-      </div>
-
-      <div style={rowStyle}>
-        <Input label="Disabled" disabled />
-      </div>
+      {SHOWCASE_INPUT_FIXTURES.map((input) => (
+        <div key={input.id} style={rowStyle}>
+          <Input {...input} />
+        </div>
+      ))}
     </section>
   </main>
 );

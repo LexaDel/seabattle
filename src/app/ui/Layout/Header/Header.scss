@@ -29,6 +29,13 @@
   gap: 12px;
 }
 
+.layout-header-actions {
+  align-items: center;
+  display: flex;
+  gap: 12px;
+  margin-left: auto;
+}
+
 .layout-nav-link {
   color: $color-primary;
   font-size: 14px;

@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react';
 
-import { Button } from '@/shared/ui/Button';
+import { Button } from '@/shared/ui';
 
 import './AuthLayout.scss';
 

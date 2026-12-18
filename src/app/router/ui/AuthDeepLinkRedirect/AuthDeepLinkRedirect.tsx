@@ -1,8 +1,8 @@
+import type { AuthScreenMode } from '@/pages/auth';
 import type { FC } from 'react';
 
 import { Navigate, useSearchParams } from 'react-router';
 
-import type { AuthScreenMode } from '../../../../pages/auth';
 import type { AuthRouteState } from '../../model/types';
 
 import { APP_PATHS } from '../../config/paths';

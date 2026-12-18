@@ -1,0 +1,23 @@
+.stat-card__label {
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.stat-card__value {
+  color: var(--text-primary);
+  font-size: var(--fs-7xl);
+  font-weight: var(--fw-bold);
+  line-height: 1.1;
+  margin-top: 6px;
+}
+
+.stat-card__delta {
+  align-items: center;
+  color: var(--text-muted);
+  display: inline-flex;
+  font-size: var(--fs-sm);
+  gap: var(--space-1);
+  margin-top: 6px;
+}

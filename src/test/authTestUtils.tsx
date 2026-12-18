@@ -1,42 +1,33 @@
 import type { FC, ReactNode } from 'react';
 
+import { createQueryClient } from '@/app/lib';
+import { AuthProvider, type AuthTokens } from '@/features/auth';
+import { useAuthStore } from '@/features/auth/model/authStore';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { useState } from 'react';
 
-import type { AuthTokens } from '../features/auth/model/types';
-
-import { createQueryClient } from '../app/lib/queryClient';
-import { AuthProvider } from '../features/auth/model/AuthProvider';
-import { useAuthStore } from '../features/auth/model/authStore';
+import {
+  AUTH_NEW_TOKENS_FIXTURE,
+  AUTH_STORAGE_KEY,
+  AUTH_TOKENS_FIXTURE,
+  AUTH_USER_FIXTURE,
+  AUTH_USER_UNVERIFIED_FIXTURE,
+} from './fixtures';
 
 interface TestProviderProps {
   children: ReactNode;
 }
 
-export const TEST_USER = {
-  id: 'user-1',
-  email: 'alice@example.com',
-  displayName: 'Alice',
-  emailVerified: true,
-};
+export const TEST_USER = AUTH_USER_FIXTURE;
 
-export const TEST_USER_UNVERIFIED = {
-  ...TEST_USER,
-  emailVerified: false,
-};
+export const TEST_USER_UNVERIFIED = AUTH_USER_UNVERIFIED_FIXTURE;
 
-export const TEST_TOKENS = {
-  accessToken: 'access-1',
-  refreshToken: 'refresh-1',
-};
+export const TEST_TOKENS = AUTH_TOKENS_FIXTURE;
 
-export const TEST_NEW_TOKENS = {
-  accessToken: 'access-2',
-  refreshToken: 'refresh-2',
-};
+export const TEST_NEW_TOKENS = AUTH_NEW_TOKENS_FIXTURE;
 
-export const STORAGE_KEY = 'seabattle.auth.tokens';
+export const STORAGE_KEY = AUTH_STORAGE_KEY;
 
 export const QueryTestProvider: FC<TestProviderProps> = ({ children }) => {
   const [queryClient] = useState(createQueryClient);

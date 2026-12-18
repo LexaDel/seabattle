@@ -8,13 +8,13 @@ import type {
 } from '@seabattle/game-protocol';
 import type { Socket } from 'socket.io-client';
 
+import { getAuthTokens, useAuth } from '@/features/auth';
+import { createSocket, emitWithAck } from '@/shared/api';
 import { GAME_EVENTS, ROOM_EVENTS, roomCodeSchema } from '@seabattle/game-protocol';
 import { useEffect, useRef } from 'react';
 
 import type { LobbyPendingAction } from './onlineLobbyStore';
 
-import { createSocket, emitWithAck } from '../../../shared/api';
-import { getAuthTokens, useAuth } from '../../auth';
 import { getOnlineLobbyErrorMessage } from './errors';
 import { clearRoomCode, loadRoomCode, saveRoomCode } from './restoreRoomStorage';
 import { useOnlineLobbyActions } from './useOnlineLobbyActions';

@@ -1,5 +1,7 @@
+import type { State } from '@/widgets/battleship';
 import type { PlayerInfo } from '@seabattle/game-core';
 
+import { createInitialState, getPlayerNames } from '@/widgets/battleship';
 import {
   calculateCoordinate,
   checkCoordinate,
@@ -13,9 +15,6 @@ import {
 } from '@seabattle/game-core';
 import { useEffect, useRef, useState } from 'react';
 
-import type { State } from '../../../widgets/battleship/model/createInitialState';
-
-import { createInitialState, getPlayerNames } from '../../../widgets/battleship/model/createInitialState';
 import { createLocalGameView } from './createLocalGameView';
 
 export function useLocalBattleShip(playersProp: string[], gameMode: string) {

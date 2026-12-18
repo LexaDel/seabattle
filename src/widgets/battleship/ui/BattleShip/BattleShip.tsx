@@ -1,9 +1,10 @@
 import type { FC } from 'react';
 
-import type { BattleShipGameView } from '../../model/types';
+import { Field } from '@/entities/field';
+import { PlayerInfoForm } from '@/entities/player';
 
-import { Field } from '../../../../entities/field';
-import { PlayerInfoForm } from '../../../../entities/player';
+import type { BattleShipGameView } from '../../model';
+
 import { GameOver } from '../GameOver';
 
 import './BattleShip.scss';

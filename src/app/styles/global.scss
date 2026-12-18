@@ -1,17 +1,74 @@
 @use 'shared/styles/variables' as *;
+@import 'normalize.css';
+@import 'https://fonts.googleapis.com/css2?family=Rubik:wght@600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap';
 
 *,
 *::before,
 *::after {
-    box-sizing: border-box;
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-    font-family: sans-serif;
-    margin: 0;
-    padding: 0;
+  background-color: var(--surface-page);
+  color: var(--text-primary);
+  font-family: $font-body;
+  font-size: var(--fs-lg);
+  line-height: 1.5;
+  margin: 0;
+  min-height: 100vh;
+}
+
+h1,
+h2,
+h3 {
+  font-family: $font-display;
+  letter-spacing: 0.02em;
+  margin: 0;
+}
+
+h1 {
+  font-size: var(--fs-6xl);
+  font-weight: $fw-bold;
+}
+
+h2 {
+  font-size: var(--fs-4xl);
+  font-weight: $fw-semibold;
+}
+
+h3 {
+  font-size: var(--fs-2xl);
+  font-weight: $fw-semibold;
+}
+
+.mono {
+  font-family: $font-mono;
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-blue-fg);
+  outline-offset: 2px;
 }
 
 #container {
-    min-height: 100vh;
+  min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+  }
 }

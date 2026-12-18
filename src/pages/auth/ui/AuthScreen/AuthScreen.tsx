@@ -1,9 +1,5 @@
 import type { FC } from 'react';
 
-import { useState } from 'react';
-
-import { Button } from '@/shared/ui/Button';
-
 import {
   AuthForgotPasswordForm,
   AuthLayout,
@@ -12,7 +8,9 @@ import {
   AuthNotice,
   AuthResetPasswordForm,
   AuthVerifyEmail,
-} from '../../../../features/auth';
+} from '@/features/auth';
+import { Button } from '@/shared/ui';
+import { useState } from 'react';
 
 export type AuthScreenMode = 'login' | 'forgot-password' | 'reset-password' | 'verify-email';
 
@@ -89,8 +87,8 @@ export const AuthScreen: FC<AuthScreenProps> = ({ onBack, onRegister, initialMod
                 tone="error"
                 actions={
                   <Button primary onClick={goToLogin}>
-                  Ко входу
-                </Button>
+                    Ко входу
+                  </Button>
                 }
               >
                 В ссылке нет токена для сброса пароля.

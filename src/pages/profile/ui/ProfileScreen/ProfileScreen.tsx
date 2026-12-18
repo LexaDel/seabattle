@@ -1,9 +1,8 @@
 import type { FC } from 'react';
 
-import { Button } from '@/shared/ui/Button';
-
-import { getAuthErrorMessage, useAuth } from '../../../../features/auth';
-import { getWinRate, useProfileQuery } from '../../../../features/profile';
+import { getAuthErrorMessage, useAuth } from '@/features/auth';
+import { getWinRate, useProfileQuery } from '@/features/profile';
+import { Button } from '@/shared/ui';
 
 import './ProfileScreen.scss';
 

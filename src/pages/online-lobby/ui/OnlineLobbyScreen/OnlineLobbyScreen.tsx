@@ -1,12 +1,9 @@
 import type { FC, FormEvent } from 'react';
 
+import { OnlineGame } from '@/features/online-game';
+import { useOnlineLobby } from '@/features/online-lobby';
+import { Button, Input } from '@/shared/ui';
 import { useState } from 'react';
-
-import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
-
-import { OnlineGame } from '../../../../features/online-game';
-import { useOnlineLobby } from '../../../../features/online-lobby';
 
 import './OnlineLobbyScreen.scss';
 
@@ -112,11 +109,7 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
             Найдена комната <strong>{restoreCode}</strong>. Восстановить игру?
           </span>
           <div className="online-lobby-restore-actions">
-            <Button
-              primary
-              disabled={!isOnline || isBusy}
-              onClick={() => void reconnectRoom()}
-            >
+            <Button primary disabled={!isOnline || isBusy} onClick={() => void reconnectRoom()}>
               {pendingAction === 'reconnect' ? 'Восстанавливаем…' : 'Восстановить игру'}
             </Button>
             <Button size="small" onClick={dismissRestore}>
@@ -131,11 +124,7 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
           <section className="online-lobby-panel">
             <h2>Создать комнату</h2>
             <p>Получите код и отправьте его сопернику.</p>
-            <Button
-              primary
-              disabled={!isOnline || isBusy}
-              onClick={() => void createRoom()}
-            >
+            <Button primary disabled={!isOnline || isBusy} onClick={() => void createRoom()}>
               {pendingAction === 'create' ? 'Создаём…' : 'Создать комнату'}
             </Button>
           </section>
@@ -200,11 +189,7 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
                     : 'Я готов'}
               </Button>
               {isHost && (
-                <Button
-                  primary
-                  disabled={!isOnline || isBusy || !allPlayersReady}
-                  onClick={() => void startRoom()}
-                >
+                <Button primary disabled={!isOnline || isBusy || !allPlayersReady} onClick={() => void startRoom()}>
                   {pendingAction === 'start' ? 'Начинаем…' : 'Начать игру'}
                 </Button>
               )}

@@ -1,10 +1,10 @@
 import type { PlayerGameView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
 
-import { Button } from '@/shared/ui/Button';
+import { Button } from '@/shared/ui';
+import { BattleShip } from '@/widgets/battleship';
 
-import { BattleShip } from '../../../../widgets/battleship';
-import { useOnlineGameView } from '../../model/useOnlineGameView';
+import { useOnlineGameView } from '../../model';
 
 import './OnlineGame.scss';
 

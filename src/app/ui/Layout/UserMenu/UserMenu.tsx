@@ -1,10 +1,10 @@
 import type { FC } from 'react';
 
-import { Button } from '@/shared/ui/Button';
+import { useAuth } from '@/features/auth';
+import { Button } from '@/shared/ui';
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-import { useAuth } from '../../../../features/auth';
 import { APP_PATHS } from '../../../router';
 import { useClickOutside } from '../lib/useClickOutside';
 

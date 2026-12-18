@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { NavLink } from 'react-router';
 
 import { APP_PATHS } from '../../../router';
+import { ThemeToggle } from '../../ThemeToggle';
 import { UserMenu } from '../UserMenu';
 
 import './Header.scss';
@@ -18,7 +19,10 @@ export const Header: FC = () => (
         </NavLink>
       </nav>
 
-      <UserMenu />
+      <div className="layout-header-actions">
+        <ThemeToggle />
+        <UserMenu />
+      </div>
     </div>
   </header>
 );

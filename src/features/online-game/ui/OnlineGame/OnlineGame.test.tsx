@@ -1,8 +1,8 @@
+import { createPlayerGameView } from '@/test/onlineLobbyTestUtils';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { createPlayerGameView } from '../../../../test/onlineLobbyTestUtils';
 import { OnlineGame } from './OnlineGame';
 
 describe('OnlineGame', () => {

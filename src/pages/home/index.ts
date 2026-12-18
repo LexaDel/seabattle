@@ -1,3 +1,3 @@
-export { HomeScreen } from './ui/HomeScreen';
-export { HomeScreen as default } from './ui/HomeScreen';
-export type { HomeUser } from './ui/HomeScreen';
+export { HomeScreen } from './ui';
+export { HomeScreen as default } from './ui';
+export type { HomeUser } from './ui';

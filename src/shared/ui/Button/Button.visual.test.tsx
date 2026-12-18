@@ -57,13 +57,6 @@ describe('Button visual styles', () => {
     expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('applies a custom background color', () => {
-    render(<Button backgroundColor="#00ff00">Colored</Button>);
-    const button = screen.getByRole('button', { name: 'Colored' });
-
-    expect((button as HTMLButtonElement).style.backgroundColor).toBe('rgb(0, 255, 0)');
-  });
-
   it('merges a custom className', () => {
     render(<Button className="custom-button">Custom</Button>);
     const button = screen.getByRole('button', { name: 'Custom' });

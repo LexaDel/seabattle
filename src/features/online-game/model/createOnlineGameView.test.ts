@@ -1,6 +1,6 @@
+import { createFieldView, createPlayerGameView } from '@/test/onlineLobbyTestUtils';
 import { describe, expect, it } from 'vitest';
 
-import { createFieldView, createPlayerGameView } from '../../../test/onlineLobbyTestUtils';
 import { createOnlineGameView } from './createOnlineGameView';
 
 describe('createOnlineGameView', () => {

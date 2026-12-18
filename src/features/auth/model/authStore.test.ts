@@ -1,6 +1,6 @@
+import { STORAGE_KEY, TEST_TOKENS } from '@/test/authTestUtils';
 import { describe, expect, it } from 'vitest';
 
-import { STORAGE_KEY, TEST_TOKENS } from '../../../test/authTestUtils';
 import { getAuthTokens, useAuthStore } from './authStore';
 
 describe('authStore', () => {

@@ -1,0 +1,41 @@
+.ui-progress {
+  background: var(--line);
+  border-radius: var(--radius-full);
+  height: 8px;
+  overflow: hidden;
+  position: relative;
+}
+
+.ui-progress__fill {
+  border-radius: var(--radius-full);
+  height: 100%;
+  transition: width var(--transition-slow);
+}
+
+.ui-progress__fill--cyan {
+  background: var(--accent-cyan-fg);
+}
+
+.ui-progress__fill--blue {
+  background: var(--accent-blue-fg);
+}
+
+.ui-progress__fill--amber {
+  background: var(--accent-amber-fg);
+}
+
+.ui-progress__fill--coral {
+  background: var(--accent-coral-fg);
+}
+
+.ui-progress__value {
+  border: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
