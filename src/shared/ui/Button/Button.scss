@@ -96,6 +96,13 @@
   width: 100%;
 }
 
+.ui-button__icon {
+  align-items: center;
+  display: inline-flex;
+  flex-shrink: 0;
+  justify-content: center;
+}
+
 /* Layout size (design-system) */
 .ui-button--sm,
 .ui-button--small {
