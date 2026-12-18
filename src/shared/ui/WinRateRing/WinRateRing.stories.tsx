@@ -21,3 +21,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const Empty: Story = {
+  args: {
+    percent: 0,
+    label: 'Винрейт',
+    valueLabel: '0%',
+    legend: [
+      { color: 'var(--accent-cyan-fg)', label: 'Победы — 0' },
+      { color: 'var(--accent-coral-fg)', label: 'Поражения — 0' },
+      { color: 'var(--text-muted)', label: 'Ничьи — 0' },
+    ],
+  },
+};

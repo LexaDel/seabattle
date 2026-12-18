@@ -24,3 +24,10 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {};
+
+export const Empty: Story = {
+  args: {
+    ariaLabel: 'Нет данных',
+    items: [],
+  },
+};
