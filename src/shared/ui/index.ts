@@ -14,6 +14,8 @@ export { FormField } from './FormField';
 export type { FormFieldProps } from './FormField';
 export { PageHeader } from './PageHeader';
 export type { PageHeaderProps } from './PageHeader';
+export { Pagination, PaginationItem } from './Pagination';
+export type { PaginationItemProps, PaginationProps } from './Pagination';
 export { Panel } from './Panel';
 export type { PanelProps } from './Panel';
 export { Input, type InputProps } from './Input';
