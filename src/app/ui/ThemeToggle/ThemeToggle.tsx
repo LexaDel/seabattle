@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { useTheme } from '../../lib/useTheme';
+import { useTheme } from '@/app/lib';
 
 export const ThemeToggle: FC = () => {
   const { theme, toggleTheme } = useTheme();
