@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { ModeCard } from '@/shared/ui';
+import { SelectionCard } from '@/shared/ui';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 const meta = {
-  title: 'Shared/ModeCard',
-  component: ModeCard,
+  title: 'Shared/SelectionCard',
+  component: SelectionCard,
   args: {
     icon: '🤖',
     title: 'Против компьютера',
@@ -13,7 +13,7 @@ const meta = {
     badge: 'Офлайн',
     onClick: fn(),
   },
-} satisfies Meta<typeof ModeCard>;
+} satisfies Meta<typeof SelectionCard>;
 
 export default meta;
 
@@ -34,6 +34,16 @@ export const Default: Story = {
 export const Selected: Story = {
   args: {
     selected: true,
+  },
+};
+
+export const Centered: Story = {
+  args: {
+    alignContent: 'center',
+    title: 'Сложная',
+    description: 'Для опытных игроков.',
+    icon: '⚓',
+    badge: undefined,
   },
 };
 

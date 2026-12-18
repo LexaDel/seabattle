@@ -1,4 +1,4 @@
-.ui-mode-card {
+.ui-selection-card {
   background: var(--surface-panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
@@ -32,14 +32,14 @@
   }
 }
 
-.ui-mode-card--selected {
+.ui-selection-card--selected {
   border-color: var(--accent-cyan);
   box-shadow:
     0 0 0 1px var(--accent-cyan) inset,
     var(--shadow-panel);
 }
 
-.ui-mode-card__icon {
+.ui-selection-card__icon {
   align-items: center;
   background: var(--surface-raised);
   border-radius: var(--radius-lg);
@@ -51,26 +51,34 @@
   width: 44px;
 }
 
-.ui-mode-card--selected .ui-mode-card__icon {
+.ui-selection-card--selected .ui-selection-card__icon {
   background: var(--tint-win);
 }
 
-.ui-mode-card__title {
+.ui-selection-card__title {
   color: var(--text-primary);
   font-size: var(--fs-xl);
   font-weight: var(--fw-semibold);
   margin-bottom: var(--space-1);
 }
 
-.ui-mode-card__desc {
+.ui-selection-card__desc {
   color: var(--text-secondary);
   font-size: var(--fs-md);
   line-height: 1.4;
   margin: 0;
 }
 
-.ui-mode-card__badge {
+.ui-selection-card__badge {
   position: absolute;
   right: var(--space-3);
   top: var(--space-3);
+}
+
+.ui-selection-card--center {
+  text-align: center;
+}
+
+.ui-selection-card--center .ui-selection-card__icon {
+  margin-inline: auto;
 }
