@@ -18,6 +18,8 @@ export { Pagination, PaginationItem } from './Pagination';
 export type { PaginationItemProps, PaginationProps } from './Pagination';
 export { Panel } from './Panel';
 export type { PanelProps } from './Panel';
+export { ProgressBar } from './ProgressBar';
+export type { ProgressBarColor, ProgressBarProps } from './ProgressBar';
 export { Input, type InputProps } from './Input';
 export { PasswordInput } from './PasswordInput';
 export type { PasswordInputProps } from './PasswordInput';
