@@ -1,0 +1,58 @@
+.ui-bar-chart {
+  align-items: flex-end;
+  display: flex;
+  gap: 6px;
+  height: 200px;
+  padding-bottom: 26px;
+  position: relative;
+
+  &::before {
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 39px,
+      var(--line) 39px,
+      var(--line) 40px
+    );
+    content: '';
+    inset: 0 0 26px;
+    opacity: 0.6;
+    pointer-events: none;
+    position: absolute;
+  }
+}
+
+.ui-bar-chart__bar-wrap {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  height: 100%;
+  justify-content: flex-end;
+  position: relative;
+}
+
+.ui-bar-chart__bar {
+  background: var(--accent-cyan-fg);
+  border-radius: 4px 4px 0 0;
+  max-width: 24px;
+  opacity: 0.85;
+  transition:
+    opacity var(--transition-base),
+    transform var(--transition-base);
+  width: 100%;
+}
+
+.ui-bar-chart__bar--loss {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+}
+
+.ui-bar-chart__label {
+  bottom: -22px;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  position: absolute;
+  white-space: nowrap;
+}
