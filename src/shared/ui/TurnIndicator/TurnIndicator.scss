@@ -1,0 +1,46 @@
+.ui-turn-indicator {
+  align-items: center;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  color: var(--text-primary);
+  display: inline-flex;
+  font-size: var(--fs-md);
+  font-weight: var(--fw-medium);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+}
+
+.ui-turn-indicator__dot {
+  animation: ui-turn-indicator-pulse 1.4s ease-in-out infinite;
+  border-radius: 50%;
+  height: 8px;
+  width: 8px;
+}
+
+.ui-turn-indicator--player .ui-turn-indicator__dot {
+  background: var(--accent-cyan-fg);
+}
+
+.ui-turn-indicator--enemy .ui-turn-indicator__dot {
+  background: var(--accent-coral-fg);
+}
+
+.ui-turn-indicator--player {
+  border-color: var(--tint-win-b);
+}
+
+.ui-turn-indicator--enemy {
+  border-color: var(--tint-loss-b);
+}
+
+@keyframes ui-turn-indicator-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0.35;
+  }
+}

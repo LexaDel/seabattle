@@ -26,6 +26,8 @@ export { ShipRow } from './ShipRow';
 export type { ShipRowProps } from './ShipRow';
 export { StatCard } from './StatCard';
 export type { StatCardProps } from './StatCard';
+export { TurnIndicator } from './TurnIndicator';
+export type { TurnIndicatorOwner, TurnIndicatorProps } from './TurnIndicator';
 export { Input, type InputProps } from './Input';
 export { PasswordInput } from './PasswordInput';
 export type { PasswordInputProps } from './PasswordInput';
