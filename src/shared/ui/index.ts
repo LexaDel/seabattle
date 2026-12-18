@@ -26,6 +26,8 @@ export { ShipRow } from './ShipRow';
 export type { ShipRowProps } from './ShipRow';
 export { StatCard } from './StatCard';
 export type { StatCardProps } from './StatCard';
+export { StatusBar, StatusBarStat } from './StatusBar';
+export type { StatusBarProps, StatusBarStatProps } from './StatusBar';
 export { TurnIndicator } from './TurnIndicator';
 export type { TurnIndicatorOwner, TurnIndicatorProps } from './TurnIndicator';
 export { Input, type InputProps } from './Input';

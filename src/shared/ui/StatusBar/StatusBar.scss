@@ -1,0 +1,34 @@
+.ui-status-bar {
+  align-items: center;
+  background: var(--surface-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--fs-md);
+  gap: var(--space-4);
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+}
+
+.ui-status-bar__left {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.ui-status-bar__stat {
+  color: var(--text-secondary);
+}
+
+.ui-status-bar__stat strong {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-weight: var(--fw-semibold);
+}
+
+.ui-status-bar__hint {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+}
