@@ -16,7 +16,14 @@ export const UserMenu: FC = () => {
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const isAuthPage = location.pathname === APP_PATHS.login || location.pathname === APP_PATHS.signin;
+  const isAuthPage =
+    location.pathname === APP_PATHS.login ||
+    location.pathname === APP_PATHS.signin ||
+    location.pathname === APP_PATHS.verifyEmail ||
+    location.pathname === APP_PATHS.resetPassword ||
+    location.pathname === APP_PATHS.legacyAuth ||
+    location.pathname === APP_PATHS.legacyRegister ||
+    location.pathname === APP_PATHS.legacyForgotPassword;
 
   useClickOutside({
     ref: menuRef,
