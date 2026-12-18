@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -63,6 +63,10 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+    env:
+      DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
+      JWT_ACCESS_SECRET: ci-test-secret-at-least-32-characters-long
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -77,56 +81,11 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
-      - name: Generate Prisma client
-        env:
-          DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
-        run: yarn workspace @seabattle/server db:generate
-
-      - name: Apply migrations
-        env:
-          DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
-        run: yarn workspace @seabattle/server db:deploy
-
-      - name: Test and coverage
-        env:
-          DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
-          JWT_ACCESS_SECRET: ci-test-secret-at-least-32-characters-long
+      - name: Run unit and server tests with coverage
         run: yarn test:coverage
 
-      - name: Upload coverage report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: coverage
-          path: coverage
-          if-no-files-found: warn
-
-      # For same-repo PRs the Coverage report job publishes the summary and the PR comment.
-      - name: Coverage summary
-        if: success() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository)
-        continue-on-error: true
-        uses: davelosert/vitest-coverage-report-action@v2
-        with:
-          comment-on: none
-          file-coverage-mode: none
-          threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
-
-      - name: Prepare coverage baseline
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        run: |
-          mkdir -p coverage-baseline
-          cp coverage/coverage-summary.json coverage-baseline/coverage-summary.json
-
-      - name: Save coverage baseline
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: coverage-baseline
-          key: coverage-baseline-${{ github.sha }}
-
-  e2e:
-    name: End-to-end
+  storybook:
+    name: Storybook build and tests
     needs: checks
     runs-on: ubuntu-latest
 
@@ -144,32 +103,63 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
-      - name: Build
-        run: yarn build
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
 
-      - name: Run e2e tests
-        run: >
-          docker run --rm
-          --user root
-          --ipc=host
-          -v "$PWD:/work"
-          -w /work
-          -e CI=true
-          mcr.microsoft.com/playwright:v1.66.0-noble
-          node node_modules/@playwright/test/cli.js test --project=e2e
+      - name: Build Storybook
+        run: yarn build-storybook
 
-      - name: Upload e2e report
-        if: always()
+      - name: Run Storybook interaction and a11y tests
+        run: |
+          npx serve storybook-static -l 6006 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:6006/index.json > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          yarn test:storybook --url http://127.0.0.1:6006 --ci
+
+  e2e:
+    name: E2E tests
+    needs: checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run E2E tests
+        run: yarn test:e2e
+
+      - name: Upload Playwright report
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: playwright-e2e-report
           path: |
             playwright-report
             test-results
+          retention-days: 7
           if-no-files-found: ignore
 
   visual:
-    name: Visual regression
+    name: Visual regression tests
     needs: checks
     runs-on: ubuntu-latest
 
@@ -187,101 +177,19 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
-      - name: Build
-        run: yarn build
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
 
-      - name: Run visual tests
-        run: >
-          docker run --rm
-          --user root
-          --ipc=host
-          -v "$PWD:/work"
-          -w /work
-          -e CI=true
-          mcr.microsoft.com/playwright:v1.66.0-noble
-          node node_modules/@playwright/test/cli.js test --project=chromium
+      - name: Run visual regression tests
+        run: yarn test:visual
 
-      - name: Upload visual report
-        if: always()
+      - name: Upload Playwright report
         uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: playwright-visual-report
           path: |
             playwright-report
             test-results
+          retention-days: 7
           if-no-files-found: ignore
-
-  build:
-    name: Build
-    needs: [checks, unit, e2e, visual]
-    if: "!cancelled() && needs.checks.result == 'success'"
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-          cache-dependency-path: yarn.lock
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Build
-        run: yarn build
-
-      - name: Upload build
-        uses: actions/upload-artifact@v4
-        with:
-          name: build
-          path: build
-          if-no-files-found: error
-
-  coverage-report:
-    name: Coverage report
-    needs: unit
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: write
-      checks: write
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download coverage report
-        uses: actions/download-artifact@v4
-        with:
-          name: coverage
-          path: coverage
-
-      - name: Restore coverage baseline
-        uses: actions/cache/restore@v4
-        with:
-          path: coverage-baseline
-          key: coverage-baseline-${{ github.event.pull_request.base.sha }}
-          restore-keys: |
-            coverage-baseline-
-
-      - name: Report coverage with comparison
-        if: hashFiles('coverage-baseline/coverage-summary.json') != ''
-        continue-on-error: true
-        uses: davelosert/vitest-coverage-report-action@v2
-        with:
-          json-summary-compare-path: coverage-baseline/coverage-summary.json
-          file-coverage-mode: changes-affected
-          threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
-
-      - name: Report coverage
-        if: hashFiles('coverage-baseline/coverage-summary.json') == ''
-        continue-on-error: true
-        uses: davelosert/vitest-coverage-report-action@v2
-        with:
-          file-coverage-mode: changes
-          threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
