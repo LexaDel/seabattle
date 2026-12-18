@@ -1,21 +1,11 @@
 import type { Preview } from '@storybook/react-webpack5';
 
-import { createElement } from 'react';
-
-import { applyTheme, type Theme } from '../src/app/lib/theme';
+import { withAuth, withQueryClient, withRouter, withTheme } from './decorators';
 
 import '../src/app/styles/global.scss';
 
 const preview: Preview = {
-  decorators: [
-    (Story, context) => {
-      const theme: Theme = context.globals.theme === 'light' ? 'light' : 'dark';
-
-      applyTheme(theme);
-
-      return createElement(Story);
-    },
-  ],
+  decorators: [withTheme, withRouter, withAuth, withQueryClient],
   globalTypes: {
     theme: {
       description: 'Тема интерфейса',
