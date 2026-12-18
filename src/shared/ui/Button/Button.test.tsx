@@ -34,7 +34,7 @@ describe('Button', () => {
     const handleClick = vi.fn();
     render(<Button onClick={handleClick}>Click me</Button>);
     const button = screen.getByRole('button', { name: 'Click me' });
-    
+
     await userEvent.click(button);
     expect(handleClick).toHaveBeenCalledTimes(1);
   });
@@ -58,7 +58,11 @@ describe('Button', () => {
   });
 
   it('renders without aria-label when children is not a string', () => {
-    render(<Button><span>Button with JSX</span></Button>);
+    render(
+      <Button>
+        <span>Button with JSX</span>
+      </Button>,
+    );
     const button = screen.getByRole('button', { name: 'Button with JSX' });
     expect(button.getAttribute('aria-label')).toBeNull();
   });

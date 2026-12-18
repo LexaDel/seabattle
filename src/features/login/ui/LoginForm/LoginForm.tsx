@@ -1,7 +1,7 @@
 import type { FC, JSX } from 'react';
 
+import { Button } from '@/shared/ui';
 import { useState } from 'react';
-import { Button } from '@/shared/ui/Button';
 
 import { Form } from '../Form';
 import { List } from '../List';

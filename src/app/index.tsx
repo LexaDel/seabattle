@@ -1,6 +1,7 @@
-import { createRoot } from 'react-dom/client';
+﻿import { createRoot } from 'react-dom/client';
 
-import { initTheme, registerServiceWorker } from './lib';
+import { registerServiceWorker } from './lib';
+import { initTheme } from './model';
 import { App } from './ui/App';
 
 import './styles/global.scss';

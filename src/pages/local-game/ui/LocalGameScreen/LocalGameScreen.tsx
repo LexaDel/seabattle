@@ -1,12 +1,11 @@
 import type { FC } from 'react';
 
-import { Button } from '@/shared/ui/Button';
-
+import { LoginForm } from '@/features/login';
+import { Button } from '@/shared/ui';
+import { BattleShip } from '@/widgets/battleship';
 import { GAME_MODE } from '@seabattle/game-core';
 import { useState } from 'react';
 
-import { LoginForm } from '../../../../features/login';
-import { BattleShip } from '../../../../widgets/battleship';
 import { useLocalBattleShip } from '../../model/useLocalBattleShip';
 
 import './LocalGameScreen.scss';

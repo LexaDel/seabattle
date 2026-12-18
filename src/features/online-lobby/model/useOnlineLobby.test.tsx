@@ -1,9 +1,9 @@
+import { QueryTestProvider, createDeferred, seedAuthTokens, TEST_TOKENS, TEST_USER } from '@/test/authTestUtils';
+import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '@/test/onlineLobbyTestUtils';
 import { GAME_EVENTS, ROOM_EVENTS } from '@seabattle/game-protocol';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { QueryTestProvider, createDeferred, seedAuthTokens, TEST_TOKENS, TEST_USER } from '../../../test/authTestUtils';
-import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '../../../test/onlineLobbyTestUtils';
 import { useAuthStore } from '../../auth/model/authStore';
 import { useOnlineLobbyStore } from './onlineLobbyStore';
 import { loadRoomCode, saveRoomCode } from './restoreRoomStorage';

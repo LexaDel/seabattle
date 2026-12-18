@@ -1,8 +1,8 @@
+import { ApiError } from '@/shared/api';
 import { useMutation } from '@tanstack/react-query';
 
 import type { AuthTokens } from '../model/types';
 
-import { ApiError } from '../../../shared/api';
 import { getAuthTokens } from '../model/authStore';
 import { useClearSession } from '../model/useClearSession';
 import { logout, refreshTokens } from './authApi';

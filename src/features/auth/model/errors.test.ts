@@ -1,6 +1,6 @@
+import { ApiError } from '@/shared/api';
 import { describe, expect, it } from 'vitest';
 
-import { ApiError } from '../../../shared/api';
 import { getAuthErrorMessage } from './errors';
 
 describe('getAuthErrorMessage', () => {

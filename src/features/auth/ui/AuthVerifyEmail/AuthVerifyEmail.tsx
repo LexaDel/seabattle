@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { Button } from '@/shared/ui/Button';
+import { Button } from '@/shared/ui';
 import { useEffect, useState } from 'react';
 
 import { useVerifyEmailMutation } from '../../api';

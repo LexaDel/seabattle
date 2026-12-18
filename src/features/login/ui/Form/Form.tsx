@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { Input } from '@/shared/ui/Input';
+import { Input } from '@/shared/ui';
 
 import './Form.scss';
 

@@ -1,11 +1,8 @@
+import type { BattleShipGameView, State } from '@/widgets/battleship';
 import type { PlayerInfo } from '@seabattle/game-core';
 
+import { getPlayerNames } from '@/widgets/battleship';
 import { GAME_OVER } from '@seabattle/game-core';
-
-import type { State } from '../../../widgets/battleship/model/createInitialState';
-import type { BattleShipGameView } from '../../../widgets/battleship/model/types';
-
-import { getPlayerNames } from '../../../widgets/battleship/model/createInitialState';
 
 export function createLocalGameView(state: State, playersProp: string[]): BattleShipGameView {
   const isGameOver = state.gameState === GAME_OVER;

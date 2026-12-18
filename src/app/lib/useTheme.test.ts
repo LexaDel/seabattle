@@ -2,7 +2,6 @@ import { renderHook, act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { initTheme, useThemeStore } from '../model/themeStore';
-
 import { useTheme } from './useTheme';
 
 const STORAGE_KEY = 'mb-theme';

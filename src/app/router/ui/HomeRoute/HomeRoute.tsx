@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 
+import { useAuth } from '@/features/auth';
 import { useNavigate } from 'react-router';
 
-import { useAuth } from '../../../../features/auth';
 import { LazyHomePage } from '../../config/lazyPages';
 import { APP_PATHS } from '../../config/paths';
 

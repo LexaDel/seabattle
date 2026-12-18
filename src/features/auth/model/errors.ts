@@ -1,4 +1,4 @@
-import { ApiError } from '../../../shared/api';
+import { ApiError } from '@/shared/api';
 
 const ERROR_MESSAGES: Record<string, string> = {
   'Email is already verified': 'Email уже подтверждён.',

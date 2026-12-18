@@ -1,10 +1,10 @@
 import type { PlayerGameView, RoomView } from '@seabattle/game-protocol';
 
+import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '@/test/onlineLobbyTestUtils';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '../../../../test/onlineLobbyTestUtils';
 import { OnlineLobbyScreen } from './OnlineLobbyScreen';
 
 interface LobbyMock {

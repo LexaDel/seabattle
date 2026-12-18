@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react';
 
-import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
+import { Button, Input } from '@/shared/ui';
 import { SHOWCASE_BUTTON_GROUPS, SHOWCASE_INPUT_FIXTURES } from '@/test/fixtures';
 
 const containerStyle: CSSProperties = {

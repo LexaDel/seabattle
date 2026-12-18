@@ -1,8 +1,8 @@
-import type { CellModel } from '../entities/cell';
-import type { PlayerInfo } from '../entities/player';
+import type { CellModel } from '@/entities/cell';
+import type { PlayerInfo } from '@/entities/player';
 
-import { CELL_STATE } from '../entities/cell';
-import { createField, SIZE_FIELD } from '../entities/field';
+import { CELL_STATE } from '@/entities/cell';
+import { createField, SIZE_FIELD } from '@/entities/field';
 
 export function makeCell(overrides: Partial<CellModel> = {}): CellModel {
   return {

@@ -31,10 +31,7 @@ export function getSavedTheme(): Theme | null {
 }
 
 export function getSystemTheme(): Theme {
-  if (
-    typeof window.matchMedia === 'function' &&
-    window.matchMedia('(prefers-color-scheme: light)').matches
-  ) {
+  if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-color-scheme: light)').matches) {
     return 'light';
   }
 

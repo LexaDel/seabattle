@@ -1,3 +1,3 @@
-export { AuthScreen } from './ui/AuthScreen';
-export { AuthScreen as default } from './ui/AuthScreen';
-export type { AuthScreenMode } from './ui/AuthScreen';
+export { AuthScreen } from './ui';
+export { AuthScreen as default } from './ui';
+export type { AuthScreenMode } from './ui';

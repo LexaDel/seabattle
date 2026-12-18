@@ -2,8 +2,8 @@ import type { FC } from 'react';
 
 import { NavLink } from 'react-router';
 
+import { APP_PATHS } from '../../../router';
 import { ThemeToggle } from '../../ThemeToggle';
-import { APP_PATHS } from '@/app/router';
 import { UserMenu } from '../UserMenu';
 
 import './Header.scss';

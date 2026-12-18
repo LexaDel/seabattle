@@ -1,6 +1,8 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 
-import { applyTheme, getInitialTheme, saveTheme, type Theme } from '@/app/lib';
+import type { Theme } from '../lib/theme';
+
+import { applyTheme, getInitialTheme, saveTheme } from '../lib/theme';
 
 interface ThemeStoreState {
   theme: Theme;

@@ -1,6 +1,7 @@
+import { ApiError } from '@/shared/api';
+
 import type { AuthTokens } from '../model/types';
 
-import { ApiError } from '../../../shared/api';
 import { getAuthTokens } from '../model/authStore';
 import { useAuthTokens } from '../model/useAuthTokens';
 import { refreshTokens } from './authApi';

@@ -1,9 +1,8 @@
 import type { FC } from 'react';
-import { Button } from '@/shared/ui/Button';
 
+import { getAuthErrorMessage } from '@/features/auth';
+import { Button } from '@/shared/ui';
 import { useState } from 'react';
-
-import { getAuthErrorMessage } from '../../../../features/auth';
 
 import './HomeScreen.scss';
 

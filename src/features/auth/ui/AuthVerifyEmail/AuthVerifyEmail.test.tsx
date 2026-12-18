@@ -1,9 +1,9 @@
+import { ApiError } from '@/shared/api';
+import { createDeferred, renderWithQuery } from '@/test/authTestUtils';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError } from '../../../../shared/api';
-import { createDeferred, renderWithQuery } from '../../../../test/authTestUtils';
 import { AuthVerifyEmail } from './AuthVerifyEmail';
 
 const api = vi.hoisted(() => ({

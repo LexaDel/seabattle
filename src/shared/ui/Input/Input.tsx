@@ -28,7 +28,11 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {label !== undefined && <span className="ui-field-label">{label}</span>}
         {input}
         {hint !== undefined && <p className="ui-field-hint">{hint}</p>}
-        {error !== undefined && <p className="ui-field-error" role="alert">{error}</p>}
+        {error !== undefined && (
+          <p className="ui-field-error" role="alert">
+            {error}
+          </p>
+        )}
       </>
     );
 

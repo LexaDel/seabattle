@@ -1,9 +1,9 @@
+import { ApiError } from '@/shared/api';
+import { renderWithAuth } from '@/test/authTestUtils';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError } from '../../../../shared/api';
-import { renderWithAuth } from '../../../../test/authTestUtils';
 import { AuthForgotPasswordForm } from './AuthForgotPasswordForm';
 
 const api = vi.hoisted(() => ({

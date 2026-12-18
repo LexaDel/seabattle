@@ -1,8 +1,7 @@
-import type { AuthTokens } from '@/features/auth';
 import type { FC, ReactNode } from 'react';
 
 import { createQueryClient } from '@/app/lib';
-import { AuthProvider } from '@/features/auth';
+import { AuthProvider, type AuthTokens } from '@/features/auth';
 import { useAuthStore } from '@/features/auth/model/authStore';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';

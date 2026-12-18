@@ -1,16 +1,20 @@
+import type { BattleShipGameView } from '@/widgets/battleship';
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { BattleShipGameView } from '../../../../widgets/battleship/model/types';
-
 import { LocalGameScreen } from './LocalGameScreen';
 
-vi.mock('../../../../widgets/battleship', () => ({
-  BattleShip: ({ gameView }: { gameView: BattleShipGameView }) => (
-    <div data-testid="battle-ship">{gameView.players.map((player) => player.name).join(',')}</div>
-  ),
-}));
+vi.mock('@/widgets/battleship', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/widgets/battleship')>();
+  return {
+    ...actual,
+    BattleShip: ({ gameView }: { gameView: BattleShipGameView }) => (
+      <div data-testid="battle-ship">{gameView.players.map((player) => player.name).join(',')}</div>
+    ),
+  };
+});
 
 describe('LocalGameScreen', () => {
   it('returns to the main menu from the setup screen', async () => {

@@ -1,8 +1,7 @@
+import type { CellView } from '@/entities/cell';
 import type { FC } from 'react';
 
-import type { CellView } from '../../../cell';
-
-import { Cell } from '../../../cell';
+import { Cell } from '@/entities/cell';
 
 import './Row.scss';
 

@@ -1,8 +1,8 @@
+import { renderWithAuth } from '@/test/authTestUtils';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { renderWithAuth } from '../../../../test/authTestUtils';
 import { RegisterScreen } from './RegisterScreen';
 
 const api = vi.hoisted(() => ({
