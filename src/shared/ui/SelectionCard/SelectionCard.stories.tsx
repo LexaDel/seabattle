@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import { SelectionCard } from '@/shared/ui';
+import { useState } from 'react';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
 const meta = {
@@ -19,15 +20,51 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const SelectionDemo = () => {
+  const [selected, setSelected] = useState<'ai' | 'hotseat'>('ai');
+
+  return (
+    <div style={{ display: 'grid', gap: 16, width: 320 }}>
+      <SelectionCard
+        icon="🤖"
+        title="Против компьютера"
+        description="Тренировка против ИИ."
+        selected={selected === 'ai'}
+        onClick={() => setSelected('ai')}
+      />
+      <SelectionCard
+        icon="👥"
+        title="Игра вдвоём"
+        description="Два игрока на одном устройстве."
+        selected={selected === 'hotseat'}
+        onClick={() => setSelected('hotseat')}
+      />
+    </div>
+  );
+};
+
 export const Default: Story = {
-  play: async ({ canvasElement, args }) => {
+  render: () => <SelectionDemo />,
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    const card = canvas.getByRole('button', { name: /Против компьютера/ });
+    const ai = canvas.getByRole('button', { name: /Против компьютера/ });
+    const hotseat = canvas.getByRole('button', { name: /Игра вдвоём/ });
+
+    await expect(ai.getAttribute('aria-pressed')).toBe('true');
+    await expect(hotseat.getAttribute('aria-pressed')).toBe('false');
 
     await userEvent.tab();
-    await expect(card).toHaveFocus();
-    await userEvent.click(card);
-    await expect(args.onClick).toHaveBeenCalled();
+    await expect(ai).toHaveFocus();
+
+    await userEvent.click(hotseat);
+    await expect(hotseat).toHaveFocus();
+    await expect(hotseat.getAttribute('aria-pressed')).toBe('true');
+    await expect(ai.getAttribute('aria-pressed')).toBe('false');
+
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    await expect(ai).toHaveFocus();
+    await userEvent.keyboard(' ');
+    await expect(ai.getAttribute('aria-pressed')).toBe('true');
   },
 };
 
