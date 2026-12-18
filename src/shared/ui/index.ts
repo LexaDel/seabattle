@@ -6,6 +6,8 @@ export { Checkbox } from './Checkbox';
 export type { CheckboxProps } from './Checkbox';
 export { FormField } from './FormField';
 export type { FormFieldProps } from './FormField';
+export { Panel } from './Panel';
+export type { PanelProps } from './Panel';
 export { Input, type InputProps } from './Input';
 export { PasswordInput } from './PasswordInput';
 export type { PasswordInputProps } from './PasswordInput';
