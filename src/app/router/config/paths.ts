@@ -7,7 +7,6 @@ export const APP_PATHS = {
   signin: '/signin',
   verifyEmail: '/verify-email',
   resetPassword: '/reset-password',
-  uiShowcase: '/ui-showcase',
   legacyAuth: '/auth',
   legacyRegister: '/auth/register',
   legacyForgotPassword: '/auth/forgot-password',
