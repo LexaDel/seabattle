@@ -92,20 +92,20 @@
   text-decoration: underline;
 }
 
+/* Layout size (design-system) */
+.ui-button--sm,
 .ui-button--small {
-  font-size: 14px;
-  min-height: calc(#{$default-input-height} + 4px);
-  padding: 0 12px;
+  font-size: var(--fs-md);
+  padding: var(--space-2) var(--space-3);
 }
 
+/* Temporary mapping of legacy sizes to layout sizes */
 .ui-button--medium {
-  font-size: $default-input-font-size;
-  min-height: calc(#{$default-input-height} + 12px);
-  padding: 0 14px;
+  font-size: var(--fs-lg);
+  padding: var(--space-3) var(--space-5);
 }
 
 .ui-button--large {
-  font-size: 16px;
-  min-height: 44px;
-  padding: 10px 24px;
+  font-size: var(--fs-lg);
+  padding: var(--space-3) var(--space-5);
 }
