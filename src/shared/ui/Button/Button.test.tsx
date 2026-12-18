@@ -45,12 +45,6 @@ describe('Button', () => {
     expect((button as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('applies custom background color', () => {
-    render(<Button backgroundColor="#ff0000">Colored Button</Button>);
-    const button = screen.getByRole('button', { name: 'Colored Button' });
-    expect((button as HTMLButtonElement).style.backgroundColor).toBe('rgb(255, 0, 0)');
-  });
-
   it('renders with proper aria-label', () => {
     render(<Button>Test Button</Button>);
     const button = screen.getByRole('button', { name: 'Test Button' });

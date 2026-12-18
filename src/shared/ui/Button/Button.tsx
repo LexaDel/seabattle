@@ -13,10 +13,6 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
    */
   variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'link';
   /**
-   * What background color to use
-   */
-  backgroundColor?: string;
-  /**
    * How large should the button be?
    */
   size?: 'sm' | 'small' | 'medium' | 'large';
@@ -38,10 +34,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  * Primary UI component for user interactions
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  (
-    { primary = false, variant, size = 'medium', backgroundColor, block = false, children, className, style, ...props },
-    ref,
-  ) => {
+  ({ primary = false, variant, size = 'medium', block = false, children, className, style, ...props }, ref) => {
     const resolvedVariant = variant ?? (primary ? 'primary' : 'secondary');
     const mode = `ui-button--${resolvedVariant}`;
     const sizeClass = resolvedVariant === 'link' ? undefined : `ui-button--${size}`;
@@ -52,7 +45,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         {...props}
         className={clsx('ui-button', mode, sizeClass, block && 'ui-button--block', className)}
-        style={{ ...(backgroundColor ? { backgroundColor } : {}), ...style }}
+        style={style}
         aria-label={props['aria-label'] ?? (typeof children === 'string' ? children : undefined)}
       >
         {children}
