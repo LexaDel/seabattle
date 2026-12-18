@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import { Pagination, PaginationItem } from '@/shared/ui';
 import { useState } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
 
 const meta = {
   title: 'Shared/Pagination',
@@ -36,6 +37,19 @@ export const Default: Story = {
       </Pagination>
     );
   },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const page2 = canvas.getByRole('button', { name: '2' });
+    const prev = canvas.getByRole('button', { name: '←' });
+
+    await expect(prev).toBeDisabled();
+
+    await userEvent.click(page2);
+    await expect(page2).toHaveFocus();
+    await expect(page2.className).toContain('ui-pagination__item--active');
+    await expect(page2.getAttribute('aria-current')).toBe('page');
+    await expect(prev).not.toBeDisabled();
+  },
 };
 
 export const WithDisabledEdges: Story = {
@@ -53,4 +67,11 @@ export const WithDisabledEdges: Story = {
       <PaginationItem>→</PaginationItem>
     </Pagination>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await expect(canvas.getByRole('button', { name: '←' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: '…' })).toBeDisabled();
+    await expect(canvas.getByRole('button', { name: '1' }).className).toContain('ui-pagination__item--active');
+  },
 };

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import { FilterGroup, FilterGroupItem } from '@/shared/ui';
 import { useState } from 'react';
+import { expect, userEvent, within } from 'storybook/test';
 
 const meta = {
   title: 'Shared/FilterGroup',
@@ -33,6 +34,21 @@ export const Horizontal: Story = {
       </FilterGroup>
     );
   },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const wins = canvas.getByRole('button', { name: 'Победы' });
+    const all = canvas.getByRole('button', { name: 'Все' });
+
+    await userEvent.tab();
+    await expect(all).toHaveFocus();
+
+    await userEvent.click(wins);
+    await expect(wins.className).toContain('ui-filter-group__item--active');
+    await expect(all.className).not.toContain('ui-filter-group__item--active');
+
+    await userEvent.tab();
+    await expect(wins).toHaveFocus();
+  },
 };
 
 export const Vertical: Story = {
@@ -46,4 +62,10 @@ export const Vertical: Story = {
       <FilterGroupItem disabled>Онлайн (скоро)</FilterGroupItem>
     </FilterGroup>
   ),
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const disabled = canvas.getByRole('button', { name: 'Онлайн (скоро)' });
+
+    await expect(disabled).toBeDisabled();
+  },
 };
