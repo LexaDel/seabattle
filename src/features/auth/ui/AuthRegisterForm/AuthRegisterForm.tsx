@@ -1,13 +1,17 @@
-import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
-
 import type { FC, FormEvent } from 'react';
 
+import { Button } from '@/shared/ui/Button';
+import { Input } from '@/shared/ui/Input';
 import { useState } from 'react';
 
-import { useRegisterMutation } from '../../api/useRegisterMutation';
-import { getAuthErrorMessage } from '../../model/errors';
-import { normalizeDisplayName, validateDisplayName, validateEmail, validatePassword } from '../../model/validation';
+import { useRegisterMutation } from '../../api';
+import {
+  getAuthErrorMessage,
+  normalizeDisplayName,
+  validateDisplayName,
+  validateEmail,
+  validatePassword,
+} from '../../model';
 import { AuthForm } from '../AuthForm';
 
 interface AuthRegisterFormProps {

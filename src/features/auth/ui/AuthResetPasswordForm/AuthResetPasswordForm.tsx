@@ -1,14 +1,11 @@
-import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
-
 import type { FC, FormEvent } from 'react';
 
+import { Button } from '@/shared/ui/Button';
+import { Input } from '@/shared/ui/Input';
 import { useState } from 'react';
 
-import { useResetPasswordMutation } from '../../api/useResetPasswordMutation';
-import { getAuthErrorMessage } from '../../model/errors';
-import { useAuth } from '../../model/useAuth';
-import { validatePassword } from '../../model/validation';
+import { useResetPasswordMutation } from '../../api';
+import { getAuthErrorMessage, useAuth, validatePassword } from '../../model';
 import { AuthForm } from '../AuthForm';
 
 interface AuthResetPasswordFormProps {

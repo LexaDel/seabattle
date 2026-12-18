@@ -2,8 +2,7 @@ import type { CSSProperties } from 'react';
 
 import { Button } from '@/shared/ui/Button';
 import { Input } from '@/shared/ui/Input';
-
-import { SHOWCASE_BUTTON_GROUPS, SHOWCASE_INPUT_FIXTURES } from '../../../../test/fixtures';
+import { SHOWCASE_BUTTON_GROUPS, SHOWCASE_INPUT_FIXTURES } from '@/test/fixtures';
 
 const containerStyle: CSSProperties = {
   padding: '24px',

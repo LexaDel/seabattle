@@ -1,12 +1,10 @@
 import type { FC } from 'react';
 
+import { Button } from '@/shared/ui/Button';
 import { useEffect, useState } from 'react';
 
-import { Button } from '@/shared/ui/Button';
-
-import { useVerifyEmailMutation } from '../../api/useVerifyEmailMutation';
-import { getAuthErrorMessage } from '../../model/errors';
-import { useAuth } from '../../model/useAuth';
+import { useVerifyEmailMutation } from '../../api';
+import { getAuthErrorMessage, useAuth } from '../../model';
 import { AuthNotice } from '../AuthNotice';
 
 interface AuthVerifyEmailProps {

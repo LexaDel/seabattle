@@ -1,12 +1,11 @@
+import type { AuthFixtureParameters } from '@/test/fixtures';
 import type { Decorator } from '@storybook/react';
 import type { ReactNode } from 'react';
 
+import { createAuthFixture } from '@/test/fixtures';
 import { useMemo } from 'react';
 
-import type { AuthFixtureParameters } from '../../src/test/fixtures';
-
 import { AuthContext } from '../../src/features/auth/model/AuthContext';
-import { createAuthFixture } from '../../src/test/fixtures';
 
 export type StorybookAuthParameters = AuthFixtureParameters;
 

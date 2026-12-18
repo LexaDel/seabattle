@@ -32,7 +32,7 @@
     "server:typecheck": "yarn workspace @seabattle/server typecheck",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "test:storybook": "test-storybook"
+    "test:storybook": "test-storybook --index-json"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
@@ -44,7 +44,9 @@
   },
   "resolutions": {
     "css-what": "^8.1.0",
-    "css-select": "^7.0.0"
+    "css-select": "^7.0.0",
+    "playwright": "1.66.0",
+    "playwright-core": "1.66.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
@@ -53,6 +55,7 @@
     "@storybook/addon-interactions": "^8.6.14",
     "@storybook/react-webpack5": "^11.0.7",
     "@storybook/test": "^8.6.15",
+    "@storybook/test-runner": "0.26.1",
     "@testing-library/dom": "^10.4.2",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
