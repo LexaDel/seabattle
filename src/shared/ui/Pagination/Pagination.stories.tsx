@@ -13,30 +13,32 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const DefaultDemo = () => {
+  const [page, setPage] = useState(1);
+  const total = 5;
+
+  return (
+    <Pagination>
+      <PaginationItem disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+        ←
+      </PaginationItem>
+      {Array.from({ length: total }, (_, i) => i + 1).map((p) => (
+        <PaginationItem key={p} active={p === page} onClick={() => setPage(p)}>
+          {p}
+        </PaginationItem>
+      ))}
+      <PaginationItem disabled={page === total} onClick={() => setPage((p) => Math.min(total, p + 1))}>
+        →
+      </PaginationItem>
+    </Pagination>
+  );
+};
+
 export const Default: Story = {
   args: {
     children: null,
   },
-  render: () => {
-    const [page, setPage] = useState(1);
-    const total = 5;
-
-    return (
-      <Pagination>
-        <PaginationItem disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
-          ←
-        </PaginationItem>
-        {Array.from({ length: total }, (_, i) => i + 1).map((p) => (
-          <PaginationItem key={p} active={p === page} onClick={() => setPage(p)}>
-            {p}
-          </PaginationItem>
-        ))}
-        <PaginationItem disabled={page === total} onClick={() => setPage((p) => Math.min(total, p + 1))}>
-          →
-        </PaginationItem>
-      </Pagination>
-    );
-  },
+  render: () => <DefaultDemo />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const page2 = canvas.getByRole('button', { name: '2' });

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { StatusBar, StatusBarStat } from '@/shared/ui';
+import { StatusBar, StatusBarStat } from '@/entities/game';
 
 const meta = {
-  title: 'Shared/StatusBar',
+  title: 'Entities/Game/StatusBar',
   component: StatusBar,
 } satisfies Meta<typeof StatusBar>;
 

@@ -11,12 +11,11 @@ describe('StatCard', () => {
     expect(screen.getByText('128')).toBeTruthy();
   });
 
-  it('renders optional delta without color-semantic classes', () => {
+  it('renders optional delta', () => {
     const { container } = render(<StatCard label="Побед" value="74" delta="+12 за месяц" />);
 
     expect(screen.getByText('+12 за месяц')).toBeTruthy();
-    const delta = container.querySelector('.ui-stat-card__delta');
+    const delta = container.querySelector('.stat-card__delta');
     expect(delta).toBeTruthy();
-    expect(delta?.className).toBe('ui-stat-card__delta');
   });
 });

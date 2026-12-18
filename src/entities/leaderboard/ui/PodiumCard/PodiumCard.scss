@@ -1,0 +1,43 @@
+.ui-podium-card {
+  position: relative;
+  text-align: center;
+}
+
+.ui-podium-card--first {
+  border-color: var(--accent-gold);
+  box-shadow:
+    0 0 0 1px var(--accent-gold) inset,
+    var(--shadow-panel);
+  padding: var(--space-6) var(--space-5);
+}
+
+.ui-podium-card__medal {
+  font-size: 32px;
+  margin-bottom: var(--space-2);
+}
+
+.ui-podium-card__avatar {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto var(--space-3);
+}
+
+.ui-podium-card__name {
+  color: var(--text-primary);
+  font-size: var(--fs-lg);
+  font-weight: var(--fw-semibold);
+  margin-bottom: var(--space-1);
+}
+
+.ui-podium-card__rating {
+  color: var(--accent-cyan-fg);
+  font-family: var(--font-mono);
+  font-size: var(--fs-4xl);
+  font-weight: var(--fw-bold);
+}
+
+.ui-podium-card__caption {
+  color: var(--text-muted);
+  font-size: var(--fs-sm);
+  margin-top: var(--space-1);
+}

@@ -13,27 +13,29 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+const HorizontalDemo = () => {
+  const [value, setValue] = useState('all');
+
+  return (
+    <FilterGroup aria-label="Результат">
+      <FilterGroupItem active={value === 'all'} onClick={() => setValue('all')}>
+        Все
+      </FilterGroupItem>
+      <FilterGroupItem active={value === 'win'} onClick={() => setValue('win')}>
+        Победы
+      </FilterGroupItem>
+      <FilterGroupItem active={value === 'loss'} onClick={() => setValue('loss')}>
+        Поражения
+      </FilterGroupItem>
+    </FilterGroup>
+  );
+};
+
 export const Horizontal: Story = {
   args: {
     children: null,
   },
-  render: () => {
-    const [value, setValue] = useState('all');
-
-    return (
-      <FilterGroup aria-label="Результат">
-        <FilterGroupItem active={value === 'all'} onClick={() => setValue('all')}>
-          Все
-        </FilterGroupItem>
-        <FilterGroupItem active={value === 'win'} onClick={() => setValue('win')}>
-          Победы
-        </FilterGroupItem>
-        <FilterGroupItem active={value === 'loss'} onClick={() => setValue('loss')}>
-          Поражения
-        </FilterGroupItem>
-      </FilterGroup>
-    );
-  },
+  render: () => <HorizontalDemo />,
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const wins = canvas.getByRole('button', { name: 'Победы' });

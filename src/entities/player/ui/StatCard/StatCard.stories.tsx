@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { StatCard } from '@/shared/ui';
+import { StatCard } from '@/entities/player';
 
 const meta = {
-  title: 'Shared/StatCard',
+  title: 'Entities/Player/StatCard',
   component: StatCard,
   args: {
     label: 'Всего матчей',

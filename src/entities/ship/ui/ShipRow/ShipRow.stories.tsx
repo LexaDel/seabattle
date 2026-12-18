@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { ShipRow } from '@/shared/ui';
+import { ShipRow } from '@/entities/ship';
 
 const meta = {
-  title: 'Shared/ShipRow',
+  title: 'Entities/Ship/ShipRow',
   component: ShipRow,
   args: {
     name: 'Линкор',

@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { TurnIndicator } from '@/shared/ui';
+import { TurnIndicator } from '@/entities/game';
 
 const meta = {
-  title: 'Shared/TurnIndicator',
+  title: 'Entities/Game/TurnIndicator',
   component: TurnIndicator,
   args: {
     owner: 'player',
