@@ -4,7 +4,7 @@ import { GAME_EVENTS, ROOM_EVENTS } from '@seabattle/game-protocol';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useAuthStore } from '../../auth/model/authStore';
+import { useAuthStore } from '../../auth/model';
 import { useOnlineLobbyStore } from './onlineLobbyStore';
 import { loadRoomCode, saveRoomCode } from './restoreRoomStorage';
 import { useOnlineLobby } from './useOnlineLobby';

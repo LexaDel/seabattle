@@ -3,8 +3,7 @@ import { useMutation } from '@tanstack/react-query';
 
 import type { AuthTokens } from '../model/types';
 
-import { getAuthTokens } from '../model/authStore';
-import { useClearSession } from '../model/useClearSession';
+import { getAuthTokens, useClearSession } from '../model';
 import { logout, refreshTokens } from './authApi';
 
 async function finishLogout(tokens: AuthTokens): Promise<void> {

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { createAuthFixture } from '@/test/fixtures';
 import { useMemo } from 'react';
 
-import { AuthContext } from '../../src/features/auth/model/AuthContext';
+import { AuthContext } from '../../src/features/auth/model';
 
 export type StorybookAuthParameters = AuthFixtureParameters;
 

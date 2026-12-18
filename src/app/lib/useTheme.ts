@@ -1,6 +1,6 @@
 import type { Theme } from './theme';
 
-import { useThemeStore } from '../model/themeStore';
+import { useThemeStore } from '../model';
 
 export function useTheme(): {
   theme: Theme;
