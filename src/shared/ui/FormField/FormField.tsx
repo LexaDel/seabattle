@@ -7,17 +7,23 @@ export interface FormFieldProps {
   hint?: ReactNode;
   error?: ReactNode;
   htmlFor?: string;
+  hintId?: string;
+  errorId?: string;
   children: ReactNode;
 }
 
-export const FormField: FC<FormFieldProps> = ({ label, hint, error, htmlFor, children }) => {
+export const FormField: FC<FormFieldProps> = ({ label, hint, error, htmlFor, hintId, errorId, children }) => {
   const control = (
     <>
       {label !== undefined && <span className="ui-field-label">{label}</span>}
       {children}
-      {hint !== undefined && error === undefined && <p className="ui-field-hint">{hint}</p>}
+      {hint !== undefined && error === undefined && (
+        <p id={hintId} className="ui-field-hint">
+          {hint}
+        </p>
+      )}
       {error !== undefined && (
-        <p className="ui-field-error" role="alert">
+        <p id={errorId} className="ui-field-error" role="alert">
           {error}
         </p>
       )}

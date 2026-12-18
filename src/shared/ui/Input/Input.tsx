@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
 
 import { FormField } from '../FormField';
 
@@ -14,17 +14,25 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ className, label, error, hint, id, valid = false, ...props }, ref) => {
+    const generatedId = useId();
+    const controlId = id ?? generatedId;
+    const hintId = hint && !error ? `${controlId}-hint` : undefined;
+    const errorId = error ? `${controlId}-error` : undefined;
+    const describedBy = [props['aria-describedby'], errorId ?? hintId].filter(Boolean).join(' ') || undefined;
+
     const input = (
       <input
         ref={ref}
-        id={id}
+        id={controlId}
         {...props}
+        aria-describedby={describedBy}
+        aria-invalid={error ? true : props['aria-invalid']}
         className={clsx('ui-input', error && 'ui-input--error', !error && valid && 'ui-input--valid', className)}
       />
     );
 
     return (
-      <FormField label={label} hint={hint} error={error} htmlFor={id}>
+      <FormField label={label} hint={hint} error={error} htmlFor={controlId} hintId={hintId} errorId={errorId}>
         {input}
       </FormField>
     );
