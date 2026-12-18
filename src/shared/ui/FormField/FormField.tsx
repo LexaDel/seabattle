@@ -13,10 +13,20 @@ export interface FormFieldProps {
 }
 
 export const FormField: FC<FormFieldProps> = ({ label, hint, error, htmlFor, hintId, errorId, children }) => {
-  const control = (
-    <>
-      {label !== undefined && <span className="ui-field-label">{label}</span>}
-      {children}
+  if (label === undefined && error === undefined && hint === undefined) {
+    return <>{children}</>;
+  }
+
+  return (
+    <div className="ui-field">
+      {label !== undefined ? (
+        <label className="ui-field__label" htmlFor={htmlFor}>
+          <span className="ui-field-label">{label}</span>
+          {children}
+        </label>
+      ) : (
+        children
+      )}
       {hint !== undefined && error === undefined && (
         <p id={hintId} className="ui-field-hint">
           {hint}
@@ -27,20 +37,6 @@ export const FormField: FC<FormFieldProps> = ({ label, hint, error, htmlFor, hin
           {error}
         </p>
       )}
-    </>
+    </div>
   );
-
-  if (label !== undefined) {
-    return (
-      <label className="ui-field" htmlFor={htmlFor}>
-        {control}
-      </label>
-    );
-  }
-
-  if (error !== undefined || hint !== undefined) {
-    return <div className="ui-field">{control}</div>;
-  }
-
-  return <>{children}</>;
 };
