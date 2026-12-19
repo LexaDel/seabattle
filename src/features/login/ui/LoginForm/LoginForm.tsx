@@ -1,6 +1,6 @@
 import type { FC, JSX } from 'react';
 
-import { Button } from '@/shared/ui';
+import { Button, Card } from '@/shared/ui';
 import { useState } from 'react';
 
 import { Form } from '../Form';
@@ -32,23 +32,25 @@ export const LoginForm: FC<LoginFormProps> = ({ onLogin }) => {
   const handleStartGame = () => {
     const players = Array.from({ length: countPlayers }, (_, index) => {
       const id = `player-${index + 1}`;
-      const input = document.getElementById(id) as HTMLInputElement;
+      const input = document.getElementById(id) as HTMLInputElement | null;
 
-      return input.value || id;
+      return input?.value || id;
     });
     onLogin(true, players);
   };
 
   return (
-    <div className="login-container">
+    <Card className="login-container">
       <div className="login-list-container">
         <div className="login-list-title">Выберите количество игроков</div>
         <List onCountPlayerChange={handleCountPlayerChange} />
       </div>
       <div className="login-form-container">{renderPlayerNameForms(countPlayers)}</div>
       <div className="login-start-container">
-        <Button onClick={handleStartGame}>Начать игру</Button>
+        <Button variant="primary" block onClick={handleStartGame}>
+          Начать игру
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 };

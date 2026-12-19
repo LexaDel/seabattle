@@ -5,6 +5,7 @@ import { openHome } from './helpers';
 test('shows the main menu and locks online features for a guest', async ({ page }) => {
   await openHome(page);
 
+
   await expect(page.getByRole('button', { name: /Локальная игра/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /Играть по сети/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Войти' }).first()).toBeEnabled();

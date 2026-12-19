@@ -1,12 +1,19 @@
-@use 'shared/styles/variables' as *;
+.list__select {
+  background: var(--bg-surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: var(--fs-md);
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  width: 100%;
 
-.login-container .list {
-    background-color: $color-surface;
-}
+  &:hover {
+    border-color: var(--accent-cyan);
+  }
 
-.login-container .login-list-container .list select {
-    font-size: $default-input-font-size;
-    height: calc(#{$default-input-height} + 4px);
-    margin: 5px 0;
-    width: 100%;
+  &:focus-visible {
+    outline: 2px solid var(--border-focus);
+    outline-offset: 2px;
+  }
 }

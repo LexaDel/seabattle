@@ -30,6 +30,8 @@ describe('HomeScreen', () => {
   it('offers a local game to a guest and locks online features', () => {
     renderHome();
 
+    expect(screen.getByRole('heading', { name: 'Играть' })).toBeTruthy();
+
     expect(screen.getAllByText('Войдите в аккаунт')).toHaveLength(1);
 
     const localButton = screen.getByRole('button', { name: /Локальная игра/ }) as HTMLButtonElement;

@@ -25,13 +25,13 @@ export const Header: FC = () => {
         <NavLink
           to={APP_PATHS.home}
           className="layout-header__brand"
-          aria-label="Seabattle — на главную"
+          aria-label="Морской бой — на главную"
           onClick={closeMenu}
         >
-          <span className="layout-header__brand-mark" aria-hidden="true">
+          <span className="layout-header__brand-anchor" aria-hidden="true">
             ⚓
           </span>
-          <span className="layout-header__brand-text">Морской бой</span>
+          <span>Морской бой</span>
         </NavLink>
 
         <button

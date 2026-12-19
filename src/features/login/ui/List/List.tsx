@@ -13,7 +13,7 @@ export const List: FC<ListProps> = ({ onCountPlayerChange }) => {
 
   return (
     <div className="list">
-      <select onChange={handleChange}>
+      <select className="list__select" onChange={handleChange} aria-label="Количество игроков">
         <option value={1}>1 игрок</option>
         <option value={2}>2 игрока</option>
       </select>
