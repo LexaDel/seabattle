@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react';
 
-import { Button } from '@/shared/ui';
+import { Button, Typography } from '@/shared/ui';
 
 import './AuthLayout.scss';
 
@@ -13,7 +13,9 @@ export const AuthLayout: FC<AuthLayoutProps> = ({ children, onBack }) => (
   <section className="auth-screen">
     <div className="auth-screen-card">
       <div className="auth-screen-header">
-        <p className="auth-screen-eyebrow">Аккаунт</p>
+        <Typography variant="caption" color="muted">
+          Аккаунт
+        </Typography>
         <Button size="small" onClick={onBack}>
           ← На главную
         </Button>

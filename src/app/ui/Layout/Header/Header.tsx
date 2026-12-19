@@ -1,7 +1,9 @@
 import type { FC } from 'react';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { NavLink, useLocation } from 'react-router';
+
+import { Typography } from '@/shared/ui';
 
 import { APP_PATHS } from '../../../router';
 import { ThemeToggle } from '../../ThemeToggle';
@@ -10,14 +12,12 @@ import { UserMenu } from '../UserMenu';
 import './Header.scss';
 
 export const Header: FC = () => {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const location = useLocation();
+  const [menuState, setMenuState] = useState({ isOpen: false, pathname: location.pathname });
+  const isMenuOpen = menuState.isOpen && menuState.pathname === location.pathname;
 
-  useEffect(() => {
-    setIsMenuOpen(false);
-  }, [location.pathname]);
-
-  const closeMenu = () => setIsMenuOpen(false);
+  const closeMenu = () => setMenuState((state) => ({ ...state, isOpen: false }));
+  const toggleMenu = () => setMenuState({ isOpen: !isMenuOpen, pathname: location.pathname });
 
   return (
     <header className="layout-header">
@@ -31,7 +31,9 @@ export const Header: FC = () => {
           <span className="layout-header__brand-anchor" aria-hidden="true">
             ⚓
           </span>
-          <span>Морской бой</span>
+          <Typography as="span" variant="h3" weight="bold" className="layout-header__brand-text">
+            Морской бой
+          </Typography>
         </NavLink>
 
         <button
@@ -40,7 +42,7 @@ export const Header: FC = () => {
           aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
           aria-expanded={isMenuOpen}
           aria-controls="layout-header-menu"
-          onClick={() => setIsMenuOpen((open) => !open)}
+          onClick={toggleMenu}
         >
           <span aria-hidden="true">{isMenuOpen ? '✕' : '☰'}</span>
         </button>
@@ -50,7 +52,7 @@ export const Header: FC = () => {
           className={`layout-header__menu${isMenuOpen ? ' is-open' : ''}`}
           onKeyDown={(event) => {
             if (event.key === 'Escape') {
-              setIsMenuOpen(false);
+              closeMenu();
               (event.currentTarget.previousElementSibling as HTMLButtonElement | null)?.focus();
             }
           }}
@@ -62,7 +64,9 @@ export const Header: FC = () => {
               className={({ isActive }) => `layout-header__nav-link${isActive ? ' is-active' : ''}`}
               onClick={closeMenu}
             >
-              Играть
+              <Typography as="span" variant="small" weight="medium" color="inherit">
+                Играть
+              </Typography>
             </NavLink>
           </nav>
 

@@ -33,13 +33,5 @@
 }
 
 .ui-ship-row__name {
-  color: var(--text-secondary);
   flex: 1;
-  font-size: var(--fs-md);
-}
-
-.ui-ship-row__count {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--fs-sm);
 }

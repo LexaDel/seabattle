@@ -56,17 +56,12 @@
 }
 
 .ui-selection-card__title {
-  color: var(--text-primary);
-  font-size: var(--fs-xl);
-  font-weight: var(--fw-semibold);
+  display: block;
   margin-bottom: var(--space-1);
 }
 
 .ui-selection-card__desc {
-  color: var(--text-secondary);
-  font-size: var(--fs-md);
-  line-height: 1.4;
-  margin: 0;
+  display: block;
 }
 
 .ui-selection-card__badge {

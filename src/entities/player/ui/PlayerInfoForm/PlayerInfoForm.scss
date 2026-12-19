@@ -21,7 +21,6 @@
 
     .player-name {
         border-bottom: 3px solid $color-text-muted;
-        font-size: 25px;
         padding: 5px;
         text-align: center;
 
@@ -31,7 +30,6 @@
     }
 
     .player-shots {
-        font-size: 20px;
         padding: 15px 0 15px 10px;
 
         .player-kill,
@@ -42,7 +40,6 @@
     }
 
     .player-ships {
-        font-size: 20px;
         padding: 5px;
     }
 }

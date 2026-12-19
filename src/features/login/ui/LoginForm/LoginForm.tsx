@@ -1,6 +1,6 @@
 import type { FC, JSX } from 'react';
 
-import { Button, Card } from '@/shared/ui';
+import { Button, Card, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
 import { Form } from '../Form';
@@ -42,7 +42,9 @@ export const LoginForm: FC<LoginFormProps> = ({ onLogin }) => {
   return (
     <Card className="login-container">
       <div className="login-list-container">
-        <div className="login-list-title">Выберите количество игроков</div>
+        <Typography as="div" variant="small" weight="semibold" className="login-list-title">
+          Выберите количество игроков
+        </Typography>
         <List value={countPlayers} onCountPlayerChange={handleCountPlayerChange} />
       </div>
       <div className="login-form-container">{renderPlayerNameForms(countPlayers)}</div>

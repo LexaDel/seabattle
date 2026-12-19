@@ -2,6 +2,8 @@ import type { FC, HTMLAttributes } from 'react';
 
 import clsx from 'clsx';
 
+import { Typography } from '../Typography';
+
 import './BarChart.scss';
 
 export type BarChartItem = {
@@ -33,24 +35,46 @@ export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, className, 
                 style={{ height: `${height}%` }}
                 title={item.title}
               />
-              <div className="ui-bar-chart__label">{item.label}</div>
+              <Typography as="div" variant="caption" className="ui-bar-chart__label">
+                {item.label}
+              </Typography>
             </div>
           );
         })}
       </div>
       <table className="ui-bar-chart__table ui-bar-chart__sr-only">
-        <caption>{ariaLabel}</caption>
+        <caption>
+          <Typography as="span" variant="small" color="secondary">
+            {ariaLabel}
+          </Typography>
+        </caption>
         <thead>
           <tr>
-            <th>Метка</th>
-            <th>Значение</th>
+            <th>
+              <Typography as="span" variant="small" color="secondary">
+                Метка
+              </Typography>
+            </th>
+            <th>
+              <Typography as="span" variant="small" color="secondary">
+                Значение
+              </Typography>
+            </th>
           </tr>
         </thead>
         <tbody>
           {items.map((item) => (
             <tr key={item.label}>
-              <td>{item.label}</td>
-              <td>{item.title ?? item.value}</td>
+              <td>
+                <Typography as="span" variant="body" color="inherit">
+                  {item.label}
+                </Typography>
+              </td>
+              <td>
+                <Typography as="span" variant="body" color="inherit">
+                  {item.title ?? item.value}
+                </Typography>
+              </td>
             </tr>
           ))}
         </tbody>

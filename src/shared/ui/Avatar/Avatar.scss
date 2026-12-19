@@ -2,24 +2,31 @@
   align-items: center;
   background: linear-gradient(135deg, var(--accent-cyan), var(--accent-blue));
   border-radius: 50%;
-  color: #fff;
   display: inline-flex;
-  font-size: var(--fs-base);
-  font-weight: var(--fw-semibold);
   height: 36px;
   justify-content: center;
   width: 36px;
 }
 
+.ui-typography.ui-avatar {
+  color: #fff;
+  font-size: var(--fs-base);
+}
+
 .ui-avatar--sm {
-  font-size: var(--fs-md);
   height: 32px;
   width: 32px;
 }
 
+.ui-typography.ui-avatar--sm {
+  font-size: var(--fs-md);
+}
+
 .ui-avatar--lg {
-  font-size: var(--fs-3xl);
-  font-weight: var(--fw-bold);
   height: 56px;
   width: 56px;
+}
+
+.ui-typography.ui-avatar--lg {
+  font-size: var(--fs-3xl);
 }

@@ -1,6 +1,8 @@
 import clsx from 'clsx';
 import { forwardRef, type InputHTMLAttributes, type ReactNode } from 'react';
 
+import { Typography } from '../Typography';
+
 import './Checkbox.scss';
 
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> {
@@ -15,7 +17,11 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(({ className
         <path d="M2 6l3 3 5-6" />
       </svg>
     </span>
-    {label !== undefined && <span className="ui-checkbox__label">{label}</span>}
+    {label !== undefined && (
+      <Typography as="span" variant="small" weight="regular" color="inherit">
+        {label}
+      </Typography>
+    )}
   </label>
 ));
 

@@ -3,31 +3,28 @@
   border: 1px solid transparent;
   border-radius: var(--radius-full);
   display: inline-flex;
-  font-size: var(--fs-sm);
-  font-weight: var(--fw-medium);
-  line-height: 1.2;
   padding: 4px 12px;
 }
 
-.ui-badge--win {
+.ui-badge.ui-badge--win {
   background: var(--tint-win);
   border-color: var(--tint-win-b);
   color: var(--accent-cyan-fg);
 }
 
-.ui-badge--loss {
+.ui-badge.ui-badge--loss {
   background: var(--tint-loss);
   border-color: var(--tint-loss-b);
   color: var(--accent-coral-fg);
 }
 
-.ui-badge--draw {
+.ui-badge.ui-badge--draw {
   background: var(--surface-raised);
   border-color: var(--line);
   color: var(--text-secondary);
 }
 
-.ui-badge--tag {
+.ui-badge.ui-badge--tag {
   background: var(--surface-raised);
   border-color: var(--line);
   color: var(--text-secondary);

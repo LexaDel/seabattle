@@ -1,6 +1,6 @@
 import type { FC, FormEvent, ReactNode } from 'react';
 
-import { Button } from '@/shared/ui';
+import { Button, Typography } from '@/shared/ui';
 
 import './AuthForm.scss';
 
@@ -29,15 +29,19 @@ export const AuthForm: FC<AuthFormProps> = ({
 }) => {
   return (
     <form className="auth-form" onSubmit={onSubmit} noValidate>
-      <h2 className="auth-form-title">{title}</h2>
-      <p className="auth-form-subtitle">{subtitle}</p>
+      <Typography as="h2" variant="h2" className="auth-form-title">
+        {title}
+      </Typography>
+      <Typography variant="body" className="auth-form-subtitle">
+        {subtitle}
+      </Typography>
 
       {children}
 
       {error !== null && (
-        <p className="auth-form-error" role="alert">
+        <Typography variant="small" color="inherit" className="auth-form-error" role="alert">
           {error}
-        </p>
+        </Typography>
       )}
 
       <Button primary type="submit" disabled={submitting}>

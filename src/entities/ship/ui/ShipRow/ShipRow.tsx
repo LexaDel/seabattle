@@ -2,6 +2,8 @@ import type { FC, HTMLAttributes, ReactNode } from 'react';
 
 import clsx from 'clsx';
 
+import { Typography } from '@/shared/ui';
+
 import './ShipRow.scss';
 
 export interface ShipRowProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
@@ -18,7 +20,13 @@ export const ShipRow: FC<ShipRowProps> = ({ name, size, count, placed = false, c
         <span key={index} className="ui-ship-row__seg" />
       ))}
     </div>
-    <div className="ui-ship-row__name">{name}</div>
-    {count !== undefined && <div className="ui-ship-row__count">{count}</div>}
+    <Typography as="span" variant="small" weight="regular" color="secondary" className="ui-ship-row__name">
+      {name}
+    </Typography>
+    {count !== undefined && (
+      <Typography as="span" variant="mono" color="muted" className="ui-ship-row__count">
+        {count}
+      </Typography>
+    )}
   </div>
 );

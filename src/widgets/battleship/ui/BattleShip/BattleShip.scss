@@ -33,10 +33,8 @@
 }
 
 .board-title {
-    color: $color-surface;
-    font-size: 18px;
-    margin: 0 0 8px;
-    text-align: center;
+  margin: 0 0 8px;
+  text-align: center;
 }
 
 @media (max-width: $breakpoint-layout) {

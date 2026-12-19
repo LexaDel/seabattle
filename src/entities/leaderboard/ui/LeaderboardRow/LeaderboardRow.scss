@@ -23,22 +23,15 @@
   border-left: 3px solid var(--accent-cyan-fg);
 }
 
-.ui-leaderboard-row__rank {
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-2xl);
-  font-weight: var(--fw-semibold);
-}
-
-.ui-leaderboard-row__rank--1 {
+.ui-leaderboard-row__rank.ui-leaderboard-row__rank--1 {
   color: var(--accent-gold);
 }
 
-.ui-leaderboard-row__rank--2 {
+.ui-leaderboard-row__rank.ui-leaderboard-row__rank--2 {
   color: var(--accent-silver);
 }
 
-.ui-leaderboard-row__rank--3 {
+.ui-leaderboard-row__rank.ui-leaderboard-row__rank--3 {
   color: var(--accent-bronze);
 }
 
@@ -52,32 +45,11 @@
   display: flex;
 }
 
-.ui-leaderboard-row__name {
-  color: var(--text-primary);
-  font-size: var(--fs-base);
-  font-weight: var(--fw-medium);
-}
-
-.ui-leaderboard-row__status {
-  color: var(--text-muted);
-  font-size: var(--fs-xs);
-}
-
-.ui-leaderboard-row__stat {
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: var(--fs-base);
-}
-
-.ui-leaderboard-row__stat--muted {
-  color: var(--text-secondary);
-}
-
-.ui-leaderboard-row__stat--win {
+.ui-leaderboard-row__stat.ui-leaderboard-row__stat--win {
   color: var(--accent-cyan-fg);
 }
 
-.ui-leaderboard-row__stat--me {
+.ui-leaderboard-row__stat.ui-leaderboard-row__stat--me {
   color: var(--accent-cyan-fg);
 }
 

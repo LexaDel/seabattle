@@ -1,7 +1,8 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 
 import { Field } from '@/entities/field';
 import { PlayerInfoForm } from '@/entities/player';
+import { Typography } from '@/shared/ui';
 
 import type { BattleShipGameView } from '../../model';
 
@@ -30,7 +31,9 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot }) => {
     gameView.ownField !== undefined && gameView.enemyField !== undefined ? (
       <div className="board-pair">
         <section>
-          <h2 className="board-title">Ваше поле</h2>
+          <Typography as="h2" variant="h3" className="board-title">
+            Ваше поле
+          </Typography>
           <div className="board">
             <div className="flipper">
               <div className="front">
@@ -40,7 +43,9 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot }) => {
           </div>
         </section>
         <section>
-          <h2 className="board-title">Поле соперника</h2>
+          <Typography as="h2" variant="h3" className="board-title">
+            Поле соперника
+          </Typography>
           <div className="board">
             <div className="flipper">
               <div className="front">

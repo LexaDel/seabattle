@@ -2,6 +2,8 @@ import type { FC, HTMLAttributes, ReactNode } from 'react';
 
 import clsx from 'clsx';
 
+import { Typography } from '../Typography';
+
 import './WinRateRing.scss';
 
 export type WinRateRingLegendItem = {
@@ -51,29 +53,55 @@ export const WinRateRing: FC<WinRateRingProps> = ({ percent, label, valueLabel, 
           />
         </svg>
         <div className="ui-win-rate-ring__center">
-          <div className="ui-win-rate-ring__big">{displayValue}</div>
-          <div className="ui-win-rate-ring__small">{label}</div>
+          <Typography as="div" variant="h1" weight="bold" className="ui-win-rate-ring__big">
+            {displayValue}
+          </Typography>
+          <Typography as="div" variant="caption" color="secondary">
+            {label}
+          </Typography>
         </div>
       </div>
       <div className="ui-win-rate-ring__legend" aria-label={label}>
         {legend.map((item, index) => (
           <div key={index} className="ui-win-rate-ring__legend-item">
             <span className="ui-win-rate-ring__legend-dot" style={{ background: item.color }} />
-            <span>{item.label}</span>
+            <Typography as="span" variant="small" weight="regular">
+              {item.label}
+            </Typography>
           </div>
         ))}
       </div>
       <table className="ui-win-rate-ring__sr-only">
-        <caption>{label}</caption>
+        <caption>
+          <Typography as="span" variant="small" color="secondary">
+            {label}
+          </Typography>
+        </caption>
         <tbody>
           <tr>
-            <th>Значение</th>
-            <td>{displayValue}</td>
+            <th>
+              <Typography as="span" variant="small" color="secondary">
+                Значение
+              </Typography>
+            </th>
+            <td>
+              <Typography as="span" variant="body" color="inherit">
+                {displayValue}
+              </Typography>
+            </td>
           </tr>
           {legend.map((item, index) => (
             <tr key={index}>
-              <th>Показатель {index + 1}</th>
-              <td>{item.label}</td>
+              <th>
+                <Typography as="span" variant="small" color="secondary">
+                  Показатель {index + 1}
+                </Typography>
+              </th>
+              <td>
+                <Typography as="span" variant="body" color="inherit">
+                  {item.label}
+                </Typography>
+              </td>
             </tr>
           ))}
         </tbody>

@@ -23,14 +23,6 @@
     margin-bottom: 16px;
 }
 
-.auth-screen-eyebrow {
-    color: $color-border-light;
-    font-size: 12px;
-    letter-spacing: 0.08em;
-    margin: 0;
-    text-transform: uppercase;
-}
-
 @media (max-width: $breakpoint-mobile) {
     .auth-screen-card {
         padding: 16px;

@@ -2,7 +2,7 @@ import type { FC } from 'react';
 
 import { getAuthErrorMessage, useAuth } from '@/features/auth';
 import { getWinRate, useProfileQuery } from '@/features/profile';
-import { Button } from '@/shared/ui';
+import { Button, Typography } from '@/shared/ui';
 
 import './ProfileScreen.scss';
 
@@ -19,8 +19,12 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
     <section className="profile-screen">
       <header className="profile-screen-header">
         <div>
-          <p className="profile-screen-eyebrow">Аккаунт</p>
-          <h1 className="profile-screen-title">Профиль</h1>
+          <Typography variant="caption" color="muted" className="profile-screen-eyebrow">
+            Аккаунт
+          </Typography>
+          <Typography as="h1" variant="h1" className="profile-screen-title">
+            Профиль
+          </Typography>
         </div>
         <Button size="small" onClick={onBack}>
           ← На главную
@@ -28,15 +32,21 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
       </header>
 
       <dl className="profile-screen-name">
-        <dt>Имя игрока</dt>
-        <dd>{user?.displayName}</dd>
+        <Typography as="dt" variant="caption" color="muted">
+          Имя игрока
+        </Typography>
+        <Typography as="dd" variant="body" weight="bold">
+          {user?.displayName}
+        </Typography>
       </dl>
 
-      {isLoading && <p role="status">Загружаем статистику…</p>}
+      {isLoading && <Typography role="status">Загружаем статистику…</Typography>}
 
       {error !== null && (
         <div className="profile-screen-error" role="alert">
-          <span>{getAuthErrorMessage(error)}</span>
+          <Typography as="span" color="inherit">
+            {getAuthErrorMessage(error)}
+          </Typography>
           <Button
             size="small"
             onClick={() => {
@@ -51,16 +61,28 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
       {data !== undefined && (
         <dl className="profile-screen-stats">
           <div>
-            <dt>Победы</dt>
-            <dd>{data.wins}</dd>
+            <Typography as="dt" variant="caption" color="muted">
+              Победы
+            </Typography>
+            <Typography as="dd" variant="h2" weight="bold">
+              {data.wins}
+            </Typography>
           </div>
           <div>
-            <dt>Поражения</dt>
-            <dd>{data.losses}</dd>
+            <Typography as="dt" variant="caption" color="muted">
+              Поражения
+            </Typography>
+            <Typography as="dd" variant="h2" weight="bold">
+              {data.losses}
+            </Typography>
           </div>
           <div>
-            <dt>Процент побед</dt>
-            <dd>{winRate === null ? '—' : `${winRate}%`}</dd>
+            <Typography as="dt" variant="caption" color="muted">
+              Процент побед
+            </Typography>
+            <Typography as="dd" variant="h2" weight="bold">
+              {winRate === null ? '—' : `${winRate}%`}
+            </Typography>
           </div>
         </dl>
       )}

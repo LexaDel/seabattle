@@ -1,7 +1,7 @@
 import type { PlayerGameView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
 
-import { Button } from '@/shared/ui';
+import { Button, Typography } from '@/shared/ui';
 import { BattleShip } from '@/widgets/battleship';
 
 import { useOnlineGameView } from '../../model';
@@ -28,8 +28,12 @@ export const OnlineGame: FC<OnlineGameProps> = ({ view, currentUserId, onShot, o
           {backPending ? 'Выходим…' : '← На главную'}
         </Button>
         <div className="online-game-session">
-          <span>Вы: {currentPlayer?.displayName}</span>
-          <span role="status">{isMyTurn ? 'Ваш ход' : 'Ход соперника'}</span>
+          <Typography as="span" variant="small" weight="bold" color="inherit">
+            Вы: {currentPlayer?.displayName}
+          </Typography>
+          <Typography as="span" variant="small" weight="bold" color="inherit" role="status">
+            {isMyTurn ? 'Ваш ход' : 'Ход соперника'}
+          </Typography>
         </div>
       </div>
       <div className="online-game-content">

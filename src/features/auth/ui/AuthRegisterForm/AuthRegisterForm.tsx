@@ -1,6 +1,6 @@
 import type { FC, FormEvent } from 'react';
 
-import { Button, Input } from '@/shared/ui';
+import { Button, Input, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
 import { useRegisterMutation } from '../../api';
@@ -109,7 +109,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         onChange={(event) => setConfirmPassword(event.target.value)}
       />
 
-      <p className="auth-form-hint">Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.</p>
+      <Typography variant="caption">Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.</Typography>
     </AuthForm>
   );
 };

@@ -1,7 +1,7 @@
 import type { FC, KeyboardEvent } from 'react';
 
 import { useAuth } from '@/features/auth';
-import { Avatar, Button } from '@/shared/ui';
+import { Avatar, Button, Typography } from '@/shared/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
@@ -109,7 +109,9 @@ export const UserMenu: FC = () => {
           <Avatar size="sm" className="layout-user__avatar" aria-hidden="true">
             {initials}
           </Avatar>
-          <span className="layout-user__name">{user.displayName}</span>
+          <Typography as="span" variant="small" weight="medium" color="inherit" className="layout-user__name">
+            {user.displayName}
+          </Typography>
         </Button>
         {isOpen && (
           <div
@@ -119,10 +121,14 @@ export const UserMenu: FC = () => {
             onKeyDown={handleMenuKeyDown}
           >
             <button type="button" className="layout-user__menu-item" role="menuitem" onClick={handleProfileClick}>
-              Профиль
+              <Typography as="span" variant="caption" color="inherit">
+                Профиль
+              </Typography>
             </button>
             <button type="button" className="layout-user__menu-item" role="menuitem" onClick={handleLogoutClick}>
-              Выйти
+              <Typography as="span" variant="caption" color="inherit">
+                Выйти
+              </Typography>
             </button>
           </div>
         )}

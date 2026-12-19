@@ -1,5 +1,7 @@
 import type { FC, ReactNode } from 'react';
 
+import { Typography } from '../Typography';
+
 import './FormField.scss';
 
 export interface FormFieldProps {
@@ -21,21 +23,23 @@ export const FormField: FC<FormFieldProps> = ({ label, hint, error, htmlFor, hin
     <div className="ui-field">
       {label !== undefined ? (
         <label className="ui-field__label" htmlFor={htmlFor}>
-          <span className="ui-field-label">{label}</span>
+          <Typography as="span" variant="small" weight="medium" color="secondary" className="ui-field-label">
+            {label}
+          </Typography>
           {children}
         </label>
       ) : (
         children
       )}
       {hint !== undefined && error === undefined && (
-        <p id={hintId} className="ui-field-hint">
+        <Typography id={hintId} variant="caption" className="ui-field-hint">
           {hint}
-        </p>
+        </Typography>
       )}
       {error !== undefined && (
-        <p id={errorId} className="ui-field-error" role="alert">
+        <Typography id={errorId} variant="caption" color="inherit" className="ui-field-error" role="alert">
           {error}
-        </p>
+        </Typography>
       )}
     </div>
   );

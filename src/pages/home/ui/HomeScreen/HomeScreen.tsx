@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { getAuthErrorMessage } from '@/features/auth';
-import { Alert, Button, PageHeader, SelectionCard } from '@/shared/ui';
+import { Alert, Button, PageHeader, SelectionCard, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
 import './HomeScreen.scss';
@@ -56,7 +56,9 @@ export const HomeScreen: FC<HomeScreenProps> = ({
       <div className="home-main">
         {restoreError !== null && (
           <Alert variant="error" className="home-banner">
-            <span>{restoreError}</span>
+            <Typography as="span" color="inherit">
+              {restoreError}
+            </Typography>
             <Button
               size="small"
               onClick={() => {
@@ -70,7 +72,9 @@ export const HomeScreen: FC<HomeScreenProps> = ({
 
         {user !== null && !user.emailVerified && (
           <Alert variant="warning" className="home-banner">
-            <span>Подтвердите email, чтобы открыть сетевую игру и профиль.</span>
+            <Typography as="span" color="inherit">
+              Подтвердите email, чтобы открыть сетевую игру и профиль.
+            </Typography>
             <Button
               size="small"
               disabled={resendState === 'sending'}
@@ -81,9 +85,16 @@ export const HomeScreen: FC<HomeScreenProps> = ({
               {resendState === 'sending' ? 'Отправляем…' : 'Отправить письмо ещё раз'}
             </Button>
             {resendMessage !== null && (
-              <span className={resendState === 'error' ? 'home-banner-error-text' : 'home-banner-success-text'} role={resendState === 'error' ? 'alert' : 'status'}>
+              <Typography
+                as="span"
+                variant="small"
+                weight="regular"
+                color="inherit"
+                className={resendState === 'error' ? 'home-banner-error-text' : 'home-banner-success-text'}
+                role={resendState === 'error' ? 'alert' : 'status'}
+              >
                 {resendMessage}
-              </span>
+              </Typography>
             )}
           </Alert>
         )}
@@ -100,11 +111,11 @@ export const HomeScreen: FC<HomeScreenProps> = ({
             title="Играть по сети"
             description={
               <>
-                <span>Создайте комнату или войдите по коду.</span>
+                Создайте комнату или войдите по коду.
                 {!onlineAvailable && (
-                  <span className="home-card-hint" id={onlineHintId}>
+                  <Typography as="span" variant="caption" id={onlineHintId} className="home-card-hint">
                     {unavailableHint}
-                  </span>
+                  </Typography>
                 )}
               </>
             }

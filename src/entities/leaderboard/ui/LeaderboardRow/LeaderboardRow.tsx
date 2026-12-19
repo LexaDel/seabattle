@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes, ReactNode } from 'react';
 
+import { Typography } from '@/shared/ui';
 import clsx from 'clsx';
 
 import './LeaderboardRow.scss';
@@ -32,27 +33,58 @@ export const LeaderboardRow: FC<LeaderboardRowProps> = ({
   ...props
 }) => (
   <div {...props} className={clsx('ui-leaderboard-row', isMe && 'ui-leaderboard-row--me', className)}>
-    <div
+    <Typography
+      as="div"
+      variant="h3"
+      color={rankTone === 'default' ? 'secondary' : 'inherit'}
       className={clsx('ui-leaderboard-row__rank', rankTone !== 'default' && `ui-leaderboard-row__rank--${rankTone}`)}
     >
       {rank}
-    </div>
+    </Typography>
     <div className="ui-leaderboard-row__player">
       <div className="ui-leaderboard-row__avatar">{player}</div>
       <div>
-        <div className="ui-leaderboard-row__name">{name}</div>
-        {tag !== undefined && <div className="ui-leaderboard-row__status">{tag}</div>}
+        <Typography as="div" variant="small" weight="medium" className="ui-leaderboard-row__name">
+          {name}
+        </Typography>
+        {tag !== undefined && (
+          <Typography as="div" variant="caption" className="ui-leaderboard-row__status">
+            {tag}
+          </Typography>
+        )}
       </div>
     </div>
-    <div className="ui-leaderboard-row__stat ui-leaderboard-row__stat--muted ui-leaderboard-row__hide-mobile">
+    <Typography
+      as="div"
+      variant="mono"
+      color="secondary"
+      className="ui-leaderboard-row__stat ui-leaderboard-row__hide-mobile"
+    >
       {matches}
-    </div>
-    <div className="ui-leaderboard-row__stat ui-leaderboard-row__stat--win ui-leaderboard-row__hide-mobile">
+    </Typography>
+    <Typography
+      as="div"
+      variant="mono"
+      color="inherit"
+      className="ui-leaderboard-row__stat ui-leaderboard-row__stat--win ui-leaderboard-row__hide-mobile"
+    >
       {winRate}
-    </div>
-    <div className={clsx('ui-leaderboard-row__stat', isMe && 'ui-leaderboard-row__stat--me')}>{rating}</div>
-    <div className="ui-leaderboard-row__stat ui-leaderboard-row__stat--muted ui-leaderboard-row__hide-tablet">
+    </Typography>
+    <Typography
+      as="div"
+      variant="mono"
+      color={isMe ? 'inherit' : 'primary'}
+      className={clsx('ui-leaderboard-row__stat', isMe && 'ui-leaderboard-row__stat--me')}
+    >
+      {rating}
+    </Typography>
+    <Typography
+      as="div"
+      variant="mono"
+      color="secondary"
+      className="ui-leaderboard-row__stat ui-leaderboard-row__hide-tablet"
+    >
       {streak}
-    </div>
+    </Typography>
   </div>
 );
