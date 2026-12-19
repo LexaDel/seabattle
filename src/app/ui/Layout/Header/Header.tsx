@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
-import { useState } from 'react';
-import { NavLink } from 'react-router';
+import { useEffect, useState } from 'react';
+import { NavLink, useLocation } from 'react-router';
 
 import { APP_PATHS } from '../../../router';
 import { ThemeToggle } from '../../ThemeToggle';
@@ -11,6 +11,11 @@ import './Header.scss';
 
 export const Header: FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const location = useLocation();
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+  }, [location.pathname]);
 
   const closeMenu = () => setIsMenuOpen(false);
 
@@ -40,7 +45,16 @@ export const Header: FC = () => {
           <span aria-hidden="true">{isMenuOpen ? '✕' : '☰'}</span>
         </button>
 
-        <div id="layout-header-menu" className={`layout-header__menu${isMenuOpen ? ' is-open' : ''}`}>
+        <div
+          id="layout-header-menu"
+          className={`layout-header__menu${isMenuOpen ? ' is-open' : ''}`}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') {
+              setIsMenuOpen(false);
+              (event.currentTarget.previousElementSibling as HTMLButtonElement | null)?.focus();
+            }
+          }}
+        >
           <nav className="layout-header__nav" aria-label="Основная навигация">
             <NavLink
               to={APP_PATHS.home}
