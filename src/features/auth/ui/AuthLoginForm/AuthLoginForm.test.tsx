@@ -110,6 +110,31 @@ describe('AuthLoginForm', () => {
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
+  it('focuses email on mount, submits from keyboard, and allows retry after error', async () => {
+    const user = userEvent.setup();
+    const { onSuccess } = renderForm();
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Email'));
+
+    api.login.mockRejectedValueOnce(new ApiError('Invalid email or password', 401));
+
+    await user.type(screen.getByLabelText('Email'), 'alice@example.com');
+    await user.type(screen.getByLabelText('Пароль'), 'wrong{Enter}');
+
+    expect(api.login).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert').textContent).toBe('Неверный email или пароль');
+
+    api.login.mockResolvedValueOnce({ user: TEST_USER, tokens: TEST_TOKENS });
+    await user.clear(screen.getByLabelText('Пароль'));
+    await user.type(screen.getByLabelText('Пароль'), 'Password1!');
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+    expect(api.login).toHaveBeenCalledTimes(2);
+  });
+
   it('navigates to registration and password recovery', async () => {
     const user = userEvent.setup();
     const { onRegister, onForgotPassword } = renderForm();

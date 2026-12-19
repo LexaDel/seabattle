@@ -78,6 +78,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         type="text"
         name="displayName"
         autoComplete="nickname"
+        autoFocus
         value={displayName}
         onChange={(event) => setDisplayName(event.target.value)}
       />

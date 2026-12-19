@@ -68,6 +68,7 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
         label="Новый пароль"
         name="password"
         autoComplete="new-password"
+        autoFocus
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />

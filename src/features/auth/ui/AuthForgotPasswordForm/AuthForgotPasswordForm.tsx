@@ -60,6 +60,7 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
         type="email"
         name="email"
         autoComplete="email"
+        autoFocus
         value={email}
         onChange={(event) => setEmail(event.target.value)}
       />

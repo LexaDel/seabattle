@@ -72,6 +72,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
         type="email"
         name="email"
         autoComplete="email"
+        autoFocus
         value={email}
         onChange={(event) => setEmail(event.target.value)}
       />
