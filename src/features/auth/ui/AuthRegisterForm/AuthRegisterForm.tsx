@@ -1,6 +1,6 @@
 import type { FC, FormEvent } from 'react';
 
-import { Button, Input, Typography } from '@/shared/ui';
+import { Button, Input, PasswordInput, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
 import { useRegisterMutation } from '../../api';
@@ -91,18 +91,16 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         onChange={(event) => setEmail(event.target.value)}
       />
 
-      <Input
+      <PasswordInput
         label="Пароль"
-        type="password"
         name="password"
         autoComplete="new-password"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
 
-      <Input
+      <PasswordInput
         label="Повторите пароль"
-        type="password"
         name="confirmPassword"
         autoComplete="new-password"
         value={confirmPassword}

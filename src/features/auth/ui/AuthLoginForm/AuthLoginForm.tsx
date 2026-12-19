@@ -1,6 +1,6 @@
 import type { FC, FormEvent } from 'react';
 
-import { Button, Input } from '@/shared/ui';
+import { Button, Input, PasswordInput } from '@/shared/ui';
 import { useState } from 'react';
 
 import { getAuthErrorMessage, useAuth, validateEmail } from '../../model';
@@ -75,9 +75,8 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
         onChange={(event) => setEmail(event.target.value)}
       />
 
-      <Input
+      <PasswordInput
         label="Пароль"
-        type="password"
         name="password"
         autoComplete="current-password"
         value={password}
