@@ -1,5 +1,7 @@
 import type { FC } from 'react';
 
+import type { ShipOrientation, ShipSegment } from '../../model';
+
 import './Cell.scss';
 
 export interface CellView {
@@ -14,6 +16,8 @@ export interface CellProps {
   cell: CellView;
   onCellClick?: (x: number, y: number) => void;
   disabled?: boolean;
+  orientation?: ShipOrientation;
+  segment?: ShipSegment;
 }
 
 const LETTERS = 'АБВГДЕЖЗИК';
@@ -23,7 +27,7 @@ function getCellLabel(x: number, y: number): string {
   return `Клетка ${column}${y + 1}`;
 }
 
-export const Cell: FC<CellProps> = ({ cell, onCellClick, disabled = false }) => {
+export const Cell: FC<CellProps> = ({ cell, onCellClick, disabled = false, orientation, segment }) => {
   const { x, y, state, highlight } = cell;
   const interactive = Boolean(onCellClick);
   const isDisabled = disabled || !interactive;
@@ -33,6 +37,8 @@ export const Cell: FC<CellProps> = ({ cell, onCellClick, disabled = false }) => 
     highlight ? 'highlight' : '',
     interactive ? 'cell--interactive' : '',
     isDisabled && interactive ? 'cell--disabled' : '',
+    orientation ? `ship-${orientation}` : '',
+    segment ? `ship-${segment}` : '',
   ]
     .filter(Boolean)
     .join(' ');

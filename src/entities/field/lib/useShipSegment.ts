@@ -1,0 +1,10 @@
+import type { CellView } from '@/entities/cell';
+
+import { getShipSegment } from './getShipSegment';
+import type { ShipSegmentInfo } from './getShipSegment';
+
+type FieldLike = Array<{ cells: CellView[] }>;
+
+export const useShipSegment = (field: FieldLike, cells: CellView[]): Array<ShipSegmentInfo | null> => {
+  return cells.map((cell) => getShipSegment(field, cell.x, cell.y));
+};

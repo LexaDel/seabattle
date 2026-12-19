@@ -124,3 +124,37 @@
 .board .seabattle-field .cell:disabled {
   cursor: not-allowed;
 }
+
+.board .seabattle-field .cell.ship-single {
+  border-radius: 6px;
+}
+
+.board .seabattle-field .cell.ship-horizontal.ship-start {
+  border-bottom-left-radius: 6px;
+  border-top-left-radius: 6px;
+}
+
+.board .seabattle-field .cell.ship-horizontal.ship-end {
+  border-bottom-right-radius: 6px;
+  border-top-right-radius: 6px;
+}
+
+.board .seabattle-field .cell.ship-vertical.ship-start {
+  border-top-left-radius: 6px;
+  border-top-right-radius: 6px;
+}
+
+.board .seabattle-field .cell.ship-vertical.ship-end {
+  border-bottom-left-radius: 6px;
+  border-bottom-right-radius: 6px;
+}
+
+.board .seabattle-field .cell.ship-horizontal.ship-start,
+.board .seabattle-field .cell.ship-horizontal.ship-middle {
+  border-right-color: transparent;
+}
+
+.board .seabattle-field .cell.ship-vertical.ship-start,
+.board .seabattle-field .cell.ship-vertical.ship-middle {
+  border-bottom-color: transparent;
+}

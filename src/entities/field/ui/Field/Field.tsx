@@ -1,16 +1,13 @@
-import type { CellView } from '@/entities/cell';
 import type { FC } from 'react';
 
 import { Fragment } from 'react';
 
 import { Row } from '../Row';
+import type { RowView } from '../Row';
+
+export type { RowView };
 
 import './Field.scss';
-
-export interface RowView {
-  x: number;
-  cells: CellView[];
-}
 
 export interface FieldProps {
   playerID?: string;
@@ -18,7 +15,7 @@ export interface FieldProps {
   onCellClick?: (x: number, y: number) => void;
 }
 
-const LETTERS = 'АБВГДЕЖЗИКЛМНОПРСТУФХЦЧШЩЭЮЯ';
+const LETTERS = 'АБВГДЕЖЗИК';
 
 function getColumnLabel(index: number): string {
   return LETTERS[index] ?? String(index + 1);
@@ -47,7 +44,7 @@ export const Field: FC<FieldProps> = ({ playerID = 'bot', field, onCellClick }) 
           <div className="field-coord field-coord--row" aria-hidden="true">
             {rowIndex + 1}
           </div>
-          <Row cells={row.cells} onCellClick={onCellClick} />
+          <Row cells={row.cells} onCellClick={onCellClick} field={field} />
         </Fragment>
       ))}
     </div>
