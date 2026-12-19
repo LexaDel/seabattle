@@ -43,7 +43,7 @@ export const LoginForm: FC<LoginFormProps> = ({ onLogin }) => {
     <Card className="login-container">
       <div className="login-list-container">
         <div className="login-list-title">Выберите количество игроков</div>
-        <List onCountPlayerChange={handleCountPlayerChange} />
+        <List value={countPlayers} onCountPlayerChange={handleCountPlayerChange} />
       </div>
       <div className="login-form-container">{renderPlayerNameForms(countPlayers)}</div>
       <div className="login-start-container">

@@ -1,22 +1,29 @@
-import type { ChangeEvent, FC } from 'react';
+import type { FC } from 'react';
+
+import { SelectionCard } from '@/shared/ui';
 
 import './List.scss';
 
 interface ListProps {
+  value: number;
   onCountPlayerChange: (countPlayers: number) => void;
 }
 
-export const List: FC<ListProps> = ({ onCountPlayerChange }) => {
-  const handleChange = (e: ChangeEvent<HTMLSelectElement>) => {
-    onCountPlayerChange(Number(e.target.value));
-  };
-
+export const List: FC<ListProps> = ({ value, onCountPlayerChange }) => {
   return (
     <div className="list">
-      <select className="list__select" onChange={handleChange} aria-label="Количество игроков">
-        <option value={1}>1 игрок</option>
-        <option value={2}>2 игрока</option>
-      </select>
+      <SelectionCard
+        title="1 игрок"
+        description="Игра против компьютера"
+        selected={value === 1}
+        onClick={() => onCountPlayerChange(1)}
+      />
+      <SelectionCard
+        title="2 игрока"
+        description="Игра на одном устройстве"
+        selected={value === 2}
+        onClick={() => onCountPlayerChange(2)}
+      />
     </div>
   );
 };

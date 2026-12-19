@@ -42,7 +42,7 @@ describe('LocalGameScreen', () => {
     const user = userEvent.setup();
     render(<LocalGameScreen onBack={vi.fn()} />);
 
-    await user.selectOptions(screen.getByRole('combobox'), '2');
+    await user.click(screen.getByRole('button', { name: /2 игрока/ }));
     await user.click(screen.getByRole('button', { name: 'Начать игру' }));
 
     expect(screen.getByTestId('battle-ship').textContent).toBe('player-1,player-2');

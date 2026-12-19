@@ -1,19 +1,11 @@
-.list__select {
-  background: var(--bg-surface);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: var(--fs-md);
-  min-height: 44px;
-  padding: 0 var(--space-3);
-  width: 100%;
+.list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
 
-  &:hover {
-    border-color: var(--accent-cyan);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--border-focus);
-    outline-offset: 2px;
+@media (max-width: 640px) {
+  .list {
+    grid-template-columns: 1fr;
   }
 }

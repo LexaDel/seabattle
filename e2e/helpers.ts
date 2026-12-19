@@ -45,7 +45,8 @@ export async function openLogin(page: Page): Promise<void> {
 }
 
 export async function fillLoginForm(page: Page, players: string[]): Promise<void> {
-  await page.getByRole('combobox').selectOption(String(players.length));
+  const countLabel = players.length === 2 ? /2 игрока/ : /1 игрок/;
+  await page.getByRole('button', { name: countLabel }).click();
 
   for (const [index, name] of players.entries()) {
     await page.getByLabel(`Введите имя игрока ${index + 1}`).fill(name);

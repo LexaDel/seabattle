@@ -9,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 test('shows a single player form by default', async ({ page }) => {
   await openLogin(page);
 
-  await expect(page.getByRole('combobox')).toHaveValue('1');
+  await expect(page.getByRole('button', { name: /1 игрок/ })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByLabel('Введите имя игрока 1')).toBeVisible();
   await expect(page.getByLabel('Введите имя игрока 2')).toHaveCount(0);
 });
@@ -17,10 +17,10 @@ test('shows a single player form by default', async ({ page }) => {
 test('adds and removes the second player form when the player count changes', async ({ page }) => {
   await openLogin(page);
 
-  await page.getByRole('combobox').selectOption('2');
+  await page.getByRole('button', { name: /2 игрока/ }).click();
   await expect(page.getByLabel('Введите имя игрока 2')).toBeVisible();
 
-  await page.getByRole('combobox').selectOption('1');
+  await page.getByRole('button', { name: /1 игрок/ }).click();
   await expect(page.getByLabel('Введите имя игрока 2')).toHaveCount(0);
 });
 
