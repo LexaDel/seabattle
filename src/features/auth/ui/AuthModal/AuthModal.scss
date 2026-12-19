@@ -12,9 +12,10 @@
 }
 
 .auth-modal {
-    background: $color-surface;
-    border-radius: 10px;
-    box-shadow: 0 0 24px rgb(0 0 0 / 35%);
+    background: var(--surface-panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-panel);
     max-height: calc(100vh - 48px);
     max-width: 460px;
     overflow-y: auto;
@@ -26,24 +27,29 @@
 .auth-modal-close {
     align-items: center;
     background: transparent;
-    border: 0;
-    color: $default-input-font-color;
+    border: 1px solid transparent;
+    border-radius: var(--radius-md);
+    color: var(--text-secondary);
     cursor: pointer;
-    display: flex;
+    display: inline-flex;
+    font: inherit;
     font-size: 24px;
     height: 32px;
     justify-content: center;
+    line-height: 1;
+    padding: 0;
     position: absolute;
     right: 12px;
     top: 12px;
     width: 32px;
 
     &:hover {
-        color: $color-primary;
+        background: var(--surface-raised);
+        color: var(--text-primary);
     }
 
     &:focus-visible {
-        outline: 2px solid $color-primary;
+        outline: 2px solid var(--accent-blue-fg);
         outline-offset: 2px;
     }
 }
