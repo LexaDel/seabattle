@@ -1,26 +1,104 @@
 @use 'shared/styles/variables' as *;
 
 .board .seabattle-field .cell {
-    border-bottom: 1px solid $color-border-dark;
-    border-right: 1px solid $color-border-dark;
-    cursor: pointer;
-    display: block;
+  background: var(--cell-empty);
+  border-bottom: 1px solid var(--cell-border);
+  border-right: 1px solid var(--cell-border);
+  cursor: pointer;
+  display: block;
+  min-height: 0;
+  min-width: 0;
+  padding: 0;
+  position: relative;
+  transition:
+    background var(--transition-fast),
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
 
-    &.hit,
-    &.miss {
-        background-image: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAB0AAAAdCAMAAABhTZc9AAAAqFBMVEUAAAD////+/v7////////5+fn29vbPz8/7+/v6+vrQ0ND9/f339/f19fX////////9/f35+fn////////S0tLl5eXPz8/9/f38/PzR0dH39/fg4ODPz8/b29v19fX////////a2trS0tLX19fV1dXT09P////////+/v77+/v4+Pj7+/v7+/v5+fn////////V1dX4+Pj5+fn39/f19fXk5OTW1tb///8rFLhwAAAAN3RSTlMA7u3x4ds2LublNutCQPnl4t/c2jgvK+bbMS8sKCYl9PM/MywlA/rp6Oji39G7QT49OuvEtBoR/7KiUgAAAUFJREFUeAFt0umWmlAQBOC6CzLIjjCgMS7jYlw0miX9/m+W1DEOwrX+fqc4fbtBYaw1yo3JrCmQzC+REjc/rvEigb0AA+3gmw8sM4wm+MdhH98B+A0S+xVA1G0fhwD+nLbQkpIHqt/8fRIFJeJVAG71J+Y+gKUndxU7AxCb/1jzs++B3JX8pR0tmAL4CKVVGZHjbyLisVl68qySztg2ojnQVEtXpWE7On8AuObSVynY3gBYHcRVqSdgSi2OMmc2Nz/lpYZDMJF5pTmnZW6hq3kJYPyrAt/d13BNfJxk0VVuCEOPW2P7++5Z97yK/yZMMyOrVoMpm0Qm5dYm+qFByeZBHuHPhGhH1VKzudpLG8sRB1o0kmDMewatkSuymoPv5EDdeHxYnMFbOcikayq2ejkOxM2xikyCwmTNQrmZj6wp/gIyqWcdCm1MhQAAAABJRU5ErkJggg==");
-        background-repeat: no-repeat;
-    }
+  &.empty {
+    background: var(--cell-empty);
+  }
 
-    &.hit {
-        background-color: $color-hit;
-    }
+  &.highlight {
+    background: var(--cell-hover);
+    border-color: var(--cell-hover-border);
+  }
 
-    &.miss {
-        background-color: $color-miss;
-    }
+  &.ship {
+    background: var(--ship-bg);
+    border-color: var(--ship-border);
+    box-shadow: var(--ship-shadow);
+    z-index: 2;
+  }
 
-    &.highlight {
-        background-color: $color-highlight;
-    }
+  &.ship::after {
+    background: var(--ship-dot);
+    border-radius: 50%;
+    box-shadow: 0 0 6px var(--ship-border);
+    content: '';
+    height: var(--ship-dot-size);
+    inset: 50% auto auto 50%;
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: var(--ship-dot-size);
+    z-index: 3;
+  }
+
+  &.miss {
+    background: var(--cell-empty);
+    border-color: var(--cell-border);
+  }
+
+  &.miss::after {
+    background: var(--miss);
+    border-radius: 50%;
+    content: '';
+    height: 6px;
+    inset: 50% auto auto 50%;
+    position: absolute;
+    transform: translate(-50%, -50%);
+    width: 6px;
+  }
+
+  &.hit,
+  &.sunk {
+    background: var(--hit-bg);
+    border-color: var(--hit);
+    box-shadow: 0 0 0 1px var(--hit-glow);
+  }
+
+  &.hit::before,
+  &.hit::after,
+  &.sunk::before,
+  &.sunk::after {
+    background: var(--hit);
+    border-radius: 2px;
+    content: '';
+    height: 2px;
+    left: 50%;
+    position: absolute;
+    top: 50%;
+    width: 60%;
+  }
+
+  &.hit::before,
+  &.sunk::before {
+    transform: translate(-50%, -50%) rotate(45deg);
+  }
+
+  &.hit::after,
+  &.sunk::after {
+    transform: translate(-50%, -50%) rotate(-45deg);
+  }
+
+  &.sunk {
+    background: var(--sunk-bg);
+    border-color: var(--sunk);
+    box-shadow: none;
+  }
+
+  &.sunk::before,
+  &.sunk::after {
+    background: var(--sunk-x);
+  }
 }
