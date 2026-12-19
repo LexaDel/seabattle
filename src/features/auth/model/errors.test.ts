@@ -8,8 +8,10 @@ describe('getAuthErrorMessage', () => {
     expect(getAuthErrorMessage(new ApiError('Invalid email or password', 401))).toBe('Неверный email или пароль');
   });
 
-  it('preserves unknown server errors', () => {
-    expect(getAuthErrorMessage(new ApiError('Something went wrong', 500))).toBe('Something went wrong');
+  it('returns a friendly message for server errors', () => {
+    expect(getAuthErrorMessage(new ApiError('Something went wrong', 500))).toBe(
+      'Сервис временно недоступен. Попробуйте позже.',
+    );
   });
 
   it('uses the message of a regular error', () => {

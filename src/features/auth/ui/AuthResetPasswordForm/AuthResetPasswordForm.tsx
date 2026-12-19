@@ -1,6 +1,6 @@
 import type { FC, FormEvent } from 'react';
 
-import { Button, Input, Typography } from '@/shared/ui';
+import { Button, PasswordInput, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
 import { useResetPasswordMutation } from '../../api';
@@ -64,18 +64,16 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
         </Button>
       }
     >
-      <Input
+      <PasswordInput
         label="Новый пароль"
-        type="password"
         name="password"
         autoComplete="new-password"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
 
-      <Input
+      <PasswordInput
         label="Повторите пароль"
-        type="password"
         name="confirmPassword"
         autoComplete="new-password"
         value={confirmPassword}

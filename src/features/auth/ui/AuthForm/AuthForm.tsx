@@ -1,6 +1,6 @@
 import type { FC, FormEvent, ReactNode } from 'react';
 
-import { Button, Typography } from '@/shared/ui';
+import { Alert, Button, Typography } from '@/shared/ui';
 
 import './AuthForm.scss';
 
@@ -38,11 +38,7 @@ export const AuthForm: FC<AuthFormProps> = ({
 
       {children}
 
-      {error !== null && (
-        <Typography variant="small" color="inherit" className="auth-form-error" role="alert">
-          {error}
-        </Typography>
-      )}
+      {error !== null && <Alert variant="error">{error}</Alert>}
 
       <Button primary type="submit" disabled={submitting}>
         {submitting ? submittingLabel : submitLabel}
