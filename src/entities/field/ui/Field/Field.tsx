@@ -32,8 +32,8 @@ export const Field: FC<FieldProps> = ({ playerID = 'bot', field, onCellClick }) 
     <div
       className={className}
       style={{
-        gridTemplateColumns: `var(--field-coord-size) repeat(${columnCount}, minmax(0, 1fr))`,
-        gridTemplateRows: `var(--field-coord-size) repeat(${field.length}, minmax(0, 1fr))`,
+        gridTemplateColumns: `var(--field-coord-size) repeat(${columnCount}, var(--cell-size))`,
+        gridTemplateRows: `var(--field-coord-size) repeat(${field.length}, var(--cell-size))`,
       }}
     >
       <div className="field-coord field-coord--corner" aria-hidden="true" />
