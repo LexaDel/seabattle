@@ -53,42 +53,6 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.home-card {
-    background: $color-surface;
-    border: 1px solid $color-border;
-    border-radius: 8px;
-    color: $color-primary;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: 16px;
-    text-align: left;
-
-    &:hover:not(:disabled) {
-        border-color: $color-primary;
-    }
-
-    &:focus-visible {
-        outline: 2px solid $color-primary;
-        outline-offset: 2px;
-    }
-
-    &:disabled {
-        background: #eef1f4;
-        color: $color-border-light;
-        cursor: not-allowed;
-    }
-}
-
-.home-card-title {
-    font-size: 18px;
-    font-weight: bold;
-}
-
-.home-card-description {
-    font-size: 14px;
-}
 
 .home-card-hint {
     color: $color-border-light;

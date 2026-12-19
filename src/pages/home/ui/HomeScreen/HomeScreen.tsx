@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { getAuthErrorMessage } from '@/features/auth';
-import { Button, PageHeader } from '@/shared/ui';
+import { Button, PageHeader, SelectionCard } from '@/shared/ui';
 import { useState } from 'react';
 
 import './HomeScreen.scss';
@@ -93,28 +93,28 @@ export const HomeScreen: FC<HomeScreenProps> = ({
         <PageHeader title="Играть" subtitle="Играйте локально или сразитесь с другим игроком по сети." />
 
         <nav className="home-menu" aria-label="Главное меню">
-          <button type="button" className="home-card" onClick={onLocalGame}>
-            <span className="home-card-title">Локальная игра</span>
-            <span className="home-card-description">
-              Один или два игрока на этом устройстве, либо против компьютера.
-            </span>
-          </button>
+          <SelectionCard
+            title="Локальная игра"
+            description="Один или два игрока на этом устройстве, либо против компьютера."
+            onClick={onLocalGame}
+          />
 
-          <button
-            type="button"
-            className="home-card"
+          <SelectionCard
+            title="Играть по сети"
+            description={
+              <>
+                <span>Создайте комнату или войдите по коду.</span>
+                {!onlineAvailable && (
+                  <span className="home-card-hint" id={onlineHintId}>
+                    {unavailableHint}
+                  </span>
+                )}
+              </>
+            }
             disabled={!onlineAvailable}
             aria-describedby={onlineAvailable ? undefined : onlineHintId}
             onClick={onOnlineGame}
-          >
-            <span className="home-card-title">Играть по сети</span>
-            <span className="home-card-description">Создайте комнату или войдите по коду.</span>
-            {!onlineAvailable && (
-              <span className="home-card-hint" id={onlineHintId}>
-                {unavailableHint}
-              </span>
-            )}
-          </button>
+          />
         </nav>
       </div>
     </div>
