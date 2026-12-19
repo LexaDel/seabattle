@@ -34,4 +34,12 @@ describe('Field', () => {
 
     expect(() => fireEvent.click(container.querySelector('.cell') as Element)).not.toThrow();
   });
+
+  it('renders coordinate labels for rows and columns', () => {
+    const { container } = render(<Field field={createField(3)} />);
+    const coords = Array.from(container.querySelectorAll('.field-coord')).map((node) => node.textContent);
+
+    expect(coords).toEqual(['', 'А', 'Б', 'В', '1', '2', '3']);
+    expect(container.querySelectorAll('.field-coord[aria-hidden="true"]')).toHaveLength(7);
+  });
 });
