@@ -19,21 +19,22 @@ describe('ThemeToggle', () => {
   it('renders as a switch with the dark theme checked by default', () => {
     render(<ThemeToggle />);
 
-    const switchControl = screen.getByRole('switch', { name: 'Тёмная тема' });
+    const switchControl = screen.getByRole('switch', { name: 'Переключить на светлую тему' });
 
     expect(switchControl.getAttribute('aria-checked')).toBe('true');
-    expect(switchControl.textContent).toBe('Тёмная');
+    expect(switchControl.textContent).toContain('Светлая тема');
   });
 
   it('switches to light theme and updates checked state on click', async () => {
     render(<ThemeToggle />);
 
-    const switchControl = screen.getByRole('switch', { name: 'Тёмная тема' });
+    const switchControl = screen.getByRole('switch', { name: 'Переключить на светлую тему' });
 
     await userEvent.click(switchControl);
 
     expect(switchControl.getAttribute('aria-checked')).toBe('false');
-    expect(switchControl.textContent).toBe('Светлая');
+    expect(switchControl.getAttribute('aria-label')).toBe('Переключить на тёмную тему');
+    expect(switchControl.textContent).toContain('Тёмная тема');
     expect(document.documentElement.getAttribute('data-theme')).toBe('light');
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('light');
   });
@@ -43,12 +44,12 @@ describe('ThemeToggle', () => {
 
     render(<ThemeToggle />);
 
-    const switchControl = screen.getByRole('switch', { name: 'Тёмная тема' });
+    const switchControl = screen.getByRole('switch', { name: 'Переключить на тёмную тему' });
 
     await userEvent.click(switchControl);
 
     expect(switchControl.getAttribute('aria-checked')).toBe('true');
-    expect(switchControl.textContent).toBe('Тёмная');
+    expect(switchControl.getAttribute('aria-label')).toBe('Переключить на светлую тему');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('dark');
   });

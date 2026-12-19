@@ -90,7 +90,7 @@ export const UserMenu: FC = () => {
 
   return (
     <div className="layout-user">
-      <div className="layout-user__menu" ref={menuRef}>
+      <div className="layout-user__menu layout-user__menu--desktop" ref={menuRef}>
         <Button
           ref={triggerRef}
           size="sm"
@@ -132,6 +132,19 @@ export const UserMenu: FC = () => {
             </button>
           </div>
         )}
+      </div>
+
+      <div className="layout-user__mobile-actions" aria-label="Аккаунт">
+        <button type="button" className="layout-user__mobile-item" onClick={handleProfileClick}>
+          <Typography as="span" variant="small" color="inherit">
+            Профиль
+          </Typography>
+        </button>
+        <button type="button" className="layout-user__mobile-item" onClick={handleLogoutClick}>
+          <Typography as="span" variant="small" color="inherit">
+            Выйти
+          </Typography>
+        </button>
       </div>
     </div>
   );

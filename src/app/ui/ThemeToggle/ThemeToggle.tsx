@@ -1,5 +1,7 @@
 import type { FC } from 'react';
 
+import { Typography } from '@/shared/ui';
+
 import { useTheme } from '../../lib';
 
 import './ThemeToggle.scss';
@@ -7,6 +9,7 @@ import './ThemeToggle.scss';
 export const ThemeToggle: FC = () => {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
+  const label = isDark ? 'Светлая тема' : 'Тёмная тема';
 
   return (
     <button
@@ -19,8 +22,11 @@ export const ThemeToggle: FC = () => {
       onClick={toggleTheme}
     >
       <span className="theme-toggle__icon" aria-hidden="true">
-        {isDark ? '☀️' : '🌙'}
+        {isDark ? '☀' : '☾'}
       </span>
+      <Typography as="span" variant="small" color="inherit" className="theme-toggle__label">
+        {label}
+      </Typography>
     </button>
   );
 };
