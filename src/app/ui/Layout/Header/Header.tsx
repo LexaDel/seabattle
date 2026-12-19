@@ -26,7 +26,7 @@ export const Header: FC = () => {
           <span className="layout-header__brand-mark" aria-hidden="true">
             ⚓
           </span>
-          <span className="layout-header__brand-text">Seabattle</span>
+          <span className="layout-header__brand-text">Морской бой</span>
         </NavLink>
 
         <button

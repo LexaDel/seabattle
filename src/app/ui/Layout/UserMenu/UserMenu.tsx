@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { useAuth } from '@/features/auth';
-import { Button } from '@/shared/ui';
+import { Avatar, Button } from '@/shared/ui';
 import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
@@ -55,6 +55,8 @@ export const UserMenu: FC = () => {
     void logout();
   };
 
+  const initials = user.displayName.trim().slice(0, 1).toUpperCase() || 'U';
+
   return (
     <div className="layout-user">
       <div className="layout-user__menu" ref={menuRef}>
@@ -66,7 +68,10 @@ export const UserMenu: FC = () => {
           aria-expanded={isOpen}
           onClick={() => setIsOpen((open) => !open)}
         >
-          {user.displayName}
+          <Avatar size="sm" className="layout-user__avatar" aria-hidden="true">
+            {initials}
+          </Avatar>
+          <span className="layout-user__name">{user.displayName}</span>
         </Button>
         {isOpen && (
           <div className="layout-user__dropdown" role="menu" aria-label="Меню пользователя">
