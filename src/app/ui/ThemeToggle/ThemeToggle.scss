@@ -1,6 +1,6 @@
 .theme-toggle {
   align-items: center;
-  background: var(--bg-surface);
+  background: var(--surface-panel);
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
   color: var(--text-primary);
@@ -16,12 +16,12 @@
   width: 40px;
 
   &:hover {
-    background: var(--bg-surface-hover);
-    border-color: var(--line-strong);
+    background: var(--surface-raised);
+    border-color: var(--line-hover);
   }
 
   &:focus-visible {
-    outline: 2px solid var(--border-focus);
+    outline: 2px solid var(--accent-blue-fg);
     outline-offset: 2px;
   }
 }
