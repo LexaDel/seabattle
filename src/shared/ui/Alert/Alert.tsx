@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import './Alert.scss';
 
 export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
-  variant: 'error' | 'success';
+  variant: 'error' | 'success' | 'warning';
   icon?: ReactNode;
   children: ReactNode;
 }
@@ -14,7 +14,7 @@ export const Alert: FC<AlertProps> = ({ variant, icon, className, children, role
   <div
     {...props}
     className={clsx('ui-alert', `ui-alert--${variant}`, className)}
-    role={role ?? (variant === 'error' ? 'alert' : 'status')}
+    role={role ?? (variant === 'error' ? 'alert' : variant === 'success' ? 'status' : undefined)}
   >
     {icon !== undefined && (
       <span className="ui-alert__icon" aria-hidden="true">

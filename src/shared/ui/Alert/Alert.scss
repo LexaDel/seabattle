@@ -20,6 +20,12 @@
   color: var(--accent-cyan-fg);
 }
 
+.ui-alert--warning {
+  background: rgb(245 158 11 / 12%);
+  border-color: rgb(245 158 11 / 35%);
+  color: var(--accent-gold);
+}
+
 .ui-alert__icon {
   display: inline-flex;
   flex-shrink: 0;

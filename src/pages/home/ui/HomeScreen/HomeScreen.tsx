@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { getAuthErrorMessage } from '@/features/auth';
-import { Button, PageHeader, SelectionCard } from '@/shared/ui';
+import { Alert, Button, PageHeader, SelectionCard } from '@/shared/ui';
 import { useState } from 'react';
 
 import './HomeScreen.scss';
@@ -55,7 +55,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({
     <div className="home">
       <div className="home-main">
         {restoreError !== null && (
-          <div className="home-banner home-banner-error" role="alert">
+          <Alert variant="error" className="home-banner">
             <span>{restoreError}</span>
             <Button
               size="small"
@@ -65,11 +65,11 @@ export const HomeScreen: FC<HomeScreenProps> = ({
             >
               Повторить
             </Button>
-          </div>
+          </Alert>
         )}
 
         {user !== null && !user.emailVerified && (
-          <div className="home-banner home-banner-warning">
+          <Alert variant="warning" className="home-banner">
             <span>Подтвердите email, чтобы открыть сетевую игру и профиль.</span>
             <Button
               size="small"
@@ -81,14 +81,11 @@ export const HomeScreen: FC<HomeScreenProps> = ({
               {resendState === 'sending' ? 'Отправляем…' : 'Отправить письмо ещё раз'}
             </Button>
             {resendMessage !== null && (
-              <span
-                className={resendState === 'error' ? 'home-banner-error-text' : 'home-banner-success-text'}
-                role={resendState === 'error' ? 'alert' : 'status'}
-              >
+              <span className={resendState === 'error' ? 'home-banner-error-text' : 'home-banner-success-text'} role={resendState === 'error' ? 'alert' : 'status'}>
                 {resendMessage}
               </span>
             )}
-          </div>
+          </Alert>
         )}
         <PageHeader title="Играть" subtitle="Играйте локально или сразитесь с другим игроком по сети." />
 

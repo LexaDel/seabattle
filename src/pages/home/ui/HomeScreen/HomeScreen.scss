@@ -11,23 +11,17 @@
 
 .home-banner {
     align-items: center;
-    border-radius: 6px;
     display: flex;
     flex-wrap: wrap;
-    font-size: 14px;
     gap: 8px 12px;
     margin: 0 0 16px;
-    padding: 10px 12px;
 }
 
-.home-banner-error {
-    background: #fdecea;
-    color: #8a1c12;
-}
-
-.home-banner-warning {
-    background: #fff6db;
-    color: #6b4e00;
+.home-banner > .ui-alert__content {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 12px;
 }
 
 .home-banner-error-text {

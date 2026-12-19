@@ -7,7 +7,6 @@ import { useState } from 'react';
 import { createQueryClient } from '../../lib';
 import { AppRouter } from '../../router';
 
-import './App.scss';
 
 export const App: FC = () => {
   const [queryClient] = useState(createQueryClient);
