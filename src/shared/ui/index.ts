@@ -26,6 +26,8 @@ export { ProgressBar } from './ProgressBar';
 export type { ProgressBarColor, ProgressBarProps } from './ProgressBar';
 export { SelectionCard } from './SelectionCard';
 export type { SelectionCardProps } from './SelectionCard';
+export { Typography } from './Typography';
+export type { TypographyColor, TypographyProps, TypographyVariant, TypographyWeight } from './Typography';
 export { WinRateRing } from './WinRateRing';
 export type { WinRateRingLegendItem, WinRateRingProps } from './WinRateRing';
 export { Input, type InputProps } from './Input';

@@ -160,4 +160,99 @@ describe('OnlineLobbyScreen', () => {
 
     expect(lobby.retryConnection).toHaveBeenCalledTimes(1);
   });
+
+  it('shows connection status for connecting, online and error states', () => {
+    lobby.connectionStatus = 'connecting';
+    const { rerender } = render(<OnlineLobbyScreen onBack={vi.fn()} />);
+    expect(screen.getByRole('status').textContent).toBe('Подключаемся к серверу…');
+
+    lobby.connectionStatus = 'online';
+    rerender(<OnlineLobbyScreen onBack={vi.fn()} />);
+    expect(screen.getByRole('status').textContent).toBe('Сервер доступен');
+
+    lobby.connectionStatus = 'error';
+    rerender(<OnlineLobbyScreen onBack={vi.fn()} />);
+    expect(screen.getByRole('status').textContent).toBe('Нет соединения с сервером');
+  });
+
+  it('shows pending states for create, join and reconnect actions', () => {
+    lobby.pendingAction = 'create';
+    const { rerender } = render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    const createButton = screen.getByRole('button', { name: 'Создаём…' }) as HTMLButtonElement;
+    expect(createButton.disabled).toBe(true);
+    expect(createButton.getAttribute('aria-busy')).toBe('true');
+
+    lobby.pendingAction = 'join';
+    rerender(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    const joinButton = screen.getByRole('button', { name: 'Входим…' }) as HTMLButtonElement;
+    expect(joinButton.disabled).toBe(true);
+    expect(joinButton.getAttribute('aria-busy')).toBe('true');
+
+    lobby.restoreCode = 'ABC23456';
+    lobby.pendingAction = 'reconnect';
+    rerender(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    const reconnectButton = screen.getByRole('button', { name: 'Восстанавливаем…' }) as HTMLButtonElement;
+    expect(reconnectButton.disabled).toBe(true);
+    expect(reconnectButton.getAttribute('aria-busy')).toBe('true');
+    expect((screen.getByRole('button', { name: 'Не сейчас' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('shows pending states for ready, start and leave actions', () => {
+    lobby.room = createRoomView({
+      players: [
+        { ...LOBBY_HOST, ready: true },
+        { ...LOBBY_GUEST, ready: true },
+      ],
+    });
+    lobby.pendingAction = 'ready';
+    const { rerender } = render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    const readyButton = screen.getByRole('button', { name: 'Сохраняем…' }) as HTMLButtonElement;
+    expect(readyButton.disabled).toBe(true);
+    expect(readyButton.getAttribute('aria-busy')).toBe('true');
+
+    lobby.pendingAction = 'start';
+    rerender(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    const startButton = screen.getByRole('button', { name: 'Начинаем…' }) as HTMLButtonElement;
+    expect(startButton.disabled).toBe(true);
+    expect(startButton.getAttribute('aria-busy')).toBe('true');
+
+    lobby.pendingAction = 'leave';
+    rerender(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    const leaveButton = screen.getByRole('button', { name: 'Выходим…' }) as HTMLButtonElement;
+    expect(leaveButton.disabled).toBe(true);
+    expect(leaveButton.getAttribute('aria-busy')).toBe('true');
+  });
+
+  it('surrender leaves the active game through the online game back action', async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    lobby.room = createRoomView({ status: 'IN_PROGRESS' });
+    lobby.gameView = createPlayerGameView();
+    lobby.surrenderRoom.mockResolvedValue(true);
+    render(<OnlineLobbyScreen onBack={onBack} />);
+
+    await user.click(screen.getByRole('button', { name: '← На главную' }));
+
+    expect(lobby.surrenderRoom).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(onBack).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('shows the surrender pending state on the online game back action', () => {
+    lobby.room = createRoomView({ status: 'IN_PROGRESS' });
+    lobby.gameView = createPlayerGameView();
+    lobby.pendingAction = 'leave';
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    const backButton = screen.getByRole('button', { name: 'Выходим…' }) as HTMLButtonElement;
+    expect(backButton.disabled).toBe(true);
+    expect(backButton.getAttribute('aria-busy')).toBe('true');
+  });
 });

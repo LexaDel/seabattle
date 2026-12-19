@@ -1,4 +1,8 @@
-import { forwardRef, useId, type InputHTMLAttributes, type ReactNode } from 'react';
+import type { InputHTMLAttributes, ReactNode } from 'react';
+
+import { forwardRef, useId } from 'react';
+
+import type { InputVariant } from './SimpleInput';
 
 import { FormField } from '../FormField';
 import { SimpleInput } from './SimpleInput';
@@ -11,6 +15,7 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   hint?: ReactNode;
   valid?: boolean;
   icon?: ReactNode;
+  variant?: InputVariant;
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(

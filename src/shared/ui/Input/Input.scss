@@ -40,6 +40,13 @@
   }
 }
 
+.ui-input--code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .ui-input--valid {
   border-color: var(--tint-win-b);
 }

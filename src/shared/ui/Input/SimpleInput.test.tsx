@@ -48,4 +48,10 @@ describe('SimpleInput', () => {
     expect(input.className).toContain('custom-input');
     expect(ref.current).toBe(input);
   });
+
+  it('applies the code variant class', () => {
+    render(<SimpleInput aria-label="Code" variant="code" />);
+
+    expect(screen.getByLabelText('Code').className).toContain('ui-input--code');
+  });
 });

@@ -86,4 +86,10 @@ describe('Input', () => {
     expect(input.className).toContain('custom-input');
     expect(ref.current).toBe(input);
   });
+
+  it('applies the code variant', () => {
+    render(<Input aria-label="Код комнаты" variant="code" />);
+
+    expect(screen.getByLabelText('Код комнаты').className).toContain('ui-input--code');
+  });
 });

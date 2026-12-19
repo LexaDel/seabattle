@@ -13,9 +13,10 @@ interface OnlineGameProps {
   currentUserId: string;
   onShot?: (x: number, y: number) => void;
   onBack: () => void;
+  backPending?: boolean;
 }
 
-export const OnlineGame: FC<OnlineGameProps> = ({ view, currentUserId, onShot, onBack }) => {
+export const OnlineGame: FC<OnlineGameProps> = ({ view, currentUserId, onShot, onBack, backPending = false }) => {
   const gameView = useOnlineGameView(view, currentUserId);
   const currentPlayer = view.game.players.find((player) => player.id === currentUserId);
   const isMyTurn = view.game.currentTurnUserId === currentUserId;
@@ -23,8 +24,8 @@ export const OnlineGame: FC<OnlineGameProps> = ({ view, currentUserId, onShot, o
   return (
     <div className="online-game">
       <div className="online-game-header">
-        <Button size="small" onClick={onBack}>
-          ← На главную
+        <Button size="small" disabled={backPending} aria-busy={backPending} onClick={onBack}>
+          {backPending ? 'Выходим…' : '← На главную'}
         </Button>
         <div className="online-game-session">
           <span>Вы: {currentPlayer?.displayName}</span>

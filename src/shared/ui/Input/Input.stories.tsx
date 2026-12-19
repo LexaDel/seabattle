@@ -71,6 +71,19 @@ export const Disabled: Story = {
   },
 };
 
+export const Code: Story = {
+  args: {
+    label: 'Код комнаты',
+    placeholder: 'ABC23456',
+    variant: 'code',
+    maxLength: 8,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByLabelText('Код комнаты').className).toContain('ui-input--code');
+  },
+};
+
 export const LongText: Story = {
   args: {
     label: 'Очень длинная метка поля для проверки переноса и в ограниченной ширине',
