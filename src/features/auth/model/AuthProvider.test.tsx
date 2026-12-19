@@ -212,7 +212,7 @@ describe('AuthProvider', () => {
       expect(result.current.status).toBe('guest');
     });
 
-    expect(result.current.restoreError).toBe('Service unavailable');
+    expect(result.current.restoreError).toBe('Сервис временно недоступен. Попробуйте позже.');
     expect(storedTokens()).toBe(JSON.stringify(TEST_TOKENS));
   });
 

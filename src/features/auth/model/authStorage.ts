@@ -2,9 +2,9 @@ import type { AuthTokens } from './types';
 
 const STORAGE_KEY = 'seabattle.auth.tokens';
 
-function getStorage(): Storage | null {
+function getStorage(kind: 'local' | 'session'): Storage | null {
   try {
-    return window.localStorage;
+    return kind === 'local' ? window.localStorage : window.sessionStorage;
   } catch {
     return null;
   }
@@ -25,9 +25,7 @@ function isTokens(value: unknown): value is AuthTokens {
   );
 }
 
-export function loadTokens(): AuthTokens | null {
-  const storage = getStorage();
-
+function readTokens(storage: Storage | null): AuthTokens | null {
   if (storage === null) {
     return null;
   }
@@ -57,30 +55,42 @@ export function loadTokens(): AuthTokens | null {
   }
 }
 
-export function saveTokens(tokens: AuthTokens): void {
-  const storage = getStorage();
+export function loadTokens(): AuthTokens | null {
+  return readTokens(getStorage('local')) ?? readTokens(getStorage('session'));
+}
 
-  if (storage === null) {
+export function saveTokens(tokens: AuthTokens, rememberMe = true): void {
+  const primary = getStorage(rememberMe ? 'local' : 'session');
+  const secondary = getStorage(rememberMe ? 'session' : 'local');
+
+  try {
+    secondary?.removeItem(STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors.
+  }
+
+  if (primary === null) {
     return;
   }
 
   try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(tokens));
+    primary.setItem(STORAGE_KEY, JSON.stringify(tokens));
   } catch {
     // Storage may be unavailable (private mode, quota); the session still works in memory.
   }
 }
 
 export function clearTokens(): void {
-  const storage = getStorage();
+  for (const kind of ['local', 'session'] as const) {
+    const storage = getStorage(kind);
+    if (storage === null) {
+      continue;
+    }
 
-  if (storage === null) {
-    return;
-  }
-
-  try {
-    storage.removeItem(STORAGE_KEY);
-  } catch {
-    // Ignore storage access errors.
+    try {
+      storage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore storage access errors.
+    }
   }
 }

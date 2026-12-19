@@ -11,10 +11,10 @@ export function useLoginMutation() {
   const { setTokens } = useAuthTokens();
 
   return useMutation({
-    mutationFn: async (input: LoginInput): Promise<AuthUser> => {
+    mutationFn: async ({ rememberMe = true, ...input }: LoginInput & { rememberMe?: boolean }): Promise<AuthUser> => {
       const session = await login(input);
       queryClient.setQueryData(AUTH_ME_QUERY_KEY, session.user);
-      setTokens(session.tokens);
+      setTokens(session.tokens, rememberMe);
 
       return session.user;
     },

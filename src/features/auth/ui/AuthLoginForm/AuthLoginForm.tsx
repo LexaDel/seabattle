@@ -1,6 +1,6 @@
 import type { FC, FormEvent } from 'react';
 
-import { Button, Input, PasswordInput } from '@/shared/ui';
+import { Button, Checkbox, Input, PasswordInput } from '@/shared/ui';
 import { useState } from 'react';
 
 import { getAuthErrorMessage, useAuth, validateEmail } from '../../model';
@@ -16,6 +16,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -37,7 +38,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
     setError(null);
 
     try {
-      await login({ email: email.trim(), password });
+      await login({ email: email.trim(), password, rememberMe });
       onSuccess();
     } catch (submitError) {
       setError(getAuthErrorMessage(submitError));
@@ -81,6 +82,13 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
         autoComplete="current-password"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
+      />
+
+      <Checkbox
+        label="Запомнить меня"
+        name="rememberMe"
+        checked={rememberMe}
+        onChange={(event) => setRememberMe(event.target.checked)}
       />
     </AuthForm>
   );

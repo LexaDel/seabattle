@@ -8,6 +8,7 @@ const TOKENS = { accessToken: 'access-1', refreshToken: 'refresh-1' };
 describe('authStorage', () => {
   beforeEach(() => {
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
   afterEach(() => {
@@ -26,6 +27,22 @@ describe('authStorage', () => {
     clearTokens();
 
     expect(loadTokens()).toBeNull();
+  });
+
+  it('stores tokens in sessionStorage when remember me is disabled', () => {
+    saveTokens(TOKENS, false);
+
+    expect(window.sessionStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify(TOKENS));
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+    expect(loadTokens()).toEqual(TOKENS);
+  });
+
+  it('prefers localStorage and clears the other storage', () => {
+    window.sessionStorage.setItem(STORAGE_KEY, JSON.stringify(TOKENS));
+    saveTokens(TOKENS, true);
+
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe(JSON.stringify(TOKENS));
+    expect(window.sessionStorage.getItem(STORAGE_KEY)).toBeNull();
   });
 
   it('removes invalid JSON together with the stored key', () => {

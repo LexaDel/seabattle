@@ -34,6 +34,7 @@ describe('AuthLoginForm', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
   it('validates email and password before submitting', async () => {
@@ -55,7 +56,7 @@ describe('AuthLoginForm', () => {
     expect(api.login).not.toHaveBeenCalled();
   });
 
-  it('shows the pending state and logs in', async () => {
+  it('shows the pending state and logs in without remembering by default', async () => {
     const user = userEvent.setup();
     const { onSuccess } = renderForm();
     const deferred = createDeferred<{ user: typeof TEST_USER; tokens: typeof TEST_TOKENS }>();
@@ -74,7 +75,25 @@ describe('AuthLoginForm', () => {
       expect(onSuccess).toHaveBeenCalledTimes(1);
     });
     expect(api.login).toHaveBeenCalledWith({ email: 'alice@example.com', password: 'Password1!' });
+    expect(window.sessionStorage.getItem('seabattle.auth.tokens')).toBe(JSON.stringify(TEST_TOKENS));
+    expect(window.localStorage.getItem('seabattle.auth.tokens')).toBeNull();
+  });
+
+  it('stores tokens in localStorage when remember me is enabled', async () => {
+    const user = userEvent.setup();
+    const { onSuccess } = renderForm();
+    api.login.mockResolvedValue({ user: TEST_USER, tokens: TEST_TOKENS });
+
+    await user.type(screen.getByLabelText('Email'), 'alice@example.com');
+    await user.type(screen.getByLabelText('Пароль'), 'Password1!');
+    await user.click(screen.getByRole('checkbox', { name: 'Запомнить меня' }));
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
     expect(window.localStorage.getItem('seabattle.auth.tokens')).toBe(JSON.stringify(TEST_TOKENS));
+    expect(window.sessionStorage.getItem('seabattle.auth.tokens')).toBeNull();
   });
 
   it('shows a translated login error', async () => {

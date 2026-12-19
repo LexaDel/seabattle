@@ -6,7 +6,7 @@ export interface AuthContextValue {
   status: AuthStatus;
   user: AuthUser | null;
   restoreError: string | null;
-  login: (input: LoginInput) => Promise<AuthUser>;
+  login: (input: LoginInput & { rememberMe?: boolean }) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
   resendVerification: () => Promise<void>;
