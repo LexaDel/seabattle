@@ -1,74 +1,75 @@
 @use 'shared/styles/variables' as *;
 
 .auth-screen {
-    display: flex;
-    justify-content: center;
-    width: 100%;
+  display: flex;
+  justify-content: center;
+  width: 100%;
 }
 
 .auth-screen__layout {
-    align-items: center;
-    display: grid;
-    gap: var(--space-8);
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    max-width: 960px;
-    width: 100%;
+  align-items: center;
+  display: grid;
+  gap: var(--space-8);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  max-width: 960px;
+  width: 100%;
 }
 
 .auth-screen__aside {
-    align-items: center;
-    display: flex;
-    justify-content: center;
-    min-height: 320px;
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 320px;
 }
 
 .auth-screen__brand {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
-    max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 360px;
 }
 
 .auth-screen__brand-icon {
-    font-size: 48px;
-    line-height: 1;
+  font-size: 48px;
+  line-height: 1;
 }
 
 .auth-screen__content {
-    display: flex;
-    justify-content: center;
+  display: flex;
+  justify-content: center;
 }
 
 .auth-screen-card {
-    background: rgb(255 255 255 / 90%);
-    border-radius: 10px;
-    box-shadow: 0 0 20px rgb(0 0 0 / 35%);
-    max-width: 400px;
-    padding: 24px;
-    width: 100%;
+  background: var(--surface-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-panel);
+  max-width: 400px;
+  padding: var(--space-6);
+  width: 100%;
 }
 
 .auth-screen-header {
-    align-items: center;
-    display: flex;
-    gap: var(--space-3);
-    justify-content: space-between;
-    margin-bottom: 16px;
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
 }
 
 @media (max-width: $breakpoint-md) {
-    .auth-screen__layout {
-        grid-template-columns: minmax(0, 1fr);
-        max-width: 460px;
-    }
+  .auth-screen__layout {
+    grid-template-columns: minmax(0, 1fr);
+    max-width: 460px;
+  }
 
-    .auth-screen__aside {
-        display: none;
-    }
+  .auth-screen__aside {
+    display: none;
+  }
 }
 
 @media (max-width: $breakpoint-mobile) {
-    .auth-screen-card {
-        padding: 16px;
-    }
+  .auth-screen-card {
+    padding: var(--space-4);
+  }
 }

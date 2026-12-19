@@ -16,7 +16,14 @@
 
 .ui-ship-row--placed {
   cursor: default;
-  opacity: 0.5;
+
+  .ui-ship-row__preview {
+    opacity: 0.45;
+  }
+
+  .ui-ship-row__seg {
+    opacity: 0.7;
+  }
 }
 
 .ui-ship-row__preview {

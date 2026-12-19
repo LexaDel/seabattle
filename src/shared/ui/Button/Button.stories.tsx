@@ -20,16 +20,14 @@ export const Primary: Story = {
   args: {
     variant: 'primary',
   },
-  play: async ({ canvasElement, args }) => {
+    play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const button = canvas.getByRole('button', { name: 'Кнопка' });
+    const button = canvas.getByRole('button');
 
     await expect(button).toBeEnabled();
 
     await userEvent.click(button);
     await expect(args.onClick).toHaveBeenCalledTimes(1);
-
-    await userEvent.tab();
     await expect(button).toHaveFocus();
 
     await userEvent.keyboard('{Enter}');

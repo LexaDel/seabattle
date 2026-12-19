@@ -45,11 +45,9 @@ export const Horizontal: Story = {
     await expect(all).toHaveFocus();
 
     await userEvent.click(wins);
+    await expect(wins).toHaveFocus();
     await expect(wins.className).toContain('ui-filter-group__item--active');
     await expect(all.className).not.toContain('ui-filter-group__item--active');
-
-    await userEvent.tab();
-    await expect(wins).toHaveFocus();
   },
 };
 
