@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { getAuthErrorMessage } from '@/features/auth';
-import { Button } from '@/shared/ui';
+import { Button, PageHeader } from '@/shared/ui';
 import { useState } from 'react';
 
 import './HomeScreen.scss';
@@ -90,8 +90,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({
             )}
           </div>
         )}
-
-        <p className="home-lead">Играйте локально или сразитесь с другим игроком по сети.</p>
+        <PageHeader title="Играть" subtitle="Играйте локально или сразитесь с другим игроком по сети." />
 
         <nav className="home-menu" aria-label="Главное меню">
           <button type="button" className="home-card" onClick={onLocalGame}>
