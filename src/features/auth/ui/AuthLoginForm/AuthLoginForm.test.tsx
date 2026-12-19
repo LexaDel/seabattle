@@ -56,7 +56,7 @@ describe('AuthLoginForm', () => {
     expect(api.login).not.toHaveBeenCalled();
   });
 
-  it('shows the pending state and logs in without remembering by default', async () => {
+  it('shows the pending state and logs in with remember me enabled by default', async () => {
     const user = userEvent.setup();
     const { onSuccess } = renderForm();
     const deferred = createDeferred<{ user: typeof TEST_USER; tokens: typeof TEST_TOKENS }>();
@@ -75,11 +75,11 @@ describe('AuthLoginForm', () => {
       expect(onSuccess).toHaveBeenCalledTimes(1);
     });
     expect(api.login).toHaveBeenCalledWith({ email: 'alice@example.com', password: 'Password1!' });
-    expect(window.sessionStorage.getItem('seabattle.auth.tokens')).toBe(JSON.stringify(TEST_TOKENS));
-    expect(window.localStorage.getItem('seabattle.auth.tokens')).toBeNull();
+    expect(window.localStorage.getItem('seabattle.auth.tokens')).toBe(JSON.stringify(TEST_TOKENS));
+    expect(window.sessionStorage.getItem('seabattle.auth.tokens')).toBeNull();
   });
 
-  it('stores tokens in localStorage when remember me is enabled', async () => {
+  it('stores tokens in sessionStorage when remember me is disabled', async () => {
     const user = userEvent.setup();
     const { onSuccess } = renderForm();
     api.login.mockResolvedValue({ user: TEST_USER, tokens: TEST_TOKENS });
@@ -92,8 +92,8 @@ describe('AuthLoginForm', () => {
     await waitFor(() => {
       expect(onSuccess).toHaveBeenCalledTimes(1);
     });
-    expect(window.localStorage.getItem('seabattle.auth.tokens')).toBe(JSON.stringify(TEST_TOKENS));
-    expect(window.sessionStorage.getItem('seabattle.auth.tokens')).toBeNull();
+    expect(window.sessionStorage.getItem('seabattle.auth.tokens')).toBe(JSON.stringify(TEST_TOKENS));
+    expect(window.localStorage.getItem('seabattle.auth.tokens')).toBeNull();
   });
 
   it('shows a translated login error', async () => {

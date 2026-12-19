@@ -65,7 +65,7 @@ describe('App', () => {
   it('shows the main menu first', async () => {
     render(<App />);
 
-    expect(await screen.findByText('Seabattle')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Локальная игра/ })).toBeTruthy();
   });
 
@@ -77,7 +77,7 @@ describe('App', () => {
     expect(await screen.findByText('Выберите количество игроков')).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: /На главную/ }));
-    expect(await screen.findByText('Seabattle')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
   });
 
   it('opens the online lobby for a verified user', async () => {
@@ -113,7 +113,7 @@ describe('App', () => {
     window.history.replaceState({}, '', '/online');
     render(<App />);
 
-    expect(await screen.findByText('Seabattle')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -146,7 +146,7 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/login');
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));
-    expect(await screen.findByText('Seabattle')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -182,7 +182,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Регистрация' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));
-    expect(await screen.findByText('Seabattle')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -190,7 +190,7 @@ describe('App', () => {
     window.history.replaceState({}, '', '/unknown/path');
     render(<App />);
 
-    expect(await screen.findByText('Seabattle')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -294,7 +294,7 @@ describe('App', () => {
     expect(window.location.search).toBe('');
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));
-    expect(await screen.findByText('Seabattle')).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
