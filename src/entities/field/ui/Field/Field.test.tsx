@@ -1,4 +1,4 @@
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createField } from '../..';
@@ -21,12 +21,11 @@ describe('Field', () => {
 
   it('passes clicks with coordinates to the handler', () => {
     const onCellClick = vi.fn();
-    const { container } = render(<Field field={createField(3)} onCellClick={onCellClick} />);
-    const secondRow = container.querySelectorAll('.row')[1];
+    render(<Field field={createField(3)} onCellClick={onCellClick} />);
 
-    fireEvent.click(secondRow.querySelectorAll('.cell')[2]);
+    fireEvent.click(screen.getByRole('button', { name: 'Клетка В2' }));
 
-    expect(onCellClick).toHaveBeenCalledWith(1, 2);
+    expect(onCellClick).toHaveBeenCalledWith(2, 1);
   });
 
   it('does not throw on click without a handler', () => {
@@ -41,5 +40,18 @@ describe('Field', () => {
 
     expect(coords).toEqual(['', 'А', 'Б', 'В', '1', '2', '3']);
     expect(container.querySelectorAll('.field-coord[aria-hidden="true"]')).toHaveLength(7);
+  });
+
+  it('renders interactive cells as buttons when a click handler is provided', () => {
+    render(<Field field={createField(2)} onCellClick={vi.fn()} />);
+
+    expect(screen.getAllByRole('button')).toHaveLength(4);
+    expect(screen.getByRole('button', { name: 'Клетка А1' }).className).toContain('cell--interactive');
+  });
+
+  it('renders non-interactive cells when no click handler is provided', () => {
+    render(<Field field={createField(2)} />);
+
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
 });

@@ -1,5 +1,5 @@
 import { makeCell } from '@/test/factories';
-import { fireEvent, render } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { Row } from './Row';
@@ -12,12 +12,18 @@ describe('Row', () => {
     expect(container.querySelectorAll('.cell')).toHaveLength(2);
   });
 
-  it('passes the click handler and coordinates to a cell', () => {
+  it('passes the click handler and coordinates to an interactive cell', () => {
     const onCellClick = vi.fn();
-    const { container } = render(<Row cells={[makeCell({ x: 2, y: 5 })]} onCellClick={onCellClick} />);
+    render(<Row cells={[makeCell({ x: 2, y: 5 })]} onCellClick={onCellClick} />);
 
-    fireEvent.click(container.querySelector('.cell') as Element);
+    fireEvent.click(screen.getByRole('button', { name: 'Клетка В6' }));
 
     expect(onCellClick).toHaveBeenCalledWith(2, 5);
+  });
+
+  it('renders non-interactive cells without buttons when no handler is provided', () => {
+    render(<Row cells={[makeCell({ x: 0, y: 0 })]} />);
+
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });
