@@ -2,10 +2,12 @@
 
 .board .seabattle-field .cell {
   background: var(--cell-empty);
+  border: 0;
   border-bottom: 1px solid var(--cell-border);
   border-right: 1px solid var(--cell-border);
-  cursor: pointer;
+  color: inherit;
   display: block;
+  margin: 0;
   min-height: 0;
   min-width: 0;
   padding: 0;
@@ -101,4 +103,24 @@
   &.sunk::after {
     background: var(--sunk-x);
   }
+}
+
+.board .seabattle-field .cell--interactive {
+  cursor: pointer;
+
+  &:hover:not(:disabled, .cell--disabled) {
+    background: var(--cell-hover);
+    border-color: var(--cell-hover-border);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-cyan);
+    outline-offset: -2px;
+    z-index: 3;
+  }
+}
+
+.board .seabattle-field .cell--disabled,
+.board .seabattle-field .cell:disabled {
+  cursor: not-allowed;
 }
