@@ -1,8 +1,9 @@
 import type { FC } from 'react';
 
 import { getAuthErrorMessage, useAuth } from '@/features/auth';
+import { StatCard } from '@/entities/player';
 import { getWinRate, useProfileQuery } from '@/features/profile';
-import { Avatar, Button, PageHeader, Panel, Typography } from '@/shared/ui';
+import { Alert, Avatar, Button, PageHeader, Panel, Typography } from '@/shared/ui';
 
 import './ProfileScreen.scss';
 
@@ -15,6 +16,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
   const { data, error, isLoading, refetch } = useProfileQuery();
   const winRate = data === undefined ? null : getWinRate(data.wins, data.losses);
   const initials = user?.displayName.trim().slice(0, 1).toUpperCase() || 'U';
+  const hasNoGames = data !== undefined && data.wins === 0 && data.losses === 0;
 
   return (
     <section className="profile-screen">
@@ -46,7 +48,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
         {isLoading && <Typography role="status">Загрузка статистики…</Typography>}
 
         {error !== null && (
-          <div className="profile-screen-error" role="alert">
+          <Alert variant="error" className="profile-screen-error">
             <Typography as="span" color="inherit">
               {getAuthErrorMessage(error)}
             </Typography>
@@ -58,36 +60,22 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
             >
               Повторить
             </Button>
-          </div>
+          </Alert>
         )}
 
         {data !== undefined && (
-          <dl className="profile-screen-stats">
-            <div>
-              <Typography as="dt" variant="caption" color="muted">
-                Победы
+          <>
+            {hasNoGames && (
+              <Typography variant="body" color="secondary">
+                Сыгранных матчей пока нет.
               </Typography>
-              <Typography as="dd" variant="h2" weight="bold">
-                {data.wins}
-              </Typography>
+            )}
+            <div className="profile-screen-stats">
+              <StatCard label="Победы" value={data.wins} />
+              <StatCard label="Поражения" value={data.losses} />
+              <StatCard label="Процент побед" value={winRate === null ? '—' : `${winRate}%`} />
             </div>
-            <div>
-              <Typography as="dt" variant="caption" color="muted">
-                Поражения
-              </Typography>
-              <Typography as="dd" variant="h2" weight="bold">
-                {data.losses}
-              </Typography>
-            </div>
-            <div>
-              <Typography as="dt" variant="caption" color="muted">
-                Процент побед
-              </Typography>
-              <Typography as="dd" variant="h2" weight="bold">
-                {winRate === null ? '—' : `${winRate}%`}
-              </Typography>
-            </div>
-          </dl>
+          </>
         )}
       </Panel>
     </section>

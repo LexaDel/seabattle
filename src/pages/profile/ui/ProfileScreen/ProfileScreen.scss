@@ -40,30 +40,16 @@
     margin: 0;
 }
 
-.profile-screen-stats div {
-    border: $default-input-border;
-    border-radius: 8px;
-    padding: 16px;
-    text-align: center;
+.profile-screen-error.ui-alert {
+    justify-content: space-between;
 }
 
-.profile-screen-stats dt {
-    margin-bottom: 8px;
-}
-
-.profile-screen-stats dd {
-    margin: 0;
-}
-
-.profile-screen-error {
+.profile-screen-error .ui-alert__content {
     align-items: center;
-    background: #fdecea;
-    border-radius: 6px;
-    color: #8a1c12;
     display: flex;
+    flex-wrap: wrap;
     gap: 12px;
     justify-content: space-between;
-    padding: 10px 12px;
 }
 
 @media (max-width: $breakpoint-mobile) {

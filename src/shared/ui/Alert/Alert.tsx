@@ -2,8 +2,6 @@ import type { FC, HTMLAttributes, ReactNode } from 'react';
 
 import clsx from 'clsx';
 
-import { Typography } from '../Typography';
-
 import './Alert.scss';
 
 export interface AlertProps extends HTMLAttributes<HTMLDivElement> {
@@ -23,10 +21,6 @@ export const Alert: FC<AlertProps> = ({ variant, icon, className, children, role
         {icon}
       </span>
     )}
-    <div className="ui-alert__content">
-      <Typography as="div" variant="small" weight="regular" color="inherit">
-        {children}
-      </Typography>
-    </div>
+    <div className="ui-alert__content">{children}</div>
   </div>
 );

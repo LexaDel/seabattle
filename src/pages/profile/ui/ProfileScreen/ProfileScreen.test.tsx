@@ -38,6 +38,7 @@ describe('ProfileScreen', () => {
     profileQuery.data = { wins: 0, losses: 0 };
     render(<ProfileScreen onBack={vi.fn()} />);
 
+    expect(screen.getByText('Сыгранных матчей пока нет.')).toBeTruthy();
     expect(screen.getByText('—')).toBeTruthy();
   });
 
