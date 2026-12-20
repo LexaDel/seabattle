@@ -1,4 +1,5 @@
 ﻿import type { TestRunnerConfig } from '@storybook/test-runner';
+
 import { waitForPageReady } from '@storybook/test-runner';
 import { checkA11y, injectAxe } from 'axe-playwright';
 
@@ -9,7 +10,11 @@ const config: TestRunnerConfig = {
   async postVisit(page) {
     await waitForPageReady(page);
     // Wait for story content to be rendered (SB 11 root).
-    await page.locator('#storybook-root').first().waitFor({ state: 'attached', timeout: 10000 }).catch(() => {});
+    await page
+      .locator('#storybook-root')
+      .first()
+      .waitFor({ state: 'attached', timeout: 10000 })
+      .catch(() => {});
     await page.waitForTimeout(100);
 
     const root = page.locator('#storybook-root');

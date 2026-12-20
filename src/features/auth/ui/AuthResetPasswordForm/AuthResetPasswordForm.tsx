@@ -81,7 +81,9 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
         onChange={(event) => setConfirmPassword(event.target.value)}
       />
 
-      <Typography variant="caption">Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.</Typography>
+      <Typography variant="caption">
+        Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.
+      </Typography>
     </AuthForm>
   );
 };

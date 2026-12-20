@@ -1,7 +1,8 @@
 import type { CellView } from '@/entities/cell';
 
-import { getShipSegment } from './getShipSegment';
 import type { ShipSegmentInfo } from './getShipSegment';
+
+import { getShipSegment } from './getShipSegment';
 
 type FieldLike = Array<{ cells: CellView[] }>;
 

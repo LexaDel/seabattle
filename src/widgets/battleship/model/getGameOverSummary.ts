@@ -63,22 +63,14 @@ const getOutcome = (
   winner: BattleShipPlayerView | undefined,
   hasAmbiguousIds: boolean,
 ): GameOverOutcome => {
-  if (
-    gameView.winnerId === null ||
-    perspectivePlayer === undefined ||
-    winner === undefined ||
-    hasAmbiguousIds
-  ) {
+  if (gameView.winnerId === null || perspectivePlayer === undefined || winner === undefined || hasAmbiguousIds) {
     return 'neutral';
   }
 
   return gameView.winnerId === perspectivePlayer.id ? 'win' : 'loss';
 };
 
-const getOnlineStats = (
-  gameView: BattleShipGameView,
-  perspectivePlayer: BattleShipPlayerView,
-): GameOverStat[] => {
+const getOnlineStats = (gameView: BattleShipGameView, perspectivePlayer: BattleShipPlayerView): GameOverStat[] => {
   const statusStats = getBattleStatusStats(gameView, perspectivePlayer.id);
   const stats: GameOverStat[] = [
     { label: 'Попаданий', value: statusStats.hits },
@@ -117,10 +109,7 @@ const getLocalStats = (perspectivePlayer: BattleShipPlayerView): GameOverStat[] 
   return stats;
 };
 
-export function getGameOverSummary(
-  gameView: BattleShipGameView,
-  perspectivePlayerId?: string,
-): GameOverSummary {
+export function getGameOverSummary(gameView: BattleShipGameView, perspectivePlayerId?: string): GameOverSummary {
   const hasAmbiguousIds = hasDuplicateIds(gameView.players);
   const perspectivePlayer = resolvePerspective(gameView, perspectivePlayerId);
   const winner = findUniquePlayer(gameView.players, gameView.winnerId);
@@ -130,9 +119,7 @@ export function getGameOverSummary(
   let stats: GameOverStat[] = [];
 
   if (perspectivePlayer !== undefined && !hasAmbiguousIds) {
-    stats = isOnlineView(gameView)
-      ? getOnlineStats(gameView, perspectivePlayer)
-      : getLocalStats(perspectivePlayer);
+    stats = isOnlineView(gameView) ? getOnlineStats(gameView, perspectivePlayer) : getLocalStats(perspectivePlayer);
   }
 
   return {

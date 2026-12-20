@@ -1,14 +1,13 @@
 import type { FC } from 'react';
 
 import { useAuth } from '@/features/auth';
+import { Typography } from '@/shared/ui';
 import { MobileMenu } from '@/widgets/mobile-menu';
 import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 
-import { Typography } from '@/shared/ui';
-
-import { APP_PATHS } from '../../../router';
 import { useTheme } from '../../../lib';
+import { APP_PATHS } from '../../../router';
 import { ThemeToggle } from '../../ThemeToggle';
 import { UserMenu } from '../UserMenu';
 

@@ -17,9 +17,6 @@ export function createLocalGameView(state: State, playersProp: string[]): Battle
       ...(state[name] as PlayerInfo),
       id: name,
     })),
-    field:
-      currentTurnPlayerId === null
-        ? []
-        : markSunkShips((state[currentTurnPlayerId] as PlayerInfo).field),
+    field: currentTurnPlayerId === null ? [] : markSunkShips((state[currentTurnPlayerId] as PlayerInfo).field),
   };
 }
