@@ -42,4 +42,31 @@ describe('getShipSegment', () => {
     field[0].cells[1] = { x: 1, y: 0, state: 'hit', ship: 1, highlight: false };
     expect(getShipSegment(field, 1, 0)).toEqual({ orientation: 'horizontal', segment: 'middle' });
   });
+
+  it('handles ships on field edges', () => {
+    const empty = (x: number, y: number) => ({ x, y, state: 'empty', ship: -1, highlight: false });
+    const ship = (x: number, y: number, id: number) => ({ x, y, state: 'ship', ship: id, highlight: false });
+    const field = [
+      { x: 0, cells: [ship(0, 0, 1), ship(1, 0, 1), empty(2, 0)] },
+      { x: 1, cells: [empty(0, 1), empty(1, 1), empty(2, 1)] },
+      { x: 2, cells: [empty(0, 2), empty(1, 2), ship(2, 2, 2)] },
+    ];
+
+    expect(getShipSegment(field, 0, 0)).toEqual({ orientation: 'horizontal', segment: 'start' });
+    expect(getShipSegment(field, 1, 0)).toEqual({ orientation: 'horizontal', segment: 'end' });
+    expect(getShipSegment(field, 2, 2)).toEqual({ orientation: 'single', segment: 'single' });
+  });
+
+  it('does not merge adjacent cells that belong to different ships', () => {
+    const empty = (x: number, y: number) => ({ x, y, state: 'empty', ship: -1, highlight: false });
+    const ship = (x: number, y: number, id: number) => ({ x, y, state: 'ship', ship: id, highlight: false });
+    // Two different ships placed next to each other horizontally (invalid in game rules, but segment calc must stay local)
+    const field = [
+      { x: 0, cells: [ship(0, 0, 1), ship(1, 0, 2), empty(2, 0)] },
+      { x: 1, cells: [empty(0, 1), empty(1, 1), empty(2, 1)] },
+    ];
+
+    expect(getShipSegment(field, 0, 0)).toEqual({ orientation: 'single', segment: 'single' });
+    expect(getShipSegment(field, 1, 0)).toEqual({ orientation: 'single', segment: 'single' });
+  });
 });
