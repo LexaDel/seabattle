@@ -1,3 +1,4 @@
+/* eslint-disable no-console */
 import 'dotenv/config';
 import { hash, Algorithm } from '@node-rs/argon2';
 
