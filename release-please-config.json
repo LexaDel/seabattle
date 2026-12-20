@@ -1,9 +1,10 @@
 {
   "separate-pull-requests": false,
+  "group-pull-request-title-pattern": "chore: release ${branch}",
   "packages": {
     ".": {
       "release-type": "node",
-      "component": "seabattle",
+      "package-name": "seabattle",
       "include-component-in-tag": false
     },
     "server": {
