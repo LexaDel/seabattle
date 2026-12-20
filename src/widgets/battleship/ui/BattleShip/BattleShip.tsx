@@ -1,4 +1,4 @@
-﻿import type { FC } from 'react';
+import type { FC } from 'react';
 
 import { Field } from '@/entities/field';
 import { PlayerInfoForm } from '@/entities/player';
@@ -29,31 +29,44 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot }) => {
 
   const board =
     gameView.ownField !== undefined && gameView.enemyField !== undefined ? (
-      <div className="board-pair">
-        <section>
-          <Typography as="h2" variant="h3" className="board-title">
-            Ваше поле
+      <div className="board-pair-wrap">
+        <div className="board-status" aria-label="Игроки">
+          <Typography as="p" variant="small" weight="semibold" color={player1.id === gameView.currentTurnPlayerId ? 'primary' : 'muted'} className="board-status__name">
+            {player1.name}
           </Typography>
-          <div className="board">
-            <div className="flipper">
-              <div className="front">
-                <Field playerID="own" field={gameView.ownField} />
+          <Typography as="span" variant="caption" color="muted" className="board-status__vs">
+            vs
+          </Typography>
+          <Typography as="p" variant="small" weight="semibold" color={player2.id === gameView.currentTurnPlayerId ? 'primary' : 'muted'} className="board-status__name">
+            {player2.name}
+          </Typography>
+        </div>
+        <div className="board-pair">
+          <section>
+            <Typography as="h2" variant="h3" className="board-title">
+              Ваше поле
+            </Typography>
+            <div className="board">
+              <div className="flipper">
+                <div className="front">
+                  <Field playerID="own" field={gameView.ownField} />
+                </div>
               </div>
             </div>
-          </div>
-        </section>
-        <section>
-          <Typography as="h2" variant="h3" className="board-title">
-            Поле соперника
-          </Typography>
-          <div className="board">
-            <div className="flipper">
-              <div className="front">
-                <Field playerID="enemy" field={gameView.enemyField} onCellClick={canShoot ? onShot : undefined} />
+          </section>
+          <section>
+            <Typography as="h2" variant="h3" className="board-title">
+              Поле соперника
+            </Typography>
+            <div className="board">
+              <div className="flipper">
+                <div className="front">
+                  <Field playerID="enemy" field={gameView.enemyField} onCellClick={canShoot ? onShot : undefined} />
+                </div>
               </div>
             </div>
-          </div>
-        </section>
+          </section>
+        </div>
       </div>
     ) : (
       <div className="board">

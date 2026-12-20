@@ -35,6 +35,29 @@
   text-align: center;
 }
 
+.board-pair-wrap {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.board-status {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+  justify-content: center;
+}
+
+.board-status__name {
+  margin: 0;
+}
+
+.board-status__vs {
+  text-transform: uppercase;
+}
+
 @media (max-width: $breakpoint-layout) {
   .board-pair {
     align-items: center;
