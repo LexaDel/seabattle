@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.4](https://github.com/LexaDel/seabattle/compare/v0.6.3...v0.6.4) (2026-12-20)
+
+
+### Bug Fixes
+
+* use prod env vars only for release build step ([#60](https://github.com/LexaDel/seabattle/issues/60)) ([e0144a3](https://github.com/LexaDel/seabattle/commit/e0144a320175113ad6eb595e6a22f4dba8d52f6f))
+
 ## [0.6.3](https://github.com/LexaDel/seabattle/compare/v0.6.2...v0.6.3) (2026-12-20)
 
 
