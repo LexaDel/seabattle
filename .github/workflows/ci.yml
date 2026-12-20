@@ -95,6 +95,55 @@ jobs:
           file-coverage-mode: none
           threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
 
+  coverage-baseline:
+    name: Coverage baseline
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: seabattle
+          POSTGRES_PASSWORD: seabattle
+          POSTGRES_DB: seabattle
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
+      JWT_ACCESS_SECRET: ci-test-secret-at-least-32-characters-long
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-project
+
+      - name: Apply database migrations
+        run: yarn workspace @seabattle/server db:deploy
+
+      - name: Test and coverage
+        run: yarn test:coverage
+
+      - name: Prepare coverage baseline
+        run: |
+          mkdir -p coverage-baseline
+          cp coverage/coverage-summary.json coverage-baseline/coverage-summary.json
+
+      - name: Save coverage baseline
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: coverage-baseline
+          key: coverage-baseline-${{ github.sha }}
+
   coverage-report:
     name: Coverage report
     needs: unit
@@ -145,25 +194,15 @@ jobs:
     needs: checks
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
       - uses: ./.github/actions/setup-project
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-
-      - name: Install Playwright browser
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
 
       - name: Build Storybook
         run: yarn build-storybook
@@ -181,90 +220,14 @@ jobs:
           done
           yarn test:storybook --url http://127.0.0.1:6006 --ci
 
-  e2e:
-    name: End-to-end
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-project
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-
-      - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps
-
-      - name: Run E2E tests
-        run: yarn test:e2e
-
-      - name: Upload Playwright report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-e2e-report
-          path: |
-            playwright-report
-            test-results
-          retention-days: 7
-          if-no-files-found: ignore
-
-  visual:
-    name: Visual regression
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - uses: ./.github/actions/setup-project
-
-      - name: Cache Playwright browsers
-        uses: actions/cache@v4
-        id: playwright-cache
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
-          restore-keys: |
-            playwright-${{ runner.os }}-
-
-      - name: Install Playwright browsers
-        if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: npx playwright install --with-deps chromium
-
-      - name: Run visual regression tests
-        run: yarn test:visual
-
-      - name: Upload Playwright report
-        uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: playwright-visual-report
-          path: |
-            playwright-report
-            test-results
-          retention-days: 7
-          if-no-files-found: ignore
-
   build:
     name: Build
-    needs: [checks, unit, storybook, e2e, visual]
+    needs: [checks, unit, storybook]
     if: >-
       !cancelled() &&
       (needs.checks.result == 'success' || needs.checks.result == 'skipped') &&
       (needs.unit.result == 'success' || needs.unit.result == 'skipped') &&
-      (needs.storybook.result == 'success' || needs.storybook.result == 'skipped') &&
-      needs.e2e.result == 'success' &&
-      needs.visual.result == 'success'
+      (needs.storybook.result == 'success' || needs.storybook.result == 'skipped')
     runs-on: ubuntu-latest
 
     steps:
@@ -283,3 +246,71 @@ jobs:
           path: build
           retention-days: 7
           if-no-files-found: error
+
+  e2e:
+    name: End-to-end
+    needs: build
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-project
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: build
+
+      - name: Run E2E tests
+        run: yarn test:e2e:nobuild
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-e2e-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  visual:
+    name: Visual regression
+    needs: build
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - uses: ./.github/actions/setup-project
+
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: build
+          path: build
+
+      - name: Run visual regression tests
+        run: yarn test:visual:nobuild
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-visual-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+          if-no-files-found: ignore
