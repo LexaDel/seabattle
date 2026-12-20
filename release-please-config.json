@@ -1,12 +1,15 @@
 {
+  "separate-pull-requests": true,
   "packages": {
     ".": {
       "release-type": "node",
+      "component": "seabattle",
       "include-component-in-tag": false
     },
     "server": {
       "release-type": "node",
       "package-name": "@seabattle/server",
+      "component": "server",
       "include-component-in-tag": true
     }
   }
