@@ -10,6 +10,10 @@ permissions:
   actions: write
   contents: read
 
+env:
+  API_URL: http://localhost:3001
+  WS_URL: ws://localhost:3001
+
 jobs:
   checks:
     name: Checks
