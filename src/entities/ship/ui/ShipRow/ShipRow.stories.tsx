@@ -8,8 +8,8 @@ for (const ship of listOfShip) {
 }
 
 const shipCountsBySize = Array.from(counts.entries())
-  .map(([size, count]) => ({ size, count }))
-  .sort((a, b) => b.size - a.size);
+  .map(([size, count]): { size: number; count: number } => ({ size, count }))
+  .toSorted((a, b) => b.size - a.size);
 
 const shipNames: Record<number, string> = {
   1: 'Однопалубный',
