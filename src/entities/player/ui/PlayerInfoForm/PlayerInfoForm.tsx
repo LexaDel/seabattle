@@ -36,10 +36,10 @@ export const PlayerInfoForm: FC<PlayerInfoProps> = ({ active, player, position }
         </Typography>
       </div>
       <div className="player-shots">
-        <Typography as="div" variant="h3" color="inherit" className="player-kill">
+        <Typography as="div" variant="small" weight="semibold" color="inherit" className="player-kill">
           Убито: {player.kills}
         </Typography>
-        <Typography as="div" variant="h3" color="inherit" className="player-miss">
+        <Typography as="div" variant="small" weight="semibold" color="inherit" className="player-miss">
           Промахов: {player.misses}
         </Typography>
       </div>

@@ -1,5 +1,21 @@
 @use 'shared/styles/variables' as *;
 
+.battle-ship {
+  align-items: start;
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr) minmax(180px, 240px);
+  width: 100%;
+}
+
+.battle-ship__main {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
 .board-pair {
   align-items: flex-start;
   display: flex;
@@ -38,7 +54,15 @@
   min-width: 0;
 }
 
+.battle-status-bar {
+  width: 100%;
+}
+
 @media (max-width: $breakpoint-layout) {
+  .battle-ship {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .board-pair {
     align-items: center;
     flex-direction: column;

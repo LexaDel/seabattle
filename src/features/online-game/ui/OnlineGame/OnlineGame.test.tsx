@@ -14,8 +14,8 @@ describe('OnlineGame', () => {
 
     render(<OnlineGame view={view} currentUserId="user-1" onShot={onShot} onBack={onBack} />);
 
-    expect(screen.getByText('Alice')).toBeTruthy();
-    expect(screen.getByText('Bob')).toBeTruthy();
+    expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
     expect(screen.getByText('Вы: Alice')).toBeTruthy();
     expect(screen.getByText('Ваш ход')).toBeTruthy();
     expect(document.querySelectorAll('.cell')).toHaveLength(200);

@@ -49,6 +49,11 @@ describe('BattleShip', () => {
     expect(screen.getByText('Bob')).toBeTruthy();
     expect(document.querySelectorAll('.row')).toHaveLength(10);
     expect(document.querySelectorAll('.cell')).toHaveLength(100);
+
+    const statusBar = document.querySelector('.battle-status-bar') as HTMLElement;
+    expect(statusBar.textContent).toContain('Попаданий: 0');
+    expect(statusBar.textContent).toContain('Промахов: 0');
+    expect(statusBar.textContent).not.toContain('Точность');
   });
 
   it('applies a shot and passes the turn to the next player', () => {

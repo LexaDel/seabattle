@@ -18,9 +18,36 @@ export const Default: Story = {
   },
   render: (args) => (
     <StatusBar {...args}>
-      <StatusBarStat label="Ходов" value={12} />
       <StatusBarStat label="Попаданий" value={5} />
-      <StatusBarStat label="Точность" value="44%" />
+      <StatusBarStat label="Промахов" value={7} />
+      <StatusBarStat label="Точность" value="42%" />
+    </StatusBar>
+  ),
+};
+
+export const RealStats: Story = {
+  args: {
+    hint: 'Кликните по полю врага, чтобы выстрелить',
+    children: null,
+  },
+  render: (args) => (
+    <StatusBar {...args}>
+      <StatusBarStat label="Попаданий" value={0} />
+      <StatusBarStat label="Промахов" value={0} />
+    </StatusBar>
+  ),
+};
+
+export const LongValues: Story = {
+  args: {
+    hint: 'Кликните по полю врага, чтобы выстрелить. Точность считается только по текущему матчу.',
+    children: null,
+  },
+  render: (args) => (
+    <StatusBar {...args}>
+      <StatusBarStat label="Попаданий по палубам" value={123456} />
+      <StatusBarStat label="Промахов за текущий матч" value={987654} />
+      <StatusBarStat label="Точность текущего матча" value="100%" />
     </StatusBar>
   ),
 };
