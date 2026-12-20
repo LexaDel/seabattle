@@ -1,7 +1,7 @@
 import type { RowView } from '@/entities/field';
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, screen, userEvent } from 'storybook/test';
 
 import type { BattleShipGameView } from '../../model';
 
@@ -77,15 +77,13 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const GameOverVictory: Story = {
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
+  play: async ({ args }) => {
+    await expect(screen.getByRole('dialog', { name: 'Победа!' })).toBeVisible();
+    await expect(screen.getByText('Победил Alice')).toBeVisible();
+    await expect(screen.getByText('Попаданий')).toBeVisible();
+    await expect(screen.getByText('67%')).toBeVisible();
 
-    await expect(canvas.getByRole('dialog', { name: 'Победа!' })).toBeVisible();
-    await expect(canvas.getByText('Победил Alice')).toBeVisible();
-    await expect(canvas.getByText('Попаданий')).toBeVisible();
-    await expect(canvas.getByText('67%')).toBeVisible();
-
-    await userEvent.click(canvas.getByRole('button', { name: 'В меню' }));
+    await userEvent.click(screen.getByRole('button', { name: 'В меню' }));
     await expect(args.onBack).toHaveBeenCalledTimes(1);
   },
 };
@@ -94,15 +92,13 @@ export const GameOverNoWinner: Story = {
   args: {
     gameView: localNoWinnerView,
   },
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-
-    await expect(canvas.getByRole('dialog', { name: 'Игра окончена' })).toBeVisible();
-    await expect(canvas.getByText('Завершён без победителя')).toBeVisible();
-    await expect(canvas.queryByText(/Победил/)).toBeNull();
+  play: async ({ args }) => {
+    await expect(screen.getByRole('dialog', { name: 'Игра окончена' })).toBeVisible();
+    await expect(screen.getByText('Завершён без победителя')).toBeVisible();
+    await expect(screen.queryByText(/Победил/)).toBeNull();
 
     await userEvent.keyboard('{Escape}');
-    await expect(canvas.getByRole('dialog')).toBeVisible();
+    await expect(screen.getByRole('dialog')).toBeVisible();
     await expect(args.onBack).not.toHaveBeenCalled();
   },
 };

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { expect, fn, userEvent, within } from 'storybook/test';
+import { expect, fn, screen, userEvent } from 'storybook/test';
 
 import { GameOver } from './GameOver';
 
@@ -26,15 +26,14 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Victory: Story = {
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    const dialog = canvas.getByRole('dialog', { name: 'Победа!' });
-    const backButton = canvas.getByRole('button', { name: 'В меню' });
+  play: async ({ args }) => {
+    const dialog = screen.getByRole('dialog', { name: 'Победа!' });
+    const backButton = screen.getByRole('button', { name: 'В меню' });
 
     await expect(dialog).toBeVisible();
     await expect(backButton).toHaveFocus();
-    await expect(canvas.queryByRole('button', { name: /Ещё раз/ })).toBeNull();
-    await expect(canvasElement.textContent).not.toContain('Демо: победа');
+    await expect(screen.queryByRole('button', { name: /Ещё раз/ })).toBeNull();
+    await expect(screen.queryByText(/Демо: победа/)).toBeNull();
 
     await userEvent.click(backButton);
     await expect(args.onBack).toHaveBeenCalledTimes(1);
@@ -55,12 +54,11 @@ export const ClosedWithoutWinner: Story = {
     hasWinner: false,
     stats: [],
   },
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-    const dialog = canvas.getByRole('dialog', { name: 'Игра окончена' });
+  play: async ({ args }) => {
+    const dialog = screen.getByRole('dialog', { name: 'Игра окончена' });
 
-    await expect(canvas.getByText('Завершён без победителя')).toBeVisible();
-    await expect(canvas.queryByText(/Победил/)).toBeNull();
+    await expect(screen.getByText('Завершён без победителя')).toBeVisible();
+    await expect(screen.queryByText(/Победил/)).toBeNull();
 
     await userEvent.keyboard('{Escape}');
     await expect(dialog).toBeVisible();
