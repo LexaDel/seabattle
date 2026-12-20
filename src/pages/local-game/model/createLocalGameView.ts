@@ -1,6 +1,7 @@
 import type { BattleShipGameView, State } from '@/widgets/battleship';
 import type { PlayerInfo } from '@seabattle/game-core';
 
+import { markSunkShips } from '@/entities/field';
 import { getPlayerNames } from '@/widgets/battleship';
 import { GAME_OVER } from '@seabattle/game-core';
 
@@ -16,6 +17,9 @@ export function createLocalGameView(state: State, playersProp: string[]): Battle
       ...(state[name] as PlayerInfo),
       id: name,
     })),
-    field: currentTurnPlayerId === null ? [] : (state[currentTurnPlayerId] as PlayerInfo).field,
+    field:
+      currentTurnPlayerId === null
+        ? []
+        : markSunkShips((state[currentTurnPlayerId] as PlayerInfo).field),
   };
 }
