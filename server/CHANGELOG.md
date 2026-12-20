@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/LexaDel/seabattle/compare/server-v0.2.0...server-v0.2.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* фикс сборки сервера ([#54](https://github.com/LexaDel/seabattle/issues/54)) ([80ccad7](https://github.com/LexaDel/seabattle/commit/80ccad7256d50fe064e73baa5c02ecbbc9c40559))
+
 ## [0.2.0](https://github.com/LexaDel/seabattle/compare/server-v0.1.0...server-v0.2.0) (2026-12-20)
 
 
