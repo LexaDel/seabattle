@@ -1,7 +1,9 @@
 import type { IShip } from '@seabattle/game-core';
 import type { FC, JSX } from 'react';
 
-import { ShipForm } from '../../../ship';
+import { ShipForm } from '@/entities/ship';
+import { Typography } from '@/shared/ui';
+import clsx from 'clsx';
 
 import './PlayerInfoForm.scss';
 
@@ -24,20 +26,28 @@ function renderShips(ships: Map<number, IShip>): JSX.Element[] {
 }
 
 export const PlayerInfoForm: FC<PlayerInfoProps> = ({ active, player, position }) => {
-  const className = ['player-info-container', active && 'active', position].filter(Boolean).join(' ');
-  const playerNameCls = ['player-name', player.isPC === true && 'computer'].filter(Boolean).join(' ');
+  const className = clsx('player-info-container', active && 'active', position);
+  const playerNameCls = clsx('player-name', player.isPC && 'computer');
   return (
     <div className={className}>
-      <div className={playerNameCls}>{player.name}</div>
+      <div className={playerNameCls}>
+        <Typography as="span" variant="h2" color="inherit">
+          {player.name}
+        </Typography>
+      </div>
       <div className="player-shots">
-        <div className="player-kill">Убито: {player.kills}</div>
-        <div className="player-miss">Промахов: {player.misses}</div>
+        <Typography as="div" variant="small" weight="semibold" color="inherit" className="player-kill">
+          Убито: {player.kills}
+        </Typography>
+        <Typography as="div" variant="small" weight="semibold" color="inherit" className="player-miss">
+          Промахов: {player.misses}
+        </Typography>
       </div>
       {player.ships !== undefined && (
-        <div className="player-ships">
+        <Typography as="div" variant="body" color="inherit" className="player-ships">
           Кораблей осталось: {player.ships.size}
           {renderShips(player.ships)}
-        </div>
+        </Typography>
       )}
     </div>
   );

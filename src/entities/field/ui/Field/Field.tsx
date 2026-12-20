@@ -1,15 +1,13 @@
 import type { FC } from 'react';
 
-import type { CellView } from '../../../cell';
+import { Fragment } from 'react';
 
 import { Row } from '../Row';
+import type { RowView } from '../Row';
+
+export type { RowView };
 
 import './Field.scss';
-
-export interface RowView {
-  x: number;
-  cells: CellView[];
-}
 
 export interface FieldProps {
   playerID?: string;
@@ -17,12 +15,37 @@ export interface FieldProps {
   onCellClick?: (x: number, y: number) => void;
 }
 
+const LETTERS = 'АБВГДЕЖЗИК';
+
+function getColumnLabel(index: number): string {
+  return LETTERS[index] ?? String(index + 1);
+}
+
 export const Field: FC<FieldProps> = ({ playerID = 'bot', field, onCellClick }) => {
   const className = `seabattle-field player-${playerID}`;
+  const columnCount = field[0]?.cells.length ?? field.length;
+
   return (
-    <div className={className}>
-      {field.map((row) => (
-        <Row key={row.x.toString()} cells={row.cells} onCellClick={onCellClick} />
+    <div
+      className={className}
+      style={{
+        gridTemplateColumns: `var(--field-coord-size) repeat(${columnCount}, var(--cell-size))`,
+        gridTemplateRows: `var(--field-coord-size) repeat(${field.length}, var(--cell-size))`,
+      }}
+    >
+      <div className="field-coord field-coord--corner" aria-hidden="true" />
+      {Array.from({ length: columnCount }, (_, index) => (
+        <div key={`col-${index}`} className="field-coord field-coord--col" aria-hidden="true">
+          {getColumnLabel(index)}
+        </div>
+      ))}
+      {field.map((row, rowIndex) => (
+        <Fragment key={row.x.toString()}>
+          <div className="field-coord field-coord--row" aria-hidden="true">
+            {rowIndex + 1}
+          </div>
+          <Row cells={row.cells} onCellClick={onCellClick} field={field} />
+        </Fragment>
       ))}
     </div>
   );

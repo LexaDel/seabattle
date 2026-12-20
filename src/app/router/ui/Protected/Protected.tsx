@@ -1,8 +1,8 @@
 import type { FC } from 'react';
 
+import { useAuth } from '@/features/auth';
 import { Navigate, Outlet } from 'react-router';
 
-import { useAuth } from '../../../../features/auth';
 import { APP_PATHS } from '../../config/paths';
 
 interface ProtectedProps {

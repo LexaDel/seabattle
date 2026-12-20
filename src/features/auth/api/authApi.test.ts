@@ -4,7 +4,7 @@ const api = vi.hoisted(() => ({
   apiRequest: vi.fn(),
 }));
 
-vi.mock('../../../shared/api', () => ({
+vi.mock('@/shared/api', () => ({
   apiRequest: api.apiRequest,
 }));
 

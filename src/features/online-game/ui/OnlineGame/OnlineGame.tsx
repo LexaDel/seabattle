@@ -1,10 +1,10 @@
 import type { PlayerGameView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
 
-import { Button } from '@/shared/ui/Button';
+import { Button, Typography } from '@/shared/ui';
+import { BattleShip } from '@/widgets/battleship';
 
-import { BattleShip } from '../../../../widgets/battleship';
-import { useOnlineGameView } from '../../model/useOnlineGameView';
+import { useOnlineGameView } from '../../model';
 
 import './OnlineGame.scss';
 
@@ -13,9 +13,10 @@ interface OnlineGameProps {
   currentUserId: string;
   onShot?: (x: number, y: number) => void;
   onBack: () => void;
+  backPending?: boolean;
 }
 
-export const OnlineGame: FC<OnlineGameProps> = ({ view, currentUserId, onShot, onBack }) => {
+export const OnlineGame: FC<OnlineGameProps> = ({ view, currentUserId, onShot, onBack, backPending = false }) => {
   const gameView = useOnlineGameView(view, currentUserId);
   const currentPlayer = view.game.players.find((player) => player.id === currentUserId);
   const isMyTurn = view.game.currentTurnUserId === currentUserId;
@@ -23,16 +24,26 @@ export const OnlineGame: FC<OnlineGameProps> = ({ view, currentUserId, onShot, o
   return (
     <div className="online-game">
       <div className="online-game-header">
-        <Button size="small" onClick={onBack}>
-          ← На главную
+        <Button size="small" disabled={backPending} aria-busy={backPending} onClick={onBack}>
+          {backPending ? 'Выходим…' : '← На главную'}
         </Button>
         <div className="online-game-session">
-          <span>Вы: {currentPlayer?.displayName}</span>
-          <span role="status">{isMyTurn ? 'Ваш ход' : 'Ход соперника'}</span>
+          <Typography as="span" variant="small" weight="bold" color="inherit">
+            Вы: {currentPlayer?.displayName}
+          </Typography>
+          <Typography as="span" variant="small" weight="bold" color="inherit" role="status">
+            {isMyTurn ? 'Ваш ход' : 'Ход соперника'}
+          </Typography>
         </div>
       </div>
       <div className="online-game-content">
-        <BattleShip gameView={gameView} onShot={onShot} />
+        <BattleShip
+          gameView={gameView}
+          onShot={onShot}
+          perspectivePlayerId={currentUserId}
+          onBack={onBack}
+          backPending={backPending}
+        />
       </div>
     </div>
   );

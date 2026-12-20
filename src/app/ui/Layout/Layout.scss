@@ -1,7 +1,6 @@
-@use 'shared/styles/variables' as *;
-
 .layout {
-  background: $color-primary;
+  background: var(--surface-page);
+  color: var(--text-primary);
   display: flex;
   flex-direction: column;
   min-height: 100vh;

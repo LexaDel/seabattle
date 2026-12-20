@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
     branches: [master]
 
 permissions:
+  actions: write
   contents: read
 
 jobs:
@@ -63,6 +64,10 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+    env:
+      DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
+      JWT_ACCESS_SECRET: ci-test-secret-at-least-32-characters-long
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -77,20 +82,10 @@ jobs:
       - name: Install dependencies
         run: yarn install --frozen-lockfile
 
-      - name: Generate Prisma client
-        env:
-          DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
-        run: yarn workspace @seabattle/server db:generate
-
-      - name: Apply migrations
-        env:
-          DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
+      - name: Apply database migrations
         run: yarn workspace @seabattle/server db:deploy
 
       - name: Test and coverage
-        env:
-          DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
-          JWT_ACCESS_SECRET: ci-test-secret-at-least-32-characters-long
         run: yarn test:coverage
 
       - name: Upload coverage report
@@ -124,122 +119,6 @@ jobs:
         with:
           path: coverage-baseline
           key: coverage-baseline-${{ github.sha }}
-
-  e2e:
-    name: End-to-end
-    needs: checks
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-          cache-dependency-path: yarn.lock
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Build
-        run: yarn build
-
-      - name: Run e2e tests
-        run: >
-          docker run --rm
-          --user root
-          --ipc=host
-          -v "$PWD:/work"
-          -w /work
-          -e CI=true
-          mcr.microsoft.com/playwright:v1.66.0-noble
-          node node_modules/@playwright/test/cli.js test --project=e2e
-
-      - name: Upload e2e report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-e2e-report
-          path: |
-            playwright-report
-            test-results
-          if-no-files-found: ignore
-
-  visual:
-    name: Visual regression
-    needs: checks
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-          cache-dependency-path: yarn.lock
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Build
-        run: yarn build
-
-      - name: Run visual tests
-        run: >
-          docker run --rm
-          --user root
-          --ipc=host
-          -v "$PWD:/work"
-          -w /work
-          -e CI=true
-          mcr.microsoft.com/playwright:v1.66.0-noble
-          node node_modules/@playwright/test/cli.js test --project=chromium
-
-      - name: Upload visual report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: playwright-visual-report
-          path: |
-            playwright-report
-            test-results
-          if-no-files-found: ignore
-
-  build:
-    name: Build
-    needs: [checks, unit, e2e, visual]
-    if: "!cancelled() && needs.checks.result == 'success'"
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-          cache-dependency-path: yarn.lock
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
-
-      - name: Build
-        run: yarn build
-
-      - name: Upload build
-        uses: actions/upload-artifact@v4
-        with:
-          name: build
-          path: build
-          if-no-files-found: error
 
   coverage-report:
     name: Coverage report
@@ -285,3 +164,144 @@ jobs:
         with:
           file-coverage-mode: changes
           threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
+
+  storybook:
+    name: Storybook build and tests
+    needs: checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Build Storybook
+        run: yarn build-storybook
+
+      - name: Run Storybook interaction and a11y tests
+        run: |
+          npx serve storybook-static -l 6006 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do
+            if curl -sf http://127.0.0.1:6006/index.json > /dev/null; then
+              break
+            fi
+            sleep 1
+          done
+          yarn test:storybook --url http://127.0.0.1:6006 --ci
+
+  e2e:
+    name: End-to-end
+    needs: checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps
+
+      - name: Run E2E tests
+        run: yarn test:e2e
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-e2e-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  visual:
+    name: Visual regression
+    needs: checks
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium
+
+      - name: Run visual regression tests
+        run: yarn test:visual
+
+      - name: Upload Playwright report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: playwright-visual-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+          if-no-files-found: ignore
+
+  build:
+    name: Build
+    needs: [checks, unit, storybook, e2e, visual]
+    if: always() && needs.checks.result == 'success'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Build production bundle
+        run: yarn build
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: build
+          path: build
+          retention-days: 7
+          if-no-files-found: error

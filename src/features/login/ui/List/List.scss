@@ -1,12 +1,11 @@
-@use 'shared/styles/variables' as *;
-
-.login-container .list {
-    background-color: $color-surface;
+.list {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.login-container .login-list-container .list select {
-    font-size: $default-input-font-size;
-    height: calc(#{$default-input-height} + 4px);
-    margin: 5px 0;
-    width: 100%;
+@media (width <= 640px) {
+  .list {
+    grid-template-columns: 1fr;
+  }
 }

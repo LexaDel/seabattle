@@ -1,16 +1,89 @@
 import type { FC } from 'react';
 
+import { Button, Modal, Typography } from '@/shared/ui';
+import clsx from 'clsx';
+import { useId, useRef } from 'react';
+
+import type { GameOverOutcome, GameOverStat } from '../../model';
+
 import './GameOver.scss';
 
-interface GameOverProps {
+const MEDALS: Record<GameOverOutcome, string> = {
+  win: '🏆',
+  loss: '⚓',
+  neutral: '⚓',
+};
+
+export interface GameOverProps {
+  outcome?: GameOverOutcome;
   winner?: string;
+  hasWinner?: boolean;
+  stats?: GameOverStat[];
+  onBack?: () => void;
+  backPending?: boolean;
 }
 
-export const GameOver: FC<GameOverProps> = ({ winner }) => {
+export const GameOver: FC<GameOverProps> = ({
+  outcome = 'neutral',
+  winner,
+  hasWinner = winner !== undefined,
+  stats = [],
+  onBack,
+  backPending = false,
+}) => {
+  const backButtonRef = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const subtitleId = useId();
+
+  const title = outcome === 'win' ? 'Победа!' : outcome === 'loss' ? 'Поражение' : 'Игра окончена';
+  const subtitle =
+    winner !== undefined ? `Победил ${winner}` : hasWinner ? 'Победитель неизвестен' : 'Завершён без победителя';
+
   return (
-    <div className="game-over">
-      <h1> Игра окончена </h1>
-      <div>Победил {winner}</div>
-    </div>
+    <Modal
+      className={clsx('game-over', `game-over--${outcome}`)}
+      dialogClassName="game-over__card"
+      ariaLabelledBy={titleId}
+      ariaDescribedBy={subtitleId}
+      closeOnEscape={false}
+      closeOnBackdropClick={false}
+      initialFocusRef={backButtonRef}
+    >
+      <div className="game-over__medal" aria-hidden="true">
+        {MEDALS[outcome]}
+      </div>
+      <Typography as="h2" id={titleId} variant="h1" className="game-over__title">
+        {title}
+      </Typography>
+      <Typography as="p" id={subtitleId} variant="body" color="secondary" className="game-over__subtitle">
+        {subtitle}
+      </Typography>
+      {stats.length > 0 && (
+        <div className="game-over__stats">
+          {stats.map((stat) => (
+            <div key={stat.label} className="game-over__stat">
+              <Typography as="div" variant="caption" className="game-over__stat-label">
+                {stat.label}
+              </Typography>
+              <Typography as="div" variant="h3" color="inherit" className="game-over__stat-value">
+                {stat.value}
+              </Typography>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="game-over__actions">
+        <Button
+          ref={backButtonRef}
+          variant="primary"
+          className="game-over__action"
+          disabled={backPending}
+          aria-busy={backPending || undefined}
+          onClick={onBack}
+        >
+          {backPending ? 'Выходим…' : 'В меню'}
+        </Button>
+      </div>
+    </Modal>
   );
 };

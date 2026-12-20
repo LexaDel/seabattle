@@ -1,5 +1,7 @@
 import type { FC, ReactNode } from 'react';
 
+import { Alert, Typography } from '@/shared/ui';
+
 import '../AuthForm/AuthForm.scss';
 
 interface AuthNoticeProps {
@@ -12,13 +14,14 @@ interface AuthNoticeProps {
 export const AuthNotice: FC<AuthNoticeProps> = ({ title, tone = 'default', actions, children }) => {
   return (
     <section className="auth-form" aria-live="polite">
-      <h2 className="auth-form-title">{title}</h2>
-      <p
-        className={tone === 'error' ? 'auth-form-error' : 'auth-form-text'}
-        role={tone === 'error' ? 'alert' : undefined}
-      >
-        {children}
-      </p>
+      <Typography as="h2" variant="h2" className="auth-form-title">
+        {title}
+      </Typography>
+      {tone === 'error' ? (
+        <Alert variant="error">{children}</Alert>
+      ) : (
+        <Typography variant="body">{children}</Typography>
+      )}
       {actions !== undefined && <div className="auth-form-actions">{actions}</div>}
     </section>
   );

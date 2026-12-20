@@ -1,10 +1,10 @@
-import type { FC } from 'react';
+import type { FC, KeyboardEvent } from 'react';
 
-import { Button } from '@/shared/ui/Button';
-import { useRef, useState } from 'react';
+import { useAuth } from '@/features/auth';
+import { Avatar, Button, Typography } from '@/shared/ui';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-import { useAuth } from '../../../../features/auth';
 import { APP_PATHS } from '../../../router';
 import { useClickOutside } from '../lib/useClickOutside';
 
@@ -16,13 +16,51 @@ export const UserMenu: FC = () => {
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
-  const isAuthPage = location.pathname === APP_PATHS.login || location.pathname === APP_PATHS.signin;
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const isAuthPage =
+    location.pathname === APP_PATHS.login ||
+    location.pathname === APP_PATHS.signin ||
+    location.pathname === APP_PATHS.verifyEmail ||
+    location.pathname === APP_PATHS.resetPassword ||
+    location.pathname === APP_PATHS.legacyAuth ||
+    location.pathname === APP_PATHS.legacyRegister ||
+    location.pathname === APP_PATHS.legacyForgotPassword;
 
   useClickOutside({
     ref: menuRef,
     isActive: isOpen,
     onClose: () => setIsOpen(false),
   });
+
+  const closeMenu = () => {
+    setIsOpen(false);
+    triggerRef.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const firstItem = menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]');
+    firstItem?.focus();
+  }, [isOpen]);
+
+  const handleMenuKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeMenu();
+      return;
+    }
+
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+
+    const items = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    if (!items || items.length === 0) return;
+
+    event.preventDefault();
+    const currentIndex = Array.from(items).indexOf(document.activeElement as HTMLButtonElement);
+    const direction = event.key === 'ArrowDown' ? 1 : -1;
+    const nextIndex = currentIndex < 0 ? 0 : (currentIndex + direction + items.length) % items.length;
+    items[nextIndex]?.focus();
+  };
 
   if (user === null) {
     if (isAuthPage) {
@@ -31,7 +69,7 @@ export const UserMenu: FC = () => {
 
     return (
       <div className="layout-user">
-        <Button size="small" onClick={() => navigate(APP_PATHS.login)}>
+        <Button size="sm" variant="secondary" onClick={() => navigate(APP_PATHS.login)}>
           Войти
         </Button>
       </div>
@@ -48,28 +86,65 @@ export const UserMenu: FC = () => {
     void logout();
   };
 
+  const initials = user.displayName.trim().slice(0, 1).toUpperCase() || 'U';
+
   return (
     <div className="layout-user">
-      <div className="layout-user-menu" ref={menuRef}>
+      <div className="layout-user__menu layout-user__menu--desktop" ref={menuRef}>
         <Button
-          size="small"
-          className="layout-user-trigger"
+          ref={triggerRef}
+          size="sm"
+          variant="secondary"
+          className="layout-user__trigger"
           aria-haspopup="menu"
           aria-expanded={isOpen}
           onClick={() => setIsOpen((open) => !open)}
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowDown' && !isOpen) {
+              event.preventDefault();
+              setIsOpen(true);
+            }
+          }}
         >
-          {user.displayName}
+          <Avatar size="sm" className="layout-user__avatar" aria-hidden="true">
+            {initials}
+          </Avatar>
+          <Typography as="span" variant="small" weight="medium" color="inherit" className="layout-user__name">
+            {user.displayName}
+          </Typography>
         </Button>
         {isOpen && (
-          <div className="layout-user-dropdown" role="menu" aria-label="Меню пользователя">
-            <Button className="layout-user-menu-item" role="menuitem" onClick={handleProfileClick}>
-              Профиль
-            </Button>
-            <Button className="layout-user-menu-item" role="menuitem" onClick={handleLogoutClick}>
-              Выйти
-            </Button>
+          <div
+            className="layout-user__dropdown"
+            role="menu"
+            aria-label="Меню пользователя"
+            onKeyDown={handleMenuKeyDown}
+          >
+            <button type="button" className="layout-user__menu-item" role="menuitem" onClick={handleProfileClick}>
+              <Typography as="span" variant="caption" color="inherit">
+                Профиль
+              </Typography>
+            </button>
+            <button type="button" className="layout-user__menu-item" role="menuitem" onClick={handleLogoutClick}>
+              <Typography as="span" variant="caption" color="inherit">
+                Выйти
+              </Typography>
+            </button>
           </div>
         )}
+      </div>
+
+      <div className="layout-user__mobile-actions" aria-label="Аккаунт">
+        <button type="button" className="layout-user__mobile-item" onClick={handleProfileClick}>
+          <Typography as="span" variant="small" color="inherit">
+            Профиль
+          </Typography>
+        </button>
+        <button type="button" className="layout-user__mobile-item" onClick={handleLogoutClick}>
+          <Typography as="span" variant="small" color="inherit">
+            Выйти
+          </Typography>
+        </button>
       </div>
     </div>
   );

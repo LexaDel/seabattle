@@ -1,13 +1,16 @@
-import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
-
 import type { FC, FormEvent } from 'react';
 
+import { Button, Input, PasswordInput, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
-import { useRegisterMutation } from '../../api/useRegisterMutation';
-import { getAuthErrorMessage } from '../../model/errors';
-import { normalizeDisplayName, validateDisplayName, validateEmail, validatePassword } from '../../model/validation';
+import { useRegisterMutation } from '../../api';
+import {
+  getAuthErrorMessage,
+  normalizeDisplayName,
+  validateDisplayName,
+  validateEmail,
+  validatePassword,
+} from '../../model';
 import { AuthForm } from '../AuthForm';
 
 interface AuthRegisterFormProps {
@@ -75,6 +78,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         type="text"
         name="displayName"
         autoComplete="nickname"
+        autoFocus
         value={displayName}
         onChange={(event) => setDisplayName(event.target.value)}
       />
@@ -88,25 +92,23 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         onChange={(event) => setEmail(event.target.value)}
       />
 
-      <Input
+      <PasswordInput
         label="Пароль"
-        type="password"
         name="password"
         autoComplete="new-password"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
 
-      <Input
+      <PasswordInput
         label="Повторите пароль"
-        type="password"
         name="confirmPassword"
         autoComplete="new-password"
         value={confirmPassword}
         onChange={(event) => setConfirmPassword(event.target.value)}
       />
 
-      <p className="auth-form-hint">Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.</p>
+      <Typography variant="caption">Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.</Typography>
     </AuthForm>
   );
 };

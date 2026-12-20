@@ -1,14 +1,10 @@
-import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
-
 import type { FC, FormEvent } from 'react';
 
+import { Button, PasswordInput, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
-import { useResetPasswordMutation } from '../../api/useResetPasswordMutation';
-import { getAuthErrorMessage } from '../../model/errors';
-import { useAuth } from '../../model/useAuth';
-import { validatePassword } from '../../model/validation';
+import { useResetPasswordMutation } from '../../api';
+import { getAuthErrorMessage, useAuth, validatePassword } from '../../model';
 import { AuthForm } from '../AuthForm';
 
 interface AuthResetPasswordFormProps {
@@ -68,25 +64,24 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
         </Button>
       }
     >
-      <Input
+      <PasswordInput
         label="Новый пароль"
-        type="password"
         name="password"
         autoComplete="new-password"
+        autoFocus
         value={password}
         onChange={(event) => setPassword(event.target.value)}
       />
 
-      <Input
+      <PasswordInput
         label="Повторите пароль"
-        type="password"
         name="confirmPassword"
         autoComplete="new-password"
         value={confirmPassword}
         onChange={(event) => setConfirmPassword(event.target.value)}
       />
 
-      <p className="auth-form-hint">Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.</p>
+      <Typography variant="caption">Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.</Typography>
     </AuthForm>
   );
 };

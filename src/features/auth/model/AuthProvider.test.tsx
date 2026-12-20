@@ -1,11 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-
-import type { AuthUser } from './types';
-
-import { ApiError } from '../../../shared/api';
+import { ApiError } from '@/shared/api';
 import {
   AuthTestProvider,
   createDeferred,
@@ -14,7 +9,12 @@ import {
   TEST_NEW_TOKENS,
   TEST_TOKENS,
   TEST_USER,
-} from '../../../test/authTestUtils';
+} from '@/test/authTestUtils';
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { AuthUser } from './types';
+
 import { useAuth } from './useAuth';
 
 const api = vi.hoisted(() => ({
@@ -212,7 +212,7 @@ describe('AuthProvider', () => {
       expect(result.current.status).toBe('guest');
     });
 
-    expect(result.current.restoreError).toBe('Service unavailable');
+    expect(result.current.restoreError).toBe('Сервис временно недоступен. Попробуйте позже.');
     expect(storedTokens()).toBe(JSON.stringify(TEST_TOKENS));
   });
 

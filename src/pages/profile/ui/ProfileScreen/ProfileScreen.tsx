@@ -1,9 +1,9 @@
 import type { FC } from 'react';
 
-import { Button } from '@/shared/ui/Button';
-
-import { getAuthErrorMessage, useAuth } from '../../../../features/auth';
-import { getWinRate, useProfileQuery } from '../../../../features/profile';
+import { getAuthErrorMessage, useAuth } from '@/features/auth';
+import { StatCard } from '@/entities/player';
+import { getWinRate, useProfileQuery } from '@/features/profile';
+import { Alert, Avatar, Button, PageHeader, Panel, Typography } from '@/shared/ui';
 
 import './ProfileScreen.scss';
 
@@ -15,56 +15,69 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
   const { user } = useAuth();
   const { data, error, isLoading, refetch } = useProfileQuery();
   const winRate = data === undefined ? null : getWinRate(data.wins, data.losses);
+  const initials = user?.displayName.trim().slice(0, 1).toUpperCase() || 'U';
+  const hasNoGames = data !== undefined && data.wins === 0 && data.losses === 0;
 
   return (
     <section className="profile-screen">
-      <header className="profile-screen-header">
-        <div>
-          <p className="profile-screen-eyebrow">Аккаунт</p>
-          <h1 className="profile-screen-title">Профиль</h1>
-        </div>
-        <Button size="small" onClick={onBack}>
-          ← На главную
-        </Button>
-      </header>
-
-      <dl className="profile-screen-name">
-        <dt>Имя игрока</dt>
-        <dd>{user?.displayName}</dd>
-      </dl>
-
-      {isLoading && <p role="status">Загружаем статистику…</p>}
-
-      {error !== null && (
-        <div className="profile-screen-error" role="alert">
-          <span>{getAuthErrorMessage(error)}</span>
-          <Button
-            size="small"
-            onClick={() => {
-              void refetch();
-            }}
-          >
-            Повторить
+      <PageHeader
+        title="Профиль"
+        subtitle="Аккаунт"
+        actions={
+          <Button size="small" onClick={onBack}>
+            ← На главную
           </Button>
-        </div>
-      )}
+        }
+      />
 
-      {data !== undefined && (
-        <dl className="profile-screen-stats">
-          <div>
-            <dt>Победы</dt>
-            <dd>{data.wins}</dd>
-          </div>
-          <div>
-            <dt>Поражения</dt>
-            <dd>{data.losses}</dd>
-          </div>
-          <div>
-            <dt>Процент побед</dt>
-            <dd>{winRate === null ? '—' : `${winRate}%`}</dd>
-          </div>
-        </dl>
-      )}
+      <Panel className="profile-screen__panel">
+        <div className="profile-screen__identity">
+          <Avatar size="lg" aria-hidden="true">
+            {initials}
+          </Avatar>
+          <dl className="profile-screen-name">
+            <Typography as="dt" variant="caption" color="muted">
+              Имя игрока
+            </Typography>
+            <Typography as="dd" variant="body" weight="bold">
+              {user?.displayName}
+            </Typography>
+          </dl>
+        </div>
+
+        {isLoading && <Typography role="status">Загрузка статистики…</Typography>}
+
+        {error !== null && (
+          <Alert variant="error" className="profile-screen-error">
+            <Typography as="span" color="inherit">
+              {getAuthErrorMessage(error)}
+            </Typography>
+            <Button
+              size="small"
+              onClick={() => {
+                void refetch();
+              }}
+            >
+              Повторить
+            </Button>
+          </Alert>
+        )}
+
+        {data !== undefined && (
+          <>
+            {hasNoGames && (
+              <Typography variant="body" color="secondary">
+                Сыгранных матчей пока нет.
+              </Typography>
+            )}
+            <div className="profile-screen-stats">
+              <StatCard label="Победы" value={data.wins} />
+              <StatCard label="Поражения" value={data.losses} />
+              <StatCard label="Процент побед" value={winRate === null ? '—' : `${winRate}%`} />
+            </div>
+          </>
+        )}
+      </Panel>
     </section>
   );
 };

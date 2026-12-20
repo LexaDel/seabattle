@@ -1,9 +1,9 @@
+import { ApiError } from '@/shared/api';
+import { createDeferred, renderWithAuth, TEST_TOKENS, TEST_USER } from '@/test/authTestUtils';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError } from '../../../../shared/api';
-import { createDeferred, renderWithAuth, TEST_TOKENS, TEST_USER } from '../../../../test/authTestUtils';
 import { AuthLoginForm } from './AuthLoginForm';
 
 const api = vi.hoisted(() => ({
@@ -34,6 +34,7 @@ describe('AuthLoginForm', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     window.localStorage.clear();
+    window.sessionStorage.clear();
   });
 
   it('validates email and password before submitting', async () => {
@@ -55,7 +56,7 @@ describe('AuthLoginForm', () => {
     expect(api.login).not.toHaveBeenCalled();
   });
 
-  it('shows the pending state and logs in', async () => {
+  it('shows the pending state and logs in with remember me enabled by default', async () => {
     const user = userEvent.setup();
     const { onSuccess } = renderForm();
     const deferred = createDeferred<{ user: typeof TEST_USER; tokens: typeof TEST_TOKENS }>();
@@ -75,6 +76,24 @@ describe('AuthLoginForm', () => {
     });
     expect(api.login).toHaveBeenCalledWith({ email: 'alice@example.com', password: 'Password1!' });
     expect(window.localStorage.getItem('seabattle.auth.tokens')).toBe(JSON.stringify(TEST_TOKENS));
+    expect(window.sessionStorage.getItem('seabattle.auth.tokens')).toBeNull();
+  });
+
+  it('stores tokens in sessionStorage when remember me is disabled', async () => {
+    const user = userEvent.setup();
+    const { onSuccess } = renderForm();
+    api.login.mockResolvedValue({ user: TEST_USER, tokens: TEST_TOKENS });
+
+    await user.type(screen.getByLabelText('Email'), 'alice@example.com');
+    await user.type(screen.getByLabelText('Пароль'), 'Password1!');
+    await user.click(screen.getByRole('checkbox', { name: 'Запомнить меня' }));
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+    expect(window.sessionStorage.getItem('seabattle.auth.tokens')).toBe(JSON.stringify(TEST_TOKENS));
+    expect(window.localStorage.getItem('seabattle.auth.tokens')).toBeNull();
   });
 
   it('shows a translated login error', async () => {
@@ -89,6 +108,31 @@ describe('AuthLoginForm', () => {
     expect(screen.getByRole('alert').textContent).toBe('Неверный email или пароль');
     expect(screen.getByRole('button', { name: 'Войти' })).toBeTruthy();
     expect(onSuccess).not.toHaveBeenCalled();
+  });
+
+  it('focuses email on mount, submits from keyboard, and allows retry after error', async () => {
+    const user = userEvent.setup();
+    const { onSuccess } = renderForm();
+
+    expect(document.activeElement).toBe(screen.getByLabelText('Email'));
+
+    api.login.mockRejectedValueOnce(new ApiError('Invalid email or password', 401));
+
+    await user.type(screen.getByLabelText('Email'), 'alice@example.com');
+    await user.type(screen.getByLabelText('Пароль'), 'wrong{Enter}');
+
+    expect(api.login).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alert').textContent).toBe('Неверный email или пароль');
+
+    api.login.mockResolvedValueOnce({ user: TEST_USER, tokens: TEST_TOKENS });
+    await user.clear(screen.getByLabelText('Пароль'));
+    await user.type(screen.getByLabelText('Пароль'), 'Password1!');
+    await user.keyboard('{Enter}');
+
+    await waitFor(() => {
+      expect(onSuccess).toHaveBeenCalledTimes(1);
+    });
+    expect(api.login).toHaveBeenCalledTimes(2);
   });
 
   it('navigates to registration and password recovery', async () => {

@@ -1,8 +1,8 @@
+import { Ship } from '@/entities/ship';
+import { makePlayerInfo } from '@/test/factories';
 import { render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
-import { makePlayerInfo } from '../../../../test/factories';
-import { Ship } from '../../../ship';
 import { PlayerInfoForm } from './PlayerInfoForm';
 
 describe('PlayerInfoForm', () => {

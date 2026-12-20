@@ -1,11 +1,20 @@
 @use 'shared/styles/variables' as *;
 
 .board .seabattle-field {
-    border-left: 1px solid $color-border-dark;
-    border-top: 1px solid $color-border-dark;
-    display: grid;
-    grid-template-columns: repeat($field-cells, 1fr);
-    grid-template-rows: repeat($field-cells, 1fr);
-    height: 100%;
-    width: 100%;
+  --field-coord-size: 24px;
+
+  display: grid;
+  gap: var(--cell-gap);
+  width: max-content;
+}
+
+.field-coord {
+  align-items: center;
+  color: var(--text-muted);
+  display: flex;
+  font: var(--fw-regular) var(--fs-sm) / 1 var(--font-mono);
+  justify-content: center;
+  min-height: 0;
+  min-width: 0;
+  user-select: none;
 }

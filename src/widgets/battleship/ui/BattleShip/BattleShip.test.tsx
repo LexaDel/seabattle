@@ -7,10 +7,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useLocalBattleShip } from '../../../../pages/local-game/model/useLocalBattleShip';
 import { BattleShip } from './BattleShip';
 
-const LocalBattle: FC<{ players: string[]; gameMode: string }> = ({ players, gameMode }) => {
+const LocalBattle: FC<{ players: string[]; gameMode: string; onBack?: () => void }> = ({
+  players,
+  gameMode,
+  onBack,
+}) => {
   const { gameView, onShot } = useLocalBattleShip(players, gameMode);
 
-  return <BattleShip gameView={gameView} onShot={onShot} />;
+  return <BattleShip gameView={gameView} onShot={onShot} onBack={onBack} />;
 };
 
 vi.mock('@seabattle/game-core', async (importOriginal) => {
@@ -49,6 +53,11 @@ describe('BattleShip', () => {
     expect(screen.getByText('Bob')).toBeTruthy();
     expect(document.querySelectorAll('.row')).toHaveLength(10);
     expect(document.querySelectorAll('.cell')).toHaveLength(100);
+
+    const statusBar = document.querySelector('.battle-status-bar') as HTMLElement;
+    expect(statusBar.textContent).toContain('Попаданий: 0');
+    expect(statusBar.textContent).toContain('Промахов: 0');
+    expect(statusBar.textContent).not.toContain('Точность');
   });
 
   it('applies a shot and passes the turn to the next player', () => {
@@ -77,24 +86,45 @@ describe('BattleShip', () => {
   });
 
   it('shows the game over screen when the game is finished', () => {
+    const onBack = vi.fn();
     plyMock.mockImplementationOnce((cell, player) => ({
       gameState: GAME_OVER,
       message: 'Игра окончена',
       player,
       winner: player.name,
     }));
-    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
+    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} onBack={onBack} />);
 
     fireEvent.click(document.querySelector('.cell') as HTMLElement);
 
-    expect(screen.getByText('Игра окончена')).toBeTruthy();
+    expect(screen.getByRole('dialog', { name: 'Игра окончена' })).toBeTruthy();
     expect(screen.getByText('Победил Alice')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'В меню' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
 
     act(() => {
       vi.advanceTimersByTime(STEP_TIME);
     });
 
     expect(plyMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows victory relative to the local user against the computer', () => {
+    plyMock.mockImplementationOnce((cell, player) => ({
+      gameState: GAME_OVER,
+      message: 'Игра окончена',
+      player,
+      winner: player.name,
+    }));
+    render(<LocalBattle players={['Alice']} gameMode={GAME_MODE.USER_VS_PC} />);
+
+    fireEvent.click(document.querySelector('.cell') as HTMLElement);
+
+    expect(screen.getByRole('dialog', { name: 'Победа!' })).toBeTruthy();
+    expect(screen.getByText('Победил Alice')).toBeTruthy();
+    expect(screen.getByText('Попаданий')).toBeTruthy();
+    expect(screen.queryByText('Точность')).toBeNull();
   });
 
   it('lets the computer shoot after the turn passes to it', () => {

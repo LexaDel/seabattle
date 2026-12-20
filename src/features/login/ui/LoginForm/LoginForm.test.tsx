@@ -38,7 +38,7 @@ describe('LoginForm', () => {
     const user = userEvent.setup();
     render(<LoginForm onLogin={onLogin} />);
 
-    await user.selectOptions(screen.getByRole('combobox'), '2');
+    await user.click(screen.getByRole('button', { name: /2 игрока/i }));
     await user.type(screen.getByLabelText('Введите имя игрока 1'), 'Alice');
     await user.type(screen.getByLabelText('Введите имя игрока 2'), 'Bob');
     await user.click(screen.getByRole('button', { name: 'Начать игру' }));

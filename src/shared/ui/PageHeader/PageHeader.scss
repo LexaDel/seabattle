@@ -1,0 +1,26 @@
+@use 'shared/styles/variables' as *;
+
+.ui-page-header {
+  align-items: center;
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+}
+
+.ui-page-header__subtitle {
+  margin: var(--space-1) 0 0;
+}
+
+.ui-page-header__actions {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+}
+
+@media (max-width: $breakpoint-sm) {
+  .ui-page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

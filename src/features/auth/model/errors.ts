@@ -1,4 +1,4 @@
-import { ApiError } from '../../../shared/api';
+import { ApiError } from '@/shared/api';
 
 const ERROR_MESSAGES: Record<string, string> = {
   'Email is already verified': 'Email уже подтверждён.',
@@ -16,7 +16,16 @@ const ERROR_MESSAGES: Record<string, string> = {
 
 export function getAuthErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
-    return ERROR_MESSAGES[error.message] ?? error.message;
+    const mapped = ERROR_MESSAGES[error.message];
+    if (mapped !== undefined) {
+      return mapped;
+    }
+
+    if (error.status >= 500) {
+      return 'Сервис временно недоступен. Попробуйте позже.';
+    }
+
+    return error.message;
   }
 
   if (error instanceof Error) {

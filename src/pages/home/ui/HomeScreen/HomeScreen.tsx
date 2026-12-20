@@ -1,9 +1,8 @@
 import type { FC } from 'react';
-import { Button } from '@/shared/ui/Button';
 
+import { getAuthErrorMessage } from '@/features/auth';
+import { Alert, Button, PageHeader, SelectionCard, Typography } from '@/shared/ui';
 import { useState } from 'react';
-
-import { getAuthErrorMessage } from '../../../../features/auth';
 
 import './HomeScreen.scss';
 
@@ -56,8 +55,10 @@ export const HomeScreen: FC<HomeScreenProps> = ({
     <div className="home">
       <div className="home-main">
         {restoreError !== null && (
-          <div className="home-banner home-banner-error" role="alert">
-            <span>{restoreError}</span>
+          <Alert variant="error" className="home-banner">
+            <Typography as="span" color="inherit">
+              {restoreError}
+            </Typography>
             <Button
               size="small"
               onClick={() => {
@@ -66,12 +67,14 @@ export const HomeScreen: FC<HomeScreenProps> = ({
             >
               Повторить
             </Button>
-          </div>
+          </Alert>
         )}
 
         {user !== null && !user.emailVerified && (
-          <div className="home-banner home-banner-warning">
-            <span>Подтвердите email, чтобы открыть сетевую игру и профиль.</span>
+          <Alert variant="warning" className="home-banner">
+            <Typography as="span" color="inherit">
+              Подтвердите email, чтобы открыть сетевую игру и профиль.
+            </Typography>
             <Button
               size="small"
               disabled={resendState === 'sending'}
@@ -82,41 +85,44 @@ export const HomeScreen: FC<HomeScreenProps> = ({
               {resendState === 'sending' ? 'Отправляем…' : 'Отправить письмо ещё раз'}
             </Button>
             {resendMessage !== null && (
-              <span
+              <Typography
+                as="span"
+                variant="small"
+                weight="regular"
+                color="inherit"
                 className={resendState === 'error' ? 'home-banner-error-text' : 'home-banner-success-text'}
                 role={resendState === 'error' ? 'alert' : 'status'}
               >
                 {resendMessage}
-              </span>
+              </Typography>
             )}
-          </div>
+          </Alert>
         )}
-
-        <p className="home-lead">Играйте локально или сразитесь с другим игроком по сети.</p>
+        <PageHeader title="Играть" subtitle="Играйте локально или сразитесь с другим игроком по сети." />
 
         <nav className="home-menu" aria-label="Главное меню">
-          <button type="button" className="home-card" onClick={onLocalGame}>
-            <span className="home-card-title">Локальная игра</span>
-            <span className="home-card-description">
-              Один или два игрока на этом устройстве, либо против компьютера.
-            </span>
-          </button>
+          <SelectionCard
+            title="Локальная игра"
+            description="Один или два игрока на этом устройстве, либо против компьютера."
+            onClick={onLocalGame}
+          />
 
-          <button
-            type="button"
-            className="home-card"
+          <SelectionCard
+            title="Играть по сети"
+            description={
+              <>
+                Создайте комнату или войдите по коду.
+                {!onlineAvailable && (
+                  <Typography as="span" variant="caption" id={onlineHintId} className="home-card-hint">
+                    {unavailableHint}
+                  </Typography>
+                )}
+              </>
+            }
             disabled={!onlineAvailable}
             aria-describedby={onlineAvailable ? undefined : onlineHintId}
             onClick={onOnlineGame}
-          >
-            <span className="home-card-title">Играть по сети</span>
-            <span className="home-card-description">Создайте комнату или войдите по коду.</span>
-            {!onlineAvailable && (
-              <span className="home-card-hint" id={onlineHintId}>
-                {unavailableHint}
-              </span>
-            )}
-          </button>
+          />
         </nav>
       </div>
     </div>

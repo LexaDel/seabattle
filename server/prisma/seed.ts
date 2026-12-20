@@ -1,5 +1,5 @@
+/* eslint-disable no-console */
 import 'dotenv/config';
-
 import { hash, Algorithm } from '@node-rs/argon2';
 
 import { prisma } from '../src/prisma.js';
@@ -21,7 +21,7 @@ async function main() {
   });
 
   if (existingAlice && existingBob) {
-    console.log('Development users already exist');
+    console.info('Development users already exist');
     await prisma.$disconnect();
     return;
   }
@@ -35,7 +35,7 @@ async function main() {
         emailVerifiedAt: new Date(),
       },
     });
-    console.log(`Created Alice (${aliceEmail} / ${DEV_PASSWORD})`);
+    console.info(`Created Alice (${aliceEmail} / ${DEV_PASSWORD})`);
   }
 
   if (!existingBob) {
@@ -47,7 +47,7 @@ async function main() {
         emailVerifiedAt: new Date(),
       },
     });
-    console.log(`Created Bob (${bobEmail} / ${DEV_PASSWORD})`);
+    console.info(`Created Bob (${bobEmail} / ${DEV_PASSWORD})`);
   }
 
   await prisma.$disconnect();

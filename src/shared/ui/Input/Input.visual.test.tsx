@@ -48,7 +48,7 @@ describe('Input visual styles', () => {
     expect(screen.getByText('Password').className).toContain('ui-field-label');
     expect(input.className).toContain('ui-input');
     expect(input.className).toContain('ui-input--error');
-    expect(screen.getByText('At least 8 characters').className).toContain('ui-field-hint');
+    expect(screen.queryByText('At least 8 characters')).toBeNull();
     expect(screen.getByRole('alert').textContent).toBe('Too short');
   });
 

@@ -1,44 +1,84 @@
-@use 'shared/styles/variables' as *;
-
-.ui-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.ui-field-label {
-  color: $color-primary;
-  font-size: 14px;
-  font-weight: bold;
-}
-
 .ui-input {
-  border: $default-input-border;
-  border-radius: 4px;
-  color: $default-input-font-color;
-  font-size: $default-input-font-size;
-  min-height: calc(#{$default-input-height} + 12px);
-  padding: 0 10px;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  font: var(--fs-lg) / 1.4 var(--font-body);
+  min-height: 44px;
+  padding: var(--space-3) var(--space-4);
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    box-shadow var(--transition-base);
   width: 100%;
 
+  &::placeholder {
+    color: var(--text-muted);
+  }
+
+  &:hover:not(:disabled, :focus) {
+    border-color: var(--line-hover);
+  }
+
+  &:focus {
+    background: var(--surface-panel);
+    border-color: var(--accent-blue-fg);
+    box-shadow: 0 0 0 3px rgb(56 189 248 / 15%);
+    outline: none;
+  }
+
   &:focus-visible {
-    outline: 2px solid $color-primary;
+    border-color: var(--accent-blue-fg);
+    outline: 2px solid var(--accent-blue-fg);
     outline-offset: 2px;
+  }
+
+  &:disabled {
+    background: var(--surface-panel);
+    cursor: not-allowed;
+    opacity: 0.5;
   }
 }
 
+.ui-input--code {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ui-input--valid {
+  border-color: var(--tint-win-b);
+}
+
 .ui-input--error {
-  border-color: #b42318;
+  border-color: var(--accent-coral-fg);
+
+  &:focus {
+    border-color: var(--accent-coral-fg);
+    box-shadow: var(--shadow-error);
+  }
 }
 
-.ui-field-hint {
-  color: $color-border-light;
-  font-size: 12px;
-  margin: 0;
+.ui-input-wrap {
+  align-items: center;
+  display: flex;
+  position: relative;
 }
 
-.ui-field-error {
-  color: #b42318;
-  font-size: 14px;
-  margin: 0;
+.ui-input-wrap .ui-input {
+  width: 100%;
+}
+
+.ui-input-wrap__icon {
+  align-items: center;
+  color: var(--text-muted);
+  display: inline-flex;
+  left: var(--space-4);
+  pointer-events: none;
+  position: absolute;
+}
+
+.ui-input-wrap--icon .ui-input {
+  padding-left: 44px;
 }

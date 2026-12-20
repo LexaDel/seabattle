@@ -1,55 +1,60 @@
 @use 'shared/styles/variables' as *;
 
 .player-info-container {
-    background: $color-board-bg;
-    border: 1px solid $color-border-light;
-    color: $color-surface;
-    flex: 1 1 280px;
-    height: 300px;
-    max-width: 500px;
-    min-width: 0;
-    position: relative;
+  background: var(--surface-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base);
 
-    &.active {
-        background: $color-surface;
-        color: $default-input-font-color;
-
-        .player-name {
-            border-bottom: 3px solid $default-input-font-color;
-        }
-    }
+  &.active {
+    background: var(--surface-raised);
+    border-color: var(--accent-cyan-fg);
+    color: var(--text-primary);
 
     .player-name {
-        border-bottom: 3px solid $color-text-muted;
-        font-size: 25px;
-        padding: 5px;
-        text-align: center;
-
-        &.computer {
-            font-style: italic;
-        }
+      border-bottom-color: var(--accent-cyan-fg);
     }
+  }
 
-    .player-shots {
-        font-size: 20px;
-        padding: 15px 0 15px 10px;
+  .player-name {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: var(--space-2);
+    text-align: center;
 
-        .player-kill,
-        .player-miss {
-            display: inline-block;
-            width: 50%;
-        }
+    &.computer {
+      font-style: italic;
     }
+  }
 
-    .player-ships {
-        font-size: 20px;
-        padding: 5px;
+  .player-shots {
+    display: flex;
+    gap: var(--space-2);
+
+    .player-kill,
+    .player-miss {
+      flex: 1 1 0;
+      min-width: 0;
     }
+  }
+
+  .player-ships {
+    align-items: center;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+  }
 }
 
 @media (max-width: $breakpoint-layout) {
-    .player-info-container {
-        flex: 0 0 auto;
-        width: 100%;
-    }
+  .player-info-container {
+    width: 100%;
+  }
 }

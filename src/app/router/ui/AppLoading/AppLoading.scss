@@ -1,0 +1,26 @@
+.app-loading {
+  align-items: center;
+  background: var(--surface-page);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  justify-content: center;
+  min-height: 100dvh;
+  padding: var(--space-6);
+  width: 100%;
+}
+
+.app-loading__spinner {
+  animation: app-loading-spin 0.8s linear infinite;
+  border: 3px solid var(--line);
+  border-radius: 50%;
+  border-top-color: var(--accent-cyan-fg);
+  height: 32px;
+  width: 32px;
+}
+
+@keyframes app-loading-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

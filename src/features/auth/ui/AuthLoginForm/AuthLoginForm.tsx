@@ -1,13 +1,9 @@
-import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
-
 import type { FC, FormEvent } from 'react';
 
+import { Button, Checkbox, Input, PasswordInput } from '@/shared/ui';
 import { useState } from 'react';
 
-import { getAuthErrorMessage } from '../../model/errors';
-import { useAuth } from '../../model/useAuth';
-import { validateEmail } from '../../model/validation';
+import { getAuthErrorMessage, useAuth, validateEmail } from '../../model';
 import { AuthForm } from '../AuthForm';
 
 interface AuthLoginFormProps {
@@ -20,6 +16,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -41,7 +38,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
     setError(null);
 
     try {
-      await login({ email: email.trim(), password });
+      await login({ email: email.trim(), password, rememberMe });
       onSuccess();
     } catch (submitError) {
       setError(getAuthErrorMessage(submitError));
@@ -75,17 +72,24 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
         type="email"
         name="email"
         autoComplete="email"
+        autoFocus
         value={email}
         onChange={(event) => setEmail(event.target.value)}
       />
 
-      <Input
+      <PasswordInput
         label="Пароль"
-        type="password"
         name="password"
         autoComplete="current-password"
         value={password}
         onChange={(event) => setPassword(event.target.value)}
+      />
+
+      <Checkbox
+        label="Запомнить меня"
+        name="rememberMe"
+        checked={rememberMe}
+        onChange={(event) => setRememberMe(event.target.checked)}
       />
     </AuthForm>
   );

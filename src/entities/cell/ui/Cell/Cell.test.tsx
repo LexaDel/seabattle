@@ -1,8 +1,8 @@
-import { fireEvent, render } from '@testing-library/react';
+import { makeCell } from '@/test/factories';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { CELL_STATE } from '../..';
-import { makeCell } from '../../../../test/factories';
 import { Cell } from './Cell';
 
 describe('Cell', () => {
@@ -31,5 +31,23 @@ describe('Cell', () => {
     const { container } = render(<Cell cell={makeCell()} />);
 
     expect(() => fireEvent.click(container.firstElementChild as Element)).not.toThrow();
+  });
+
+  it('renders an interactive cell as a button with an accessible label', () => {
+    render(<Cell cell={makeCell({ x: 0, y: 0 })} onCellClick={vi.fn()} />);
+
+    const button = screen.getByRole('button', { name: 'Клетка А1' });
+    expect(button.className).toBe('cell empty cell--interactive');
+  });
+
+  it('does not fire click when disabled', () => {
+    const onCellClick = vi.fn();
+    render(<Cell cell={makeCell({ x: 1, y: 2 })} onCellClick={onCellClick} disabled />);
+
+    const button = screen.getByRole('button', { name: 'Клетка Б3' });
+    expect((button as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(button);
+
+    expect(onCellClick).not.toHaveBeenCalled();
   });
 });

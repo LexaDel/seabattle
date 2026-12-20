@@ -1,9 +1,11 @@
 .player-info-container .player-ships {
-    .ship1,
-    .ship2,
-    .ship3,
-    .ship4 {
-        display: table-cell;
-        padding: 5px;
-    }
+  .ship1,
+  .ship2,
+  .ship3,
+  .ship4 {
+    color: var(--accent-cyan-fg);
+    display: inline-block;
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+  }
 }

@@ -113,7 +113,7 @@ test('login screen for one player', async ({ page }) => {
 
 test('login screen for two players', async ({ page }) => {
   await openLogin(page);
-  await page.getByRole('combobox').selectOption('2');
+  await page.getByRole('button', { name: /2 игрока/i }).click();
   await expect(page.getByLabel('Введите имя игрока 2')).toBeVisible();
   await blurActiveElement(page);
 

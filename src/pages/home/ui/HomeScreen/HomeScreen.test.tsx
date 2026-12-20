@@ -1,11 +1,11 @@
+import { ApiError } from '@/shared/api';
+import { createDeferred, renderWithAuth } from '@/test/authTestUtils';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { HomeUser } from './HomeScreen';
 
-import { ApiError } from '../../../../shared/api';
-import { createDeferred, renderWithAuth } from '../../../../test/authTestUtils';
 import { HomeScreen } from './HomeScreen';
 
 const defaultProps = {
@@ -30,6 +30,8 @@ describe('HomeScreen', () => {
   it('offers a local game to a guest and locks online features', () => {
     renderHome();
 
+    expect(screen.getByRole('heading', { name: 'Играть' })).toBeTruthy();
+
     expect(screen.getAllByText('Войдите в аккаунт')).toHaveLength(1);
 
     const localButton = screen.getByRole('button', { name: /Локальная игра/ }) as HTMLButtonElement;
@@ -51,9 +53,7 @@ describe('HomeScreen', () => {
     renderHome({ user: { displayName: 'Alice', emailVerified: false } });
 
     expect(screen.getAllByText('Подтвердите email')).toHaveLength(1);
-    expect(
-      screen.getByText('Подтвердите email, чтобы открыть сетевую игру и профиль.'),
-    ).toBeTruthy();
+    expect(screen.getByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeTruthy();
 
     const onlineButton = screen.getByRole('button', { name: /Играть по сети/ }) as HTMLButtonElement;
     expect(onlineButton.disabled).toBe(true);

@@ -1,10 +1,8 @@
 import type { FC } from 'react';
 
+import { AuthLayout, AuthNotice, AuthRegisterForm } from '@/features/auth';
+import { Button } from '@/shared/ui';
 import { useState } from 'react';
-
-import { Button } from '@/shared/ui/Button';
-
-import { AuthLayout, AuthNotice, AuthRegisterForm } from '../../../../features/auth';
 
 interface RegisterScreenProps {
   onBack: () => void;

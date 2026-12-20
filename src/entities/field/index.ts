@@ -1,7 +1,6 @@
-export { Field } from './ui/Field';
-export type { FieldProps, RowView } from './ui/Field';
-export { Row } from './ui/Row';
-export type { RowProps } from './ui/Row';
+export { Field, Row } from './ui';
+export type { FieldProps, RowProps, RowView } from './ui';
 
 export { checkCoordinate, createField, fillRandom, ORIENTATION, SIZE_FIELD } from '@seabattle/game-core';
+export { markSunkShips } from './lib';
 export type { RandomFn, Row as RowModel } from '@seabattle/game-core';

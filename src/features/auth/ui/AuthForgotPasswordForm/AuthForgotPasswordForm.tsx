@@ -1,13 +1,10 @@
-import { Button } from '@/shared/ui/Button';
-import { Input } from '@/shared/ui/Input';
-
 import type { FC, FormEvent } from 'react';
 
+import { Button, Input } from '@/shared/ui';
 import { useState } from 'react';
 
-import { useForgotPasswordMutation } from '../../api/useForgotPasswordMutation';
-import { getAuthErrorMessage } from '../../model/errors';
-import { validateEmail } from '../../model/validation';
+import { useForgotPasswordMutation } from '../../api';
+import { getAuthErrorMessage, validateEmail } from '../../model';
 import { AuthForm } from '../AuthForm';
 
 interface AuthForgotPasswordFormProps {
@@ -63,6 +60,7 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
         type="email"
         name="email"
         autoComplete="email"
+        autoFocus
         value={email}
         onChange={(event) => setEmail(event.target.value)}
       />

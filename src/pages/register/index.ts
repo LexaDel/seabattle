@@ -1,2 +1,2 @@
-export { RegisterScreen } from './ui/RegisterScreen';
-export { RegisterScreen as default } from './ui/RegisterScreen';
+export { RegisterScreen } from './ui';
+export { RegisterScreen as default } from './ui';

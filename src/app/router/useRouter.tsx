@@ -12,7 +12,6 @@ import { OnlineLobbyRoute } from './ui/OnlineLobbyRoute';
 import { ProfileRoute } from './ui/ProfileRoute';
 import { Protected } from './ui/Protected';
 import { RegisterRoute } from './ui/RegisterRoute';
-import { UiShowcaseRoute } from './ui/UiShowcaseRoute';
 
 export type CreatedRouter = ReturnType<typeof createBrowserRouter>;
 export type RouterFactory = () => CreatedRouter;
@@ -40,7 +39,6 @@ export function useRouter(): RouterFactory {
         <Route element={<AuthDeepLinkRedirect mode="reset-password" />} path={APP_PATHS.resetPassword} />
         <Route element={<Navigate replace to={APP_PATHS.login} />} path={APP_PATHS.legacyAuth} />
         <Route element={<Navigate replace to={APP_PATHS.signin} />} path={APP_PATHS.legacyRegister} />
-        <Route Component={UiShowcaseRoute} path={APP_PATHS.uiShowcase} />
         <Route element={<Navigate replace to={APP_PATHS.home} />} path="*" />
       </Route>,
     );

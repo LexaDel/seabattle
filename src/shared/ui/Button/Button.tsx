@@ -1,4 +1,8 @@
-import React, { ButtonHTMLAttributes, forwardRef } from 'react';
+import clsx from 'clsx';
+import { forwardRef, type ButtonHTMLAttributes, type ReactNode } from 'react';
+
+import { hasContent } from '../../lib';
+
 import './Button.scss';
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -9,19 +13,27 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /**
    * Visual variant of the button.
    */
-  variant?: 'primary' | 'secondary' | 'link';
-  /**
-   * What background color to use
-   */
-  backgroundColor?: string;
+  variant?: 'primary' | 'secondary' | 'danger' | 'ghost' | 'link';
   /**
    * How large should the button be?
    */
-  size?: 'small' | 'medium' | 'large';
+  size?: 'sm' | 'small' | 'medium' | 'large';
+  /**
+   * Makes the button take full available width.
+   */
+  block?: boolean;
+  /**
+   * Icon rendered inside the button.
+   */
+  icon?: ReactNode;
+  /**
+   * Icon position relative to button text.
+   */
+  iconPosition?: 'start' | 'end';
   /**
    * Button contents
    */
-  children: React.ReactNode;
+  children?: ReactNode;
   /**
    * Optional click handler
    */
@@ -32,7 +44,21 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
  * Primary UI component for user interactions
  */
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
-  ({ primary = false, variant, size = 'medium', backgroundColor, children, className, style, ...props }, ref) => {
+  (
+    {
+      primary = false,
+      variant,
+      size = 'medium',
+      block = false,
+      icon,
+      iconPosition = 'start',
+      children,
+      className,
+      style,
+      ...props
+    },
+    ref,
+  ) => {
     const resolvedVariant = variant ?? (primary ? 'primary' : 'secondary');
     const mode = `ui-button--${resolvedVariant}`;
     const sizeClass = resolvedVariant === 'link' ? undefined : `ui-button--${size}`;
@@ -42,14 +68,30 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         type="button"
         ref={ref}
         {...props}
-        className={['ui-button', mode, sizeClass, className].filter(Boolean).join(' ')}
-        style={{ ...(backgroundColor ? { backgroundColor } : {}), ...style }}
+        className={clsx('ui-button', mode, sizeClass, block && 'ui-button--block', className)}
+        style={style}
         aria-label={props['aria-label'] ?? (typeof children === 'string' ? children : undefined)}
       >
-        {children}
+        {icon === undefined ? (
+          children
+        ) : (
+          <>
+            {iconPosition === 'start' && (
+              <span className="ui-button__icon" aria-hidden="true">
+                {icon}
+              </span>
+            )}
+            {hasContent(children) && <span className="ui-button__label">{children}</span>}
+            {iconPosition === 'end' && (
+              <span className="ui-button__icon" aria-hidden="true">
+                {icon}
+              </span>
+            )}
+          </>
+        )}
       </button>
     );
-  }
+  },
 );
 
 Button.displayName = 'Button';

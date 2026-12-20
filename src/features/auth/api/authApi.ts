@@ -1,6 +1,6 @@
-import type { AuthSession, AuthTokens, AuthUser, LoginInput, RegisterInput } from '../model/types';
+import { apiRequest } from '@/shared/api';
 
-import { apiRequest } from '../../../shared/api';
+import type { AuthSession, AuthTokens, AuthUser, LoginInput, RegisterInput } from '../model/types';
 
 export function register(input: RegisterInput): Promise<{ message: string }> {
   return apiRequest('/auth/register', { method: 'POST', body: input });

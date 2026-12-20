@@ -6,18 +6,18 @@ import { List } from './List';
 
 describe('List', () => {
   it('renders both player count options', () => {
-    render(<List onCountPlayerChange={vi.fn()} />);
+    render(<List value={1} onCountPlayerChange={vi.fn()} />);
 
-    expect(screen.getByRole('option', { name: '1 игрок' })).toBeTruthy();
-    expect(screen.getByRole('option', { name: '2 игрока' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /1 игрок/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /2 игрока/ })).toBeTruthy();
   });
 
-  it('reports the selected count as a number', async () => {
+  it('reports the selected count', async () => {
     const onCountPlayerChange = vi.fn();
     const user = userEvent.setup();
-    render(<List onCountPlayerChange={onCountPlayerChange} />);
+    render(<List value={1} onCountPlayerChange={onCountPlayerChange} />);
 
-    await user.selectOptions(screen.getByRole('combobox'), '2');
+    await user.click(screen.getByRole('button', { name: /2 игрока/ }));
 
     expect(onCountPlayerChange).toHaveBeenCalledWith(2);
   });

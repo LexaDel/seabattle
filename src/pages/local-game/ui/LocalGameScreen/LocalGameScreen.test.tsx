@@ -1,16 +1,33 @@
+import type { BattleShipGameView } from '@/widgets/battleship';
+
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { BattleShipGameView } from '../../../../widgets/battleship/model/types';
-
 import { LocalGameScreen } from './LocalGameScreen';
 
-vi.mock('../../../../widgets/battleship', () => ({
-  BattleShip: ({ gameView }: { gameView: BattleShipGameView }) => (
-    <div data-testid="battle-ship">{gameView.players.map((player) => player.name).join(',')}</div>
-  ),
-}));
+vi.mock('@/widgets/battleship', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/widgets/battleship')>();
+  return {
+    ...actual,
+    BattleShip: ({
+      gameView,
+      onBack,
+    }: {
+      gameView: BattleShipGameView;
+      onBack?: () => void;
+    }) => (
+      <div>
+        <div data-testid="battle-ship">{gameView.players.map((player) => player.name).join(',')}</div>
+        {onBack !== undefined && (
+          <button type="button" onClick={onBack}>
+            В меню
+          </button>
+        )}
+      </div>
+    ),
+  };
+});
 
 describe('LocalGameScreen', () => {
   it('returns to the main menu from the setup screen', async () => {
@@ -38,9 +55,20 @@ describe('LocalGameScreen', () => {
     const user = userEvent.setup();
     render(<LocalGameScreen onBack={vi.fn()} />);
 
-    await user.selectOptions(screen.getByRole('combobox'), '2');
+    await user.click(screen.getByRole('button', { name: /2 игрока/ }));
     await user.click(screen.getByRole('button', { name: 'Начать игру' }));
 
     expect(screen.getByTestId('battle-ship').textContent).toBe('player-1,player-2');
+  });
+
+  it('returns to the main menu from a local battle', async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    render(<LocalGameScreen onBack={onBack} />);
+
+    await user.click(screen.getByRole('button', { name: 'Начать игру' }));
+    await user.click(screen.getByRole('button', { name: 'В меню' }));
+
+    expect(onBack).toHaveBeenCalledTimes(1);
   });
 });

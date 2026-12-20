@@ -10,3 +10,6 @@ export {
   STEP_TIME,
 } from '@seabattle/game-core';
 export type { AiState, PlyResult } from '@seabattle/game-core';
+
+export { StatusBar, StatusBarStat, TurnIndicator } from './ui';
+export type { StatusBarProps, StatusBarStatProps, TurnIndicatorOwner, TurnIndicatorProps } from './ui';
