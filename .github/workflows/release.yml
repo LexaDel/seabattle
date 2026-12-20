@@ -69,8 +69,8 @@ jobs:
           --health-retries 5
 
     env:
-      API_URL: ${{ vars.API_URL }}
-      WS_URL: ${{ vars.WS_URL }}
+      API_URL: http://localhost:3001
+      WS_URL: ws://localhost:3001
       DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
       JWT_ACCESS_SECRET: ci-test-secret-at-least-32-characters-long
 
@@ -95,6 +95,9 @@ jobs:
         run: yarn test
 
       - name: Build
+        env:
+          API_URL: ${{ vars.API_URL }}
+          WS_URL: ${{ vars.WS_URL }}
         run: yarn build
 
       - name: Configure GitHub Pages
