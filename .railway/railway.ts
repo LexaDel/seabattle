@@ -26,7 +26,6 @@ export default defineRailway(() => {
     },
     deploy: {
       startCommand: 'node server/dist/index.js',
-      preDeployCommand: ['yarn workspace @seabattle/server db:deploy'],
       healthcheckPath: '/api/v1/health',
       healthcheckTimeout: 300,
     },
