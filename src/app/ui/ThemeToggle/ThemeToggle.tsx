@@ -22,7 +22,7 @@ export const ThemeToggle: FC = () => {
       onClick={toggleTheme}
     >
       <span className="theme-toggle__icon" aria-hidden="true">
-        {isDark ? '☀' : '☾'}
+        {isDark ? '☀️' : '🌙'}
       </span>
       <Typography as="span" variant="small" color="inherit" className="theme-toggle__label">
         {label}

@@ -255,4 +255,25 @@ describe('OnlineLobbyScreen', () => {
     expect(backButton.disabled).toBe(true);
     expect(backButton.getAttribute('aria-busy')).toBe('true');
   });
+
+  it('leaves a finished online game from the game over action without surrendering', async () => {
+    const user = userEvent.setup();
+    const onBack = vi.fn();
+    lobby.room = createRoomView({ status: 'FINISHED', winnerId: 'user-1' });
+    lobby.gameView = createPlayerGameView({
+      game: { status: 'FINISHED', currentTurnUserId: null, winnerId: 'user-1' },
+    });
+    lobby.leaveRoom.mockResolvedValue(true);
+    render(<OnlineLobbyScreen onBack={onBack} />);
+
+    expect(screen.getByRole('dialog', { name: 'Победа!' })).toBeTruthy();
+
+    await user.click(screen.getByRole('button', { name: 'В меню' }));
+
+    expect(lobby.surrenderRoom).not.toHaveBeenCalled();
+    expect(lobby.leaveRoom).toHaveBeenCalledTimes(1);
+    await waitFor(() => {
+      expect(onBack).toHaveBeenCalledTimes(1);
+    });
+  });
 });

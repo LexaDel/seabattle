@@ -2,9 +2,8 @@
 
 .board .seabattle-field .cell {
   background: var(--cell-empty);
-  border: 0;
-  border-bottom: 1px solid var(--cell-border);
-  border-right: 1px solid var(--cell-border);
+  border: 1px solid var(--cell-border);
+  border-radius: var(--radius-sm);
   color: inherit;
   display: block;
   margin: 0;
@@ -29,6 +28,7 @@
   &.ship {
     background: var(--ship-bg);
     border-color: var(--ship-border);
+    border-width: var(--ship-border-width);
     box-shadow: var(--ship-shadow);
     z-index: 2;
   }
@@ -147,14 +147,4 @@
 .board .seabattle-field .cell.ship-vertical.ship-end {
   border-bottom-left-radius: 6px;
   border-bottom-right-radius: 6px;
-}
-
-.board .seabattle-field .cell.ship-horizontal.ship-start,
-.board .seabattle-field .cell.ship-horizontal.ship-middle {
-  border-right-color: transparent;
-}
-
-.board .seabattle-field .cell.ship-vertical.ship-start,
-.board .seabattle-field .cell.ship-vertical.ship-middle {
-  border-bottom-color: transparent;
 }

@@ -216,6 +216,14 @@ export function useOnlineLobby() {
       return Promise.resolve(true);
     }
 
+    if (currentRoom.status === 'FINISHED' || currentRoom.status === 'FORFEITED') {
+      setRoom(null);
+      setGameView(null);
+      setRestoreCode(null);
+      clearRoomCode();
+      return Promise.resolve(true);
+    }
+
     return performAction<LeaveRoomResult>('leave', ROOM_EVENTS.LEAVE, { roomCode: currentRoom.roomCode }, (result) => {
       setRoom(result.closed ? null : result.view);
       setRestoreCode(null);

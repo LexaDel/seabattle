@@ -7,7 +7,7 @@ import { Typography } from '@/shared/ui';
 
 import type { BattleShipGameView } from '../../model';
 
-import { useBattleStatusStats } from '../../model';
+import { getGameOverSummary, useBattleStatusStats } from '../../model';
 
 import { GameOver } from '../GameOver';
 import { BoardFrame } from './BoardFrame';
@@ -20,15 +20,32 @@ interface BattleShipProps {
   gameView: BattleShipGameView;
   onShot?: (x: number, y: number) => void;
   perspectivePlayerId?: string;
+  onBack?: () => void;
+  backPending?: boolean;
 }
 
-export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectivePlayerId }) => {
+export const BattleShip: FC<BattleShipProps> = ({
+  gameView,
+  onShot,
+  perspectivePlayerId,
+  onBack,
+  backPending,
+}) => {
   const stats = useBattleStatusStats(gameView, perspectivePlayerId);
 
   if (gameView.status !== 'IN_PROGRESS') {
-    const winner = gameView.players.find((player) => player.id === gameView.winnerId);
+    const summary = getGameOverSummary(gameView, perspectivePlayerId);
 
-    return <GameOver winner={winner?.name} />;
+    return (
+      <GameOver
+        outcome={summary.outcome}
+        winner={summary.winnerName}
+        hasWinner={summary.hasWinner}
+        stats={summary.stats}
+        onBack={onBack}
+        backPending={backPending}
+      />
+    );
   }
 
   const currentPlayer = gameView.players.find((player) => player.id === gameView.currentTurnPlayerId);

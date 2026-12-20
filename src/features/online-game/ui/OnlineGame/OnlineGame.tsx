@@ -37,7 +37,13 @@ export const OnlineGame: FC<OnlineGameProps> = ({ view, currentUserId, onShot, o
         </div>
       </div>
       <div className="online-game-content">
-        <BattleShip gameView={gameView} onShot={onShot} perspectivePlayerId={currentUserId} />
+        <BattleShip
+          gameView={gameView}
+          onShot={onShot}
+          perspectivePlayerId={currentUserId}
+          onBack={onBack}
+          backPending={backPending}
+        />
       </div>
     </div>
   );

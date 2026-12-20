@@ -289,4 +289,25 @@ describe('useOnlineLobby', () => {
     expect(socket.disconnect).toHaveBeenCalledTimes(1);
     expect(useOnlineLobbyStore.getState().connectionStatus).toBe('connecting');
   });
+
+  it('clears a finished room locally without sending a leave event', async () => {
+    const { result } = renderLobby();
+
+    act(() => {
+      useOnlineLobbyStore.getState().setRoom(createRoomView({ status: 'FINISHED' }));
+      useOnlineLobbyStore.getState().setGameView(createPlayerGameView());
+      useOnlineLobbyStore.getState().setRestoreCode('ABC23456');
+      saveRoomCode('ABC23456');
+    });
+
+    await act(async () => {
+      expect(await result.current.leaveRoom()).toBe(true);
+    });
+
+    expect(result.current.room).toBeNull();
+    expect(result.current.gameView).toBeNull();
+    expect(result.current.restoreCode).toBeNull();
+    expect(loadRoomCode()).toBeNull();
+    expect(socketApi.emitWithAck).not.toHaveBeenCalled();
+  });
 });

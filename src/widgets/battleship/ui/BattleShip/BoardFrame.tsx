@@ -6,10 +6,4 @@ type BoardFrameProps = {
   children: ReactNode;
 };
 
-export const BoardFrame: FC<BoardFrameProps> = ({ children }) => (
-  <div className="board">
-    <div className="flipper">
-      <div className="front">{children}</div>
-    </div>
-  </div>
-);
+export const BoardFrame: FC<BoardFrameProps> = ({ children }) => <div className="board">{children}</div>;

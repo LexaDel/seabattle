@@ -3,10 +3,8 @@
 .board .seabattle-field {
   --field-coord-size: 24px;
 
-  border-left: 1px solid $color-border-dark;
-  border-top: 1px solid $color-border-dark;
   display: grid;
-  gap: 0;
+  gap: var(--cell-gap);
   width: max-content;
 }
 
@@ -19,19 +17,4 @@
   min-height: 0;
   min-width: 0;
   user-select: none;
-}
-
-.field-coord--corner {
-  border-bottom: 1px solid $color-border-dark;
-  border-right: 1px solid $color-border-dark;
-}
-
-.field-coord--col {
-  border-bottom: 1px solid $color-border-dark;
-  border-right: 1px solid $color-border-dark;
-}
-
-.field-coord--row {
-  border-bottom: 1px solid $color-border-dark;
-  border-right: 1px solid $color-border-dark;
 }

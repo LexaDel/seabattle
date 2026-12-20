@@ -5,6 +5,7 @@ export type BattleShipStatus = 'IN_PROGRESS' | 'FINISHED' | 'FORFEITED';
 
 export interface BattleShipPlayerView extends PlayerInfoView {
   id: string;
+  field?: RowView[];
 }
 
 export interface BattleShipGameView {

@@ -2,25 +2,19 @@
 
 .board {
   align-items: center;
+  background: var(--surface-water);
+  border: 1px solid var(--board-border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 0 0 4px var(--board-glow);
   display: flex;
   flex: 0 1 auto;
   justify-content: center;
   min-width: 0;
-  perspective: 1000px;
-
-  .flipper {
-    position: relative;
-    transform-style: preserve-3d;
-    transition: 0.6s;
-    width: max-content;
-  }
-
-  .front {
-    backface-visibility: hidden;
-    background-color: $color-surface;
-    position: relative;
-    z-index: 2;
-  }
+  padding: var(--space-3);
+  transition:
+    background var(--transition-slow),
+    border-color var(--transition-slow),
+    box-shadow var(--transition-slow);
 }
 
 @media (max-width: $breakpoint-layout) {

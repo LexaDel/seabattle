@@ -1,9 +1,138 @@
 @use 'shared/styles/variables' as *;
 
-body .game-over {
-    background: $color-surface;
-    border-radius: 4px;
-    min-height: 150px;
-    text-align: center;
-    width: min(300px, 100%);
+.game-over {
+  align-items: center;
+  backdrop-filter: blur(8px);
+  background: rgb(10 22 40 / 55%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: var(--space-5);
+  position: fixed;
+  z-index: 100;
+}
+
+.game-over__card {
+  animation: game-over-in 0.25s ease-out;
+  background: var(--surface-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 16px 48px rgb(0 0 0 / 50%);
+  max-height: calc(100vh - 48px);
+  max-width: 460px;
+  overflow-wrap: anywhere;
+  overflow-y: auto;
+  padding: var(--space-7) var(--space-6);
+  text-align: center;
+  width: 100%;
+}
+
+.game-over__card:focus {
+  outline: none;
+}
+
+.game-over__medal {
+  align-items: center;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  display: flex;
+  font-size: 48px;
+  height: 96px;
+  justify-content: center;
+  line-height: 1;
+  margin: 0 auto var(--space-3);
+  width: 96px;
+}
+
+.game-over--win .game-over__medal {
+  background: var(--tint-win);
+  border-color: var(--tint-win-b);
+}
+
+.game-over--loss .game-over__medal {
+  background: var(--tint-loss);
+  border-color: var(--tint-loss-b);
+}
+
+.game-over .game-over__title {
+  margin-bottom: var(--space-2);
+}
+
+.game-over--win .game-over__title {
+  color: var(--accent-cyan-fg);
+}
+
+.game-over--loss .game-over__title {
+  color: var(--accent-coral-fg);
+}
+
+.game-over .game-over__subtitle {
+  margin-bottom: var(--space-5);
+}
+
+.game-over__stats {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin-bottom: var(--space-5);
+}
+
+.game-over__stat {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.game-over__stat-label {
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.game-over .game-over__stat-value {
+  color: var(--text-primary);
+  margin-top: var(--space-1);
+}
+
+.game-over--win .game-over__stat-value {
+  color: var(--accent-cyan-fg);
+}
+
+.game-over--loss .game-over__stat-value {
+  color: var(--accent-coral-fg);
+}
+
+.game-over__actions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: center;
+}
+
+.game-over__action {
+  min-width: 160px;
+}
+
+@keyframes game-over-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (max-width: $breakpoint-sm) {
+  .game-over {
+    padding: var(--space-4);
+  }
+
+  .game-over__card {
+    max-height: calc(100vh - 32px);
+    padding: var(--space-6) var(--space-4);
+  }
 }
