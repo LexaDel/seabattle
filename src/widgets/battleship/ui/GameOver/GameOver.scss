@@ -1,15 +1,8 @@
 @use 'shared/styles/variables' as *;
 
 .game-over {
-  align-items: center;
   backdrop-filter: blur(8px);
   background: rgb(10 22 40 / 55%);
-  display: flex;
-  inset: 0;
-  justify-content: center;
-  padding: var(--space-5);
-  position: fixed;
-  z-index: 100;
 }
 
 .game-over__card {

@@ -31,5 +31,7 @@ export type { TypographyColor, TypographyProps, TypographyVariant, TypographyWei
 export { WinRateRing } from './WinRateRing';
 export type { WinRateRingLegendItem, WinRateRingProps } from './WinRateRing';
 export { Input, type InputProps } from './Input';
+export { Modal } from './Modal';
+export type { ModalProps } from './Modal';
 export { PasswordInput } from './PasswordInput';
 export type { PasswordInputProps } from './PasswordInput';

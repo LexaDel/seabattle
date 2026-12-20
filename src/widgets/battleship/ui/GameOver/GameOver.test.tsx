@@ -13,11 +13,12 @@ const stats = [
 
 describe('GameOver', () => {
   it('renders a victory dialog with the winner and real stats', () => {
-    const { container } = render(
-      <GameOver outcome="win" winner="Alice" hasWinner stats={stats} onBack={vi.fn()} />,
-    );
+    render(<GameOver outcome="win" winner="Alice" hasWinner stats={stats} onBack={vi.fn()} />);
 
-    expect(container.firstElementChild?.className).toBe('game-over game-over--win');
+    const modalRoot = document.body.querySelector('.game-over');
+
+    expect(modalRoot?.classList.contains('game-over')).toBe(true);
+    expect(modalRoot?.classList.contains('game-over--win')).toBe(true);
     const dialog = screen.getByRole('dialog', { name: 'Победа!' });
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(screen.getByText('Победил Alice')).toBeTruthy();
@@ -27,7 +28,7 @@ describe('GameOver', () => {
     expect(screen.getByText('60%')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'В меню' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: /Ещё раз/ })).toBeNull();
-    expect(container.textContent).not.toContain('Демо: победа');
+    expect(document.body.textContent).not.toContain('Демо: победа');
   });
 
   it('renders a defeat relative to the current player', () => {
@@ -45,12 +46,12 @@ describe('GameOver', () => {
   });
 
   it('renders closed game without a winner', () => {
-    const { container } = render(<GameOver outcome="neutral" hasWinner={false} onBack={vi.fn()} />);
+    render(<GameOver outcome="neutral" hasWinner={false} onBack={vi.fn()} />);
 
     expect(screen.getByText('Завершён без победителя')).toBeTruthy();
     expect(screen.queryByText(/Победил/)).toBeNull();
     expect(screen.queryByRole('button', { name: /Ещё раз/ })).toBeNull();
-    expect(container.querySelector('.game-over__stats')).toBeNull();
+    expect(document.body.querySelector('.game-over__stats')).toBeNull();
   });
 
   it('uses a neutral subtitle when the winner is unknown', () => {
@@ -62,7 +63,8 @@ describe('GameOver', () => {
   it('focuses the action, traps Tab inside the dialog and handles Escape/backdrop as inert', async () => {
     const user = userEvent.setup();
     const onBack = vi.fn();
-    const { container } = render(<GameOver winner="Alice" onBack={onBack} />);
+
+    render(<GameOver winner="Alice" onBack={onBack} />);
 
     const backButton = screen.getByRole('button', { name: 'В меню' });
     expect(document.activeElement).toBe(backButton);
@@ -77,7 +79,7 @@ describe('GameOver', () => {
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(onBack).not.toHaveBeenCalled();
 
-    const backdrop = container.firstElementChild as HTMLElement;
+    const backdrop = document.body.querySelector('.game-over') as HTMLElement;
     fireEvent.mouseDown(backdrop);
     fireEvent.click(backdrop);
     expect(screen.getByRole('dialog')).toBeTruthy();

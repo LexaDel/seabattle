@@ -1,0 +1,80 @@
+import type { FC, MouseEvent, ReactNode, RefObject } from 'react';
+
+import { useEscapeKey, useFocusTrap, useLockAppContainer, useModalFocus } from '@/shared/lib';
+import clsx from 'clsx';
+import { useRef } from 'react';
+import { createPortal } from 'react-dom';
+
+import './Modal.scss';
+
+export interface ModalProps {
+  children: ReactNode;
+  className?: string;
+  dialogClassName?: string;
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
+  ariaDescribedBy?: string;
+  onClose?: () => void;
+  closeOnEscape?: boolean;
+  closeOnBackdropClick?: boolean;
+  showCloseButton?: boolean;
+  closeButtonLabel?: string;
+  initialFocusRef?: RefObject<HTMLElement | null>;
+}
+
+export const Modal: FC<ModalProps> = ({
+  children,
+  className,
+  dialogClassName,
+  ariaLabel,
+  ariaLabelledBy,
+  ariaDescribedBy,
+  onClose,
+  closeOnEscape = true,
+  closeOnBackdropClick = true,
+  showCloseButton = false,
+  closeButtonLabel = 'Закрыть',
+  initialFocusRef,
+}) => {
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useModalFocus(dialogRef, initialFocusRef);
+  useLockAppContainer();
+  useEscapeKey(onClose, closeOnEscape);
+  useFocusTrap(dialogRef);
+
+  const handleBackdropMouseDown = (event: MouseEvent<HTMLDivElement>) => {
+    if (closeOnBackdropClick && event.target === event.currentTarget) {
+      event.preventDefault();
+    }
+  };
+
+  const handleBackdropClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (closeOnBackdropClick && event.target === event.currentTarget) {
+      onClose?.();
+    }
+  };
+
+  return createPortal(
+    <div className={clsx('modal', className)} onMouseDown={handleBackdropMouseDown} onClick={handleBackdropClick}>
+      <div
+        ref={dialogRef}
+        className={clsx('modal__dialog', dialogClassName)}
+        role="dialog"
+        aria-modal="true"
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
+        aria-describedby={ariaDescribedBy}
+        tabIndex={-1}
+      >
+        {showCloseButton && (
+          <button type="button" className="modal__close" aria-label={closeButtonLabel} onClick={onClose}>
+            ×
+          </button>
+        )}
+        {children}
+      </div>
+    </div>,
+    document.body,
+  );
+};
