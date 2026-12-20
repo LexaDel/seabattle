@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.5](https://github.com/LexaDel/seabattle/compare/v0.6.4...v0.6.5) (2026-12-20)
+
+
+### Bug Fixes
+
+* fix CI ([#62](https://github.com/LexaDel/seabattle/issues/62)) ([a2a055f](https://github.com/LexaDel/seabattle/commit/a2a055fc18218bf20c917a562130b272e7d92027))
+
 ## [0.6.4](https://github.com/LexaDel/seabattle/compare/v0.6.3...v0.6.4) (2026-12-20)
 
 
