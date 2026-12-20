@@ -1,8 +1,7 @@
 import type { FC, HTMLAttributes, ReactNode } from 'react';
 
-import clsx from 'clsx';
-
 import { Typography } from '@/shared/ui';
+import clsx from 'clsx';
 
 import './StatusBar.scss';
 

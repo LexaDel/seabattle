@@ -12,10 +12,7 @@ export interface BattleShipStatusStats {
 const isHitState = (state: string): boolean => state === 'hit' || state === 'sunk';
 
 export function countFieldHits(field: RowView[]): number {
-  return field.reduce(
-    (total, row) => total + row.cells.filter((cell) => isHitState(cell.state)).length,
-    0,
-  );
+  return field.reduce((total, row) => total + row.cells.filter((cell) => isHitState(cell.state)).length, 0);
 }
 
 export function getBattleStatusStats(

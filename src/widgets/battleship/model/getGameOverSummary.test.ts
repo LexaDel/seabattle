@@ -30,7 +30,9 @@ const fieldWithStates = (states: string[]): RowView[] => {
   return field;
 };
 
-const player = (overrides: Partial<BattleShipPlayerView> & Pick<BattleShipPlayerView, 'id' | 'name'>): BattleShipPlayerView => ({
+const player = (
+  overrides: Partial<BattleShipPlayerView> & Pick<BattleShipPlayerView, 'id' | 'name'>,
+): BattleShipPlayerView => ({
   kills: 0,
   misses: 0,
   ...overrides,
@@ -50,10 +52,7 @@ const makeOnlineView = (overrides: Partial<BattleShipGameView> = {}): BattleShip
   ...overrides,
 });
 
-const makeLocalView = (
-  players: BattleShipPlayerView[],
-  winnerId: string | null,
-): BattleShipGameView => ({
+const makeLocalView = (players: BattleShipPlayerView[], winnerId: string | null): BattleShipGameView => ({
   status: 'FINISHED',
   currentTurnPlayerId: null,
   winnerId,
@@ -79,10 +78,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('shows defeat relative to the online current user', () => {
-    const summary = getGameOverSummary(
-      makeOnlineView({ status: 'FORFEITED', winnerId: 'user-2' }),
-      'user-1',
-    );
+    const summary = getGameOverSummary(makeOnlineView({ status: 'FORFEITED', winnerId: 'user-2' }), 'user-1');
 
     expect(summary.outcome).toBe('loss');
     expect(summary.hasWinner).toBe(true);
@@ -273,10 +269,7 @@ describe('getGameOverSummary', () => {
   it('hides accuracy when there were no shots', () => {
     const summary = getGameOverSummary(
       makeOnlineView({
-        players: [
-          player({ id: 'user-1', name: 'Alice' }),
-          player({ id: 'user-2', name: 'Bob' }),
-        ],
+        players: [player({ id: 'user-1', name: 'Alice' }), player({ id: 'user-2', name: 'Bob' })],
         enemyField: emptyField(),
       }),
       'user-1',

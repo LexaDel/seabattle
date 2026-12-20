@@ -20,7 +20,7 @@ export const Primary: Story = {
   args: {
     variant: 'primary',
   },
-    play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     const button = canvas.getByRole('button');
 

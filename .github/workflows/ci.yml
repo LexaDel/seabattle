@@ -44,6 +44,9 @@ jobs:
       - name: Lint
         run: yarn lint:js
 
+      - name: Check formatting
+        run: yarn format:check
+
   unit:
     name: Unit tests
     needs: checks

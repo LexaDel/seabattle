@@ -108,7 +108,9 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         onChange={(event) => setConfirmPassword(event.target.value)}
       />
 
-      <Typography variant="caption">Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.</Typography>
+      <Typography variant="caption">
+        Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.
+      </Typography>
     </AuthForm>
   );
 };

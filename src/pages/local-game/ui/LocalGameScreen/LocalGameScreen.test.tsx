@@ -10,13 +10,7 @@ vi.mock('@/widgets/battleship', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/widgets/battleship')>();
   return {
     ...actual,
-    BattleShip: ({
-      gameView,
-      onBack,
-    }: {
-      gameView: BattleShipGameView;
-      onBack?: () => void;
-    }) => (
+    BattleShip: ({ gameView, onBack }: { gameView: BattleShipGameView; onBack?: () => void }) => (
       <div>
         <div data-testid="battle-ship">{gameView.players.map((player) => player.name).join(',')}</div>
         {onBack !== undefined && (

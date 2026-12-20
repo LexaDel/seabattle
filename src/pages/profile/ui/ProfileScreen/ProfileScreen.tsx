@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
-import { getAuthErrorMessage, useAuth } from '@/features/auth';
 import { StatCard } from '@/entities/player';
+import { getAuthErrorMessage, useAuth } from '@/features/auth';
 import { getWinRate, useProfileQuery } from '@/features/profile';
 import { Alert, Avatar, Button, PageHeader, Panel, Typography } from '@/shared/ui';
 

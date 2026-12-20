@@ -2,8 +2,9 @@ import type { FC } from 'react';
 
 import { Fragment } from 'react';
 
-import { Row } from '../Row';
 import type { RowView } from '../Row';
+
+import { Row } from '../Row';
 
 export type { RowView };
 

@@ -8,7 +8,6 @@ import { Typography } from '@/shared/ui';
 import type { BattleShipGameView } from '../../model';
 
 import { getGameOverSummary, useBattleStatusStats } from '../../model';
-
 import { GameOver } from '../GameOver';
 import { BoardFrame } from './BoardFrame';
 import { BoardPlayerName } from './BoardPlayerName';
@@ -24,13 +23,7 @@ interface BattleShipProps {
   backPending?: boolean;
 }
 
-export const BattleShip: FC<BattleShipProps> = ({
-  gameView,
-  onShot,
-  perspectivePlayerId,
-  onBack,
-  backPending,
-}) => {
+export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectivePlayerId, onBack, backPending }) => {
   const stats = useBattleStatusStats(gameView, perspectivePlayerId);
 
   if (gameView.status !== 'IN_PROGRESS') {
