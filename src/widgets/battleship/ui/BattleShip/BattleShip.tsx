@@ -1,12 +1,16 @@
 import type { FC } from 'react';
 
 import { Field } from '@/entities/field';
+import { TurnIndicator } from '@/entities/game';
 import { PlayerInfoForm } from '@/entities/player';
 import { Typography } from '@/shared/ui';
 
 import type { BattleShipGameView } from '../../model';
 
 import { GameOver } from '../GameOver';
+import { BoardFrame } from './BoardFrame';
+import { BoardPlayerName } from './BoardPlayerName';
+import { BoardSection } from './BoardSection';
 
 import './BattleShip.scss';
 
@@ -26,66 +30,47 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot }) => {
   const canShoot = onShot !== undefined && gameView.currentTurnPlayerId !== null && currentPlayer?.isPC !== true;
   const player1 = gameView.players[0];
   const player2 = gameView.players[1];
+  const { ownField, enemyField } = gameView;
 
-  const board =
-    gameView.ownField !== undefined && gameView.enemyField !== undefined ? (
-      <div className="board-pair-wrap">
-        <div className="board-status" aria-label="Игроки">
-          <Typography as="p" variant="small" weight="semibold" color={player1.id === gameView.currentTurnPlayerId ? 'primary' : 'muted'} className="board-status__name">
-            {player1.name}
-          </Typography>
-          <Typography as="span" variant="caption" color="muted" className="board-status__vs">
-            vs
-          </Typography>
-          <Typography as="p" variant="small" weight="semibold" color={player2.id === gameView.currentTurnPlayerId ? 'primary' : 'muted'} className="board-status__name">
-            {player2.name}
-          </Typography>
-        </div>
-        <div className="board-pair">
-          <section>
-            <Typography as="h2" variant="h3" className="board-title">
-              Ваше поле
+  return (
+    <>
+      <PlayerInfoForm player={player1} active={player1.id === gameView.currentTurnPlayerId} position={'left'} />
+      {ownField && enemyField ? (
+        <div className="board-pair-wrap">
+          <TurnIndicator owner={canShoot ? 'player' : 'enemy'} className="board-turn">
+            Ход: {currentPlayer?.name}
+          </TurnIndicator>
+          <div className="board-status" aria-label="Игроки">
+            <BoardPlayerName name={player1.name} active={player1.id === gameView.currentTurnPlayerId} />
+            <Typography as="span" variant="caption" color="muted" className="board-status__vs">
+              vs
             </Typography>
-            <div className="board">
-              <div className="flipper">
-                <div className="front">
-                  <Field playerID="own" field={gameView.ownField} />
-                </div>
-              </div>
-            </div>
-          </section>
-          <section>
-            <Typography as="h2" variant="h3" className="board-title">
-              Поле соперника
-            </Typography>
-            <div className="board">
-              <div className="flipper">
-                <div className="front">
-                  <Field playerID="enemy" field={gameView.enemyField} onCellClick={canShoot ? onShot : undefined} />
-                </div>
-              </div>
-            </div>
-          </section>
+            <BoardPlayerName name={player2.name} active={player2.id === gameView.currentTurnPlayerId} />
+          </div>
+          <div className="board-pair">
+            <BoardSection title="Ваше поле" playerID="own" field={ownField} />
+            <BoardSection
+              title="Поле соперника"
+              playerID="enemy"
+              field={enemyField}
+              onCellClick={canShoot ? onShot : undefined}
+            />
+          </div>
         </div>
-      </div>
-    ) : (
-      <div className="board">
-        <div className="flipper">
-          <div className="front">
+      ) : (
+        <div className="board-single-wrap">
+          <TurnIndicator owner={currentPlayer?.isPC ? 'enemy' : 'player'} className="board-turn">
+            Ход: {currentPlayer?.name}
+          </TurnIndicator>
+          <BoardFrame>
             <Field
               playerID={gameView.currentTurnPlayerId ?? 'bot'}
               field={gameView.field}
               onCellClick={canShoot ? onShot : undefined}
             />
-          </div>
+          </BoardFrame>
         </div>
-      </div>
-    );
-
-  return (
-    <>
-      <PlayerInfoForm player={player1} active={player1.id === gameView.currentTurnPlayerId} position={'left'} />
-      {board}
+      )}
       <PlayerInfoForm player={player2} active={player2.id === gameView.currentTurnPlayerId} position={'right'} />
     </>
   );
