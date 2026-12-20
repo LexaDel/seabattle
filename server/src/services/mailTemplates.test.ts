@@ -18,6 +18,12 @@ describe('auth mail templates', () => {
     expect(buildVerificationLink('abc')).toBe('https://seabattle.example.com/verify-email?token=abc');
   });
 
+  it('builds the verification link with a subpath APP_URL', () => {
+    mockEnv.APP_URL = 'https://lexadel.github.io/seabattle/';
+    expect(buildVerificationLink('abc')).toBe('https://lexadel.github.io/seabattle/verify-email?token=abc');
+    mockEnv.APP_URL = 'https://seabattle.example.com';
+  });
+
   it('renders verification text and html with a shared layout', () => {
     const email = createVerificationEmail('abc');
     const link = 'https://seabattle.example.com/verify-email?token=abc';

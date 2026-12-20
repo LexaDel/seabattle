@@ -3,7 +3,7 @@ import type { MailMessage } from './mail.service.js';
 import { env } from '../config/env.js';
 
 interface AuthEmailOptions {
-  path: '/verify-email' | '/reset-password';
+  path: 'verify-email' | 'reset-password';
   token: string;
   subject: string;
   introduction: string;
@@ -13,7 +13,8 @@ interface AuthEmailOptions {
 }
 
 function buildAuthLink(path: AuthEmailOptions['path'], token: string): string {
-  const url = new URL(path, env.APP_URL);
+  const baseUrl = env.APP_URL.replace(/\/$/, '');
+  const url = new URL(`${baseUrl}/${path}`);
   url.searchParams.set('token', token);
   return url.toString();
 }
@@ -31,12 +32,12 @@ function createAuthEmail(options: AuthEmailOptions): Omit<MailMessage, 'to'> {
 }
 
 export function buildVerificationLink(token: string): string {
-  return buildAuthLink('/verify-email', token);
+  return buildAuthLink('verify-email', token);
 }
 
 export function createVerificationEmail(token: string): Omit<MailMessage, 'to'> {
   return createAuthEmail({
-    path: '/verify-email',
+    path: 'verify-email',
     token,
     subject: 'Подтвердите email в Seabattle',
     introduction: 'Здравствуйте! Подтвердите адрес электронной почты, чтобы открыть онлайн-игру.',
@@ -47,12 +48,12 @@ export function createVerificationEmail(token: string): Omit<MailMessage, 'to'> 
 }
 
 export function buildPasswordResetLink(token: string): string {
-  return buildAuthLink('/reset-password', token);
+  return buildAuthLink('reset-password', token);
 }
 
 export function createPasswordResetEmail(token: string): Omit<MailMessage, 'to'> {
   return createAuthEmail({
-    path: '/reset-password',
+    path: 'reset-password',
     token,
     subject: 'Сброс пароля в Seabattle',
     introduction: 'Здравствуйте! Мы получили запрос на установку нового пароля.',
