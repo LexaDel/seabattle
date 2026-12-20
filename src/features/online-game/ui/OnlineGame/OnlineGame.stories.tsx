@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import { createPlayerGameView } from '@/test/onlineLobbyTestUtils';
-import { expect, fn, screen, userEvent } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor } from 'storybook/test';
 
 import { OnlineGame } from './OnlineGame';
 
@@ -32,7 +32,7 @@ export const Victory: Story = {
     }),
   },
   play: async ({ args }) => {
-    await expect(screen.getByRole('dialog', { name: 'Победа!' })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Победа!' })).toBeVisible());
     await expect(screen.getByText('Победил Alice')).toBeVisible();
 
     await userEvent.click(screen.getByRole('button', { name: 'В меню' }));
@@ -47,7 +47,7 @@ export const Defeat: Story = {
     }),
   },
   play: async () => {
-    await expect(screen.getByRole('dialog', { name: 'Поражение' })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Поражение' })).toBeVisible());
     await expect(screen.getByText('Победил Bob')).toBeVisible();
   },
 };
@@ -59,7 +59,7 @@ export const Surrendered: Story = {
     }),
   },
   play: async () => {
-    await expect(screen.getByRole('dialog', { name: 'Поражение' })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Поражение' })).toBeVisible());
     await expect(screen.getByText('Победил Bob')).toBeVisible();
   },
 };
@@ -71,7 +71,7 @@ export const ClosedWithoutWinner: Story = {
     }),
   },
   play: async () => {
-    await expect(screen.getByRole('dialog', { name: 'Игра окончена' })).toBeVisible();
+    await waitFor(() => expect(screen.getByRole('dialog', { name: 'Игра окончена' })).toBeVisible());
     await expect(screen.getByText('Завершён без победителя')).toBeVisible();
   },
 };

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { expect, fn, screen, userEvent } from 'storybook/test';
+import { expect, fn, screen, userEvent, waitFor } from 'storybook/test';
 
 import { GameOver } from './GameOver';
 
@@ -30,7 +30,7 @@ export const Victory: Story = {
     const dialog = screen.getByRole('dialog', { name: 'Победа!' });
     const backButton = screen.getByRole('button', { name: 'В меню' });
 
-    await expect(dialog).toBeVisible();
+    await waitFor(() => expect(dialog).toBeVisible());
     await expect(backButton).toHaveFocus();
     await expect(screen.queryByRole('button', { name: /Ещё раз/ })).toBeNull();
     await expect(screen.queryByText(/Демо: победа/)).toBeNull();
@@ -57,6 +57,7 @@ export const ClosedWithoutWinner: Story = {
   play: async ({ args }) => {
     const dialog = screen.getByRole('dialog', { name: 'Игра окончена' });
 
+    await waitFor(() => expect(dialog).toBeVisible());
     await expect(screen.getByText('Завершён без победителя')).toBeVisible();
     await expect(screen.queryByText(/Победил/)).toBeNull();
 
