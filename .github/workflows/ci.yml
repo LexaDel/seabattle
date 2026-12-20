@@ -85,8 +85,85 @@ jobs:
       - name: Apply database migrations
         run: yarn workspace @seabattle/server db:deploy
 
-      - name: Run unit and server tests with coverage
+      - name: Test and coverage
         run: yarn test:coverage
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+          if-no-files-found: warn
+
+      # For same-repo PRs the Coverage report job publishes the summary and the PR comment.
+      - name: Coverage summary
+        if: success() && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name != github.repository)
+        continue-on-error: true
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          comment-on: none
+          file-coverage-mode: none
+          threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
+
+      - name: Prepare coverage baseline
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        run: |
+          mkdir -p coverage-baseline
+          cp coverage/coverage-summary.json coverage-baseline/coverage-summary.json
+
+      - name: Save coverage baseline
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: coverage-baseline
+          key: coverage-baseline-${{ github.sha }}
+
+  coverage-report:
+    name: Coverage report
+    needs: unit
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+      checks: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download coverage report
+        uses: actions/download-artifact@v4
+        with:
+          name: coverage
+          path: coverage
+
+      - name: Restore coverage baseline
+        uses: actions/cache/restore@v4
+        with:
+          path: coverage-baseline
+          key: coverage-baseline-${{ github.event.pull_request.base.sha }}
+          restore-keys: |
+            coverage-baseline-
+
+      - name: Report coverage with comparison
+        if: hashFiles('coverage-baseline/coverage-summary.json') != ''
+        continue-on-error: true
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          json-summary-compare-path: coverage-baseline/coverage-summary.json
+          file-coverage-mode: changes-affected
+          threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
+
+      - name: Report coverage
+        if: hashFiles('coverage-baseline/coverage-summary.json') == ''
+        continue-on-error: true
+        uses: davelosert/vitest-coverage-report-action@v2
+        with:
+          file-coverage-mode: changes
+          threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
 
   storybook:
     name: Storybook build and tests
