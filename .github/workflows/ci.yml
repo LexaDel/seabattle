@@ -20,15 +20,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-          cache-dependency-path: yarn.lock
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - uses: ./.github/actions/setup-project
 
       - name: Typecheck
         run: yarn typecheck
@@ -50,8 +42,8 @@ jobs:
 
   unit:
     name: Unit tests
-    if: github.event_name == 'pull_request'
     needs: checks
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     services:
@@ -77,15 +69,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-          cache-dependency-path: yarn.lock
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - uses: ./.github/actions/setup-project
 
       - name: Apply database migrations
         run: yarn workspace @seabattle/server db:deploy
@@ -110,20 +94,6 @@ jobs:
           comment-on: none
           file-coverage-mode: none
           threshold-icons: "{0: '🔴', 90: '🟠', 95: '🟢'}"
-
-      - name: Prepare coverage baseline
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        run: |
-          mkdir -p coverage-baseline
-          cp coverage/coverage-summary.json coverage-baseline/coverage-summary.json
-
-      - name: Save coverage baseline
-        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-        continue-on-error: true
-        uses: actions/cache/save@v4
-        with:
-          path: coverage-baseline
-          key: coverage-baseline-${{ github.sha }}
 
   coverage-report:
     name: Coverage report
@@ -172,25 +142,27 @@ jobs:
 
   storybook:
     name: Storybook build and tests
-    if: github.event_name == 'pull_request'
     needs: checks
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-          cache-dependency-path: yarn.lock
+      - uses: ./.github/actions/setup-project
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
 
       - name: Install Playwright browser
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Build Storybook
@@ -211,25 +183,25 @@ jobs:
 
   e2e:
     name: End-to-end
-    if: github.event_name == 'pull_request'
-    needs: checks
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-          cache-dependency-path: yarn.lock
+      - uses: ./.github/actions/setup-project
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
 
       - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps
 
       - name: Run E2E tests
@@ -248,25 +220,25 @@ jobs:
 
   visual:
     name: Visual regression
-    if: github.event_name == 'pull_request'
-    needs: checks
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-          cache-dependency-path: yarn.lock
+      - uses: ./.github/actions/setup-project
 
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        id: playwright-cache
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('yarn.lock') }}
+          restore-keys: |
+            playwright-${{ runner.os }}-
 
       - name: Install Playwright browsers
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Run visual regression tests
@@ -286,22 +258,20 @@ jobs:
   build:
     name: Build
     needs: [checks, unit, storybook, e2e, visual]
-    if: github.event_name == 'pull_request' && always() && needs.checks.result == 'success'
+    if: >-
+      !cancelled() &&
+      (needs.checks.result == 'success' || needs.checks.result == 'skipped') &&
+      (needs.unit.result == 'success' || needs.unit.result == 'skipped') &&
+      (needs.storybook.result == 'success' || needs.storybook.result == 'skipped') &&
+      needs.e2e.result == 'success' &&
+      needs.visual.result == 'success'
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: yarn
-          cache-dependency-path: yarn.lock
-
-      - name: Install dependencies
-        run: yarn install --frozen-lockfile
+      - uses: ./.github/actions/setup-project
 
       - name: Build production bundle
         run: yarn build
@@ -313,12 +283,3 @@ jobs:
           path: build
           retention-days: 7
           if-no-files-found: error
-
-  release-gate:
-    name: Release gate
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Ready for release workflow
-        run: echo "CI passed for release workflow trigger"
