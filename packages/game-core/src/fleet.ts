@@ -38,5 +38,5 @@ export function collectPlayerFleetShips(player: PlayerInfo): FleetShipInfo[] {
     });
   }
 
-  return ships.toSorted((a, b) => b.size - a.size || a.id - b.id);
+  return ships.slice().sort((a, b) => b.size - a.size || a.id - b.id);
 }
