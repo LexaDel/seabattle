@@ -1,8 +1,11 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { getAuthErrorMessage } from '@/features/auth';
-import { Alert, Button, PageHeader, SelectionCard, Typography } from '@/shared/ui';
+import { Alert, Button, ModeCard, PageHeader, Typography } from '@/shared/ui';
 import { useState } from 'react';
+
+import type { LocalGameMode } from '../../../local-game/model';
+import { useGameModeOptions } from './useGameModeOptions';
 
 import './HomeScreen.scss';
 
@@ -14,28 +17,23 @@ export interface HomeUser {
 interface HomeScreenProps {
   user: HomeUser | null;
   restoreError?: string | null;
-  onLocalGame: () => void;
+  onModeSelect: (mode: LocalGameMode) => void;
   onResendVerification: () => Promise<void>;
   onRetryRestore: () => Promise<void>;
-  onOnlineGame?: () => void;
 }
 
 type ResendState = 'idle' | 'sending' | 'sent' | 'error';
 
 export const HomeScreen: FC<HomeScreenProps> = ({
   user,
-  restoreError = null,
-  onLocalGame,
+  onModeSelect,
   onResendVerification,
-  onRetryRestore,
-  onOnlineGame,
 }) => {
   const [resendState, setResendState] = useState<ResendState>('idle');
   const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const modeOptions = useGameModeOptions();
 
   const onlineAvailable = user?.emailVerified === true;
-  const unavailableHint = user === null ? 'Войдите в аккаунт' : 'Подтвердите email';
-  const onlineHintId = 'home-online-hint';
 
   const handleResendVerification = async () => {
     setResendState('sending');
@@ -54,22 +52,6 @@ export const HomeScreen: FC<HomeScreenProps> = ({
   return (
     <div className="home">
       <div className="home-main">
-        {restoreError !== null && (
-          <Alert variant="error" className="home-banner">
-            <Typography as="span" color="inherit">
-              {restoreError}
-            </Typography>
-            <Button
-              size="small"
-              onClick={() => {
-                void onRetryRestore();
-              }}
-            >
-              Повторить
-            </Button>
-          </Alert>
-        )}
-
         {user !== null && !user.emailVerified && (
           <Alert variant="warning" className="home-banner">
             <Typography as="span" color="inherit">
@@ -98,33 +80,47 @@ export const HomeScreen: FC<HomeScreenProps> = ({
             )}
           </Alert>
         )}
-        <PageHeader title="Играть" subtitle="Играйте локально или сразитесь с другим игроком по сети." />
+        <PageHeader title="Играть" subtitle="Выберите режим и расставьте корабли." />
 
         <nav className="home-menu" aria-label="Главное меню">
-          <SelectionCard
-            title="Локальная игра"
-            description="Один или два игрока на этом устройстве, либо против компьютера."
-            onClick={onLocalGame}
-          />
+          {modeOptions.map(({ mode, title, description, badge, onlineOnly, icon }) => {
+            const disabled = onlineOnly && !onlineAvailable;
+            const hint = disabled
+              ? user === null
+                ? 'Доступно после входа в аккаунт'
+                : 'Подтвердите email для онлайн-игры'
+              : undefined;
 
-          <SelectionCard
-            title="Играть по сети"
-            description={
-              <>
-                Создайте комнату или войдите по коду.
-                {!onlineAvailable && (
-                  <Typography as="span" variant="caption" id={onlineHintId} className="home-card-hint">
-                    {unavailableHint}
-                  </Typography>
-                )}
-              </>
-            }
-            disabled={!onlineAvailable}
-            aria-describedby={onlineAvailable ? undefined : onlineHintId}
-            onClick={onOnlineGame}
-          />
+            return (
+              <ModeCard
+                key={mode}
+                value={mode}
+                title={title}
+                description={buildDescription(description, hint)}
+                icon={icon}
+                badge={badge}
+                disabled={disabled}
+                onChoose={(value) => onModeSelect(value as LocalGameMode)}
+              />
+            );
+          })}
         </nav>
       </div>
     </div>
   );
 };
+
+function buildDescription(description: string, hint: string | undefined): ReactNode {
+  if (!hint) {
+    return description;
+  }
+
+  return (
+    <>
+      {description}
+      <Typography as="span" variant="caption" className="home-card-hint">
+        {hint}
+      </Typography>
+    </>
+  );
+}

@@ -1,52 +1,59 @@
 import { expect, test } from '@playwright/test';
 
-import { getActivePlayerName, getPlayerPanel, openLogin, PLAYERS, seedRandom, startGame } from './helpers';
+import {
+  getActivePlayerName,
+  getPlayerPanel,
+  openHome,
+  openVsComputerSetup,
+  seedRandom,
+  selectDifficulty,
+  startGame,
+} from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await seedRandom(page);
 });
 
-test('shows a single player form by default', async ({ page }) => {
-  await openLogin(page);
+test('shows game mode selection on home screen', async ({ page }) => {
+  await openHome(page);
 
-  await expect(page.getByRole('button', { name: /1 игрок/ })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByLabel('Введите имя игрока 1')).toBeVisible();
-  await expect(page.getByLabel('Введите имя игрока 2')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Против компьютера/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /На одном устройстве/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Онлайн/ })).toBeVisible();
 });
 
-test('adds and removes the second player form when the player count changes', async ({ page }) => {
-  await openLogin(page);
+test('opens difficulty selection for vs computer mode', async ({ page }) => {
+  await openVsComputerSetup(page);
 
-  await page.getByRole('button', { name: /2 игрока/ }).click();
-  await expect(page.getByLabel('Введите имя игрока 2')).toBeVisible();
-
-  await page.getByRole('button', { name: /1 игрок/ }).click();
-  await expect(page.getByLabel('Введите имя игрока 2')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Легко/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Средне/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Сложно/ })).toBeVisible();
 });
 
-test('starts a two player game with the entered names', async ({ page }) => {
-  await startGame(page, PLAYERS);
+test('starts a two player hot-seat game', async ({ page }) => {
+  await startGame(page, ['Player 1', 'Player 2']);
 
-  await expect(getPlayerPanel(page, 'Alice')).toBeVisible();
-  await expect(getPlayerPanel(page, 'Bob')).toBeVisible();
-  await expect(getActivePlayerName(page)).toHaveText('Alice');
+  await expect(getPlayerPanel(page, 'Player 1')).toBeVisible();
+  await expect(getPlayerPanel(page, 'Player 2')).toBeVisible();
+  await expect(getActivePlayerName(page)).toHaveText('Player 1');
   await expect(page.locator('.cell')).toHaveCount(200);
-  await expect(getPlayerPanel(page, 'Alice').locator('.player-ships')).toContainText('На плаву: 10 из 10');
-  await expect(getPlayerPanel(page, 'Alice').locator('.ship-tray__item')).toHaveCount(4);
+  await expect(getPlayerPanel(page, 'Player 1').locator('.player-ships')).toContainText('Корабли: 10 из 10');
+  await expect(getPlayerPanel(page, 'Player 1').locator('.ship-tray__item')).toHaveCount(4);
 });
 
 test('starts a game against the computer with one player', async ({ page }) => {
-  await startGame(page, ['Alice']);
+  await startGame(page, ['Player 1']);
 
-  await expect(getPlayerPanel(page, 'Alice')).toBeVisible();
+  await expect(getPlayerPanel(page, 'Player 1')).toBeVisible();
   await expect(getPlayerPanel(page, 'computer')).toBeVisible();
   await expect(getPlayerPanel(page, 'computer').locator('.player-name')).toHaveClass(/computer/);
-  await expect(getActivePlayerName(page)).toHaveText('Alice');
+  await expect(getActivePlayerName(page)).toHaveText('Player 1');
 });
 
-test('falls back to the generated name when the input is empty', async ({ page }) => {
-  await startGame(page, ['']);
+test('opens placement screen after choosing difficulty', async ({ page }) => {
+  await openVsComputerSetup(page);
+  await selectDifficulty(page, /Средне/);
 
-  await expect(getActivePlayerName(page)).toHaveText('player-1');
-  await expect(getPlayerPanel(page, 'computer')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Расстановка кораблей' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Начать бой' })).toBeVisible();
 });

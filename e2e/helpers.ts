@@ -35,34 +35,39 @@ export async function blurActiveElement(page: Page): Promise<void> {
 
 export async function openHome(page: Page): Promise<void> {
   await page.goto('/');
-  await expect(page.getByRole('button', { name: /Локальная игра/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Против компьютера/ })).toBeVisible();
 }
 
-export async function openLogin(page: Page): Promise<void> {
+export async function openVsComputerSetup(page: Page): Promise<void> {
   await openHome(page);
-  await page.getByRole('button', { name: /Локальная игра/ }).click();
-  await expect(page.getByText('Выберите количество игроков')).toBeVisible();
+  await page.getByRole('button', { name: /Против компьютера/ }).click();
+  await expect(page.getByText('Выберите уровень сложности')).toBeVisible();
 }
 
-export async function fillLoginForm(page: Page, players: string[]): Promise<void> {
-  const countLabel = players.length === 2 ? /2 игрока/ : /1 игрок/;
-  await page.getByRole('button', { name: countLabel }).click();
+export async function openHotSeatSetup(page: Page): Promise<void> {
+  await openHome(page);
+  await page.getByRole('button', { name: /На одном устройстве/ }).click();
+  await expect(page.getByRole('heading', { name: 'Расстановка кораблей' })).toBeVisible();
+}
 
-  for (const [index, name] of players.entries()) {
-    await page.getByLabel(`Введите имя игрока ${index + 1}`).fill(name);
-  }
-
-  await blurActiveElement(page);
+export async function selectDifficulty(page: Page, name: RegExp | string = /Средне/): Promise<void> {
+  await page.getByRole('button', { name }).click();
+  await expect(page.getByRole('heading', { name: 'Расстановка кораблей' })).toBeVisible();
 }
 
 export async function clickStart(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Начать игру' }).click();
+  await page.getByRole('button', { name: 'Начать бой' }).click();
   await expect(page.locator('.seabattle-field').first()).toBeVisible();
 }
 
 export async function startGame(page: Page, players: string[]): Promise<void> {
-  await openLogin(page);
-  await fillLoginForm(page, players);
+  if (players.length === 2) {
+    await openHotSeatSetup(page);
+  } else {
+    await openVsComputerSetup(page);
+    await selectDifficulty(page);
+  }
+
   await clickStart(page);
 }
 

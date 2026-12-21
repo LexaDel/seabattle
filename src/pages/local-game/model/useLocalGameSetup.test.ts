@@ -20,7 +20,7 @@ describe('useLocalGameSetup', () => {
     expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.MODE);
   });
 
-  it('moves to players step for local modes', () => {
+  it('moves to difficulty step for vs computer', () => {
     const onOnlineLobby = vi.fn();
     const onExit = vi.fn();
     const { result } = renderHook(() => useLocalGameSetup({ onOnlineLobby, onExit }));
@@ -30,7 +30,20 @@ describe('useLocalGameSetup', () => {
     });
 
     expect(onOnlineLobby).not.toHaveBeenCalled();
-    expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.PLAYERS);
+    expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.DIFFICULTY);
+  });
+
+  it('moves to placement step for hot-seat', () => {
+    const onOnlineLobby = vi.fn();
+    const onExit = vi.fn();
+    const { result } = renderHook(() => useLocalGameSetup({ onOnlineLobby, onExit }));
+
+    act(() => {
+      result.current.selectMode(LOCAL_GAME_MODE.HOT_SEAT);
+    });
+
+    expect(onOnlineLobby).not.toHaveBeenCalled();
+    expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.PLACEMENT);
   });
 
   it('goes through vs computer flow and preserves selected values when going back', () => {
@@ -40,9 +53,6 @@ describe('useLocalGameSetup', () => {
 
     act(() => {
       result.current.selectMode(LOCAL_GAME_MODE.VS_COMPUTER);
-    });
-    act(() => {
-      result.current.selectPlayers(['Alice']);
     });
     act(() => {
       result.current.selectDifficulty(AI_DIFFICULTY.HARD);
@@ -56,15 +66,14 @@ describe('useLocalGameSetup', () => {
 
     expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.DIFFICULTY);
     expect(result.current.mode).toBe(LOCAL_GAME_MODE.VS_COMPUTER);
-    expect(result.current.playerNames).toEqual(['Alice']);
     expect(result.current.difficulty).toBe(AI_DIFFICULTY.HARD);
 
     act(() => {
       result.current.goBack();
     });
 
-    expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.PLAYERS);
-    expect(result.current.playerNames).toEqual(['Alice']);
+    expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.MODE);
+    expect(result.current.mode).toBe(LOCAL_GAME_MODE.VS_COMPUTER);
     expect(result.current.difficulty).toBe(AI_DIFFICULTY.HARD);
   });
 
@@ -76,19 +85,9 @@ describe('useLocalGameSetup', () => {
     act(() => {
       result.current.selectMode(LOCAL_GAME_MODE.HOT_SEAT);
     });
-    act(() => {
-      result.current.selectPlayers(['Alice', 'Bob']);
-    });
 
     expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.PLACEMENT);
     expect(result.current.difficulty).toBeNull();
-
-    act(() => {
-      result.current.goBack();
-    });
-
-    expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.PLAYERS);
-    expect(result.current.playerNames).toEqual(['Alice', 'Bob']);
 
     act(() => {
       result.current.goBack();
@@ -118,9 +117,6 @@ describe('useLocalGameSetup', () => {
 
     act(() => {
       result.current.selectMode(LOCAL_GAME_MODE.VS_COMPUTER);
-    });
-    act(() => {
-      result.current.selectPlayers(['Alice']);
     });
     act(() => {
       result.current.selectDifficulty(AI_DIFFICULTY.MEDIUM);

@@ -1,2 +1,2 @@
-export { LocalGameScreen } from './ui';
-export { LocalGameScreen as default } from './ui';
+export { MainScreen } from './ui';
+export { MainScreen as default } from './ui';

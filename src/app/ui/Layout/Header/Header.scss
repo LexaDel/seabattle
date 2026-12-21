@@ -1,4 +1,4 @@
-@use 'shared/styles/variables' as *;
+﻿@use 'shared/styles/variables' as *;
 
 .layout-header {
   background: var(--surface-panel);
@@ -30,6 +30,13 @@
   line-height: 1;
 }
 
+.layout-header__mobile-actions {
+  align-items: center;
+  display: none;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
 .layout-header__menu-toggle {
   align-items: center;
   background: transparent;
@@ -40,7 +47,6 @@
   display: none;
   height: 40px;
   justify-content: center;
-  margin-left: auto;
   padding: 0;
   width: 40px;
 
@@ -73,6 +79,15 @@
   display: flex;
   gap: var(--space-3);
   margin-left: auto;
+}
+
+.layout-header__server-status {
+  align-items: center;
+  color: var(--accent-coral-fg);
+  display: inline-flex;
+  height: 36px;
+  justify-content: center;
+  width: 36px;
 }
 
 .layout-header__nav-link {
@@ -111,6 +126,10 @@
     padding: var(--space-3) var(--space-4);
   }
 
+  .layout-header__mobile-actions {
+    display: inline-flex;
+  }
+
   .layout-header__menu-toggle {
     display: inline-flex;
   }
@@ -119,3 +138,4 @@
     display: none;
   }
 }
+

@@ -1,0 +1,37 @@
+.placement-screen__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.placement-screen__body {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr 260px;
+  min-height: 320px;
+}
+
+.placement-screen__board {
+  background: var(--surface-water);
+  border: 1px solid var(--board-border, var(--line));
+  border-radius: var(--radius-xl);
+  box-shadow: 0 0 0 4px var(--board-glow, transparent);
+}
+
+.placement-screen__tray {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+}
+
+.placement-screen__actions {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+@media (width <= 900px) {
+  .placement-screen__body {
+    grid-template-columns: 1fr;
+  }
+}

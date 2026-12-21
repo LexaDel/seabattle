@@ -3,7 +3,6 @@ import type { AiDifficulty } from '@seabattle/game-core';
 
 export const LOCAL_GAME_SETUP_STEP = {
   MODE: 'mode',
-  PLAYERS: 'players',
   DIFFICULTY: 'difficulty',
   PLACEMENT: 'placement',
   HANDOFF: 'handoff',
@@ -14,7 +13,6 @@ export type LocalGameSetupStep = (typeof LOCAL_GAME_SETUP_STEP)[keyof typeof LOC
 
 export const LOCAL_GAME_SETUP_STEPS_ORDER = [
   LOCAL_GAME_SETUP_STEP.MODE,
-  LOCAL_GAME_SETUP_STEP.PLAYERS,
   LOCAL_GAME_SETUP_STEP.DIFFICULTY,
   LOCAL_GAME_SETUP_STEP.PLACEMENT,
   LOCAL_GAME_SETUP_STEP.HANDOFF,

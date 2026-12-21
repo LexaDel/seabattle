@@ -3,11 +3,10 @@ import { expect, test } from '@playwright/test';
 import {
   blurActiveElement,
   clickStart,
-  fillLoginForm,
   freezeClock,
   openHome,
-  openLogin,
-  PLAYERS,
+  openHotSeatSetup,
+  openVsComputerSetup,
   playUntilGameOver,
   playUntilSunkShip,
   seedRandom,
@@ -51,7 +50,7 @@ test('online lobby waiting for an opponent', async ({ page }) => {
   try {
     await seedOnlineUser(page, ONLINE_HOST);
     await openHome(page);
-    await page.getByRole('button', { name: /Играть по сети/ }).click();
+    await page.getByRole('button', { name: /Онлайн/ }).click();
     await page.getByRole('button', { name: 'Создать комнату' }).click();
     await expect(page.getByText('ABC23456')).toBeVisible();
     await blurActiveElement(page);
@@ -74,9 +73,9 @@ test('online game board', async ({ browser }) => {
     await Promise.all([seedOnlineUser(host, ONLINE_HOST), seedOnlineUser(guest, ONLINE_GUEST)]);
     await Promise.all([openHome(host), openHome(guest)]);
 
-    await host.getByRole('button', { name: /Играть по сети/ }).click();
+    await host.getByRole('button', { name: /Онлайн/ }).click();
     await host.getByRole('button', { name: 'Создать комнату' }).click();
-    await guest.getByRole('button', { name: /Играть по сети/ }).click();
+    await guest.getByRole('button', { name: /Онлайн/ }).click();
     await guest.getByLabel('Код комнаты').fill('ABC23456');
     await guest.getByRole('button', { name: 'Войти по коду' }).click();
     await host.getByRole('button', { name: 'Я готов' }).click();
@@ -106,16 +105,14 @@ test('profile screen', async ({ page }) => {
 });
 
 test('login screen for one player', async ({ page }) => {
-  await openLogin(page);
+  await openVsComputerSetup(page);
   await blurActiveElement(page);
 
   await expect(page).toHaveScreenshot('login-one-player.png', { fullPage: true });
 });
 
 test('login screen for two players', async ({ page }) => {
-  await openLogin(page);
-  await page.getByRole('button', { name: /2 игрока/i }).click();
-  await expect(page.getByLabel('Введите имя игрока 2')).toBeVisible();
+  await openHotSeatSetup(page);
   await blurActiveElement(page);
 
   await expect(page).toHaveScreenshot('login-two-players.png', { fullPage: true });
@@ -123,15 +120,14 @@ test('login screen for two players', async ({ page }) => {
 
 test('login screen on a narrow viewport', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 900 });
-  await openLogin(page);
+  await openVsComputerSetup(page);
   await blurActiveElement(page);
 
   await expect(page).toHaveScreenshot('login-narrow.png', { fullPage: true });
 });
 
 test('game board for two players', async ({ page }) => {
-  await openLogin(page);
-  await fillLoginForm(page, PLAYERS);
+  await openHotSeatSetup(page);
   await clickStart(page);
   await expect(page.locator('.cell')).toHaveCount(200);
 
@@ -140,8 +136,7 @@ test('game board for two players', async ({ page }) => {
 
 test('game board on a narrow viewport', async ({ page }) => {
   await page.setViewportSize({ width: 800, height: 900 });
-  await openLogin(page);
-  await fillLoginForm(page, PLAYERS);
+  await openHotSeatSetup(page);
   await clickStart(page);
 
   await expect(page).toHaveScreenshot('game-board-narrow.png', { fullPage: true });
@@ -149,8 +144,7 @@ test('game board on a narrow viewport', async ({ page }) => {
 
 test('game board on a 320px viewport', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
-  await openLogin(page);
-  await fillLoginForm(page, PLAYERS);
+  await openHotSeatSetup(page);
   await clickStart(page);
   await blurActiveElement(page);
 
@@ -158,9 +152,8 @@ test('game board on a 320px viewport', async ({ page }) => {
 });
 
 test('game board after a shot', async ({ page }) => {
-  await openLogin(page);
+  await openHotSeatSetup(page);
   await freezeClock(page);
-  await fillLoginForm(page, PLAYERS);
   await clickStart(page);
 
   const firstCell = page.locator('.board-pair > section:nth-child(2) .cell').first();
@@ -173,9 +166,8 @@ test('game board after a shot', async ({ page }) => {
 test('game board with a sunk ship', async ({ page }) => {
   test.setTimeout(120_000);
 
-  await openLogin(page);
+  await openHotSeatSetup(page);
   await freezeClock(page);
-  await fillLoginForm(page, PLAYERS);
   await clickStart(page);
 
   await playUntilSunkShip(page);
@@ -187,9 +179,8 @@ test('game board with a sunk ship', async ({ page }) => {
 test('game over screen', async ({ page }) => {
   test.setTimeout(120_000);
 
-  await openLogin(page);
+  await openHotSeatSetup(page);
   await freezeClock(page);
-  await fillLoginForm(page, PLAYERS);
   await clickStart(page);
 
   await playUntilGameOver(page);

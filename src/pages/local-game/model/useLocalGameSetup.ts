@@ -5,6 +5,7 @@ import { LOCAL_GAME_MODE, LOCAL_GAME_SETUP_STEP } from './setupTypes';
 import type { AiDifficulty, LocalGameMode, LocalGameSetupStep } from './setupTypes';
 
 interface UseLocalGameSetupOptions {
+  initialMode?: LocalGameMode;
   onOnlineLobby: () => void;
   onExit: () => void;
 }
@@ -23,8 +24,28 @@ const INITIAL_SETUP_STATE: LocalGameSetupState = {
   step: LOCAL_GAME_SETUP_STEP.MODE,
 };
 
-export function useLocalGameSetup({ onOnlineLobby, onExit }: UseLocalGameSetupOptions) {
-  const [state, setState] = useState<LocalGameSetupState>(INITIAL_SETUP_STATE);
+function createInitialSetupState(initialMode?: LocalGameMode): LocalGameSetupState {
+  if (initialMode === undefined) {
+    return INITIAL_SETUP_STATE;
+  }
+
+  if (initialMode === LOCAL_GAME_MODE.HOT_SEAT) {
+    return {
+      ...INITIAL_SETUP_STATE,
+      mode: initialMode,
+      step: LOCAL_GAME_SETUP_STEP.PLACEMENT,
+    };
+  }
+
+  return {
+    ...INITIAL_SETUP_STATE,
+    mode: initialMode,
+    step: LOCAL_GAME_SETUP_STEP.DIFFICULTY,
+  };
+}
+
+export function useLocalGameSetup({ initialMode, onOnlineLobby, onExit }: UseLocalGameSetupOptions) {
+  const [state, setState] = useState<LocalGameSetupState>(() => createInitialSetupState(initialMode));
 
   const selectMode = (nextMode: LocalGameMode) => {
     if (nextMode === LOCAL_GAME_MODE.ONLINE) {
@@ -39,7 +60,10 @@ export function useLocalGameSetup({ onOnlineLobby, onExit }: UseLocalGameSetupOp
     setState({
       ...INITIAL_SETUP_STATE,
       mode: nextMode,
-      step: LOCAL_GAME_SETUP_STEP.PLAYERS,
+      step:
+        nextMode === LOCAL_GAME_MODE.HOT_SEAT
+          ? LOCAL_GAME_SETUP_STEP.PLACEMENT
+          : LOCAL_GAME_SETUP_STEP.DIFFICULTY,
     });
   };
 
@@ -47,8 +71,6 @@ export function useLocalGameSetup({ onOnlineLobby, onExit }: UseLocalGameSetupOp
     setState((previous) => ({
       ...previous,
       playerNames: names,
-      step:
-        previous.mode === LOCAL_GAME_MODE.HOT_SEAT ? LOCAL_GAME_SETUP_STEP.PLACEMENT : LOCAL_GAME_SETUP_STEP.DIFFICULTY,
     }));
   };
 
@@ -84,11 +106,19 @@ export function useLocalGameSetup({ onOnlineLobby, onExit }: UseLocalGameSetupOp
     }));
   };
 
+  const completeSetup = () => {
+    setState((previous) => ({
+      ...previous,
+      step: LOCAL_GAME_SETUP_STEP.BATTLE,
+    }));
+  };
+
   const resetSetup = () => {
     setState(INITIAL_SETUP_STATE);
   };
 
   return {
+    completeSetup,
     difficulty: state.difficulty,
     goBack,
     mode: state.mode,
