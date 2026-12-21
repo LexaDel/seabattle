@@ -25,7 +25,7 @@ export default defineRailway(() => {
       watchPatterns: ['server/**', 'packages/game-core/**', 'packages/game-protocol/**', 'package.json', 'yarn.lock'],
     },
     deploy: {
-      startCommand: null,
+      startCommand: "sh -c 'cd server && npx prisma migrate deploy && node dist/index.js'",
       healthcheckPath: '/api/v1/health',
       healthcheckTimeout: 300,
     },

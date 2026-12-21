@@ -33,6 +33,7 @@ COPY --from=builder /app/packages/game-core/package.json ./packages/game-core/
 COPY --from=builder /app/packages/game-protocol/package.json ./packages/game-protocol/
 COPY --from=builder /app/server/dist ./server/dist
 COPY --from=builder /app/server/prisma ./server/prisma
+COPY server/prisma.config.ts ./server/
 COPY --from=builder /app/server/src/generated ./server/src/generated
 COPY --from=builder /app/packages/game-core/dist ./packages/game-core/dist
 COPY --from=builder /app/packages/game-protocol/dist ./packages/game-protocol/dist
@@ -47,4 +48,4 @@ EXPOSE 3001
 HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
   CMD node -e "fetch('http://localhost:3001/api/v1/health').then(r => { if (!r.ok) process.exit(1) }).catch(() => process.exit(1))"
 
-CMD ["sh", "-c", "yarn workspace @seabattle/server db:deploy && node server/dist/index.js"]
+CMD ["node", "server/dist/index.js"]
