@@ -1,8 +1,9 @@
 import type { State } from '@/widgets/battleship';
-import type { PlayerInfo } from '@seabattle/game-core';
+import type { AiDifficulty, PlayerInfo } from '@seabattle/game-core';
 
 import { createInitialState, getPlayerNames } from '@/widgets/battleship';
 import {
+  AI_DIFFICULTY,
   calculateCoordinate,
   checkCoordinate,
   createAiState,
@@ -17,12 +18,16 @@ import { useEffect, useRef, useState } from 'react';
 
 import { createLocalGameView } from './createLocalGameView';
 
-export function useLocalBattleShip(playersProp: string[], gameMode: string) {
+export function useLocalBattleShip(
+  playersProp: string[],
+  gameMode: string,
+  difficulty: AiDifficulty = AI_DIFFICULTY.MEDIUM,
+) {
   const [state, setState] = useState<State>(() => createInitialState(playersProp));
   const stateRef = useRef(state);
   const queuePlayersRef = useRef<string[] | null>(null);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const aiStateRef = useRef(createAiState());
+  const aiStateRef = useRef(createAiState(difficulty));
 
   if (queuePlayersRef.current === null) {
     queuePlayersRef.current = getPlayerNames(playersProp);

@@ -20,7 +20,7 @@ export const LocalGameScreen: FC<LocalGameScreenProps> = ({ onBack }) => {
   };
 
   if (players !== null) {
-    return <LocalBattleGame players={players} onBack={onBack} />;
+    return <LocalBattleGame key={players.join('\0')} players={players} onBack={onBack} />;
   }
 
   return (
