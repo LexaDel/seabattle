@@ -158,6 +158,7 @@ describe('player serialization', () => {
 describe('AI state serialization', () => {
   it('serializes and deserializes a non-trivial AI state', () => {
     const aiState: AiState = {
+      difficulty: 'medium',
       hits: [{ x: 2, y: 2 }],
       orientation: ORIENTATION.HORIZONTAL,
       steps: [
@@ -171,9 +172,20 @@ describe('AI state serialization', () => {
     const restored = deserializeAiState(json);
 
     expect(json.version).toBe(SERIALIZATION_VERSION);
+    expect(json.difficulty).toBe('medium');
     expect(restored).toEqual(aiState);
     expect(restored.steps).not.toBe(aiState.steps);
     expect(restored.hits).not.toBe(aiState.hits);
+  });
+
+  it('defaults missing difficulty to medium for backward compatibility', () => {
+    const restored = deserializeAiState({
+      version: SERIALIZATION_VERSION,
+      hits: [],
+      steps: [],
+    });
+
+    expect(restored.difficulty).toBe('medium');
   });
 
   it('handles AI state without orientation', () => {

@@ -13,8 +13,8 @@ export type { History, PlayerInfo, PlayerModel } from './player';
 export { collectPlayerFleetShips } from './fleet';
 export type { FleetShipInfo } from './fleet';
 
-export { calculateCoordinate, createAiState } from './ai';
-export type { AiState } from './ai';
+export { AI_DIFFICULTY, calculateCoordinate, createAiState } from './ai';
+export type { AiDifficulty, AiState } from './ai';
 
 export { COMPUTER_NAME, GAME_MODE, GAME_OVER, highlightRiskCells, ply, STATUS, STEP_TIME } from './game';
 export type { PlyResult } from './game';

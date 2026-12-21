@@ -1,8 +1,9 @@
-import type { AiState } from './ai';
+import type { AiDifficulty, AiState } from './ai';
 import type { Coordinate } from './cell';
 import type { Row } from './field';
 import type { History, PlayerInfo } from './player';
 
+import { AI_DIFFICULTY } from './ai';
 import { ORIENTATION } from './field';
 import { Ship } from './ship';
 
@@ -30,6 +31,7 @@ export interface SerializedAiState {
   steps: Coordinate[];
   hits: Coordinate[];
   orientation?: ORIENTATION;
+  difficulty?: AiDifficulty;
 }
 
 /**
@@ -91,6 +93,7 @@ export function serializeAiState(aiState: AiState): SerializedAiState {
     version: SERIALIZATION_VERSION,
     steps: aiState.steps.map(cloneCoordinate),
     hits: aiState.hits.map(cloneCoordinate),
+    difficulty: aiState.difficulty,
   };
 
   if (aiState.orientation !== undefined) {
@@ -113,7 +116,17 @@ export function deserializeAiState(data: SerializedAiState): AiState {
     throw new Error(`Invalid AI orientation: ${orientation}`);
   }
 
+  const difficulty = data.difficulty ?? AI_DIFFICULTY.MEDIUM;
+  if (
+    difficulty !== AI_DIFFICULTY.EASY &&
+    difficulty !== AI_DIFFICULTY.MEDIUM &&
+    difficulty !== AI_DIFFICULTY.HARD
+  ) {
+    throw new Error(`Invalid AI difficulty: ${difficulty}`);
+  }
+
   const restored: AiState = {
+    difficulty,
     steps: data.steps.map(cloneCoordinate),
     hits: data.hits.map(cloneCoordinate),
   };

@@ -1,4 +1,7 @@
-﻿export const LOCAL_GAME_SETUP_STEP = {
+﻿import { AI_DIFFICULTY } from '@seabattle/game-core';
+import type { AiDifficulty } from '@seabattle/game-core';
+
+export const LOCAL_GAME_SETUP_STEP = {
   MODE: 'mode',
   PLAYERS: 'players',
   DIFFICULTY: 'difficulty',
@@ -26,10 +29,5 @@ export const LOCAL_GAME_MODE = {
 
 export type LocalGameMode = (typeof LOCAL_GAME_MODE)[keyof typeof LOCAL_GAME_MODE];
 
-export const AI_DIFFICULTY = {
-  EASY: 'easy',
-  MEDIUM: 'medium',
-  HARD: 'hard',
-} as const;
-
-export type AiDifficulty = (typeof AI_DIFFICULTY)[keyof typeof AI_DIFFICULTY];
+export { AI_DIFFICULTY };
+export type { AiDifficulty };

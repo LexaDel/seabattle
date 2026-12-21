@@ -2,13 +2,17 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makePlayerInfo } from '../../../src/test/factories';
 import { createAiState } from './ai';
-import { calculateCoordinate } from './ai';
+import { AI_DIFFICULTY, calculateCoordinate } from './ai';
 import { CELL_STATE } from './cell';
 import { Ship } from './ship';
 
 describe('calculateCoordinate', () => {
   beforeEach(() => {
     vi.resetModules();
+  });
+
+  it('maps current AI behavior to medium difficulty by default', () => {
+    expect(createAiState().difficulty).toBe(AI_DIFFICULTY.MEDIUM);
   });
 
   it('returns a random empty coordinate', () => {
