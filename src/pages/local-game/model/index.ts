@@ -1,4 +1,5 @@
 ﻿export { getLocalGameSetupSteps } from './getLocalGameSetupSteps';
+export { STANDARD_PLACEMENT_FLEET } from './placementFleet';
 export {
   AI_DIFFICULTY,
   IMPLEMENTED_AI_DIFFICULTIES,
@@ -8,3 +9,4 @@ export {
 } from './setupTypes';
 export { useLocalGameSetup } from './useLocalGameSetup';
 export type { AiDifficulty, LocalGameMode, LocalGameSetupStep } from './setupTypes';
+export type { PlacementFleetGroup } from './placementFleet';

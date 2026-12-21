@@ -10,6 +10,7 @@ import {
   playUntilGameOver,
   playUntilSunkShip,
   seedRandom,
+  selectDifficulty,
 } from '../helpers';
 import { ONLINE_GUEST, ONLINE_HOST, seedOnlineUser, startOnlineLobbyServer } from '../onlineLobbyServer';
 import { mockProfileStats } from '../profileHelpers';
@@ -124,6 +125,23 @@ test('login screen on a narrow viewport', async ({ page }) => {
   await blurActiveElement(page);
 
   await expect(page).toHaveScreenshot('login-narrow.png', { fullPage: true });
+});
+
+test('placement screen for one player', async ({ page }) => {
+  await openVsComputerSetup(page);
+  await selectDifficulty(page, /Средне/);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('placement-one-player.png', { fullPage: true });
+});
+
+test('placement screen for two players with names', async ({ page }) => {
+  await openHotSeatSetup(page);
+  await page.getByLabel('Игрок 1').fill('Alice');
+  await page.getByLabel('Игрок 2').fill('Bob');
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('placement-two-players.png', { fullPage: true });
 });
 
 test('game board for two players', async ({ page }) => {
