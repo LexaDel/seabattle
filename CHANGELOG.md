@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.6](https://github.com/LexaDel/seabattle/compare/v0.6.5...v0.6.6) (2026-12-21)
+
+
+### Bug Fixes
+
+* fix send url in email ([#66](https://github.com/LexaDel/seabattle/issues/66)) ([ef5db21](https://github.com/LexaDel/seabattle/commit/ef5db21c19482d682c788f431e0e52b364d9988a))
+* run prisma migrations on Railway server startup ([#69](https://github.com/LexaDel/seabattle/issues/69)) ([bc28527](https://github.com/LexaDel/seabattle/commit/bc28527be3299c89cdf2442947890a1183a8573e))
+
 ## [0.6.5](https://github.com/LexaDel/seabattle/compare/v0.6.4...v0.6.5) (2026-12-20)
 
 
