@@ -10,8 +10,12 @@ const mockGameView: BattleShipGameView = {
   status: 'IN_PROGRESS',
   currentTurnPlayerId: 'Alice',
   winnerId: null,
-  players: [{ id: 'Alice', name: 'Alice', kills: 0, misses: 0 }],
-  field: [],
+  players: [
+    { id: 'Alice', name: 'Alice', kills: 0, misses: 0 },
+    { id: 'computer', name: 'computer', kills: 0, misses: 0, isPC: true },
+  ],
+  ownField: [],
+  enemyField: [],
 };
 
 const mockOnShot = vi.fn();

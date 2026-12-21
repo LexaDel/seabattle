@@ -1,22 +1,57 @@
+import type { PlayerFleetView } from '@/entities/ship';
 import type { BattleShipGameView, State } from '@/widgets/battleship';
 import type { PlayerInfo } from '@seabattle/game-core';
 
 import { markSunkShips } from '@/entities/field';
+import { collectPlayerFleetShips } from '@/entities/ship';
 import { getPlayerNames } from '@/widgets/battleship';
+import { countFieldHits } from '@/widgets/battleship/model';
 import { GAME_OVER } from '@seabattle/game-core';
+
+function toFleetView(player: PlayerInfo): PlayerFleetView {
+  const ships = collectPlayerFleetShips(player).map((ship) => ({
+    id: ship.id,
+    size: ship.size,
+    sunk: ship.health <= 0,
+  }));
+
+  return {
+    total: ships.length,
+    remaining: ships.filter((ship) => !ship.sunk).length,
+    ships,
+  };
+}
 
 export function createLocalGameView(state: State, playersProp: string[]): BattleShipGameView {
   const isGameOver = state.gameState === GAME_OVER;
   const currentTurnPlayerId = isGameOver ? null : state.gameState;
+  const [player1Name, player2Name] = getPlayerNames(playersProp);
+  const player1 = state[player1Name] as PlayerInfo;
+  const player2 = state[player2Name] as PlayerInfo;
+  const ownField = markSunkShips(player2.field);
+  const enemyField = markSunkShips(player1.field);
 
   return {
     status: isGameOver ? 'FINISHED' : 'IN_PROGRESS',
     currentTurnPlayerId,
     winnerId: state.winner === undefined || state.winner === '' ? null : state.winner,
-    players: getPlayerNames(playersProp).map((name) => ({
-      ...(state[name] as PlayerInfo),
-      id: name,
-    })),
-    field: currentTurnPlayerId === null ? [] : markSunkShips((state[currentTurnPlayerId] as PlayerInfo).field),
+    players: getPlayerNames(playersProp).map((name) => {
+      const player = state[name] as PlayerInfo;
+      const targetField = name === player1Name ? enemyField : ownField;
+      const hits = countFieldHits(targetField);
+      const misses = player.misses;
+      const shots = hits + misses;
+      const accuracy = shots > 0 ? Math.round((100 * hits) / shots) : 0;
+
+      return {
+        ...player,
+        id: name,
+        fleet: toFleetView(player),
+        hits,
+        accuracy,
+      };
+    }),
+    ownField,
+    enemyField,
   };
 }

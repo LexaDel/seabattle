@@ -1,6 +1,7 @@
 import type { RowView } from '@/entities/field';
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
+import { createFleetView } from '@/test/fleetTestUtils';
 import { expect, fn, screen, userEvent, waitFor } from 'storybook/test';
 
 import type { BattleShipGameView } from '../../model';
@@ -32,7 +33,8 @@ const localVictoryView: BattleShipGameView = {
   status: 'FINISHED',
   currentTurnPlayerId: null,
   winnerId: 'Alice',
-  field: [],
+  ownField: createField(['hit']),
+  enemyField: createField(['hit', 'hit', 'miss']),
   players: [
     {
       id: 'Alice',
@@ -40,7 +42,6 @@ const localVictoryView: BattleShipGameView = {
       kills: 1,
       misses: 1,
       isPC: false,
-      field: createField(['hit', 'hit', 'miss']),
     },
     {
       id: 'computer',
@@ -56,10 +57,23 @@ const localNoWinnerView: BattleShipGameView = {
   status: 'FINISHED',
   currentTurnPlayerId: null,
   winnerId: null,
-  field: [],
+  ownField: createField(),
+  enemyField: createField(),
   players: [
     { id: 'Alice', name: 'Alice', kills: 0, misses: 0, isPC: false },
     { id: 'Bob', name: 'Bob', kills: 0, misses: 0, isPC: false },
+  ],
+};
+
+const localInProgressView: BattleShipGameView = {
+  status: 'IN_PROGRESS',
+  currentTurnPlayerId: 'Alice',
+  winnerId: null,
+  ownField: createField(),
+  enemyField: createField(),
+  players: [
+    { id: 'Alice', name: 'Alice', kills: 1, misses: 2, isPC: false, fleet: createFleetView() },
+    { id: 'Bob', name: 'Bob', kills: 0, misses: 1, isPC: false, fleet: createFleetView() },
   ],
 };
 
@@ -75,6 +89,16 @@ const meta = {
 export default meta;
 
 type Story = StoryObj<typeof meta>;
+
+export const InProgressLocal: Story = {
+  args: {
+    gameView: localInProgressView,
+  },
+  play: async () => {
+    await expect(screen.getAllByText('На плаву: 10 из 10')).toHaveLength(2);
+    await expect(screen.getAllByRole('list', { name: /Корабли игрока/ })).toHaveLength(2);
+  },
+};
 
 export const GameOverVictory: Story = {
   play: async ({ args }) => {

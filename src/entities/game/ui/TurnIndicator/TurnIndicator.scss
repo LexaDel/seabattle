@@ -4,8 +4,16 @@
   border: 1px solid var(--line);
   border-radius: var(--radius-full);
   display: inline-flex;
+  flex-wrap: nowrap;
   gap: var(--space-2);
+  justify-content: center;
+  max-width: 100%;
   padding: var(--space-2) var(--space-4);
+}
+
+.ui-turn-indicator__label {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .ui-turn-indicator__dot {
@@ -29,6 +37,12 @@
 
 .ui-turn-indicator--enemy {
   border-color: var(--tint-loss-b);
+}
+
+.ui-turn-indicator--dot {
+  background: transparent;
+  border: 0;
+  padding: 0;
 }
 
 @keyframes ui-turn-indicator-pulse {

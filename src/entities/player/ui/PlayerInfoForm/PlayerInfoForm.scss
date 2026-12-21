@@ -25,7 +25,12 @@
   }
 
   .player-name {
+    align-items: center;
     border-bottom: 1px solid var(--line);
+    display: flex;
+    gap: var(--space-2);
+    justify-content: center;
+    overflow-wrap: anywhere;
     padding-bottom: var(--space-2);
     text-align: center;
 
@@ -34,22 +39,17 @@
     }
   }
 
-  .player-shots {
-    display: flex;
-    gap: var(--space-2);
-
-    .player-kill,
-    .player-miss {
-      flex: 1 1 0;
-      min-width: 0;
-    }
+  .player-name__turn {
+    display: inline-flex;
+    flex: 0 0 8px;
+    height: 8px;
+    justify-content: center;
+    width: 8px;
   }
 
   .player-ships {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-1) var(--space-2);
+    min-width: 0;
+    width: 100%;
   }
 }
 

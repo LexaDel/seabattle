@@ -30,6 +30,8 @@ vi.mock('@seabattle/game-core', async (importOriginal) => {
 
 const plyMock = vi.mocked(ply);
 const calculateCoordinateMock = vi.mocked(calculateCoordinate);
+const getEnemyCell = () => document.querySelector('.board-pair > section:nth-child(2) .cell') as HTMLElement;
+const getOwnCell = () => document.querySelector('.board-pair > section:nth-child(1) .cell') as HTMLElement;
 
 describe('BattleShip', () => {
   beforeEach(() => {
@@ -46,39 +48,43 @@ describe('BattleShip', () => {
     vi.useRealTimers();
   });
 
-  it('renders both players and a 10x10 field', () => {
+  it('renders both players and two 10x10 fields', () => {
     render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
 
-    expect(screen.getByText('Alice')).toBeTruthy();
-    expect(screen.getByText('Bob')).toBeTruthy();
-    expect(document.querySelectorAll('.row')).toHaveLength(10);
-    expect(document.querySelectorAll('.cell')).toHaveLength(100);
+    expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
+    expect(document.querySelector('.battle-players-bar')?.textContent).toContain('Alice');
+    expect(document.querySelector('.battle-players-bar')?.textContent).toContain('Bob');
+    expect(document.querySelectorAll('.board')).toHaveLength(2);
+    expect(document.querySelectorAll('.row')).toHaveLength(20);
+    expect(document.querySelectorAll('.cell')).toHaveLength(200);
+    expect(document.querySelector('.board-status')).toBeNull();
 
-    const statusBar = document.querySelector('.battle-status-bar') as HTMLElement;
-    expect(statusBar.textContent).toContain('Попаданий: 0');
-    expect(statusBar.textContent).toContain('Промахов: 0');
-    expect(statusBar.textContent).not.toContain('Точность');
+    const playerCard = document.querySelector('.player-info-container') as HTMLElement;
+    expect(playerCard.textContent).toContain('Попаданий');
+    expect(playerCard.textContent).toContain('Промахов');
+    expect(playerCard.textContent).toContain('Точность');
+    expect(document.querySelector('.battle-status-bar')).toBeNull();
   });
 
   it('applies a shot and passes the turn to the next player', () => {
     render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
-    const firstCell = document.querySelector('.cell') as HTMLElement;
 
-    fireEvent.click(firstCell);
+    fireEvent.click(getEnemyCell());
 
     expect(plyMock).toHaveBeenCalledTimes(1);
     expect(plyMock.mock.calls[0][0]).toMatchObject({ x: 0, y: 0 });
     expect(plyMock.mock.calls[0][1].name).toBe('Alice');
     expect(plyMock.mock.calls[0][2]).toBe('Alice');
 
-    fireEvent.click(firstCell);
+    fireEvent.click(getEnemyCell());
     expect(plyMock).toHaveBeenCalledTimes(1);
 
     act(() => {
       vi.advanceTimersByTime(STEP_TIME);
     });
 
-    fireEvent.click(document.querySelector('.cell') as HTMLElement);
+    fireEvent.click(getOwnCell());
 
     expect(plyMock).toHaveBeenCalledTimes(2);
     expect(plyMock.mock.calls[1][1].name).toBe('Bob');
@@ -95,7 +101,7 @@ describe('BattleShip', () => {
     }));
     render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} onBack={onBack} />);
 
-    fireEvent.click(document.querySelector('.cell') as HTMLElement);
+    fireEvent.click(getEnemyCell());
 
     expect(screen.getByRole('dialog', { name: 'Игра окончена' })).toBeTruthy();
     expect(screen.getByText('Победил Alice')).toBeTruthy();
@@ -119,12 +125,37 @@ describe('BattleShip', () => {
     }));
     render(<LocalBattle players={['Alice']} gameMode={GAME_MODE.USER_VS_PC} />);
 
-    fireEvent.click(document.querySelector('.cell') as HTMLElement);
+    fireEvent.click(getEnemyCell());
 
     expect(screen.getByRole('dialog', { name: 'Победа!' })).toBeTruthy();
     expect(screen.getByText('Победил Alice')).toBeTruthy();
     expect(screen.getByText('Попаданий')).toBeTruthy();
     expect(screen.queryByText('Точность')).toBeNull();
+  });
+
+  it('opens the stats modal for the selected player from the compact player bar', () => {
+    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Статистика игрока Alice' }));
+
+    let dialog = screen.getByRole('dialog', { name: 'Статистика игрока Alice' });
+    expect(dialog.querySelectorAll('.player-info-container')).toHaveLength(1);
+    expect(dialog.querySelector('.player-info-container')?.textContent).toContain('Alice');
+    expect(dialog.querySelector('.player-info-container')?.textContent).not.toContain('Bob');
+    expect(dialog.textContent).toContain('Промахов');
+    expect(dialog.textContent).toContain('На плаву: 10 из 10');
+    expect(dialog.querySelectorAll('.ship-tray__item')).toHaveLength(4);
+    expect(dialog.textContent).not.toContain('Повреждён');
+    expect(dialog.textContent).toContain('Попаданий');
+    expect(dialog.textContent).toContain('Точность');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+    expect(screen.queryByRole('dialog', { name: 'Статистика игрока Alice' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Статистика игрока Bob' }));
+    dialog = screen.getByRole('dialog', { name: 'Статистика игрока Bob' });
+    expect(dialog.querySelector('.player-info-container')?.textContent).toContain('Bob');
+    expect(dialog.querySelector('.player-info-container')?.textContent).not.toContain('Alice');
   });
 
   it('lets the computer shoot after the turn passes to it', () => {
@@ -137,7 +168,7 @@ describe('BattleShip', () => {
     }));
     render(<LocalBattle players={['Alice']} gameMode={GAME_MODE.USER_VS_PC} />);
 
-    fireEvent.click(document.querySelector('.cell') as HTMLElement);
+    fireEvent.click(getEnemyCell());
     expect(plyMock).toHaveBeenCalledTimes(1);
 
     act(() => {

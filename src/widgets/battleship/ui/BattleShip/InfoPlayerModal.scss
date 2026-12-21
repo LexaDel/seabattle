@@ -1,0 +1,43 @@
+@use 'shared/styles/variables' as *;
+
+.player-info-modal__backdrop {
+  background: rgb(0 0 0 / 45%);
+  z-index: 1000;
+}
+
+.player-info-modal {
+  background: var(--surface-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  padding: var(--space-5);
+  width: min(420px, calc(100vw - 48px));
+}
+
+.player-info-modal__title {
+  margin: 0;
+  padding-right: var(--space-5);
+}
+
+.player-info-modal__stats {
+  width: 100%;
+}
+
+@media (max-width: $breakpoint-mobile) {
+  .player-info-modal__backdrop {
+    padding: 0;
+  }
+
+  .player-info-modal {
+    border-radius: 0;
+    height: 100vh;
+    max-height: none;
+    padding: var(--space-4);
+    width: 100vw;
+  }
+}

@@ -1,16 +1,17 @@
-import type { Row } from '@seabattle/game-core';
+import type { PlayerInfo, Row } from '@seabattle/game-core';
 import type {
   FieldCellState,
   FieldView,
   GamePlayerView,
   GameStateEvent,
   GameStateView,
+  PlayerFleetView,
   PlayerGameView,
   RoomPlayerView,
   RoomView,
 } from '@seabattle/game-protocol';
 
-import { CELL_STATE, SIZE_FIELD } from '@seabattle/game-core';
+import { CELL_STATE, collectPlayerFleetShips, SIZE_FIELD } from '@seabattle/game-core';
 
 import { ApiError } from '../utils/ApiError.js';
 import { getOpponentId, type RoomMeta } from './room.model.js';
@@ -100,6 +101,8 @@ export function buildPlayerGameView(meta: RoomMeta, userId: string): PlayerGameV
     game,
     ownField: toFieldView(own.field, true),
     enemyField: toFieldView(enemy.field, false),
+    ownFleet: toOwnFleetView(own),
+    enemyFleet: toEnemyFleetView(enemy),
   };
 }
 
@@ -148,4 +151,32 @@ function toFieldCellState(state: CELL_STATE): FieldCellState {
   }
 
   return 'empty';
+}
+
+function toOwnFleetView(player: PlayerInfo): PlayerFleetView {
+  const ships = collectPlayerFleetShips(player).map((ship) => ({
+    id: ship.id,
+    size: ship.size,
+    sunk: ship.health <= 0,
+  }));
+
+  return {
+    total: ships.length,
+    remaining: ships.filter((ship) => !ship.sunk).length,
+    ships,
+  };
+}
+
+function toEnemyFleetView(player: PlayerInfo): PlayerFleetView {
+  const ships = collectPlayerFleetShips(player).map((ship) => ({
+    id: ship.id,
+    size: ship.size,
+    sunk: ship.health <= 0,
+  }));
+
+  return {
+    total: ships.length,
+    remaining: ships.filter((ship) => !ship.sunk).length,
+    ships: ships.filter((ship) => ship.sunk),
+  };
 }

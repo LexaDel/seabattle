@@ -1,0 +1,25 @@
+.player-stats-table {
+  border-collapse: collapse;
+  color: inherit;
+  font-size: var(--fs-sm);
+  width: 100%;
+
+  th,
+  td {
+    border-bottom: 1px solid var(--line);
+    padding: var(--space-1) 0;
+    vertical-align: baseline;
+  }
+
+  th {
+    color: var(--text-secondary);
+    font-weight: var(--fw-regular);
+    text-align: left;
+  }
+
+  td {
+    color: var(--text-primary);
+    font-weight: var(--fw-semibold);
+    text-align: right;
+  }
+}

@@ -9,6 +9,7 @@ import {
   openLogin,
   PLAYERS,
   playUntilGameOver,
+  playUntilSunkShip,
   seedRandom,
 } from '../helpers';
 import { ONLINE_GUEST, ONLINE_HOST, seedOnlineUser, startOnlineLobbyServer } from '../onlineLobbyServer';
@@ -132,7 +133,7 @@ test('game board for two players', async ({ page }) => {
   await openLogin(page);
   await fillLoginForm(page, PLAYERS);
   await clickStart(page);
-  await expect(page.locator('.cell')).toHaveCount(100);
+  await expect(page.locator('.cell')).toHaveCount(200);
 
   await expect(page).toHaveScreenshot('game-board.png', { fullPage: true });
 });
@@ -146,17 +147,41 @@ test('game board on a narrow viewport', async ({ page }) => {
   await expect(page).toHaveScreenshot('game-board-narrow.png', { fullPage: true });
 });
 
+test('game board on a 320px viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openLogin(page);
+  await fillLoginForm(page, PLAYERS);
+  await clickStart(page);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('game-board-320.png', { fullPage: true });
+});
+
 test('game board after a shot', async ({ page }) => {
   await openLogin(page);
   await freezeClock(page);
   await fillLoginForm(page, PLAYERS);
   await clickStart(page);
 
-  const firstCell = page.locator('.cell').first();
+  const firstCell = page.locator('.board-pair > section:nth-child(2) .cell').first();
   await firstCell.click();
   await expect(firstCell).toHaveClass(/(hit|miss)/);
 
   await expect(page).toHaveScreenshot('game-board-after-shot.png', { fullPage: true });
+});
+
+test('game board with a sunk ship', async ({ page }) => {
+  test.setTimeout(120_000);
+
+  await openLogin(page);
+  await freezeClock(page);
+  await fillLoginForm(page, PLAYERS);
+  await clickStart(page);
+
+  await playUntilSunkShip(page);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('game-board-sunk-ship.png', { fullPage: true });
 });
 
 test('game over screen', async ({ page }) => {

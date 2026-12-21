@@ -44,7 +44,7 @@ describe('Cell', () => {
     const onCellClick = vi.fn();
     render(<Cell cell={makeCell({ x: 1, y: 2 })} onCellClick={onCellClick} disabled />);
 
-    const button = screen.getByRole('button', { name: 'Клетка Б3' });
+    const button = screen.getByRole('button', { name: 'Клетка В2' });
     expect((button as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(button);
 

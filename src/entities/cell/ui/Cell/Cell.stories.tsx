@@ -39,6 +39,12 @@ export const Hit: Story = {
   },
 };
 
+export const Sunk: Story = {
+  args: {
+    cell: { x: 0, y: 0, state: 'sunk', ship: 0, highlight: false },
+  },
+};
+
 export const Miss: Story = {
   args: {
     cell: { x: 0, y: 0, state: CELL_STATE.MISS, ship: -1, highlight: false },
@@ -62,6 +68,28 @@ export const WholeShip: Story = {
     <>
       {[0, 1, 2, 3].map((x) => (
         <Cell key={x} cell={{ x, y: 0, state: CELL_STATE.SHIP, ship: 0, highlight: false }} />
+      ))}
+    </>
+  ),
+};
+
+export const SunkShip: Story = {
+  decorators: [
+    (Story) => (
+      <div className="board" style={{ width: 180, padding: 8 }}>
+        <div
+          className="seabattle-field"
+          style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 40px)', gridAutoRows: '40px' }}
+        >
+          <Story />
+        </div>
+      </div>
+    ),
+  ],
+  render: () => (
+    <>
+      {[0, 1, 2, 3].map((x) => (
+        <Cell key={x} cell={{ x, y: 0, state: 'sunk', ship: 0, highlight: false }} />
       ))}
     </>
   ),

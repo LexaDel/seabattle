@@ -47,10 +47,13 @@ $fw-bold: 700;
 // Cell / board
 $cell-size: 36px;
 $cell-size-md: 32px; // max-width: 1199px
-$cell-size-sm: 28px; // max-width: 767px
+$cell-size-sm: 32px; // max-width: 767px
+$cell-size-xs: 26px; // max-width: 399px
 $cell-gap: 2px;
 $coord-col-width: 24px;
+$coord-col-width-xs: 16px; // max-width: 399px
 $board-padding: $space-3;
+$board-padding-xs: $space-2; // max-width: 399px
 
 // Transitions
 $transition-fast: 0.12s ease;
@@ -70,6 +73,7 @@ $accent-bronze: #b45309;
 $breakpoint-lg: 1199px; // cell 32px, Play/dashboard single column, KPI 2 cols
 $breakpoint-md: 900px;  // auth aside hidden, battle/difficulty/mode single column
 $breakpoint-sm: 767px;  // cell 28px, mobile nav, PageHeader/KPI/podium/etc adapt
+$breakpoint-xs: 399px;  // cell 22px, narrow board padding/coordinates, fits 320px
 
 // Legacy breakpoint aliases (kept for gradual migration)
 $breakpoint-layout: $breakpoint-lg;
@@ -103,9 +107,6 @@ $ds-hit: #fb7185;
 $ds-hit-bg: rgb(251 113 133 / 30%);
 $ds-hit-glow: rgb(251 113 133 / 50%);
 $ds-miss: #7e97b0;
-$ds-sunk: #dc2626;
-$ds-sunk-bg: rgb(153 27 27 / 40%);
-$ds-sunk-x: #fca5a5;
 $ds-text-primary: #e8f1f8;
 $ds-text-secondary: #a8bdd0;
 $ds-text-muted: #8fa8bf;
@@ -151,9 +152,6 @@ $ds-hit-light: #be123c;
 $ds-hit-bg-light: rgb(190 18 60 / 18%);
 $ds-hit-glow-light: rgb(190 18 60 / 35%);
 $ds-miss-light: #6b7a8c;
-$ds-sunk-light: #991b1b;
-$ds-sunk-bg-light: rgb(153 27 27 / 22%);
-$ds-sunk-x-light: #7f1d1d;
 $ds-text-primary-light: #0a1628;
 $ds-text-secondary-light: #4a5a6e;
 $ds-text-muted-light: #6b7a8c;
@@ -258,9 +256,6 @@ $ds-board-glow-light: rgb(13 148 136 / 8%);
   --hit-bg: #{$ds-hit-bg};
   --hit-glow: #{$ds-hit-glow};
   --miss: #{$ds-miss};
-  --sunk: #{$ds-sunk};
-  --sunk-bg: #{$ds-sunk-bg};
-  --sunk-x: #{$ds-sunk-x};
   --text-primary: #{$ds-text-primary};
   --text-secondary: #{$ds-text-secondary};
   --text-muted: #{$ds-text-muted};
@@ -304,9 +299,6 @@ $ds-board-glow-light: rgb(13 148 136 / 8%);
   --hit-bg: #{$ds-hit-bg-light};
   --hit-glow: #{$ds-hit-glow-light};
   --miss: #{$ds-miss-light};
-  --sunk: #{$ds-sunk-light};
-  --sunk-bg: #{$ds-sunk-bg-light};
-  --sunk-x: #{$ds-sunk-x-light};
   --text-primary: #{$ds-text-primary-light};
   --text-secondary: #{$ds-text-secondary-light};
   --text-muted: #{$ds-text-muted-light};
@@ -341,6 +333,16 @@ $ds-board-glow-light: rgb(13 148 136 / 8%);
 @media (max-width: #{$breakpoint-sm}) {
   :root {
     --cell-size: #{$cell-size-sm};
+    --coord-col-width: 20px;
+    --board-padding: #{$space-2};
+  }
+}
+
+@media (max-width: #{$breakpoint-xs}) {
+  :root {
+    --cell-size: #{$cell-size-xs};
+    --coord-col-width: #{$coord-col-width-xs};
+    --board-padding: #{$board-padding-xs};
   }
 }
 

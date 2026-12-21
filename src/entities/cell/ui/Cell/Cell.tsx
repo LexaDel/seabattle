@@ -23,8 +23,8 @@ export interface CellProps {
 const LETTERS = 'АБВГДЕЖЗИК';
 
 function getCellLabel(x: number, y: number): string {
-  const column = LETTERS[x] ?? String(x + 1);
-  return `Клетка ${column}${y + 1}`;
+  const column = LETTERS[y] ?? String(y + 1);
+  return `Клетка ${column}${x + 1}`;
 }
 
 export const Cell: FC<CellProps> = ({ cell, onCellClick, disabled = false, orientation, segment }) => {

@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { StatusBar, StatusBarStat } from '@/entities/game';
+import { StatusBar } from '@/entities/game';
 
 const meta = {
   title: 'Entities/Game/StatusBar',
@@ -18,9 +18,9 @@ export const Default: Story = {
   },
   render: (args) => (
     <StatusBar {...args}>
-      <StatusBarStat label="Попаданий" value={5} />
-      <StatusBarStat label="Промахов" value={7} />
-      <StatusBarStat label="Точность" value="42%" />
+      <span>Попаданий: 5</span>
+      <span>Промахов: 7</span>
+      <span>Точность: 42%</span>
     </StatusBar>
   ),
 };
@@ -32,8 +32,22 @@ export const RealStats: Story = {
   },
   render: (args) => (
     <StatusBar {...args}>
-      <StatusBarStat label="Попаданий" value={0} />
-      <StatusBarStat label="Промахов" value={0} />
+      <span>Попаданий: 0</span>
+      <span>Промахов: 0</span>
+    </StatusBar>
+  ),
+};
+
+export const WithoutHint: Story = {
+  args: {
+    hint: undefined,
+    children: null,
+  },
+  render: (args) => (
+    <StatusBar {...args}>
+      <span>Попаданий: 5</span>
+      <span>Промахов: 7</span>
+      <span>Точность: 42%</span>
     </StatusBar>
   ),
 };
@@ -45,9 +59,9 @@ export const LongValues: Story = {
   },
   render: (args) => (
     <StatusBar {...args}>
-      <StatusBarStat label="Попаданий по палубам" value={123456} />
-      <StatusBarStat label="Промахов за текущий матч" value={987654} />
-      <StatusBarStat label="Точность текущего матча" value="100%" />
+      <span>Попаданий по палубам: 123456</span>
+      <span>Промахов за текущий матч: 987654</span>
+      <span>Точность текущего матча: 100%</span>
     </StatusBar>
   ),
 };

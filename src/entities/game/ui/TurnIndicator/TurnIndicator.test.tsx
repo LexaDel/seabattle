@@ -17,4 +17,14 @@ describe('TurnIndicator', () => {
     const indicator = screen.getByText('Ход противника').closest('.ui-turn-indicator');
     expect(indicator?.className).toContain('ui-turn-indicator--enemy');
   });
+
+  it('renders a compact dot without a label', () => {
+    const { container } = render(<TurnIndicator owner="player" variant="dot" />);
+
+    const indicator = container.querySelector('.ui-turn-indicator');
+
+    expect(indicator?.className).toContain('ui-turn-indicator--player');
+    expect(indicator?.className).toContain('ui-turn-indicator--dot');
+    expect(container.querySelector('.ui-turn-indicator__label')).toBeNull();
+  });
 });

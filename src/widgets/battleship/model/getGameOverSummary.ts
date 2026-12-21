@@ -1,6 +1,6 @@
 import type { BattleShipGameView, BattleShipPlayerView } from './types';
 
-import { countFieldHits, getBattleStatusStats } from './getBattleStatusStats';
+import { getBattleStatusStats } from './getBattleStatusStats';
 
 export type GameOverOutcome = 'win' | 'loss' | 'neutral';
 
@@ -32,19 +32,12 @@ const findUniquePlayer = (
 const hasDuplicateIds = (players: BattleShipPlayerView[]): boolean =>
   new Set(players.map((player) => player.id)).size !== players.length;
 
-const isOnlineView = (gameView: BattleShipGameView): boolean =>
-  gameView.ownField !== undefined && gameView.enemyField !== undefined;
-
 const resolvePerspective = (
   gameView: BattleShipGameView,
   perspectivePlayerId: string | undefined,
 ): BattleShipPlayerView | undefined => {
   if (perspectivePlayerId !== undefined) {
     return findUniquePlayer(gameView.players, perspectivePlayerId);
-  }
-
-  if (isOnlineView(gameView)) {
-    return undefined;
   }
 
   const humanPlayers = gameView.players.filter((player) => player.isPC !== true);
@@ -70,7 +63,7 @@ const getOutcome = (
   return gameView.winnerId === perspectivePlayer.id ? 'win' : 'loss';
 };
 
-const getOnlineStats = (gameView: BattleShipGameView, perspectivePlayer: BattleShipPlayerView): GameOverStat[] => {
+const getStats = (gameView: BattleShipGameView, perspectivePlayer: BattleShipPlayerView): GameOverStat[] => {
   const statusStats = getBattleStatusStats(gameView, perspectivePlayer.id);
   const stats: GameOverStat[] = [
     { label: 'Попаданий', value: statusStats.hits },
@@ -79,29 +72,6 @@ const getOnlineStats = (gameView: BattleShipGameView, perspectivePlayer: BattleS
 
   if (statusStats.accuracy !== null) {
     stats.push({ label: 'Точность', value: `${statusStats.accuracy}%` });
-  }
-
-  stats.push({ label: 'Потоплено', value: perspectivePlayer.kills });
-
-  return stats;
-};
-
-const getLocalStats = (perspectivePlayer: BattleShipPlayerView): GameOverStat[] => {
-  const stats: GameOverStat[] = [];
-
-  if (perspectivePlayer.field !== undefined) {
-    const hits = countFieldHits(perspectivePlayer.field);
-    const misses = perspectivePlayer.misses;
-    const shots = hits + misses;
-
-    stats.push({ label: 'Попаданий', value: hits });
-    stats.push({ label: 'Промахов', value: misses });
-
-    if (shots > 0) {
-      stats.push({ label: 'Точность', value: `${Math.round((100 * hits) / shots)}%` });
-    }
-  } else {
-    stats.push({ label: 'Промахов', value: perspectivePlayer.misses });
   }
 
   stats.push({ label: 'Потоплено', value: perspectivePlayer.kills });
@@ -119,7 +89,7 @@ export function getGameOverSummary(gameView: BattleShipGameView, perspectivePlay
   let stats: GameOverStat[] = [];
 
   if (perspectivePlayer !== undefined && !hasAmbiguousIds) {
-    stats = isOnlineView(gameView) ? getOnlineStats(gameView, perspectivePlayer) : getLocalStats(perspectivePlayer);
+    stats = getStats(gameView, perspectivePlayer);
   }
 
   return {
