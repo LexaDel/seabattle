@@ -147,4 +147,68 @@ describe('calculateCoordinate', () => {
     expect(calculateCoordinate(player, aiState)).toEqual({ x: 0, y: 1 });
     expect(calculateCoordinate(player, aiState)).toEqual({ x: 0, y: 2 });
   });
+
+  it('easy does not repeat shots and uses deterministic rng', () => {
+    const aiState = createAiState(AI_DIFFICULTY.EASY);
+    const player = makePlayerInfo();
+    let seed = 42;
+    const rng = (max: number) => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed % max;
+    };
+
+    const seen = new Set<string>();
+    for (let i = 0; i < 100; i++) {
+      const { x, y } = calculateCoordinate(player, aiState, rng);
+      const key = `${x},${y}`;
+      expect(seen.has(key)).toBe(false);
+      seen.add(key);
+      player.field[x].cells[y].state = CELL_STATE.MISS;
+    }
+
+    expect(seen.size).toBe(100);
+  });
+
+  it('hard search shots follow parity and do not repeat', () => {
+    const aiState = createAiState(AI_DIFFICULTY.HARD);
+    const player = makePlayerInfo();
+    player.ships.set(0, new Ship(2));
+    let seed = 7;
+    const rng = (max: number) => {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      return seed % max;
+    };
+
+    const seen = new Set<string>();
+    // first 50 shots in search mode with smallest ship size 2 should be on parity cells
+    for (let i = 0; i < 50; i++) {
+      const { x, y } = calculateCoordinate(player, aiState, rng);
+      const key = `${x},${y}`;
+      expect(seen.has(key)).toBe(false);
+      expect((x + y) % 2).toBe(0);
+      seen.add(key);
+      player.field[x].cells[y].state = CELL_STATE.MISS;
+    }
+  });
+
+  it('ai states are isolated between games', () => {
+    const aiA = createAiState(AI_DIFFICULTY.MEDIUM);
+    const aiB = createAiState(AI_DIFFICULTY.MEDIUM);
+    const playerA = makePlayerInfo();
+    const playerB = makePlayerInfo();
+
+    playerA.ships.set(0, new Ship(3));
+    playerA.field[0].cells[0].ship = 0;
+    playerB.ships.set(0, new Ship(3));
+    playerB.field[0].cells[0].ship = 0;
+
+    const rngA = () => 0;
+    const rngB = () => 0;
+
+    expect(calculateCoordinate(playerA, aiA, rngA)).toEqual({ x: 0, y: 0 });
+    // B should not be affected by A's queued target steps
+    expect(aiB.steps).toEqual([]);
+    expect(aiB.hits).toEqual([]);
+    expect(calculateCoordinate(playerB, aiB, rngB)).toEqual({ x: 0, y: 0 });
+  });
 });
