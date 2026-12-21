@@ -1,0 +1,63 @@
+@use 'shared/styles/variables' as *;
+
+.battle-players-bar__player {
+  align-items: center;
+  background: var(--surface-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex: 1 1 0;
+  gap: 6px;
+  min-width: 0;
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-2);
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base);
+}
+
+.battle-players-bar__player--active {
+  background: var(--surface-raised);
+  border-color: var(--accent-cyan-fg);
+}
+
+.battle-players-bar__turn {
+  align-items: center;
+  display: inline-flex;
+  flex: 0 0 8px;
+  height: 8px;
+  justify-content: center;
+  width: 8px;
+}
+
+.battle-players-bar__name {
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-button.battle-players-bar__info {
+  border-radius: var(--radius-full);
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-weight: var(--fw-bold);
+  height: 28px;
+  line-height: 1;
+  min-width: 28px;
+  padding: 0;
+  width: 28px;
+}
+
+.battle-players-bar__sr-only {
+  border: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}

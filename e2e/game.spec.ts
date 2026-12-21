@@ -103,19 +103,34 @@ test('lets the computer answer the player shot', async ({ page }) => {
   await expect(getActivePlayerName(page)).toHaveText('Alice');
 });
 
-test('keeps the layout stable on a 320px viewport when the turn changes', async ({ page }) => {
+test('keeps the compact player bar stable on a 320px viewport when the turn changes', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await openLogin(page);
   await freezeClock(page);
   await fillLoginForm(page, ['Alice']);
   await clickStart(page);
 
-  const statusBar = page.locator('.ui-status-bar');
-  const turnIndicator = page.locator('.ui-turn-indicator');
+  const statusBar = page.locator('.battle-status-bar');
+  const playersBar = page.locator('.battle-players-bar');
+  const activeName = playersBar.locator('.battle-players-bar__player--active .battle-players-bar__name');
   const board = page.locator('.board');
 
-  const initialBarHeight = Math.round((await statusBar.boundingBox())!.height);
-  const initialTurnWidth = Math.round((await turnIndicator.boundingBox())!.width);
+  await expect(playersBar).toBeVisible();
+  await expect(page.locator('.battle-ship > .player-info-container').first()).toBeHidden();
+  await expect(statusBar).toBeHidden();
+  await expect(activeName).toHaveText('Alice');
+
+  const initialPlayersBarHeight = Math.round((await playersBar.boundingBox())!.height);
+  const initialBoardY = Math.round((await board.boundingBox())!.y);
+  const readNameBoxes = () =>
+    playersBar.locator('.battle-players-bar__name').evaluateAll((elements) =>
+      elements.map((element) => {
+        const box = element.getBoundingClientRect();
+
+        return { x: Math.round(box.x), width: Math.round(box.width) };
+      }),
+    );
+  const initialNameBoxes = await readNameBoxes();
 
   const boardBox = (await board.boundingBox())!;
   expect(boardBox.x).toBeGreaterThanOrEqual(0);
@@ -125,11 +140,28 @@ test('keeps the layout stable on a 320px viewport when the turn changes', async 
   await page.locator('.cell').first().click();
   await page.clock.fastForward(STEP_TIME);
   await expect(getActivePlayerName(page)).toHaveText('computer');
-  await expect(page.locator('.ui-status-bar__hint--empty')).toHaveText('');
+  await expect(activeName).toHaveText('computer');
 
-  expect(Math.round((await statusBar.boundingBox())!.height)).toBe(initialBarHeight);
-  expect(Math.round((await turnIndicator.boundingBox())!.width)).toBe(initialTurnWidth);
+  expect(Math.round((await playersBar.boundingBox())!.height)).toBe(initialPlayersBarHeight);
+  expect(Math.round((await board.boundingBox())!.y)).toBe(initialBoardY);
+  expect(await readNameBoxes()).toEqual(initialNameBoxes);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await playersBar.getByRole('button', { name: 'Статистика игрока Alice' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Статистика игрока Alice' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText('Убито: 0');
+  await expect(dialog).toContainText('Кораблей осталось');
+  await expect(dialog).toContainText('Попаданий: 0');
+
+  await page.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(dialog).toBeHidden();
+
+  await playersBar.getByRole('button', { name: 'Статистика игрока computer' }).click();
+  const computerDialog = page.getByRole('dialog', { name: 'Статистика игрока computer' });
+  await expect(computerDialog).toBeVisible();
+  await expect(computerDialog).toContainText('computer');
+  await expect(computerDialog).not.toContainText('Alice');
 });
 
 test('finishes the game when all ships are destroyed', async ({ page }) => {

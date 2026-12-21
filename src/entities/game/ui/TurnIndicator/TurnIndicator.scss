@@ -39,6 +39,12 @@
   border-color: var(--tint-loss-b);
 }
 
+.ui-turn-indicator--dot {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+
 @keyframes ui-turn-indicator-pulse {
   0%,
   100% {

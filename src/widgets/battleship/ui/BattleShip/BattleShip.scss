@@ -85,3 +85,12 @@
     flex-direction: column;
   }
 }
+
+@media (max-width: $breakpoint-mobile) {
+  .battle-ship > .player-info-container,
+  .battle-status-bar,
+  .board-turn,
+  .board-status {
+    display: none;
+  }
+}

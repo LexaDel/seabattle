@@ -26,6 +26,7 @@
 
   .player-name {
     border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
     padding-bottom: var(--space-2);
     text-align: center;
 

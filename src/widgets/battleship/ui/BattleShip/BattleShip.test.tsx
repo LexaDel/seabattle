@@ -56,8 +56,10 @@ describe('BattleShip', () => {
   it('renders both players and a 10x10 field', () => {
     render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
 
-    expect(screen.getByText('Alice')).toBeTruthy();
-    expect(screen.getByText('Bob')).toBeTruthy();
+    expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
+    expect(document.querySelector('.battle-players-bar')?.textContent).toContain('Alice');
+    expect(document.querySelector('.battle-players-bar')?.textContent).toContain('Bob');
     expect(document.querySelectorAll('.row')).toHaveLength(10);
     expect(document.querySelectorAll('.cell')).toHaveLength(100);
 
@@ -132,6 +134,30 @@ describe('BattleShip', () => {
     expect(screen.getByText('Победил Alice')).toBeTruthy();
     expect(screen.getByText('Попаданий')).toBeTruthy();
     expect(screen.queryByText('Точность')).toBeNull();
+  });
+
+  it('opens the stats modal for the selected player from the compact player bar', () => {
+    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Статистика игрока Alice' }));
+
+    let dialog = screen.getByRole('dialog', { name: 'Статистика игрока Alice' });
+    expect(dialog.querySelectorAll('.player-info-container')).toHaveLength(1);
+    expect(dialog.querySelector('.player-info-container')?.textContent).toContain('Alice');
+    expect(dialog.querySelector('.player-info-container')?.textContent).not.toContain('Bob');
+    expect(dialog.textContent).toContain('Убито: 0');
+    expect(dialog.textContent).toContain('Промахов: 0');
+    expect(dialog.textContent).toContain('Кораблей осталось');
+    expect(dialog.textContent).toContain('Попаданий: 0');
+    expect(dialog.textContent).not.toContain('Точность');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
+    expect(screen.queryByRole('dialog', { name: 'Статистика игрока Alice' })).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Статистика игрока Bob' }));
+    dialog = screen.getByRole('dialog', { name: 'Статистика игрока Bob' });
+    expect(dialog.querySelector('.player-info-container')?.textContent).toContain('Bob');
+    expect(dialog.querySelector('.player-info-container')?.textContent).not.toContain('Alice');
   });
 
   it('lets the computer shoot after the turn passes to it', () => {
