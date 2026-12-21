@@ -2,7 +2,7 @@ import { defineRailway, github, postgres, preserve, project, service } from 'rai
 
 export default defineRailway(() => {
   const server = service('server', {
-    source: github('LexaDel/seabattle'),
+    source: github('LexaDel/seabattle', { branch: 'master' }),
     variables: {
       ACCESS_TOKEN_TTL_SECONDS: preserve(),
       API_VERSION: preserve(),
@@ -25,7 +25,7 @@ export default defineRailway(() => {
       watchPatterns: ['server/**', 'packages/game-core/**', 'packages/game-protocol/**', 'package.json', 'yarn.lock'],
     },
     deploy: {
-      startCommand: 'node server/dist/index.js',
+      startCommand: null,
       healthcheckPath: '/api/v1/health',
       healthcheckTimeout: 300,
     },
