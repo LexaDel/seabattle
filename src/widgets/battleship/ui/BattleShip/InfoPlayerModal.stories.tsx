@@ -109,7 +109,7 @@ export const ZeroShots: Story = {
 
     await waitFor(() => expect(dialog).toBeVisible());
     await expect(screen.getByText('Попаданий')).toBeVisible();
-    await expect(screen.getByText('0')).toBeVisible();
+    await expect(screen.getAllByText('0')).toHaveLength(2);
     await expect(screen.getByText('Точность')).toBeVisible();
     await expect(screen.getByText('0%')).toBeVisible();
   },

@@ -46,7 +46,7 @@
 }
 
 .ship-tray__item--sunk {
-  opacity: 0.8;
+  background: color-mix(in srgb, var(--surface-raised) 85%, transparent);
 }
 
 .ship-tray__decks {
@@ -67,14 +67,13 @@
 .ship-tray__deck--lost {
   background: var(--hit-bg);
   border-color: var(--hit);
-  opacity: 0.75;
 }
 
 .ship-tray__deck--unknown {
   align-items: center;
   background: transparent;
   border: 1px dashed var(--line-hover);
-  color: var(--text-muted);
+  color: var(--text-secondary);
   display: inline-flex;
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
@@ -119,7 +118,7 @@
 }
 
 .ship-tray .ship-tray__status-text--hidden {
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .ship-tray__count {
