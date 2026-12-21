@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.7](https://github.com/LexaDel/seabattle/compare/v0.6.6...v0.6.7) (2026-12-21)
+
+
+### Bug Fixes
+
+* **client:** Редизайн ([#70](https://github.com/LexaDel/seabattle/issues/70)) ([f144f44](https://github.com/LexaDel/seabattle/commit/f144f4462822dc6718c2eeb5e44811ca9322a79b))
+
 ## [0.6.6](https://github.com/LexaDel/seabattle/compare/v0.6.5...v0.6.6) (2026-12-21)
 
 
