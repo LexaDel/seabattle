@@ -11,27 +11,42 @@
 }
 
 .placement-screen__body {
+  align-items: start;
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: 1fr 260px;
-  min-height: 320px;
+  grid-template-columns: minmax(0, auto) minmax(260px, 1fr);
 }
 
 .placement-screen__board {
-  background: var(--surface-water);
-  border: 1px solid var(--board-border, var(--line));
-  border-radius: var(--radius-xl);
-  box-shadow: 0 0 0 4px var(--board-glow, transparent);
+  display: flex;
+  justify-content: center;
+  min-width: 0;
 }
 
 .placement-screen__tray {
   background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+}
+
+.placement-screen__tray-title {
+  margin: 0;
+}
+
+.placement-screen__tray-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 
 .placement-screen__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-3);
   justify-content: flex-end;
 }

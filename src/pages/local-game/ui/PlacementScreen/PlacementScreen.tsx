@@ -1,6 +1,12 @@
 import type { FC } from 'react';
 
-import { Button, Card, Input, PageHeader } from '@/shared/ui';
+import { Field } from '@/entities/field';
+import { getShipDisplayName, ShipRow } from '@/entities/ship';
+import { Button, Card, Input, PageHeader, Typography } from '@/shared/ui';
+import { createField, ORIENTATION, SIZE_FIELD } from '@seabattle/game-core';
+import { useState } from 'react';
+
+import { STANDARD_PLACEMENT_FLEET } from '../../model';
 
 import './PlacementScreen.scss';
 
@@ -11,6 +17,9 @@ interface PlacementScreenProps {
 }
 
 export const PlacementScreen: FC<PlacementScreenProps> = ({ players, onPlayersChange, onReady }) => {
+  const [field] = useState(() => createField(SIZE_FIELD));
+  const [orientation, setOrientation] = useState<ORIENTATION>(ORIENTATION.HORIZONTAL);
+
   const handleNameChange = (index: number, value: string) => {
     const nextPlayers = [...players];
     nextPlayers[index] = value;
@@ -33,16 +42,46 @@ export const PlacementScreen: FC<PlacementScreenProps> = ({ players, onPlayersCh
             />
           ))}
         </div>
+
         <div className="placement-screen__body">
-          <div className="placement-screen__board" aria-hidden="true" />
-          <div className="placement-screen__tray" aria-hidden="true" />
+          <div className="placement-screen__board">
+            <Field field={field} />
+          </div>
+
+          <div className="placement-screen__tray" aria-label="Корабли для расстановки">
+            <Typography as="h3" variant="body" weight="semibold" className="placement-screen__tray-title">
+              Корабли
+            </Typography>
+            <div className="placement-screen__tray-list">
+              {STANDARD_PLACEMENT_FLEET.map((group) => (
+                <ShipRow
+                  key={group.size}
+                  name={getShipDisplayName(group.size)}
+                  size={group.size}
+                  count={group.count}
+                />
+              ))}
+            </div>
+          </div>
         </div>
+
         <div className="placement-screen__actions">
           <Button variant="secondary" size="small" disabled>
             Авторасстановка
           </Button>
           <Button variant="secondary" size="small" disabled>
             Очистить
+          </Button>
+          <Button
+            variant="secondary"
+            size="small"
+            onClick={() =>
+              setOrientation((current) =>
+                current === ORIENTATION.HORIZONTAL ? ORIENTATION.VERTICAL : ORIENTATION.HORIZONTAL,
+              )
+            }
+          >
+            Поворот: {orientation === ORIENTATION.HORIZONTAL ? 'горизонтально' : 'вертикально'}
           </Button>
           <Button size="large" onClick={onReady}>
             Начать бой

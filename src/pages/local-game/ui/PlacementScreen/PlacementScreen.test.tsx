@@ -20,8 +20,12 @@ describe('PlacementScreen', () => {
 
     expect(screen.getByRole('heading', { name: 'Расстановка кораблей' })).toBeTruthy();
     expect(screen.getByLabelText('Имя игрока')).toBeTruthy();
+    expect(screen.getByText('Корабли')).toBeTruthy();
+    expect(screen.getByText('4-палубный')).toBeTruthy();
+    expect(screen.getByText('1-палубный')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Авторасстановка' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'Очистить' }) as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByRole('button', { name: /Поворот/ })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
@@ -39,5 +43,18 @@ describe('PlacementScreen', () => {
 
     expect((screen.getByLabelText('Игрок 1') as HTMLInputElement).value).toBe('Alice');
     expect((screen.getByLabelText('Игрок 2') as HTMLInputElement).value).toBe('Player 2');
+  });
+
+  it('toggles ship orientation', async () => {
+    const user = userEvent.setup();
+
+    render(<PlacementScreen players={['Player 1']} onPlayersChange={vi.fn()} onReady={vi.fn()} />);
+
+    const rotate = screen.getByRole('button', { name: /Поворот/ });
+    expect(rotate.textContent).toContain('горизонтально');
+
+    await user.click(rotate);
+
+    expect(screen.getByRole('button', { name: /Поворот/ }).textContent).toContain('вертикально');
   });
 });
