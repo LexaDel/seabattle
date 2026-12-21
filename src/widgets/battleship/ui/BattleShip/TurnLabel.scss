@@ -1,0 +1,16 @@
+.turn-label {
+  display: inline-grid;
+  justify-items: center;
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.turn-label__sizer,
+.turn-label__current {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+
+.turn-label__sizer {
+  visibility: hidden;
+}

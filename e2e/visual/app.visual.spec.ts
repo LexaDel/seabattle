@@ -147,6 +147,16 @@ test('game board on a narrow viewport', async ({ page }) => {
   await expect(page).toHaveScreenshot('game-board-narrow.png', { fullPage: true });
 });
 
+test('game board on a 320px viewport', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openLogin(page);
+  await fillLoginForm(page, PLAYERS);
+  await clickStart(page);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('game-board-320.png', { fullPage: true });
+});
+
 test('game board after a shot', async ({ page }) => {
   await openLogin(page);
   await freezeClock(page);

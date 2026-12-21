@@ -17,4 +17,19 @@ describe('StatusBar', () => {
     expect(screen.getByText('Попаданий:')).toBeTruthy();
     expect(screen.getByText('Кликните по полю врага')).toBeTruthy();
   });
+
+  it('keeps the hint slot reserved when hint is omitted', () => {
+    render(
+      <StatusBar>
+        <StatusBarStat label="Ходов" value={12} />
+      </StatusBar>,
+    );
+
+    const hint = document.querySelector('.ui-status-bar__hint');
+
+    expect(hint).toBeTruthy();
+    expect(hint?.classList.contains('ui-status-bar__hint--empty')).toBe(true);
+    expect(hint?.getAttribute('aria-hidden')).toBe('true');
+    expect(hint?.textContent).toBe('');
+  });
 });

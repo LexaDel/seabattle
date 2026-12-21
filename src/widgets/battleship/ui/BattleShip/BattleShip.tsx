@@ -12,6 +12,7 @@ import { GameOver } from '../GameOver';
 import { BoardFrame } from './BoardFrame';
 import { BoardPlayerName } from './BoardPlayerName';
 import { BoardSection } from './BoardSection';
+import { TurnLabel } from './TurnLabel';
 
 import './BattleShip.scss';
 
@@ -45,6 +46,7 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
   const canShoot = onShot !== undefined && gameView.currentTurnPlayerId !== null && currentPlayer?.isPC !== true;
   const player1 = gameView.players[0];
   const player2 = gameView.players[1];
+  const playerNames = gameView.players.map((player) => player.name);
   const { ownField, enemyField } = gameView;
   const hint = canShoot ? 'Кликните по полю врага, чтобы выстрелить' : undefined;
 
@@ -55,7 +57,7 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
         {ownField && enemyField ? (
           <div className="board-pair-wrap">
             <TurnIndicator owner={canShoot ? 'player' : 'enemy'} className="board-turn">
-              Ход: {currentPlayer?.name}
+              <TurnLabel playerNames={playerNames} currentPlayerName={currentPlayer?.name} />
             </TurnIndicator>
             <div className="board-status" aria-label="Игроки">
               <BoardPlayerName name={player1.name} active={player1.id === gameView.currentTurnPlayerId} />
@@ -77,9 +79,9 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
         ) : (
           <div className="board-single-wrap">
             <TurnIndicator owner={currentPlayer?.isPC ? 'enemy' : 'player'} className="board-turn">
-              Ход: {currentPlayer?.name}
+              <TurnLabel playerNames={playerNames} currentPlayerName={currentPlayer?.name} />
             </TurnIndicator>
-            <BoardFrame>
+            <BoardFrame key={gameView.currentTurnPlayerId ?? 'bot'}>
               <Field
                 playerID={gameView.currentTurnPlayerId ?? 'bot'}
                 field={gameView.field}

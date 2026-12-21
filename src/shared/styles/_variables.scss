@@ -48,9 +48,12 @@ $fw-bold: 700;
 $cell-size: 36px;
 $cell-size-md: 32px; // max-width: 1199px
 $cell-size-sm: 28px; // max-width: 767px
+$cell-size-xs: 22px; // max-width: 399px
 $cell-gap: 2px;
 $coord-col-width: 24px;
+$coord-col-width-xs: 20px; // max-width: 399px
 $board-padding: $space-3;
+$board-padding-xs: $space-2; // max-width: 399px
 
 // Transitions
 $transition-fast: 0.12s ease;
@@ -70,6 +73,7 @@ $accent-bronze: #b45309;
 $breakpoint-lg: 1199px; // cell 32px, Play/dashboard single column, KPI 2 cols
 $breakpoint-md: 900px;  // auth aside hidden, battle/difficulty/mode single column
 $breakpoint-sm: 767px;  // cell 28px, mobile nav, PageHeader/KPI/podium/etc adapt
+$breakpoint-xs: 399px;  // cell 22px, narrow board padding/coordinates, fits 320px
 
 // Legacy breakpoint aliases (kept for gradual migration)
 $breakpoint-layout: $breakpoint-lg;
@@ -329,6 +333,14 @@ $ds-board-glow-light: rgb(13 148 136 / 8%);
 @media (max-width: #{$breakpoint-sm}) {
   :root {
     --cell-size: #{$cell-size-sm};
+  }
+}
+
+@media (max-width: #{$breakpoint-xs}) {
+  :root {
+    --cell-size: #{$cell-size-xs};
+    --coord-col-width: #{$coord-col-width-xs};
+    --board-padding: #{$board-padding-xs};
   }
 }
 

@@ -103,6 +103,35 @@ test('lets the computer answer the player shot', async ({ page }) => {
   await expect(getActivePlayerName(page)).toHaveText('Alice');
 });
 
+test('keeps the layout stable on a 320px viewport when the turn changes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  await openLogin(page);
+  await freezeClock(page);
+  await fillLoginForm(page, ['Alice']);
+  await clickStart(page);
+
+  const statusBar = page.locator('.ui-status-bar');
+  const turnIndicator = page.locator('.ui-turn-indicator');
+  const board = page.locator('.board');
+
+  const initialBarHeight = Math.round((await statusBar.boundingBox())!.height);
+  const initialTurnWidth = Math.round((await turnIndicator.boundingBox())!.width);
+
+  const boardBox = (await board.boundingBox())!;
+  expect(boardBox.x).toBeGreaterThanOrEqual(0);
+  expect(boardBox.x + boardBox.width).toBeLessThanOrEqual(320);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+
+  await page.locator('.cell').first().click();
+  await page.clock.fastForward(STEP_TIME);
+  await expect(getActivePlayerName(page)).toHaveText('computer');
+  await expect(page.locator('.ui-status-bar__hint--empty')).toHaveText('');
+
+  expect(Math.round((await statusBar.boundingBox())!.height)).toBe(initialBarHeight);
+  expect(Math.round((await turnIndicator.boundingBox())!.width)).toBe(initialTurnWidth);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
 test('finishes the game when all ships are destroyed', async ({ page }) => {
   test.setTimeout(120_000);
 

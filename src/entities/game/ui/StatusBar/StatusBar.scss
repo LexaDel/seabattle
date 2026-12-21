@@ -1,3 +1,5 @@
+@use 'shared/styles/variables' as *;
+
 .ui-status-bar {
   align-items: center;
   background: var(--surface-panel);
@@ -15,4 +17,29 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-4);
+}
+
+.ui-status-bar__hint {
+  display: block;
+  min-height: 1.4em;
+}
+
+@media (max-width: #{$breakpoint-sm}) {
+  .ui-status-bar {
+    padding: var(--space-3);
+  }
+
+  .ui-status-bar__left {
+    gap: var(--space-2) var(--space-4);
+  }
+
+  .ui-status-bar__hint {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: #{$breakpoint-xs}) {
+  .ui-status-bar__left {
+    column-gap: var(--space-2);
+  }
 }

@@ -10,13 +10,20 @@ export interface StatusBarProps extends HTMLAttributes<HTMLDivElement> {
   children: ReactNode;
 }
 
-export const StatusBar: FC<StatusBarProps> = ({ hint, className, children, ...props }) => (
-  <div {...props} className={clsx('ui-status-bar', className)}>
-    <div className="ui-status-bar__left">{children}</div>
-    {hint !== undefined && (
-      <Typography as="span" variant="caption" className="ui-status-bar__hint">
+export const StatusBar: FC<StatusBarProps> = ({ hint, className, children, ...props }) => {
+  const hasHint = hint !== undefined;
+
+  return (
+    <div {...props} className={clsx('ui-status-bar', className)}>
+      <div className="ui-status-bar__left">{children}</div>
+      <Typography
+        as="span"
+        variant="caption"
+        className={clsx('ui-status-bar__hint', !hasHint && 'ui-status-bar__hint--empty')}
+        aria-hidden={hasHint ? undefined : true}
+      >
         {hint}
       </Typography>
-    )}
-  </div>
-);
+    </div>
+  );
+};

@@ -46,6 +46,13 @@ describe('BattleShip', () => {
     vi.useRealTimers();
   });
 
+  it('reserves the turn indicator width for the longest player label', () => {
+    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
+
+    expect(document.querySelector('.turn-label__sizer')?.textContent).toBe('Ход: Alice');
+    expect(document.querySelector('.turn-label__current')?.textContent).toBe('Ход: Alice');
+  });
+
   it('renders both players and a 10x10 field', () => {
     render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
 

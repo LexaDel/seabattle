@@ -1,7 +1,7 @@
 @use 'shared/styles/variables' as *;
 
 .board .seabattle-field {
-  --field-coord-size: 24px;
+  --field-coord-size: var(--coord-col-width);
 
   display: grid;
   gap: var(--cell-gap);

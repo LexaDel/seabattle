@@ -38,6 +38,20 @@ export const RealStats: Story = {
   ),
 };
 
+export const WithoutHint: Story = {
+  args: {
+    hint: undefined,
+    children: null,
+  },
+  render: (args) => (
+    <StatusBar {...args}>
+      <StatusBarStat label="Попаданий" value={5} />
+      <StatusBarStat label="Промахов" value={7} />
+      <StatusBarStat label="Точность" value="42%" />
+    </StatusBar>
+  ),
+};
+
 export const LongValues: Story = {
   args: {
     hint: 'Кликните по полю врага, чтобы выстрелить. Точность считается только по текущему матчу.',
