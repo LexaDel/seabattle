@@ -7,7 +7,7 @@
   width: 100%;
 }
 
-@media (max-width: #{$breakpoint-layout}) {
+@media (width <= 1149px) {
   .battle-players-bar {
     display: flex;
   }

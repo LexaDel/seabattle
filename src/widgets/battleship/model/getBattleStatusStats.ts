@@ -19,15 +19,10 @@ export function getBattleStatusStats(
   gameView: BattleShipGameView,
   perspectivePlayerId?: string,
 ): BattleShipStatusStats {
-  const { ownField, enemyField, field, players, currentTurnPlayerId } = gameView;
-  const isOnline = ownField !== undefined && enemyField !== undefined;
+  const { enemyField, players } = gameView;
+  const currentPlayer = players.find((player) => player.id === perspectivePlayerId) ?? players[0];
 
-  const currentPlayer = isOnline
-    ? (players.find((player) => player.id === perspectivePlayerId) ?? players[0])
-    : (players.find((player) => player.id === currentTurnPlayerId) ?? players[0]);
-
-  const targetField = isOnline ? enemyField : field;
-  const hits = countFieldHits(targetField);
+  const hits = countFieldHits(enemyField);
   const misses = currentPlayer?.misses ?? 0;
   const shots = hits + misses;
   const accuracy = shots > 0 ? Math.round((100 * hits) / shots) : null;

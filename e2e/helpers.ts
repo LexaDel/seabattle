@@ -57,7 +57,7 @@ export async function fillLoginForm(page: Page, players: string[]): Promise<void
 
 export async function clickStart(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Начать игру' }).click();
-  await expect(page.locator('.seabattle-field')).toBeVisible();
+  await expect(page.locator('.seabattle-field').first()).toBeVisible();
 }
 
 export async function startGame(page: Page, players: string[]): Promise<void> {
@@ -73,7 +73,19 @@ export function getPlayerPanel(page: Page, name: string): Locator {
 }
 
 export function getActivePlayerName(page: Page): Locator {
-  return page.locator('.player-info-container.active .player-name');
+  return page
+    .locator(
+      '.player-info-container.active .player-name, .battle-players-bar__player--active .battle-players-bar__name',
+    )
+    .first();
+}
+
+export function getOwnFieldCell(page: Page, index = 0): Locator {
+  return page.locator('.board-pair > section:nth-child(1) .cell').nth(index);
+}
+
+export function getEnemyFieldCell(page: Page, index = 0): Locator {
+  return page.locator('.board-pair > section:nth-child(2) .cell').nth(index);
 }
 
 function readNumber(text: string): number {
@@ -89,20 +101,37 @@ export async function readShotCounts(panel: Locator): Promise<{ hits: number; mi
   return { hits, misses, total: hits + misses };
 }
 
+async function getShootableEmptyCell(page: Page): Promise<Locator> {
+  const activePlayerName = (await getActivePlayerName(page).innerText()).trim();
+  const player1Name = (
+    (await page
+      .locator('.battle-ship > .player-info-container .player-name, .battle-players-bar__name')
+      .first()
+      .textContent()) ?? ''
+  ).trim();
+  const boardIndex = activePlayerName === player1Name ? 1 : 0;
+
+  return page.locator('.board-pair > section').nth(boardIndex).locator('.cell.empty').first();
+}
+
 export async function playUntilSunkShip(page: Page): Promise<Locator> {
   const sunkShip = page.locator('.cell.sunk:not(.ship-single)').first();
   const emptyCells = page.locator('.cell.empty');
-  const activePlayer = page.locator('.player-info-container.active .player-name');
+  const activePlayer = page
+    .locator(
+      '.player-info-container.active .player-name, .battle-players-bar__player--active .battle-players-bar__name',
+    )
+    .first();
 
   for (let shot = 0; shot < 200; shot++) {
     if ((await sunkShip.count()) > 0) {
       break;
     }
 
-    const activePlayerName = await activePlayer.innerText();
+    const activePlayerName = (await activePlayer.innerText()).trim();
     const emptyCellsBefore = await emptyCells.count();
 
-    await emptyCells.first().click();
+    await (await getShootableEmptyCell(page)).click();
     await expect.poll(() => emptyCells.count()).toBeLessThan(emptyCellsBefore);
 
     if ((await sunkShip.count()) > 0) {
@@ -110,7 +139,7 @@ export async function playUntilSunkShip(page: Page): Promise<Locator> {
     }
 
     await page.clock.fastForward(STEP_TIME);
-    await expect.poll(async () => (await activePlayer.innerText()) !== activePlayerName).toBe(true);
+    await expect.poll(async () => (await activePlayer.innerText()).trim() !== activePlayerName).toBe(true);
   }
 
   await expect(sunkShip).toBeVisible();
@@ -120,7 +149,11 @@ export async function playUntilSunkShip(page: Page): Promise<Locator> {
 
 export async function playUntilGameOver(page: Page): Promise<Locator> {
   const gameOver = page.locator('.game-over');
-  const activePlayer = page.locator('.player-info-container.active .player-name');
+  const activePlayer = page
+    .locator(
+      '.player-info-container.active .player-name, .battle-players-bar__player--active .battle-players-bar__name',
+    )
+    .first();
   const emptyCells = page.locator('.cell.empty');
 
   for (let shot = 0; shot < 200; shot++) {
@@ -128,10 +161,10 @@ export async function playUntilGameOver(page: Page): Promise<Locator> {
       break;
     }
 
-    const activePlayerName = await activePlayer.innerText();
+    const activePlayerName = (await activePlayer.innerText()).trim();
     const emptyCellsBefore = await emptyCells.count();
 
-    await emptyCells.first().click();
+    await (await getShootableEmptyCell(page)).click();
     await expect.poll(() => emptyCells.count()).toBeLessThan(emptyCellsBefore);
 
     await page.clock.fastForward(STEP_TIME);
@@ -141,7 +174,7 @@ export async function playUntilGameOver(page: Page): Promise<Locator> {
           return true;
         }
 
-        return (await activePlayer.innerText()) !== activePlayerName;
+        return (await activePlayer.innerText()).trim() !== activePlayerName;
       })
       .toBe(true);
   }

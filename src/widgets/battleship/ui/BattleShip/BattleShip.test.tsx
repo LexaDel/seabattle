@@ -30,6 +30,8 @@ vi.mock('@seabattle/game-core', async (importOriginal) => {
 
 const plyMock = vi.mocked(ply);
 const calculateCoordinateMock = vi.mocked(calculateCoordinate);
+const getEnemyCell = () => document.querySelector('.board-pair > section:nth-child(2) .cell') as HTMLElement;
+const getOwnCell = () => document.querySelector('.board-pair > section:nth-child(1) .cell') as HTMLElement;
 
 describe('BattleShip', () => {
   beforeEach(() => {
@@ -46,15 +48,17 @@ describe('BattleShip', () => {
     vi.useRealTimers();
   });
 
-  it('renders both players and a 10x10 field', () => {
+  it('renders both players and two 10x10 fields', () => {
     render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
 
     expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
     expect(document.querySelector('.battle-players-bar')?.textContent).toContain('Alice');
     expect(document.querySelector('.battle-players-bar')?.textContent).toContain('Bob');
-    expect(document.querySelectorAll('.row')).toHaveLength(10);
-    expect(document.querySelectorAll('.cell')).toHaveLength(100);
+    expect(document.querySelectorAll('.board')).toHaveLength(2);
+    expect(document.querySelectorAll('.row')).toHaveLength(20);
+    expect(document.querySelectorAll('.cell')).toHaveLength(200);
+    expect(document.querySelector('.board-status')).toBeNull();
 
     const playerCard = document.querySelector('.player-info-container') as HTMLElement;
     expect(playerCard.textContent).toContain('Попаданий');
@@ -65,23 +69,22 @@ describe('BattleShip', () => {
 
   it('applies a shot and passes the turn to the next player', () => {
     render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
-    const firstCell = document.querySelector('.cell') as HTMLElement;
 
-    fireEvent.click(firstCell);
+    fireEvent.click(getEnemyCell());
 
     expect(plyMock).toHaveBeenCalledTimes(1);
     expect(plyMock.mock.calls[0][0]).toMatchObject({ x: 0, y: 0 });
     expect(plyMock.mock.calls[0][1].name).toBe('Alice');
     expect(plyMock.mock.calls[0][2]).toBe('Alice');
 
-    fireEvent.click(firstCell);
+    fireEvent.click(getEnemyCell());
     expect(plyMock).toHaveBeenCalledTimes(1);
 
     act(() => {
       vi.advanceTimersByTime(STEP_TIME);
     });
 
-    fireEvent.click(document.querySelector('.cell') as HTMLElement);
+    fireEvent.click(getOwnCell());
 
     expect(plyMock).toHaveBeenCalledTimes(2);
     expect(plyMock.mock.calls[1][1].name).toBe('Bob');
@@ -98,7 +101,7 @@ describe('BattleShip', () => {
     }));
     render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} onBack={onBack} />);
 
-    fireEvent.click(document.querySelector('.cell') as HTMLElement);
+    fireEvent.click(getEnemyCell());
 
     expect(screen.getByRole('dialog', { name: 'Игра окончена' })).toBeTruthy();
     expect(screen.getByText('Победил Alice')).toBeTruthy();
@@ -122,7 +125,7 @@ describe('BattleShip', () => {
     }));
     render(<LocalBattle players={['Alice']} gameMode={GAME_MODE.USER_VS_PC} />);
 
-    fireEvent.click(document.querySelector('.cell') as HTMLElement);
+    fireEvent.click(getEnemyCell());
 
     expect(screen.getByRole('dialog', { name: 'Победа!' })).toBeTruthy();
     expect(screen.getByText('Победил Alice')).toBeTruthy();
@@ -165,7 +168,7 @@ describe('BattleShip', () => {
     }));
     render(<LocalBattle players={['Alice']} gameMode={GAME_MODE.USER_VS_PC} />);
 
-    fireEvent.click(document.querySelector('.cell') as HTMLElement);
+    fireEvent.click(getEnemyCell());
     expect(plyMock).toHaveBeenCalledTimes(1);
 
     act(() => {

@@ -33,7 +33,8 @@ const localVictoryView: BattleShipGameView = {
   status: 'FINISHED',
   currentTurnPlayerId: null,
   winnerId: 'Alice',
-  field: [],
+  ownField: createField(['hit']),
+  enemyField: createField(['hit', 'hit', 'miss']),
   players: [
     {
       id: 'Alice',
@@ -41,7 +42,6 @@ const localVictoryView: BattleShipGameView = {
       kills: 1,
       misses: 1,
       isPC: false,
-      field: createField(['hit', 'hit', 'miss']),
     },
     {
       id: 'computer',
@@ -57,7 +57,8 @@ const localNoWinnerView: BattleShipGameView = {
   status: 'FINISHED',
   currentTurnPlayerId: null,
   winnerId: null,
-  field: [],
+  ownField: createField(),
+  enemyField: createField(),
   players: [
     { id: 'Alice', name: 'Alice', kills: 0, misses: 0, isPC: false },
     { id: 'Bob', name: 'Bob', kills: 0, misses: 0, isPC: false },
@@ -68,7 +69,8 @@ const localInProgressView: BattleShipGameView = {
   status: 'IN_PROGRESS',
   currentTurnPlayerId: 'Alice',
   winnerId: null,
-  field: createField(),
+  ownField: createField(),
+  enemyField: createField(),
   players: [
     { id: 'Alice', name: 'Alice', kills: 1, misses: 2, isPC: false, fleet: createFleetView() },
     { id: 'Bob', name: 'Bob', kills: 0, misses: 1, isPC: false, fleet: createFleetView() },

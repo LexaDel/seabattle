@@ -38,16 +38,17 @@ const makeGameView = (overrides: Partial<BattleShipGameView> = {}): BattleShipGa
     { id: 'user-1', name: 'Alice', kills: 1, misses: 3 },
     { id: 'user-2', name: 'Bob', kills: 0, misses: 1 },
   ],
-  field: emptyField(),
+  ownField: emptyField(),
+  enemyField: emptyField(),
   ...overrides,
 });
 
 describe('getBattleStatusStats', () => {
   it('counts hit and sunk cells and calculates accuracy from real misses', () => {
-    const field = fieldWithStates(['hit', 'sunk', 'miss', 'hit']);
-    const stats = getBattleStatusStats(makeGameView({ field, currentTurnPlayerId: 'user-1' }));
+    const enemyField = fieldWithStates(['hit', 'sunk', 'miss', 'hit']);
+    const stats = getBattleStatusStats(makeGameView({ enemyField, currentTurnPlayerId: 'user-1' }));
 
-    expect(countFieldHits(field)).toBe(3);
+    expect(countFieldHits(enemyField)).toBe(3);
     expect(stats).toEqual({ hits: 3, misses: 3, shots: 6, accuracy: 50 });
   });
 

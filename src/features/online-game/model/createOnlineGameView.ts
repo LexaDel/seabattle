@@ -33,7 +33,6 @@ export function createOnlineGameView(view: PlayerGameView, currentUserId: string
         accuracy,
       };
     }),
-    field: game.currentTurnUserId === currentUserId ? enemyField : ownField,
     ownField,
     enemyField,
   };

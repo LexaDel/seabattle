@@ -13,7 +13,6 @@ export interface BattleShipGameView {
   currentTurnPlayerId: string | null;
   winnerId: string | null;
   players: BattleShipPlayerView[];
-  field: RowView[];
-  ownField?: RowView[];
-  enemyField?: RowView[];
+  ownField: RowView[];
+  enemyField: RowView[];
 }

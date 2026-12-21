@@ -1,17 +1,13 @@
 import type { FC } from 'react';
 
-import { Field } from '@/entities/field';
 import { type TurnIndicatorOwner } from '@/entities/game';
 import { PlayerInfoForm } from '@/entities/player';
-import { Typography } from '@/shared/ui';
 import { useState } from 'react';
 
 import type { BattleShipGameView } from '../../model';
 
 import { getGameOverSummary } from '../../model';
 import { GameOver } from '../GameOver';
-import { BoardFrame } from './BoardFrame';
-import { BoardPlayerName } from './BoardPlayerName';
 import { BoardSection } from './BoardSection';
 import { InfoPlayerModal } from './InfoPlayerModal';
 import { PlayerInfoBar } from './PlayerInfoBar';
@@ -46,18 +42,26 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
 
   const currentPlayer = gameView.players.find((player) => player.id === gameView.currentTurnPlayerId);
   const infoPlayer = gameView.players.find((player) => player.id === infoPlayerId);
-  const canShoot = onShot !== undefined && gameView.currentTurnPlayerId !== null && currentPlayer?.isPC !== true;
   const player1 = gameView.players[0];
   const player2 = gameView.players[1];
   const { ownField, enemyField } = gameView;
+  const isPlayerTurn = perspectivePlayerId === undefined || gameView.currentTurnPlayerId === perspectivePlayerId;
+  const canShoot =
+    onShot !== undefined && gameView.currentTurnPlayerId !== null && currentPlayer?.isPC !== true && isPlayerTurn;
+  const isPerspectiveTurn =
+    perspectivePlayerId !== undefined
+      ? gameView.currentTurnPlayerId === perspectivePlayerId
+      : gameView.currentTurnPlayerId === player1.id;
   const isEnemyTurn =
     currentPlayer?.isPC === true || (perspectivePlayerId !== undefined && currentPlayer?.id !== perspectivePlayerId);
   const turnOwner: TurnIndicatorOwner = isEnemyTurn ? 'enemy' : 'player';
+  const shootOwn = canShoot && !isPerspectiveTurn;
+  const shootEnemy = canShoot && isPerspectiveTurn;
 
   return (
     <>
       <div className="battle-ship">
-        <PlayerInfoForm player={player1} active={player1.id === gameView.currentTurnPlayerId} position={'left'} />
+        <PlayerInfoForm player={player1} active={player1.id === gameView.currentTurnPlayerId} position="left" />
         <div className="battle-ship__main">
           <PlayerInfoBar
             players={gameView.players}
@@ -65,38 +69,24 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
             turnOwner={turnOwner}
             onInfoClick={setInfoPlayerId}
           />
-          {ownField && enemyField ? (
-            <div className="board-pair-wrap">
-              <div className="board-status" aria-label="Игроки">
-                <BoardPlayerName name={player1.name} active={player1.id === gameView.currentTurnPlayerId} />
-                <Typography as="span" variant="caption" color="muted" className="board-status__vs">
-                  vs
-                </Typography>
-                <BoardPlayerName name={player2.name} active={player2.id === gameView.currentTurnPlayerId} />
-              </div>
-              <div className="board-pair">
-                <BoardSection title="Ваше поле" playerID="own" field={ownField} />
-                <BoardSection
-                  title="Поле соперника"
-                  playerID="enemy"
-                  field={enemyField}
-                  onCellClick={canShoot ? onShot : undefined}
-                />
-              </div>
+          <div className="board-pair-wrap">
+            <div className="board-pair">
+              <BoardSection
+                title="Ваше поле"
+                playerID="own"
+                field={ownField}
+                onCellClick={shootOwn ? onShot : undefined}
+              />
+              <BoardSection
+                title="Поле соперника"
+                playerID="enemy"
+                field={enemyField}
+                onCellClick={shootEnemy ? onShot : undefined}
+              />
             </div>
-          ) : (
-            <div className="board-single-wrap">
-              <BoardFrame key={gameView.currentTurnPlayerId ?? 'bot'}>
-                <Field
-                  playerID={gameView.currentTurnPlayerId ?? 'bot'}
-                  field={gameView.field}
-                  onCellClick={canShoot ? onShot : undefined}
-                />
-              </BoardFrame>
-            </div>
-          )}
+          </div>
         </div>
-        <PlayerInfoForm player={player2} active={player2.id === gameView.currentTurnPlayerId} position={'right'} />
+        <PlayerInfoForm player={player2} active={player2.id === gameView.currentTurnPlayerId} position="right" />
       </div>
       {infoPlayer && (
         <InfoPlayerModal

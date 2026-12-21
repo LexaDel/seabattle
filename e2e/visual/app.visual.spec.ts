@@ -133,7 +133,7 @@ test('game board for two players', async ({ page }) => {
   await openLogin(page);
   await fillLoginForm(page, PLAYERS);
   await clickStart(page);
-  await expect(page.locator('.cell')).toHaveCount(100);
+  await expect(page.locator('.cell')).toHaveCount(200);
 
   await expect(page).toHaveScreenshot('game-board.png', { fullPage: true });
 });
@@ -163,7 +163,7 @@ test('game board after a shot', async ({ page }) => {
   await fillLoginForm(page, PLAYERS);
   await clickStart(page);
 
-  const firstCell = page.locator('.cell').first();
+  const firstCell = page.locator('.board-pair > section:nth-child(2) .cell').first();
   await firstCell.click();
   await expect(firstCell).toHaveClass(/(hit|miss)/);
 

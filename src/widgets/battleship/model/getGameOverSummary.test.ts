@@ -46,18 +46,23 @@ const makeOnlineView = (overrides: Partial<BattleShipGameView> = {}): BattleShip
     player({ id: 'user-1', name: 'Alice', kills: 2, misses: 3 }),
     player({ id: 'user-2', name: 'Bob', kills: 1, misses: 0 }),
   ],
-  field: [],
   ownField: emptyField(),
   enemyField: fieldWithStates(['hit', 'hit', 'sunk', 'miss']),
   ...overrides,
 });
 
-const makeLocalView = (players: BattleShipPlayerView[], winnerId: string | null): BattleShipGameView => ({
+const makeLocalView = (
+  players: BattleShipPlayerView[],
+  winnerId: string | null,
+  ownField: RowView[] = emptyField(),
+  enemyField: RowView[] = emptyField(),
+): BattleShipGameView => ({
   status: 'FINISHED',
   currentTurnPlayerId: null,
   winnerId,
   players,
-  field: [],
+  ownField,
+  enemyField,
 });
 
 describe('getGameOverSummary', () => {
@@ -143,13 +148,14 @@ describe('getGameOverSummary', () => {
           player({
             id: 'Alice',
             name: 'Alice',
-            field: fieldWithStates(['hit', 'hit', 'miss']),
             kills: 2,
             misses: 1,
           }),
           player({ id: 'computer', name: 'computer', isPC: true, kills: 0, misses: 4 }),
         ],
         'Alice',
+        emptyField(),
+        fieldWithStates(['hit', 'hit', 'miss']),
       ),
     );
 
@@ -173,13 +179,14 @@ describe('getGameOverSummary', () => {
           player({
             id: 'Alice',
             name: 'Alice',
-            field: fieldWithStates(['miss']),
             kills: 0,
             misses: 1,
           }),
           player({ id: 'computer', name: 'computer', isPC: true, kills: 10, misses: 2 }),
         ],
         'computer',
+        emptyField(),
+        fieldWithStates(['miss']),
       ),
     );
 
@@ -197,7 +204,7 @@ describe('getGameOverSummary', () => {
     const summary = getGameOverSummary(
       makeLocalView(
         [
-          player({ id: 'Alice', name: 'Alice', field: fieldWithStates(['hit']), kills: 0, misses: 0 }),
+          player({ id: 'Alice', name: 'Alice', kills: 0, misses: 0 }),
           player({ id: 'Bob', name: 'Bob', kills: 10, misses: 2 }),
         ],
         'Bob',
@@ -216,7 +223,7 @@ describe('getGameOverSummary', () => {
     const summary = getGameOverSummary(
       makeLocalView(
         [
-          player({ id: 'computer', name: 'computer', field: fieldWithStates(['hit']), kills: 1 }),
+          player({ id: 'computer', name: 'computer', kills: 1 }),
           player({ id: 'computer', name: 'computer', isPC: true, kills: 1 }),
         ],
         'computer',
@@ -249,7 +256,7 @@ describe('getGameOverSummary', () => {
     });
   });
 
-  it('hides hits and accuracy when local target field is unavailable', () => {
+  it('shows zero accuracy when there were misses but no hits for local user versus computer', () => {
     const summary = getGameOverSummary(
       makeLocalView(
         [
@@ -261,7 +268,9 @@ describe('getGameOverSummary', () => {
     );
 
     expect(summary.stats).toEqual([
+      { label: 'Попаданий', value: 0 },
       { label: 'Промахов', value: 4 },
+      { label: 'Точность', value: '0%' },
       { label: 'Потоплено', value: 1 },
     ]);
   });
