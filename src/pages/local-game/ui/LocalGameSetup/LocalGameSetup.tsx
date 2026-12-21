@@ -12,10 +12,12 @@ import { PlacementScreen } from '../PlacementScreen';
 
 interface LocalGameSetupProps {
   initialMode: LocalGameMode;
+  players: string[];
+  onPlayersChange: (players: string[]) => void;
   onStartBattle: (difficulty?: AiDifficulty) => void;
 }
 
-export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, onStartBattle }) => {
+export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, onPlayersChange, onStartBattle }) => {
   const setup = useLocalGameSetup({
     initialMode,
     onOnlineLobby: () => {},
@@ -41,7 +43,13 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, onStartBa
   }
 
   if (setup.step === LOCAL_GAME_SETUP_STEP.PLACEMENT) {
-    return <PlacementScreen onReady={handlePlacementReady} />;
+    return (
+      <PlacementScreen
+        players={players}
+        onPlayersChange={onPlayersChange}
+        onReady={handlePlacementReady}
+      />
+    );
   }
 
   return null;

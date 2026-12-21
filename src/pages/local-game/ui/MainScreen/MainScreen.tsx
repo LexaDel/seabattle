@@ -29,11 +29,23 @@ function getDefaultPlayers(mode: LocalGameMode): string[] {
   return mode === LOCAL_GAME_MODE.HOT_SEAT ? ['Player 1', 'Player 2'] : ['Player 1'];
 }
 
+function normalizePlayers(players: string[], mode: LocalGameMode): string[] {
+  const defaults = getDefaultPlayers(mode);
+
+  return defaults.map((fallback, index) => {
+    const value = players[index]?.trim();
+    return value ? value : fallback;
+  });
+}
+
 export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const state = (location.state as LocalGameLocationState | undefined) ?? {};
   const [battleConfig, setBattleConfig] = useState<BattleConfig | null>(null);
+  const [players, setPlayers] = useState<string[]>(() =>
+    state.mode ? getDefaultPlayers(state.mode) : [],
+  );
 
   useEffect(() => {
     if (state.mode === undefined) {
@@ -68,7 +80,11 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
       />
       <LocalGameSetup
         initialMode={state.mode}
-        onStartBattle={(difficulty) => setBattleConfig({ players: getDefaultPlayers(state.mode!), difficulty })}
+        players={players}
+        onPlayersChange={setPlayers}
+        onStartBattle={(difficulty) =>
+          setBattleConfig({ players: normalizePlayers(players, state.mode!), difficulty })
+        }
       />
     </div>
   );

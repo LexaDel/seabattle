@@ -1,22 +1,43 @@
-﻿import { render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { PlacementScreen } from './PlacementScreen';
+
+const StatefulPlacementScreen = () => {
+  const [players, setPlayers] = useState(['Player 1', 'Player 2']);
+  return <PlacementScreen players={players} onPlayersChange={setPlayers} onReady={vi.fn()} />;
+};
 
 describe('PlacementScreen', () => {
   it('renders placement screen and starts battle', async () => {
     const user = userEvent.setup();
     const onReady = vi.fn();
+    const onPlayersChange = vi.fn();
 
-    render(<PlacementScreen onReady={onReady} />);
+    render(<PlacementScreen players={['Player 1']} onPlayersChange={onPlayersChange} onReady={onReady} />);
 
     expect(screen.getByRole('heading', { name: 'Расстановка кораблей' })).toBeTruthy();
+    expect(screen.getByLabelText('Имя игрока')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Авторасстановка' }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole('button', { name: 'Очистить' }) as HTMLButtonElement).disabled).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
     expect(onReady).toHaveBeenCalledTimes(1);
+  });
+
+  it('edits player names', async () => {
+    const user = userEvent.setup();
+
+    render(<StatefulPlacementScreen />);
+
+    const firstName = screen.getByLabelText('Игрок 1') as HTMLInputElement;
+    await user.clear(firstName);
+    await user.type(firstName, 'Alice');
+
+    expect((screen.getByLabelText('Игрок 1') as HTMLInputElement).value).toBe('Alice');
+    expect((screen.getByLabelText('Игрок 2') as HTMLInputElement).value).toBe('Player 2');
   });
 });
