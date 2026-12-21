@@ -108,4 +108,43 @@ describe('calculateCoordinate', () => {
 
     expect(calculateCoordinate(player, aiState)).toEqual({ x: 5, y: 5 });
   });
+
+  it('easy does not queue hunt/target steps after hitting a multi-deck ship', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const aiState = createAiState(AI_DIFFICULTY.EASY);
+    const player = makePlayerInfo();
+    player.ships.set(0, new Ship(3));
+    player.field[0].cells[0].ship = 0;
+
+    expect(calculateCoordinate(player, aiState)).toEqual({ x: 0, y: 0 });
+
+    player.field[0].cells[0].state = CELL_STATE.HIT;
+    expect(calculateCoordinate(player, aiState)).toEqual({ x: 0, y: 1 });
+    expect(aiState.steps).toEqual([]);
+    expect(aiState.hits).toEqual([]);
+  });
+
+  it('hard prefers parity cells in search mode', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const aiState = createAiState(AI_DIFFICULTY.HARD);
+    const player = makePlayerInfo();
+    player.ships.set(0, new Ship(4));
+
+    // candidate parity (size 4) with rng=0 picks first parity cell: (0,0) since 0%4==0
+    expect(calculateCoordinate(player, aiState)).toEqual({ x: 0, y: 0 });
+  });
+
+  it('hard falls back to hunt/target queue like medium', () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0);
+    const aiState = createAiState(AI_DIFFICULTY.HARD);
+    const player = makePlayerInfo();
+    player.ships.set(0, new Ship(3));
+    player.field[0].cells[0].ship = 0;
+    player.field[0].cells[1].ship = 0;
+    player.field[0].cells[2].ship = 0;
+
+    expect(calculateCoordinate(player, aiState)).toEqual({ x: 0, y: 0 });
+    expect(calculateCoordinate(player, aiState)).toEqual({ x: 0, y: 1 });
+    expect(calculateCoordinate(player, aiState)).toEqual({ x: 0, y: 2 });
+  });
 });
