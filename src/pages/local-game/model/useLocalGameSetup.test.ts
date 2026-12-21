@@ -80,4 +80,28 @@ describe('useLocalGameSetup', () => {
     expect(onExit).toHaveBeenCalledTimes(1);
     expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.MODE);
   });
+
+  it('clears setup state on reset', () => {
+    const onOnlineLobby = vi.fn();
+    const onExit = vi.fn();
+    const { result } = renderHook(() => useLocalGameSetup({ onOnlineLobby, onExit }));
+
+    act(() => {
+      result.current.selectMode(LOCAL_GAME_MODE.VS_COMPUTER);
+    });
+    act(() => {
+      result.current.selectPlayers(['Alice']);
+    });
+    act(() => {
+      result.current.selectDifficulty(AI_DIFFICULTY.MEDIUM);
+    });
+    act(() => {
+      result.current.resetSetup();
+    });
+
+    expect(result.current.step).toBe(LOCAL_GAME_SETUP_STEP.MODE);
+    expect(result.current.mode).toBeNull();
+    expect(result.current.playerNames).toEqual([]);
+    expect(result.current.difficulty).toBeNull();
+  });
 });
