@@ -25,7 +25,7 @@ describe('Field', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Клетка В2' }));
 
-    expect(onCellClick).toHaveBeenCalledWith(2, 1);
+    expect(onCellClick).toHaveBeenCalledWith(1, 2);
   });
 
   it('does not throw on click without a handler', () => {

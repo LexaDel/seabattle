@@ -16,7 +16,7 @@ describe('Row', () => {
     const onCellClick = vi.fn();
     render(<Row cells={[makeCell({ x: 2, y: 5 })]} onCellClick={onCellClick} />);
 
-    fireEvent.click(screen.getByRole('button', { name: 'Клетка В6' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Клетка Е3' }));
 
     expect(onCellClick).toHaveBeenCalledWith(2, 5);
   });
