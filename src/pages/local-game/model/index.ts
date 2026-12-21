@@ -5,4 +5,5 @@ export {
   LOCAL_GAME_SETUP_STEP,
   LOCAL_GAME_SETUP_STEPS_ORDER,
 } from './setupTypes';
+export { useLocalGameSetup } from './useLocalGameSetup';
 export type { AiDifficulty, LocalGameMode, LocalGameSetupStep } from './setupTypes';
