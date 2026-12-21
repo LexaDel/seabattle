@@ -1,4 +1,5 @@
-﻿export {
+﻿export { getLocalGameSetupSteps } from './getLocalGameSetupSteps';
+export {
   AI_DIFFICULTY,
   LOCAL_GAME_MODE,
   LOCAL_GAME_SETUP_STEP,
