@@ -9,6 +9,7 @@ import {
   openLogin,
   PLAYERS,
   playUntilGameOver,
+  playUntilSunkShip,
   seedRandom,
 } from '../helpers';
 import { ONLINE_GUEST, ONLINE_HOST, seedOnlineUser, startOnlineLobbyServer } from '../onlineLobbyServer';
@@ -157,6 +158,20 @@ test('game board after a shot', async ({ page }) => {
   await expect(firstCell).toHaveClass(/(hit|miss)/);
 
   await expect(page).toHaveScreenshot('game-board-after-shot.png', { fullPage: true });
+});
+
+test('game board with a sunk ship', async ({ page }) => {
+  test.setTimeout(120_000);
+
+  await openLogin(page);
+  await freezeClock(page);
+  await fillLoginForm(page, PLAYERS);
+  await clickStart(page);
+
+  await playUntilSunkShip(page);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('game-board-sunk-ship.png', { fullPage: true });
 });
 
 test('game over screen', async ({ page }) => {

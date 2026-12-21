@@ -89,6 +89,35 @@ export async function readShotCounts(panel: Locator): Promise<{ kills: number; m
   return { kills, misses, total: kills + misses };
 }
 
+export async function playUntilSunkShip(page: Page): Promise<Locator> {
+  const sunkShip = page.locator('.cell.sunk:not(.ship-single)').first();
+  const emptyCells = page.locator('.cell.empty');
+  const activePlayer = page.locator('.player-info-container.active .player-name');
+
+  for (let shot = 0; shot < 200; shot++) {
+    if ((await sunkShip.count()) > 0) {
+      break;
+    }
+
+    const activePlayerName = await activePlayer.innerText();
+    const emptyCellsBefore = await emptyCells.count();
+
+    await emptyCells.first().click();
+    await expect.poll(() => emptyCells.count()).toBeLessThan(emptyCellsBefore);
+
+    if ((await sunkShip.count()) > 0) {
+      break;
+    }
+
+    await page.clock.fastForward(STEP_TIME);
+    await expect.poll(async () => (await activePlayer.innerText()) !== activePlayerName).toBe(true);
+  }
+
+  await expect(sunkShip).toBeVisible();
+
+  return sunkShip;
+}
+
 export async function playUntilGameOver(page: Page): Promise<Locator> {
   const gameOver = page.locator('.game-over');
   const activePlayer = page.locator('.player-info-container.active .player-name');
