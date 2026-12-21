@@ -47,11 +47,11 @@ $fw-bold: 700;
 // Cell / board
 $cell-size: 36px;
 $cell-size-md: 32px; // max-width: 1199px
-$cell-size-sm: 28px; // max-width: 767px
-$cell-size-xs: 22px; // max-width: 399px
+$cell-size-sm: 32px; // max-width: 767px
+$cell-size-xs: 26px; // max-width: 399px
 $cell-gap: 2px;
 $coord-col-width: 24px;
-$coord-col-width-xs: 20px; // max-width: 399px
+$coord-col-width-xs: 16px; // max-width: 399px
 $board-padding: $space-3;
 $board-padding-xs: $space-2; // max-width: 399px
 
@@ -333,6 +333,8 @@ $ds-board-glow-light: rgb(13 148 136 / 8%);
 @media (max-width: #{$breakpoint-sm}) {
   :root {
     --cell-size: #{$cell-size-sm};
+    --coord-col-width: 20px;
+    --board-padding: #{$space-2};
   }
 }
 

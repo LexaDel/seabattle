@@ -4,7 +4,7 @@
   align-items: start;
   display: grid;
   gap: var(--space-4);
-  grid-template-columns: minmax(180px, 240px) minmax(0, 1fr) minmax(180px, 240px);
+  grid-template-columns: minmax(220px, 320px) minmax(0, 1fr) minmax(220px, 320px);
   width: 100%;
 }
 
@@ -44,10 +44,6 @@
   text-transform: uppercase;
 }
 
-.board-turn {
-  align-self: center;
-}
-
 .board-single-wrap {
   contain: layout;
   display: flex;
@@ -71,10 +67,6 @@
   }
 }
 
-.battle-status-bar {
-  width: 100%;
-}
-
 @media (max-width: $breakpoint-layout) {
   .battle-ship {
     grid-template-columns: minmax(0, 1fr);
@@ -86,10 +78,8 @@
   }
 }
 
-@media (max-width: $breakpoint-mobile) {
+@media (max-width: $breakpoint-layout) {
   .battle-ship > .player-info-container,
-  .battle-status-bar,
-  .board-turn,
   .board-status {
     display: none;
   }

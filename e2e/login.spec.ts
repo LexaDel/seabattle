@@ -31,7 +31,8 @@ test('starts a two player game with the entered names', async ({ page }) => {
   await expect(getPlayerPanel(page, 'Bob')).toBeVisible();
   await expect(getActivePlayerName(page)).toHaveText('Alice');
   await expect(page.locator('.cell')).toHaveCount(100);
-  await expect(getPlayerPanel(page, 'Alice').locator('.player-ships')).toContainText('10');
+  await expect(getPlayerPanel(page, 'Alice').locator('.player-ships')).toContainText('На плаву: 10 из 10');
+  await expect(getPlayerPanel(page, 'Alice').locator('.ship-tray__item')).toHaveCount(4);
 });
 
 test('starts a game against the computer with one player', async ({ page }) => {

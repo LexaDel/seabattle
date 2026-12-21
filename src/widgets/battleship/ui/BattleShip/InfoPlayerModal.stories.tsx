@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { Ship } from '@/entities/ship';
+import { createFleetView } from '@/test/fleetTestUtils';
 import { expect, fn, screen, userEvent, waitFor } from 'storybook/test';
 
-import type { BattleShipPlayerView, BattleShipStatusStats } from '../../model';
+import type { BattleShipPlayerView } from '../../model';
 
 import { InfoPlayerModal } from './InfoPlayerModal';
 
@@ -12,19 +12,16 @@ const player: BattleShipPlayerView = {
   name: 'Alice',
   kills: 2,
   misses: 5,
-  isPC: false,
-  ships: new Map([
-    [0, new Ship(4)],
-    [1, new Ship(3)],
-    [2, new Ship(1)],
-  ]),
-};
-
-const stats: BattleShipStatusStats = {
   hits: 12,
-  misses: 8,
-  shots: 20,
   accuracy: 60,
+  isPC: false,
+  fleet: createFleetView({
+    ships: [
+      { id: 9, size: 4, sunk: false },
+      { id: 8, size: 3, sunk: false },
+      { id: 0, size: 1, sunk: false },
+    ],
+  }),
 };
 
 const meta = {
@@ -34,7 +31,6 @@ const meta = {
     player,
     active: true,
     position: 'left',
-    stats,
     onClose: fn(),
   },
   parameters: {
@@ -53,11 +49,13 @@ export const Default: Story = {
     await waitFor(() => expect(dialog).toBeVisible());
     await expect(screen.getByText('Статистика игрока')).toBeVisible();
     await expect(screen.getByText('Alice')).toBeVisible();
-    await expect(dialog).toHaveTextContent('Убито: 2');
-    await expect(dialog).toHaveTextContent('Промахов: 5');
-    await expect(dialog).toHaveTextContent('Кораблей осталось: 3');
-    await expect(dialog).toHaveTextContent('Попаданий: 12');
-    await expect(dialog).toHaveTextContent('Точность: 60%');
+    await expect(screen.getByText('Попаданий')).toBeVisible();
+    await expect(screen.getByText('12')).toBeVisible();
+    await expect(screen.getByText('Промахов')).toBeVisible();
+    await expect(screen.getByText('На плаву: 3 из 3')).toBeVisible();
+    await expect(screen.getByText('4-палубный')).toBeVisible();
+    await expect(screen.getByText('Точность')).toBeVisible();
+    await expect(screen.getByText('60%')).toBeVisible();
 
     await userEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     await expect(args.onClose).toHaveBeenCalledTimes(1);
@@ -82,31 +80,37 @@ export const ComputerPlayer: Story = {
       name: 'computer',
       kills: 0,
       misses: 3,
+      hits: 7,
+      accuracy: 50,
       isPC: true,
-      ships: new Map([
-        [0, new Ship(4)],
-        [1, new Ship(3)],
-      ]),
+      fleet: createFleetView({
+        ships: [
+          { id: 9, size: 4, sunk: false },
+          { id: 8, size: 3, sunk: false },
+        ],
+      }),
     },
     active: false,
     position: 'right',
   },
 };
 
-export const WithoutAccuracy: Story = {
+export const ZeroShots: Story = {
   args: {
-    stats: {
+    player: {
+      ...player,
       hits: 0,
       misses: 0,
-      shots: 0,
-      accuracy: null,
+      accuracy: 0,
     },
   },
   play: async () => {
     const dialog = screen.getByRole('dialog', { name: 'Статистика игрока Alice' });
 
     await waitFor(() => expect(dialog).toBeVisible());
-    await expect(dialog).toHaveTextContent('Попаданий: 0');
-    await expect(dialog).not.toHaveTextContent('Точность');
+    await expect(screen.getByText('Попаданий')).toBeVisible();
+    await expect(screen.getByText('0')).toBeVisible();
+    await expect(screen.getByText('Точность')).toBeVisible();
+    await expect(screen.getByText('0%')).toBeVisible();
   },
 };

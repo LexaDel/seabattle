@@ -1,9 +1,12 @@
-import type { IShip } from '@seabattle/game-core';
-import type { FC, JSX } from 'react';
+import type { PlayerFleetView } from '@/entities/ship';
+import type { FC } from 'react';
 
-import { ShipForm } from '@/entities/ship';
+import { TurnIndicator } from '@/entities/game';
+import { ShipTray } from '@/entities/ship';
 import { Typography } from '@/shared/ui';
 import clsx from 'clsx';
+
+import { PlayerStatsTable } from '../PlayerStatsTable';
 
 import './PlayerInfoForm.scss';
 
@@ -12,7 +15,9 @@ export interface PlayerInfoView {
   kills: number;
   misses: number;
   isPC?: boolean;
-  ships?: Map<number, IShip>;
+  fleet?: PlayerFleetView;
+  hits?: number;
+  accuracy?: number | null;
 }
 
 interface PlayerInfoProps {
@@ -21,33 +26,25 @@ interface PlayerInfoProps {
   position: string;
 }
 
-function renderShips(ships: Map<number, IShip>): JSX.Element[] {
-  return Array.from(ships, ([key, ship]) => <ShipForm size={ship.getSize()} key={key} />);
-}
-
 export const PlayerInfoForm: FC<PlayerInfoProps> = ({ active, player, position }) => {
   const className = clsx('player-info-container', active && 'active', position);
   const playerNameCls = clsx('player-name', player.isPC && 'computer');
+
   return (
     <div className={className}>
       <div className={playerNameCls}>
+        <span className="player-name__turn" aria-hidden="true">
+          {active && <TurnIndicator owner="player" variant="dot" />}
+        </span>
         <Typography as="span" variant="h2" color="inherit">
           {player.name}
         </Typography>
       </div>
-      <div className="player-shots">
-        <Typography as="div" variant="small" weight="semibold" color="inherit" className="player-kill">
-          Убито: {player.kills}
-        </Typography>
-        <Typography as="div" variant="small" weight="semibold" color="inherit" className="player-miss">
-          Промахов: {player.misses}
-        </Typography>
-      </div>
-      {player.ships !== undefined && (
-        <Typography as="div" variant="body" color="inherit" className="player-ships">
-          Кораблей осталось: {player.ships.size}
-          {renderShips(player.ships)}
-        </Typography>
+      {player.hits !== undefined && (
+        <PlayerStatsTable name={player.name} hits={player.hits} misses={player.misses} accuracy={player.accuracy} />
+      )}
+      {player.fleet !== undefined && (
+        <ShipTray fleet={player.fleet} className="player-ships" ariaLabel={`Корабли игрока ${player.name}`} />
       )}
     </div>
   );

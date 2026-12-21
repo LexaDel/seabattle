@@ -10,6 +10,9 @@ export type { IShip } from './ship';
 export { Player } from './player';
 export type { History, PlayerInfo, PlayerModel } from './player';
 
+export { collectPlayerFleetShips } from './fleet';
+export type { FleetShipInfo } from './fleet';
+
 export { calculateCoordinate, createAiState } from './ai';
 export type { AiState } from './ai';
 

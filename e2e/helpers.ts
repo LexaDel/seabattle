@@ -82,11 +82,11 @@ function readNumber(text: string): number {
   return match ? Number(match[0]) : 0;
 }
 
-export async function readShotCounts(panel: Locator): Promise<{ kills: number; misses: number; total: number }> {
-  const kills = readNumber(await panel.locator('.player-kill').innerText());
-  const misses = readNumber(await panel.locator('.player-miss').innerText());
+export async function readShotCounts(panel: Locator): Promise<{ hits: number; misses: number; total: number }> {
+  const hits = readNumber(await panel.locator('.player-stats-table tr:nth-child(1) td').innerText());
+  const misses = readNumber(await panel.locator('.player-stats-table tr:nth-child(2) td').innerText());
 
-  return { kills, misses, total: kills + misses };
+  return { hits, misses, total: hits + misses };
 }
 
 export async function playUntilSunkShip(page: Page): Promise<Locator> {

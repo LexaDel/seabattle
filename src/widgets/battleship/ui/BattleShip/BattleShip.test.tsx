@@ -46,13 +46,6 @@ describe('BattleShip', () => {
     vi.useRealTimers();
   });
 
-  it('reserves the turn indicator width for the longest player label', () => {
-    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
-
-    expect(document.querySelector('.turn-label__sizer')?.textContent).toBe('Ход: Alice');
-    expect(document.querySelector('.turn-label__current')?.textContent).toBe('Ход: Alice');
-  });
-
   it('renders both players and a 10x10 field', () => {
     render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
 
@@ -63,10 +56,11 @@ describe('BattleShip', () => {
     expect(document.querySelectorAll('.row')).toHaveLength(10);
     expect(document.querySelectorAll('.cell')).toHaveLength(100);
 
-    const statusBar = document.querySelector('.battle-status-bar') as HTMLElement;
-    expect(statusBar.textContent).toContain('Попаданий: 0');
-    expect(statusBar.textContent).toContain('Промахов: 0');
-    expect(statusBar.textContent).not.toContain('Точность');
+    const playerCard = document.querySelector('.player-info-container') as HTMLElement;
+    expect(playerCard.textContent).toContain('Попаданий');
+    expect(playerCard.textContent).toContain('Промахов');
+    expect(playerCard.textContent).toContain('Точность');
+    expect(document.querySelector('.battle-status-bar')).toBeNull();
   });
 
   it('applies a shot and passes the turn to the next player', () => {
@@ -145,11 +139,12 @@ describe('BattleShip', () => {
     expect(dialog.querySelectorAll('.player-info-container')).toHaveLength(1);
     expect(dialog.querySelector('.player-info-container')?.textContent).toContain('Alice');
     expect(dialog.querySelector('.player-info-container')?.textContent).not.toContain('Bob');
-    expect(dialog.textContent).toContain('Убито: 0');
-    expect(dialog.textContent).toContain('Промахов: 0');
-    expect(dialog.textContent).toContain('Кораблей осталось');
-    expect(dialog.textContent).toContain('Попаданий: 0');
-    expect(dialog.textContent).not.toContain('Точность');
+    expect(dialog.textContent).toContain('Промахов');
+    expect(dialog.textContent).toContain('На плаву: 10 из 10');
+    expect(dialog.querySelectorAll('.ship-tray__item')).toHaveLength(4);
+    expect(dialog.textContent).not.toContain('Повреждён');
+    expect(dialog.textContent).toContain('Попаданий');
+    expect(dialog.textContent).toContain('Точность');
 
     fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
     expect(screen.queryByRole('dialog', { name: 'Статистика игрока Alice' })).toBeNull();

@@ -11,11 +11,5 @@ export {
 } from '@seabattle/game-core';
 export type { AiState, PlyResult } from '@seabattle/game-core';
 
-export { StatusBar, StatusBarStat, TurnIndicator } from './ui';
-export type {
-  StatusBarProps,
-  StatusBarStatProps,
-  TurnIndicatorOwner,
-  TurnIndicatorProps,
-  TurnIndicatorVariant,
-} from './ui';
+export { StatusBar, TurnIndicator } from './ui';
+export type { StatusBarProps, TurnIndicatorOwner, TurnIndicatorProps, TurnIndicatorVariant } from './ui';

@@ -30,12 +30,14 @@
 
 @media (max-width: $breakpoint-mobile) {
   .player-info-modal__backdrop {
-    padding: var(--space-4);
+    padding: 0;
   }
 
   .player-info-modal {
-    max-height: calc(100vh - 32px);
+    border-radius: 0;
+    height: 100vh;
+    max-height: none;
     padding: var(--space-4);
-    width: 100%;
+    width: 100vw;
   }
 }

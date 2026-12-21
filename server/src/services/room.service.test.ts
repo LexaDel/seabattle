@@ -519,6 +519,58 @@ describe('RoomService', () => {
     // Both views of the same physical board agree on ship hits.
     expect(ownCells2.some((cell) => cell.ship !== -1)).toBe(true);
     expect(player2!.enemyField.rows.flatMap((row) => row.cells).every((cell) => cell.ship === -1)).toBe(true);
+
+    expect(player1!.ownFleet.total).toBe(10);
+    expect(player1!.ownFleet.remaining).toBe(10);
+    expect(player1!.ownFleet.ships.map((ship) => ship.size)).toEqual([4, 3, 3, 2, 2, 2, 1, 1, 1, 1]);
+    expect(player1!.ownFleet.ships.every((ship) => ship.sunk === false)).toBe(true);
+    expect(player1!.ownFleet.ships.every((ship) => !('health' in ship))).toBe(true);
+    expect(player1!.enemyFleet).toEqual({ total: 10, remaining: 10, ships: [] });
+  });
+
+  it('reveals only sunk enemy ships and keeps damaged ones private', async () => {
+    await startBattle(service);
+
+    const player2View = service.getPlayerGameView('ABC23456', 'user-2')!;
+    const player1View = service.getPlayerGameView('ABC23456', 'user-1')!;
+    const emptyCellForGuest = player1View.ownField.rows
+      .flatMap((row) => row.cells)
+      .find((cell) => cell.ship === -1 && cell.state === 'empty')!;
+    const ownShips = player2View.ownFleet.ships;
+    const findShipCells = (shipId: number) =>
+      player2View.ownField.rows.flatMap((row) => row.cells).filter((cell) => cell.ship === shipId);
+    const largeShip = ownShips.find((ship) => ship.size === 4)!;
+    const singleShip = ownShips.find((ship) => ship.size === 1)!;
+    const largeCell = findShipCells(largeShip.id)[0];
+    const singleCell = findShipCells(singleShip.id)[0];
+
+    await service.takeShot('ABC23456', 'user-1', { x: largeCell.x, y: largeCell.y });
+
+    let hostView = service.getPlayerGameView('ABC23456', 'user-1')!;
+    let guestView = service.getPlayerGameView('ABC23456', 'user-2')!;
+    expect(guestView.ownFleet.remaining).toBe(10);
+    expect(guestView.ownFleet.ships.find((ship) => ship.id === largeShip.id)?.sunk).toBe(false);
+    expect(hostView.enemyFleet.remaining).toBe(10);
+    expect(hostView.enemyFleet.ships).toEqual([]);
+
+    await service.takeShot('ABC23456', 'user-2', {
+      x: emptyCellForGuest.x,
+      y: emptyCellForGuest.y,
+    });
+    await service.takeShot('ABC23456', 'user-1', { x: singleCell.x, y: singleCell.y });
+
+    hostView = service.getPlayerGameView('ABC23456', 'user-1')!;
+    guestView = service.getPlayerGameView('ABC23456', 'user-2')!;
+    expect(hostView.enemyFleet.total).toBe(10);
+    expect(hostView.enemyFleet.remaining).toBe(9);
+    expect(hostView.enemyFleet.ships).toEqual([{ id: singleShip.id, size: 1, sunk: true }]);
+    expect(hostView.ownFleet.remaining).toBe(10);
+    expect(hostView.ownFleet.ships).toHaveLength(10);
+    expect(guestView.ownFleet.remaining).toBe(9);
+    expect(guestView.ownFleet.ships).toHaveLength(10);
+    expect(guestView.ownFleet.ships.find((ship) => ship.id === largeShip.id)?.sunk).toBe(false);
+    expect(guestView.ownFleet.ships.find((ship) => ship.id === singleShip.id)?.sunk).toBe(true);
+    expect(guestView.enemyFleet).toEqual({ total: 10, remaining: 10, ships: [] });
   });
 
   it('shows hits and misses to both players without leaking the enemy layout', async () => {

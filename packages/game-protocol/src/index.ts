@@ -38,6 +38,19 @@ export interface GamePlayerView {
   misses: number;
 }
 
+export interface PlayerShipView {
+  id: number;
+  size: number;
+  sunk: boolean;
+}
+
+export interface PlayerFleetView {
+  total: number;
+  remaining: number;
+  /** Revealed ships: the full fleet for the viewer, only sunk ships for the opponent. */
+  ships: PlayerShipView[];
+}
+
 export interface GameStateView {
   roomCode: string;
   status: RoomStatus;
@@ -75,6 +88,8 @@ export interface PlayerGameView {
   game: GameStateView;
   ownField: FieldView;
   enemyField: FieldView;
+  ownFleet: PlayerFleetView;
+  enemyFleet: PlayerFleetView;
 }
 
 export interface GameStateEvent {

@@ -1,3 +1,4 @@
+import { createFleetView, createHiddenFleetView } from '@/test/fleetTestUtils';
 import { createFieldView, createPlayerGameView } from '@/test/onlineLobbyTestUtils';
 import { describe, expect, it } from 'vitest';
 
@@ -36,8 +37,19 @@ describe('createOnlineGameView', () => {
     expect(gameView.status).toBe('FINISHED');
     expect(gameView.winnerId).toBe('user-2');
     expect(gameView.players).toEqual([
-      { id: 'user-1', name: 'Alice', kills: 2, misses: 3 },
-      { id: 'user-2', name: 'Bob', kills: 10, misses: 1 },
+      expect.objectContaining({ id: 'user-1', name: 'Alice', kills: 2, misses: 3, fleet: view.ownFleet }),
+      expect.objectContaining({ id: 'user-2', name: 'Bob', kills: 10, misses: 1, fleet: view.enemyFleet }),
     ]);
+  });
+
+  it('gives the current user the own fleet and the opponent the hidden enemy fleet', () => {
+    const ownFleet = createFleetView();
+    const enemyFleet = createHiddenFleetView(8, 10);
+    const view = createPlayerGameView({ ownFleet, enemyFleet });
+
+    const gameView = createOnlineGameView(view, 'user-2');
+
+    expect(gameView.players.find((player) => player.id === 'user-2')?.fleet).toBe(ownFleet);
+    expect(gameView.players.find((player) => player.id === 'user-1')?.fleet).toBe(enemyFleet);
   });
 });

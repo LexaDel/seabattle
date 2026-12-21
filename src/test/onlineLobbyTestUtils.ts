@@ -1,5 +1,7 @@
 import type { FieldView, GameStateView, PlayerGameView, RoomPlayerView, RoomView } from '@seabattle/game-protocol';
 
+import { createFleetView, createHiddenFleetView } from './fleetTestUtils';
+
 export const LOBBY_HOST: RoomPlayerView = {
   id: 'user-1',
   displayName: 'Alice',
@@ -32,13 +34,15 @@ export function createFieldView(overrides: Partial<FieldView> = {}): FieldView {
 }
 
 export function createPlayerGameView(
-  overrides: Partial<Omit<PlayerGameView, 'game' | 'ownField' | 'enemyField'>> & {
+  overrides: Partial<Omit<PlayerGameView, 'game' | 'ownField' | 'enemyField' | 'ownFleet' | 'enemyFleet'>> & {
     game?: Partial<GameStateView>;
     ownField?: FieldView;
     enemyField?: FieldView;
+    ownFleet?: PlayerGameView['ownFleet'];
+    enemyFleet?: PlayerGameView['enemyFleet'];
   } = {},
 ): PlayerGameView {
-  const { game: gameOverrides, ownField, enemyField, ...rest } = overrides;
+  const { game: gameOverrides, ownField, enemyField, ownFleet, enemyFleet, ...rest } = overrides;
 
   return {
     game: {
@@ -58,6 +62,8 @@ export function createPlayerGameView(
     },
     ownField: ownField ?? createFieldView(),
     enemyField: enemyField ?? createFieldView(),
+    ownFleet: ownFleet ?? createFleetView(),
+    enemyFleet: enemyFleet ?? createHiddenFleetView(),
     ...rest,
   };
 }
