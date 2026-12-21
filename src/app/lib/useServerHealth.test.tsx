@@ -1,6 +1,7 @@
-﻿import { renderHook, waitFor } from '@testing-library/react';
+﻿import type { FC, PropsWithChildren } from 'react';
+
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { FC, PropsWithChildren } from 'react';
+import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
 import { useServerHealth } from './useServerHealth';

@@ -1,7 +1,8 @@
 ﻿import type { JSX } from 'react';
 
-import { AI_DIFFICULTY, IMPLEMENTED_AI_DIFFICULTIES } from '../../model';
 import type { AiDifficulty } from '../../model';
+
+import { AI_DIFFICULTY, IMPLEMENTED_AI_DIFFICULTIES } from '../../model';
 
 export interface DifficultyOption {
   difficulty: AiDifficulty;

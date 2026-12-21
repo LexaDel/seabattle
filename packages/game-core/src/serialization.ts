@@ -117,11 +117,7 @@ export function deserializeAiState(data: SerializedAiState): AiState {
   }
 
   const difficulty = data.difficulty ?? AI_DIFFICULTY.MEDIUM;
-  if (
-    difficulty !== AI_DIFFICULTY.EASY &&
-    difficulty !== AI_DIFFICULTY.MEDIUM &&
-    difficulty !== AI_DIFFICULTY.HARD
-  ) {
+  if (difficulty !== AI_DIFFICULTY.EASY && difficulty !== AI_DIFFICULTY.MEDIUM && difficulty !== AI_DIFFICULTY.HARD) {
     throw new Error(`Invalid AI difficulty: ${difficulty}`);
   }
 

@@ -1,7 +1,8 @@
 ﻿import type { JSX } from 'react';
 
-import { LOCAL_GAME_MODE } from '../../../local-game/model';
 import type { LocalGameMode } from '../../../local-game/model';
+
+import { LOCAL_GAME_MODE } from '../../../local-game/model';
 
 export interface GameModeOption {
   mode: LocalGameMode;

@@ -3,10 +3,11 @@ import type { FC } from 'react';
 import { useAuth } from '@/features/auth';
 import { useNavigate } from 'react-router';
 
+import type { LocalGameMode } from '../../../../pages/local-game/model';
+
+import { LOCAL_GAME_MODE } from '../../../../pages/local-game/model';
 import { LazyHomePage } from '../../config/lazyPages';
 import { APP_PATHS } from '../../config/paths';
-import { LOCAL_GAME_MODE } from '../../../../pages/local-game/model';
-import type { LocalGameMode } from '../../../../pages/local-game/model';
 
 export const HomeRoute: FC = () => {
   const { user, restoreError, resendVerification, retryRestore } = useAuth();

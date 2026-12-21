@@ -1,16 +1,16 @@
-﻿import type { FC } from 'react';
-
-import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+﻿import type { AiDifficulty } from '@seabattle/game-core';
+import type { FC } from 'react';
 
 import { APP_PATHS } from '@/app/router';
 import { Button, PageHeader } from '@/shared/ui';
-import type { AiDifficulty } from '@seabattle/game-core';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+
+import type { LocalGameMode } from '../../model';
 
 import { LOCAL_GAME_MODE } from '../../model';
-import type { LocalGameMode } from '../../model';
-import { LocalBattleGame } from './LocalBattleGame';
 import { LocalGameSetup } from '../LocalGameSetup';
+import { LocalBattleGame } from './LocalBattleGame';
 
 interface MainScreenProps {
   onBack: () => void;
@@ -43,9 +43,7 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
   const location = useLocation();
   const state = (location.state as LocalGameLocationState | undefined) ?? {};
   const [battleConfig, setBattleConfig] = useState<BattleConfig | null>(null);
-  const [players, setPlayers] = useState<string[]>(() =>
-    state.mode ? getDefaultPlayers(state.mode) : [],
-  );
+  const [players, setPlayers] = useState<string[]>(() => (state.mode ? getDefaultPlayers(state.mode) : []));
 
   useEffect(() => {
     if (state.mode === undefined) {
@@ -82,9 +80,7 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
         initialMode={state.mode}
         players={players}
         onPlayersChange={setPlayers}
-        onStartBattle={(difficulty) =>
-          setBattleConfig({ players: normalizePlayers(players, state.mode!), difficulty })
-        }
+        onStartBattle={(difficulty) => setBattleConfig({ players: normalizePlayers(players, state.mode!), difficulty })}
       />
     </div>
   );

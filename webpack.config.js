@@ -58,6 +58,7 @@ module.exports = {
     }),
     new MiniCssExtractPlugin({
       filename: 'css/seabattle.min.css',
+      ignoreOrder: true,
     }),
     new webpack.DefinePlugin({
       'process.env.PUBLIC_URL': JSON.stringify(''),

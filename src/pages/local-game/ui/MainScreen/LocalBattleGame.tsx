@@ -1,8 +1,8 @@
+import type { AiDifficulty } from '@seabattle/game-core';
 import type { FC } from 'react';
 
 import { BattleShip } from '@/widgets/battleship';
 import { GAME_MODE } from '@seabattle/game-core';
-import type { AiDifficulty } from '@seabattle/game-core';
 
 import { useLocalBattleShip } from '../../model/useLocalBattleShip';
 

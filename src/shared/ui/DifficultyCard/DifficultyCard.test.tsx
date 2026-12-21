@@ -6,7 +6,9 @@ import { DifficultyCard } from './DifficultyCard';
 
 describe('DifficultyCard', () => {
   it('renders title, description and badge', () => {
-    render(<DifficultyCard value="easy" title="Легко" description="Для тренировки" icon={<span>🎯</span>} badge="Новичок" />);
+    render(
+      <DifficultyCard value="easy" title="Легко" description="Для тренировки" icon={<span>🎯</span>} badge="Новичок" />,
+    );
 
     expect(screen.getByRole('button', { name: /Легко/ })).toBeTruthy();
     expect(screen.getByText('Для тренировки')).toBeTruthy();
@@ -17,7 +19,15 @@ describe('DifficultyCard', () => {
     const user = userEvent.setup();
     const onChoose = vi.fn();
 
-    render(<DifficultyCard value="medium" title="Средне" description="Интересный бой" icon={<span>⚔️</span>} onChoose={onChoose} />);
+    render(
+      <DifficultyCard
+        value="medium"
+        title="Средне"
+        description="Интересный бой"
+        icon={<span>⚔️</span>}
+        onChoose={onChoose}
+      />,
+    );
 
     await user.click(screen.getByRole('button', { name: /Средне/ }));
 
@@ -28,7 +38,16 @@ describe('DifficultyCard', () => {
     const user = userEvent.setup();
     const onChoose = vi.fn();
 
-    render(<DifficultyCard value="hard" title="Сложно" description="Скоро" icon={<span>🔥</span>} disabled onChoose={onChoose} />);
+    render(
+      <DifficultyCard
+        value="hard"
+        title="Сложно"
+        description="Скоро"
+        icon={<span>🔥</span>}
+        disabled
+        onChoose={onChoose}
+      />,
+    );
 
     const button = screen.getByRole('button', { name: /Сложно/ }) as HTMLButtonElement;
     expect(button.disabled).toBe(true);

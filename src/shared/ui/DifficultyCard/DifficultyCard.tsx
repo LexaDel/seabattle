@@ -2,12 +2,16 @@ import type { FC, ReactNode } from 'react';
 
 import clsx from 'clsx';
 
-import { SelectionCard } from '../SelectionCard';
 import type { SelectionCardProps } from '../SelectionCard';
+
+import { SelectionCard } from '../SelectionCard';
 
 import './DifficultyCard.scss';
 
-export interface DifficultyCardProps extends Omit<SelectionCardProps, 'title' | 'description' | 'icon' | 'onClick' | 'onSelect'> {
+export interface DifficultyCardProps extends Omit<
+  SelectionCardProps,
+  'title' | 'description' | 'icon' | 'onClick' | 'onSelect'
+> {
   value: string;
   title: string;
   description: ReactNode;

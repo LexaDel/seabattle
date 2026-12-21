@@ -1,8 +1,8 @@
 ﻿import { act, renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
-import { useLocalGameSetup } from './useLocalGameSetup';
 import { AI_DIFFICULTY, LOCAL_GAME_MODE, LOCAL_GAME_SETUP_STEP } from './setupTypes';
+import { useLocalGameSetup } from './useLocalGameSetup';
 
 describe('useLocalGameSetup', () => {
   it('redirects to online lobby when online mode is selected', () => {

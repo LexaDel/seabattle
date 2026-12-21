@@ -1,5 +1,6 @@
-﻿import { LOCAL_GAME_MODE, LOCAL_GAME_SETUP_STEP } from './setupTypes';
-import type { LocalGameMode, LocalGameSetupStep } from './setupTypes';
+﻿import type { LocalGameMode, LocalGameSetupStep } from './setupTypes';
+
+import { LOCAL_GAME_MODE, LOCAL_GAME_SETUP_STEP } from './setupTypes';
 
 export function getLocalGameSetupSteps(mode: LocalGameMode): LocalGameSetupStep[] {
   if (mode === LOCAL_GAME_MODE.ONLINE) {

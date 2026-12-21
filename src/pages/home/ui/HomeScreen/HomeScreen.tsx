@@ -5,6 +5,7 @@ import { Alert, Button, ModeCard, PageHeader, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
 import type { LocalGameMode } from '../../../local-game/model';
+
 import { useGameModeOptions } from './useGameModeOptions';
 
 import './HomeScreen.scss';
@@ -24,11 +25,7 @@ interface HomeScreenProps {
 
 type ResendState = 'idle' | 'sending' | 'sent' | 'error';
 
-export const HomeScreen: FC<HomeScreenProps> = ({
-  user,
-  onModeSelect,
-  onResendVerification,
-}) => {
+export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVerification }) => {
   const [resendState, setResendState] = useState<ResendState>('idle');
   const [resendMessage, setResendMessage] = useState<string | null>(null);
   const modeOptions = useGameModeOptions();

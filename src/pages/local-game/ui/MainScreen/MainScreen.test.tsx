@@ -1,13 +1,12 @@
 import type { BattleShipGameView } from '@/widgets/battleship';
 
+import { APP_PATHS } from '@/app/router';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
-import { APP_PATHS } from '@/app/router';
 import { LOCAL_GAME_MODE } from '../../model';
-
 import { MainScreen } from './MainScreen';
 
 vi.mock('@/widgets/battleship', async (importOriginal) => {

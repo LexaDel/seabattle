@@ -3,6 +3,7 @@
 import { DifficultyCard, PageHeader } from '@/shared/ui';
 
 import type { AiDifficulty } from '../../model';
+
 import { useDifficultyOptions } from './useDifficultyOptions';
 
 import './DifficultySelect.scss';

@@ -1,3 +1,5 @@
+@use 'shared/styles/variables' as *;
+
 .placement-screen__panel {
   display: flex;
   flex-direction: column;
@@ -18,9 +20,19 @@
 }
 
 .placement-screen__board {
+  align-items: center;
+  background: var(--surface-water);
+  border: 1px solid var(--board-border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 0 0 4px var(--board-glow);
   display: flex;
   justify-content: center;
   min-width: 0;
+  padding: var(--board-padding);
+  transition:
+    background var(--transition-slow),
+    border-color var(--transition-slow),
+    box-shadow var(--transition-slow);
 }
 
 .placement-screen__tray {

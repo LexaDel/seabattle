@@ -3,10 +3,10 @@ import type { FC } from 'react';
 import { useEffect } from 'react';
 
 import type { AiDifficulty } from '../../model';
-import { LOCAL_GAME_SETUP_STEP } from '../../model';
 import type { LocalGameMode } from '../../model';
-import { useLocalGameSetup } from '../../model/useLocalGameSetup';
 
+import { LOCAL_GAME_SETUP_STEP } from '../../model';
+import { useLocalGameSetup } from '../../model/useLocalGameSetup';
 import { DifficultySelect } from '../DifficultySelect';
 import { PlacementScreen } from '../PlacementScreen';
 
@@ -43,13 +43,7 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
   }
 
   if (setup.step === LOCAL_GAME_SETUP_STEP.PLACEMENT) {
-    return (
-      <PlacementScreen
-        players={players}
-        onPlayersChange={onPlayersChange}
-        onReady={handlePlacementReady}
-      />
-    );
+    return <PlacementScreen players={players} onPlayersChange={onPlayersChange} onReady={handlePlacementReady} />;
   }
 
   return null;

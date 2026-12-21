@@ -1,9 +1,13 @@
 import type { FC, ReactNode } from 'react';
 
-import { SelectionCard } from '../SelectionCard';
 import type { SelectionCardProps } from '../SelectionCard';
 
-export interface ModeCardProps extends Omit<SelectionCardProps, 'title' | 'description' | 'icon' | 'onClick' | 'onSelect'> {
+import { SelectionCard } from '../SelectionCard';
+
+export interface ModeCardProps extends Omit<
+  SelectionCardProps,
+  'title' | 'description' | 'icon' | 'onClick' | 'onSelect'
+> {
   value: string;
   title: string;
   description: ReactNode;

@@ -1,6 +1,5 @@
-﻿import { describe, expect, it } from 'vitest';
-
-import { listOfShip } from '@seabattle/game-core';
+﻿import { listOfShip } from '@seabattle/game-core';
+import { describe, expect, it } from 'vitest';
 
 import { STANDARD_PLACEMENT_FLEET } from './placementFleet';
 

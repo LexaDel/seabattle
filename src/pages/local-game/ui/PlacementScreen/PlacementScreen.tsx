@@ -44,7 +44,7 @@ export const PlacementScreen: FC<PlacementScreenProps> = ({ players, onPlayersCh
         </div>
 
         <div className="placement-screen__body">
-          <div className="placement-screen__board">
+          <div className="board placement-screen__board">
             <Field field={field} />
           </div>
 
@@ -54,12 +54,7 @@ export const PlacementScreen: FC<PlacementScreenProps> = ({ players, onPlayersCh
             </Typography>
             <div className="placement-screen__tray-list">
               {STANDARD_PLACEMENT_FLEET.map((group) => (
-                <ShipRow
-                  key={group.size}
-                  name={getShipDisplayName(group.size)}
-                  size={group.size}
-                  count={group.count}
-                />
+                <ShipRow key={group.size} name={getShipDisplayName(group.size)} size={group.size} count={group.count} />
               ))}
             </div>
           </div>

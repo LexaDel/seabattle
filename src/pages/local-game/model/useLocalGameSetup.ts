@@ -1,8 +1,9 @@
 ﻿import { useState } from 'react';
 
+import type { AiDifficulty, LocalGameMode, LocalGameSetupStep } from './setupTypes';
+
 import { getLocalGameSetupSteps } from './getLocalGameSetupSteps';
 import { LOCAL_GAME_MODE, LOCAL_GAME_SETUP_STEP } from './setupTypes';
-import type { AiDifficulty, LocalGameMode, LocalGameSetupStep } from './setupTypes';
 
 interface UseLocalGameSetupOptions {
   initialMode?: LocalGameMode;
@@ -60,10 +61,7 @@ export function useLocalGameSetup({ initialMode, onOnlineLobby, onExit }: UseLoc
     setState({
       ...INITIAL_SETUP_STATE,
       mode: nextMode,
-      step:
-        nextMode === LOCAL_GAME_MODE.HOT_SEAT
-          ? LOCAL_GAME_SETUP_STEP.PLACEMENT
-          : LOCAL_GAME_SETUP_STEP.DIFFICULTY,
+      step: nextMode === LOCAL_GAME_MODE.HOT_SEAT ? LOCAL_GAME_SETUP_STEP.PLACEMENT : LOCAL_GAME_SETUP_STEP.DIFFICULTY,
     });
   };
 
