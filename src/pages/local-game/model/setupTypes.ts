@@ -31,3 +31,9 @@ export type LocalGameMode = (typeof LOCAL_GAME_MODE)[keyof typeof LOCAL_GAME_MOD
 
 export { AI_DIFFICULTY };
 export type { AiDifficulty };
+
+export const IMPLEMENTED_AI_DIFFICULTIES = [
+  AI_DIFFICULTY.EASY,
+  AI_DIFFICULTY.MEDIUM,
+  AI_DIFFICULTY.HARD,
+] as const;
