@@ -63,7 +63,7 @@ export interface GameStateView {
   reconnectDeadline: string | null;
 }
 
-export type FieldCellState = 'empty' | 'miss' | 'hit';
+export type FieldCellState = 'empty' | 'miss' | 'hit' | 'sunk';
 
 export interface FieldCellView {
   x: number;

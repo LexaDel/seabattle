@@ -67,7 +67,7 @@ describe('checkCoordinate', () => {
 });
 
 describe('fillRandom', () => {
-  it('places every ship exactly once and keeps ships from touching orthogonally', () => {
+  it('places every ship exactly once and keeps ships from touching including diagonally', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const field = createField(10);
     const ships = createShips(listOfShip);
@@ -84,21 +84,19 @@ describe('fillRandom', () => {
     cells.forEach((cell) => {
       if (cell.ship === -1) return;
 
-      const neighbours = [
-        { x: cell.x + 1, y: cell.y },
-        { x: cell.x - 1, y: cell.y },
-        { x: cell.x, y: cell.y + 1 },
-        { x: cell.x, y: cell.y - 1 },
-      ];
+      for (let dx = -1; dx <= 1; dx++) {
+        for (let dy = -1; dy <= 1; dy++) {
+          if (dx === 0 && dy === 0) continue;
+          const x = cell.x + dx;
+          const y = cell.y + dy;
+          if (x < 0 || x >= field.length || y < 0 || y >= field[x].cells.length) continue;
 
-      neighbours.forEach(({ x, y }) => {
-        if (x < 0 || x >= field.length || y < 0 || y >= field[x].cells.length) return;
-
-        const neighbour = field[x].cells[y];
-        if (neighbour.ship !== -1) {
-          expect(neighbour.ship).toBe(cell.ship);
+          const neighbour = field[x].cells[y];
+          if (neighbour.ship !== -1) {
+            expect(neighbour.ship).toBe(cell.ship);
+          }
         }
-      });
+      }
     });
   });
 
@@ -113,7 +111,7 @@ describe('fillRandom', () => {
   it('does not place a ship when there is no room for it', () => {
     vi.spyOn(Math, 'random').mockReturnValue(0);
     const field = createField(2);
-    const ships = createShips([{ size: 2 }]);
+    const ships = createShips([{ size: 3 }]);
 
     fillRandom(field, ships);
 

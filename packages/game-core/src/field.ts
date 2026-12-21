@@ -46,7 +46,7 @@ function getPlaces(field: Row[], size: number): Place[] {
   field.forEach((row: Row) => {
     row.cells.forEach((cell: Cell) => {
       const { x, y } = cell;
-      if (x + size < field.length) {
+      if (x + size <= field.length) {
         let i = x;
         for (; i < x + size; i++) {
           if (isShipAround(field, i, y)) {
@@ -58,7 +58,7 @@ function getPlaces(field: Row[], size: number): Place[] {
         }
       }
 
-      if (y + size < field[x].cells.length) {
+      if (y + size <= field[x].cells.length) {
         let j = y;
         for (; j < y + size; j++) {
           if (isShipAround(field, x, j)) {
@@ -79,12 +79,17 @@ function isShipAround(field: Row[], x: number, y: number): boolean {
   const minY = Math.max(y - 1, 0);
   const maxX = Math.min(x + 1, field.length - 1);
   const maxY = Math.min(y + 1, field[0].cells.length - 1);
+
   return (
     field[x].cells[y].ship !== -1 ||
     field[minX].cells[y].ship !== -1 ||
     field[x].cells[minY].ship !== -1 ||
     field[maxX].cells[y].ship !== -1 ||
-    field[x].cells[maxY].ship !== -1
+    field[x].cells[maxY].ship !== -1 ||
+    field[minX].cells[minY].ship !== -1 ||
+    field[maxX].cells[minY].ship !== -1 ||
+    field[minX].cells[maxY].ship !== -1 ||
+    field[maxX].cells[maxY].ship !== -1
   );
 }
 

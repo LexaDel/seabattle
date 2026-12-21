@@ -132,6 +132,22 @@ describe('useOnlineLobby', () => {
     expect(loadRoomCode()).toBeNull();
   });
 
+  it('clears restore code when reconnect fails', async () => {
+    saveRoomCode('ABC23456');
+    socketApi.emitWithAck.mockRejectedValue(new Error('Room not found'));
+    const { result } = renderLobby();
+
+    expect(result.current.restoreCode).toBe('ABC23456');
+
+    await act(async () => {
+      expect(await result.current.reconnectRoom()).toBe(false);
+    });
+
+    expect(result.current.restoreCode).toBeNull();
+    expect(loadRoomCode()).toBeNull();
+    expect(result.current.error).toBe('Комната не найдена. Проверьте код.');
+  });
+
   it('connects and creates a room', async () => {
     const view = createRoomView();
     socketApi.emitWithAck.mockResolvedValue(view);
