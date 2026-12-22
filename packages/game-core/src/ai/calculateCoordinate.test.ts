@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { makePlayerInfo } from '../../../src/test/factories';
+import { makePlayerInfo } from '../../../../src/test/factories';
+import { CELL_STATE } from '../cell/cell';
+import { Ship } from '../ship/ship';
 import { createAiState } from './ai';
 import { AI_DIFFICULTY, calculateCoordinate } from './ai';
-import { CELL_STATE } from './cell';
-import { Ship } from './ship';
 
 describe('calculateCoordinate', () => {
   beforeEach(() => {

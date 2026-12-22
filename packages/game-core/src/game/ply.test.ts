@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { makeCell, makePlayerInfo } from '../../../src/test/factories';
-import { CELL_STATE } from './cell';
+import { makeCell, makePlayerInfo } from '../../../../src/test/factories';
+import { CELL_STATE } from '../cell/cell';
+import { Ship } from '../ship/ship';
 import { GAME_OVER, ply } from './game';
-import { Ship } from './ship';
 
 describe('ply', () => {
   it('marks an empty cell as a miss and increases the miss counter', () => {

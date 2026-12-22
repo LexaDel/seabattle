@@ -14,6 +14,11 @@
   }
 }
 
+.ui-ship-row--selected {
+  border-color: var(--accent-blue-fg);
+  box-shadow: 0 0 0 1px var(--accent-blue-fg);
+}
+
 .ui-ship-row--placed {
   cursor: default;
 

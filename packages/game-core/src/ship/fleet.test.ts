@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { PlayerInfo } from './player';
+import type { PlayerInfo } from '../player/player';
 
-import { createField } from './field';
+import { createField } from '../field/createField';
 import { collectPlayerFleetShips } from './fleet';
 import { Ship } from './ship';
 

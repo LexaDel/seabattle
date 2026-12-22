@@ -1,6 +1,6 @@
-import type { Coordinate } from './cell';
-import type { Row } from './field';
-import type { IShip } from './ship';
+import type { Coordinate } from '../cell/cell';
+import type { Row } from '../field/field.types';
+import type { IShip } from '../ship/ship';
 
 export interface History {
   steps: Coordinate[];

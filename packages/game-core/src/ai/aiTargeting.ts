@@ -1,9 +1,10 @@
-﻿import type { AiState } from './aiState';
-import type { Coordinate } from './cell';
-import type { Row } from './field';
-import type { PlayerInfo } from './player';
+﻿import type { Coordinate } from '../cell/cell';
+import type { Row } from '../field/field.types';
+import type { PlayerInfo } from '../player/player';
+import type { AiState } from './aiState';
 
-import { checkCoordinate, ORIENTATION } from './field';
+import { checkCoordinate } from '../field/checkCoordinate';
+import { ORIENTATION } from '../field/field.constants';
 
 export function resolveTargetedCoordinate(
   { field, ships }: PlayerInfo,

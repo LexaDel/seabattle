@@ -58,6 +58,18 @@ describe('PlacementScreen', () => {
     expect(screen.getByRole('button', { name: /Поворот/ }).textContent).toContain('вертикально');
   });
 
+  it('selects and places a ship on the field', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <PlacementScreen players={['Player 1']} onPlayersChange={vi.fn()} onReady={vi.fn()} />,
+    );
+
+    await user.click(screen.getByText('4-палубный'));
+    await user.click(screen.getByRole('button', { name: 'Клетка А1' }));
+
+    expect(container.querySelectorAll('.cell[class*="ship-"]').length).toBe(4);
+  });
+
   it('auto places and clears ships on the field', async () => {
     const user = userEvent.setup();
     const { container } = render(

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { CELL_STATE } from './cell';
-import { createField } from './field';
-import { highlightRiskCells } from './game';
+import { CELL_STATE } from './cell/cell';
+import { createField } from './field/createField';
+import { highlightRiskCells } from './game/game';
 
 describe('highlightRiskCells', () => {
   it('highlights empty cells around a hit', () => {

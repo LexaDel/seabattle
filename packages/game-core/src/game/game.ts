@@ -1,9 +1,9 @@
-import type { Cell } from './cell';
-import type { Row } from './field';
-import type { PlayerInfo } from './player';
+import type { Cell } from '../cell/cell';
+import type { Row } from '../field/field.types';
+import type { PlayerInfo } from '../player/player';
 
-import { CELL_STATE } from './cell';
-import { SIZE_FIELD } from './field';
+import { CELL_STATE } from '../cell/cell';
+import { SIZE_FIELD } from '../field/field.constants';
 
 export const STEP_TIME = 1500;
 

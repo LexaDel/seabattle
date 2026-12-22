@@ -592,9 +592,7 @@ describe('RoomService', () => {
     await startBattle(service);
     const player2View = service.getPlayerGameView('ABC23456', 'user-2')!;
     const targetShip = player2View.ownFleet.ships.find((ship) => ship.size > 1)!;
-    const target = player2View.ownField.rows
-      .flatMap((row) => row.cells)
-      .find((cell) => cell.ship === targetShip.id)!;
+    const target = player2View.ownField.rows.flatMap((row) => row.cells).find((cell) => cell.ship === targetShip.id)!;
 
     const result = await service.takeShot('ABC23456', 'user-1', { x: target.x, y: target.y });
 

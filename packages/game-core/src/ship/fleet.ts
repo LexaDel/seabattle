@@ -1,4 +1,4 @@
-import type { PlayerInfo } from './player';
+import type { PlayerInfo } from '../player/player';
 
 export interface FleetShipInfo {
   id: number;

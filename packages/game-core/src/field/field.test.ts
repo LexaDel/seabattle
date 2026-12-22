@@ -1,11 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import type { Cell } from './cell';
-import type { Row } from './field';
+import type { Cell } from '../cell/cell';
+import type { Row } from './field.types';
 
-import { CELL_STATE } from './cell';
-import { checkCoordinate, createField, fillRandom } from './field';
-import { createShips, listOfShip } from './ship';
+import { CELL_STATE } from '../cell/cell';
+import { createShips, listOfShip } from '../ship/ship';
+import { checkCoordinate } from './checkCoordinate';
+import { createField } from './createField';
+import { fillRandom } from './fillRandom';
 
 function collectCells(field: Row[]): Cell[] {
   return field.reduce<Cell[]>((cells, row) => cells.concat(row.cells), []);

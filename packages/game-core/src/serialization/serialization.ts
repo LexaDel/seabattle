@@ -1,11 +1,11 @@
-import type { AiDifficulty, AiState } from './ai';
-import type { Coordinate } from './cell';
-import type { Row } from './field';
-import type { History, PlayerInfo } from './player';
+import type { AiDifficulty, AiState } from '../ai/ai';
+import type { Coordinate } from '../cell/cell';
+import type { Row } from '../field/field.types';
+import type { History, PlayerInfo } from '../player/player';
 
-import { AI_DIFFICULTY } from './ai';
-import { ORIENTATION } from './field';
-import { Ship } from './ship';
+import { AI_DIFFICULTY } from '../ai/ai';
+import { ORIENTATION } from '../field/field.constants';
+import { Ship } from '../ship/ship';
 
 export const SERIALIZATION_VERSION = 1;
 

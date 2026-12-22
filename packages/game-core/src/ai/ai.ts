@@ -1,11 +1,11 @@
-﻿import type { AiState } from './aiState';
-import type { Coordinate } from './cell';
-import type { PlayerInfo } from './player';
-import type { RandomFn } from './random';
+﻿import type { Coordinate } from '../cell/cell';
+import type { PlayerInfo } from '../player/player';
+import type { RandomFn } from '../random/random';
+import type { AiState } from './aiState';
 
+import { random } from '../random/random';
 import { pickSearchCoordinate } from './aiSearch';
 import { resolveTargetedCoordinate } from './aiTargeting';
-import { random } from './random';
 
 export { AI_DIFFICULTY, createAiState } from './aiState';
 export type { AiDifficulty, AiState } from './aiState';

@@ -1,14 +1,14 @@
-﻿import type { AiState } from './aiState';
-import type { Coordinate } from './cell';
-import type { Row } from './field';
-import type { PlayerInfo } from './player';
-import type { RandomFn } from './random';
+﻿import type { Coordinate } from '../cell/cell';
+import type { Row } from '../field/field.types';
+import type { PlayerInfo } from '../player/player';
+import type { RandomFn } from '../random/random';
+import type { AiState } from './aiState';
 
+import { CELL_STATE } from '../cell/cell';
+import { SIZE_FIELD } from '../field/field.constants';
+import { random } from '../random/random';
 import { AI_DIFFICULTY } from './aiState';
 import { addAdjacentSteps } from './aiTargeting';
-import { CELL_STATE } from './cell';
-import { SIZE_FIELD } from './field';
-import { random } from './random';
 
 export function pickSearchCoordinate(playerInfo: PlayerInfo, aiState: AiState, rng: RandomFn = random): Coordinate {
   if (aiState.difficulty === AI_DIFFICULTY.EASY) {

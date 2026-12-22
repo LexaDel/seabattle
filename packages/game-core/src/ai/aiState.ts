@@ -1,5 +1,5 @@
-﻿import type { Coordinate } from './cell';
-import type { ORIENTATION } from './field';
+﻿import type { Coordinate } from '../cell/cell';
+import type { ORIENTATION } from '../field/field.constants';
 
 export const AI_DIFFICULTY = {
   EASY: 'easy',

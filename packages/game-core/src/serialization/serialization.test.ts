@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { AiState, PlayerInfo } from './index';
+import type { AiState, PlayerInfo } from '../index';
 
 import {
   calculateCoordinate,
@@ -18,7 +18,7 @@ import {
   SERIALIZATION_VERSION,
   Ship,
   SIZE_FIELD,
-} from './index';
+} from '../index';
 import { deserializeAiState, deserializePlayer, serializeAiState, serializePlayer } from './serialization';
 
 function createPlayerInfo(name = 'player', seed = 1): PlayerInfo {
