@@ -70,6 +70,14 @@
     box-shadow var(--transition-slow);
 }
 
+/* Prevent browser scrolling/panning on draggable surfaces during touch drag. */
+.placement-screen .cell.ship,
+.placement-screen .cell.cell--preview-valid,
+.placement-screen .cell.cell--preview-invalid,
+.placement-screen .ui-ship-row {
+  touch-action: none;
+}
+
 .placement-screen__tray {
   background: var(--surface-raised);
   border: 1px solid var(--line);

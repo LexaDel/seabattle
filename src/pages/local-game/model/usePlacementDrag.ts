@@ -1,8 +1,10 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
+﻿import type { PointerEvent as ReactPointerEvent } from 'react';
 
 import { useRef, useState } from 'react';
 
 import type { DragSession, UsePlacementDragParams } from './placementDragTypes';
+
+import { ORIENTATION } from '@seabattle/game-core';
 
 import { getPlacedShipInfo } from './getPlacedShipInfo';
 import { getPlacementPreview } from './getPlacementPreview';
@@ -18,6 +20,8 @@ export function usePlacementDrag({
   field,
   ships,
   placedShipIds,
+  selectedShipId,
+  previewCell,
   orientation,
   onDragStart,
   onPreviewChange,
@@ -141,11 +145,28 @@ export function usePlacementDrag({
     }
 
     const placed = getPlacedShipInfo(field, x, y);
-    if (!placed) {
+    if (placed) {
+      startSession(event, 'placed', placed.shipId, placed.size, placed.orientation, placed);
       return;
     }
 
-    startSession(event, 'placed', placed.shipId, placed.size, placed.orientation, placed);
+    if (selectedShipId !== null && previewCell !== null) {
+      const ship = ships.get(selectedShipId);
+      if (ship && !placedShipIds.has(selectedShipId)) {
+        const size = ship.getSize();
+        const isHorizontal = orientation === ORIENTATION.HORIZONTAL;
+        const cells = Array.from({ length: size }, (_, index) =>
+          isHorizontal
+            ? { x: previewCell.x, y: previewCell.y + index }
+            : { x: previewCell.x + index, y: previewCell.y },
+        );
+        const grabIndex = cells.findIndex((cell) => cell.x === x && cell.y === y);
+
+        if (grabIndex >= 0) {
+          startSession(event, 'dock', selectedShipId, size, orientation);
+        }
+      }
+    }
   };
 
   const onShipPointerDown = (event: ReactPointerEvent<HTMLElement>, shipId: number) => {

@@ -795,4 +795,26 @@ describe('PlacementScreen', () => {
     expect(screen.getByRole('button', { name: 'Клетка Г2' }).className).toContain('ship');
     expect(container.querySelectorAll('.cell--preview-valid')).toHaveLength(0);
   });
+
+  it('drags the selected ship preview from the board to a new cell', async () => {
+    const user = userEvent.setup();
+    const { container } = renderPlacementScreen();
+
+    await user.click(screen.getByRole('button', { name: /3-палубный/ }));
+
+    const previewOrigin = screen.getByRole('button', { name: 'Клетка Б2' });
+    fireEvent.mouseEnter(previewOrigin);
+
+    const previewCell = screen.getByRole('button', { name: 'Клетка В2' });
+    const targetCell = screen.getByRole('button', { name: 'Клетка Д4' });
+    const root = container.querySelector('.placement-screen') as Element;
+    stubElementFromPoint(targetCell);
+
+    dispatchPointer(previewCell, 'pointerdown', { clientX: 0, clientY: 0 });
+    dispatchPointer(root, 'pointermove', { clientX: 20, clientY: 20 });
+    dispatchPointer(root, 'pointerup', { clientX: 20, clientY: 20 });
+
+    expect(screen.getByRole('button', { name: 'Клетка Д4' }).className).toContain('ship');
+    expect(screen.getByRole('status').textContent).toContain('Корабль поставлен');
+  });
 });

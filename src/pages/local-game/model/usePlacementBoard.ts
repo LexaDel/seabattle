@@ -177,6 +177,8 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     field,
     ships,
     placedShipIds,
+    selectedShipId,
+    previewCell,
     orientation,
     onDragStart: () => {
       clearKeyboardMove();

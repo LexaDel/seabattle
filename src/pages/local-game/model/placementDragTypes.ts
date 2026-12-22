@@ -12,6 +12,8 @@ export interface UsePlacementDragParams {
   field: Row[];
   ships: Map<number, IShip>;
   placedShipIds: Set<number>;
+  selectedShipId: number | null;
+  previewCell: Coordinate | null;
   orientation: ORIENTATION;
   onDragStart: () => void;
   onPreviewChange: (preview: PlacementPreview | null) => void;
