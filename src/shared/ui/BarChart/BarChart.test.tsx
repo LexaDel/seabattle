@@ -23,4 +23,10 @@ describe('BarChart', () => {
     expect(container.querySelector('table')).toBeTruthy();
     expect(screen.getAllByRole('row').length).toBeGreaterThan(1);
   });
+
+  it('uses explicit max and falls back to numeric value when title is missing', () => {
+    render(<BarChart ariaLabel="Тест" max={10} items={[{ label: 'A', value: 0 }]} />);
+
+    expect(screen.getAllByText('0').length).toBeGreaterThan(0);
+  });
 });

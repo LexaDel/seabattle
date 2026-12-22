@@ -83,7 +83,8 @@ export function useKeyboardMove({
     const cellLabel = getCellCoordinate(target.x, target.y);
 
     if (!result.field) {
-      setStatusMessage(`Нельзя переместить корабль в клетку ${cellLabel}`);
+      const message = `Нельзя переместить корабль в клетку ${cellLabel}`;
+      setStatusMessage((prev) => (prev === message ? `${message}\u00A0` : message));
       return;
     }
 

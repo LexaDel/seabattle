@@ -25,6 +25,8 @@ type PlacementBodyProps = {
   onBoardBlur: (event: ReactFocusEvent<HTMLDivElement>) => void;
   onBoardKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   onTrayKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
+  onSkipLink: () => void;
+  onSkipLinkKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => void;
   onSelectShip: (shipId: number) => void;
   onCellHover: (x: number, y: number) => void;
   onCellClick: (x: number, y: number) => void;
@@ -44,6 +46,8 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
   onBoardBlur,
   onBoardKeyDown,
   onTrayKeyDown,
+  onSkipLink,
+  onSkipLinkKeyDown,
   onSelectShip,
   onCellHover,
   onCellClick,
@@ -54,18 +58,17 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
 
   const handleSkipToTray = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
-    const tray = trayRef.current;
-    if (!tray) {
-      return;
-    }
-
-    const firstShip = tray.querySelector<HTMLButtonElement>('button:not(:disabled)');
-    (firstShip ?? tray).focus();
+    onSkipLink();
   };
 
   return (
     <div className="placement-screen__body">
-      <a className="placement-screen__skip-link" href="#placement-tray" onClick={handleSkipToTray}>
+      <a
+        className="placement-screen__skip-link"
+        href="#placement-tray"
+        onClick={handleSkipToTray}
+        onKeyDown={onSkipLinkKeyDown}
+      >
         Перейти к расстановке кораблей
       </a>
       <div
@@ -107,7 +110,7 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
         >
           Нажмите на корабль, затем на поле. Повторный клик по выбранному или размещённому кораблю — поворот.
           Размещённый корабль можно перетащить мышью или убрать, перетащив за пределы поля. С клавиатуры: стрелки на
-          размещённом корабле — перемещение, Enter — поставить, Esc — отменить.
+          размещённом корабле — перемещение, Enter — поставить, Delete — убрать, Esc — отменить.
         </Typography>
         <div className="placement-screen__tray-list">
           {STANDARD_PLACEMENT_FLEET.map((group) => {

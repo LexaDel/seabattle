@@ -82,6 +82,8 @@ export const Cell: FC<CellProps> = ({
     return <div className={className} data-cell-x={x} data-cell-y={y} aria-hidden="true" />;
   }
 
+  const hasShip = cell.ship >= 0 || state === 'hit' || state === 'killed';
+
   return (
     <button
       type="button"
@@ -89,6 +91,7 @@ export const Cell: FC<CellProps> = ({
       data-cell-x={x}
       data-cell-y={y}
       aria-label={getCellLabel(x, y)}
+      aria-description={hasShip ? 'Часть корабля' : undefined}
       disabled={disabled}
       onClick={handleClick}
       onMouseEnter={handleHover}

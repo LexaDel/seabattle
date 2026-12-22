@@ -93,4 +93,32 @@ describe('Button', () => {
     expect(ref.current).toBeInstanceOf(HTMLButtonElement);
     expect(ref.current?.textContent).toBe('Ref');
   });
+
+  it('renders icon before and after label and keeps custom aria-label', () => {
+    const { rerender } = render(
+      <Button icon={<svg data-testid="icon" />} aria-label="Custom">
+        Label
+      </Button>,
+    );
+
+    const button = screen.getByRole('button', { name: 'Custom' });
+    expect(button.getAttribute('aria-label')).toBe('Custom');
+    expect(button.querySelectorAll('.ui-button__icon')).toHaveLength(1);
+    expect(button.textContent).toContain('Label');
+
+    rerender(
+      <Button icon={<svg data-testid="icon" />} iconPosition="end" aria-label="Custom end">
+        Label
+      </Button>,
+    );
+    expect(screen.getByRole('button', { name: 'Custom end' }).querySelectorAll('.ui-button__icon')).toHaveLength(1);
+  });
+
+  it('renders icon-only button without label span', () => {
+    render(<Button icon={<svg data-testid="icon" />} aria-label="Icon only" />);
+
+    const button = screen.getByRole('button', { name: 'Icon only' });
+    expect(button.querySelector('.ui-button__label')).toBeNull();
+    expect(button.querySelector('.ui-button__icon')).not.toBeNull();
+  });
 });

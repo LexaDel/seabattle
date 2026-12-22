@@ -134,7 +134,7 @@ describe('PlacementScreen', () => {
 
     expect(container.querySelectorAll('.cell.ship')).toHaveLength(4);
     expect(screen.getByRole('status').textContent).toBe(
-      'Корабль поставлен в клетку А1. Стрелки — переместить, Tab — к кораблям.',
+      'Корабль поставлен: А1–Г1. Стрелки — переместить, Tab — к кораблям.',
     );
   });
 
@@ -168,7 +168,7 @@ describe('PlacementScreen', () => {
     expect(shipRow.getAttribute('aria-pressed')).toBe('false');
     expect(container.querySelectorAll('.cell--preview-valid')).toHaveLength(0);
     expect(screen.getByRole('status').textContent).toBe(
-      'Корабль поставлен в клетку А1. Стрелки — переместить, Tab — к кораблям.',
+      'Корабль поставлен: А1–В1. Стрелки — переместить, Tab — к кораблям.',
     );
   });
 
@@ -224,7 +224,7 @@ describe('PlacementScreen', () => {
     expect(board.getAttribute('aria-describedby')).toBe('placement-hint');
   });
 
-  it('skips the field and moves focus to the first ship in the tray', async () => {
+  it('skip link moves focus to the first available ship in the tray', async () => {
     const user = userEvent.setup();
     renderPlacementScreen();
 
@@ -258,7 +258,7 @@ describe('PlacementScreen', () => {
     expect(container.querySelectorAll('.cell.ship')).toHaveLength(4);
   });
 
-  it('keeps focus on the placed cell and Tab moves to the tray', async () => {
+  it('keeps focus on the placed cell, shows skip link on Tab, then continues to next cell', async () => {
     const user = userEvent.setup();
     renderPlacementScreen();
 
@@ -275,12 +275,58 @@ describe('PlacementScreen', () => {
     expect(screen.getByRole('status').textContent).toContain('Tab — к кораблям');
 
     await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Перейти к расстановке кораблей' }));
 
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: /4-палубный/ }));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Клетка Б1' }));
+  });
 
-    await user.tab({ shift: true });
+  it('shows skip link only once when tabbing across the same ship', async () => {
+    const user = userEvent.setup();
+    renderPlacementScreen();
 
-    expect(document.activeElement).toBe(cell);
+    await user.click(screen.getByRole('button', { name: /4-палубный/ }));
+    await user.click(screen.getByRole('button', { name: 'Клетка А1' }));
+
+    const firstCell = screen.getByRole('button', { name: 'Клетка А1' });
+    firstCell.focus();
+
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Перейти к расстановке кораблей' }));
+
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Клетка Б1' }));
+
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Клетка В1' }));
+
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Клетка Г1' }));
+  });
+
+  it('moves focus across empty board cells with arrow keys', async () => {
+    const user = userEvent.setup();
+    renderPlacementScreen();
+
+    const cell = screen.getByRole('button', { name: 'Клетка А1' });
+    cell.focus();
+    await user.keyboard('{ArrowRight}');
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Клетка Б1' }));
+
+    await user.keyboard('{ArrowDown}');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Клетка Б2' }));
+  });
+
+  it('moves focus to next cell on Tab from an empty board cell', async () => {
+    const user = userEvent.setup();
+    renderPlacementScreen();
+
+    const cell = screen.getByRole('button', { name: 'Клетка Д5' });
+    cell.focus();
+    await user.keyboard('{Tab}');
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Клетка Е5' }));
   });
 
   it('does not jump to board on Shift+Tab from tray when nothing was placed', async () => {
@@ -484,6 +530,142 @@ describe('PlacementScreen', () => {
     expect(screen.getByRole('status').textContent).toBe('Нельзя переместить корабль в клетку А1');
   });
 
+  it('removes a placed ship with Delete and allows placing it again', async () => {
+    const user = userEvent.setup();
+    const { container } = renderPlacementScreen();
+
+    await user.click(screen.getByRole('button', { name: /4-палубный/ }));
+    await user.click(screen.getByRole('button', { name: 'Клетка А1' }));
+
+    const placedCell = screen.getByRole('button', { name: 'Клетка А1' });
+    placedCell.focus();
+    await user.keyboard('{Delete}');
+
+    expect(container.querySelectorAll('.cell[class*="ship-"]')).toHaveLength(0);
+    expect(screen.getByRole('status').textContent).toBe('Корабль убран с поля');
+    expect(screen.getByRole('button', { name: /4-палубный/ }).hasAttribute('disabled')).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: /4-палубный/ }));
+    await user.click(screen.getByRole('button', { name: 'Клетка В2' }));
+
+    expect(container.querySelectorAll('.cell[class*="ship-"]')).toHaveLength(4);
+  });
+
+  it('removes a placed ship with Backspace and ignores Delete on empty cell', async () => {
+    const user = userEvent.setup();
+    const { container } = renderPlacementScreen();
+
+    await user.click(screen.getByRole('button', { name: /3-палубный/ }));
+    await user.click(screen.getByRole('button', { name: 'Клетка Б2' }));
+
+    const emptyCell = screen.getByRole('button', { name: 'Клетка И9' });
+    emptyCell.focus();
+    await user.keyboard('{Delete}');
+    expect(container.querySelectorAll('.cell[class*="ship-"]')).toHaveLength(3);
+
+    const shipCell = screen.getByRole('button', { name: 'Клетка Б2' });
+    shipCell.focus();
+    await user.keyboard('{Backspace}');
+    expect(container.querySelectorAll('.cell[class*="ship-"]')).toHaveLength(0);
+    expect(screen.getByRole('status').textContent).toBe('Корабль убран с поля');
+  });
+
+  it('moves focus to the first remaining ship in reading order after deletion', async () => {
+    const user = userEvent.setup();
+    renderPlacementScreen();
+
+    await user.click(screen.getByRole('button', { name: /4-палубный/ }));
+    await user.click(screen.getByRole('button', { name: 'Клетка Ж1' }));
+
+    await user.click(screen.getByRole('button', { name: /3-палубный/ }));
+    await user.click(screen.getByRole('button', { name: 'Клетка А1' }));
+
+    const shipToDelete = screen.getByRole('button', { name: 'Клетка Ж1' });
+    shipToDelete.focus();
+    await user.keyboard('{Delete}');
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Клетка А1' }));
+  });
+
+  it('does not remove a ship with Delete while placing a new ship', async () => {
+    const user = userEvent.setup();
+    const { container } = renderPlacementScreen();
+
+    await user.click(screen.getByRole('button', { name: /3-палубный/ }));
+    await user.click(screen.getByRole('button', { name: 'Клетка Б2' }));
+
+    await user.click(screen.getByRole('button', { name: /4-палубный/ }));
+    const boardCell = screen.getByRole('button', { name: 'Клетка Б2' });
+    boardCell.focus();
+    await user.keyboard('{Delete}');
+
+    expect(container.querySelectorAll('.cell[class*="ship-"]')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: /4-палубный/ }).getAttribute('aria-pressed')).toBe('true');
+  });
+
+  it('does not rotate existing ship when placing another ship on it', async () => {
+    const user = userEvent.setup();
+    const { container } = renderPlacementScreen();
+
+    await user.click(screen.getByRole('button', { name: /3-палубный/ }));
+    await user.click(screen.getByRole('button', { name: 'Клетка Б2' }));
+
+    await user.click(screen.getByRole('button', { name: /4-палубный/ }));
+    await user.click(screen.getByRole('button', { name: 'Клетка Б2' }));
+
+    expect(screen.getByRole('status').textContent).toBe('Нельзя поставить корабль в клетку Б2');
+    expect(screen.getByRole('button', { name: /4-палубный/ }).getAttribute('aria-pressed')).toBe('true');
+    expect(container.querySelectorAll('.cell[class*="ship-"]')).toHaveLength(3);
+  });
+
+  it('moves Tab from last empty board cell to tray', async () => {
+    const user = userEvent.setup();
+    renderPlacementScreen();
+
+    const cell = screen.getByRole('button', { name: 'Клетка К10' });
+    cell.focus();
+    await user.keyboard('{Tab}');
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /4-палубный/ }));
+  });
+
+  it('wraps Tab from end of row to next row on empty board', async () => {
+    const user = userEvent.setup();
+    renderPlacementScreen();
+
+    const cell = screen.getByRole('button', { name: 'Клетка К1' });
+    cell.focus();
+    await user.keyboard('{Tab}');
+
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Клетка А2' }));
+  });
+
+  it('focuses tray container via skip link when all ships are placed', async () => {
+    const user = userEvent.setup();
+    renderPlacementScreen();
+
+    await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
+
+    const skipLink = screen.getByRole('link', { name: 'Перейти к расстановке кораблей' });
+    skipLink.focus();
+    await user.keyboard('{Enter}');
+
+    expect(document.activeElement?.id).toBe('placement-tray');
+  });
+
+  it('ignores board keydown when target is not a cell', async () => {
+    const user = userEvent.setup();
+    const { container } = renderPlacementScreen();
+    const board = container.querySelector('.placement-screen__board') as HTMLElement;
+
+    board.focus();
+    await user.keyboard('{Delete}');
+    await user.keyboard('{Enter}');
+    await user.keyboard('{ArrowRight}');
+
+    expect(screen.getByRole('status').textContent).toBe('');
+  });
+
   it('removes a placed ship when dragged outside the field', async () => {
     const user = userEvent.setup();
     const { container } = renderPlacementScreen();
@@ -526,7 +708,7 @@ describe('PlacementScreen', () => {
     expect(screen.getByRole('button', { name: 'Клетка Д3' }).className).toContain('ship');
     expect(threeDeck.getAttribute('aria-pressed')).toBe('false');
     expect(screen.getByRole('status').textContent).toBe(
-      'Корабль поставлен в клетку В3. Стрелки — переместить, Tab — к кораблям.',
+      'Корабль поставлен: В3–Д3. Стрелки — переместить, Tab — к кораблям.',
     );
   });
 

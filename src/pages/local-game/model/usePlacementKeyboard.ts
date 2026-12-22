@@ -23,6 +23,8 @@ interface UsePlacementKeyboardResult {
   handleSelectShip: (shipId: number) => void;
   handleCellClick: (x: number, y: number) => void;
   handleTrayKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
+  handleSkipLink: () => void;
+  handleSkipLinkKeyDown: (event: KeyboardEvent<HTMLAnchorElement>) => void;
   handleBoardKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   handleBoardBlur: (event: ReactFocusEvent<HTMLDivElement>) => void;
 }
@@ -30,6 +32,8 @@ interface UsePlacementKeyboardResult {
 export function usePlacementKeyboard({ board, boardRef }: UsePlacementKeyboardParams): UsePlacementKeyboardResult {
   const trayRef = useRef<HTMLDivElement>(null);
   const lastPlacedCellRef = useRef<Coordinate | null>(null);
+  const skipLinkOriginRef = useRef<Coordinate | null>(null);
+  const skipLinkDismissedShipIdRef = useRef<number | null>(null);
   const isMovingFocusRef = useRef(false);
 
   const focusBoardCell = (cell: Coordinate) => {
@@ -51,6 +55,59 @@ export function usePlacementKeyboard({ board, boardRef }: UsePlacementKeyboardPa
 
     const firstShip = tray.querySelector<HTMLButtonElement>('button:not(:disabled)');
     (firstShip ?? tray).focus();
+  };
+
+  const focusSkipLink = (origin: Coordinate) => {
+    skipLinkOriginRef.current = origin;
+    const skipLink = boardRef.current?.parentElement?.querySelector<HTMLAnchorElement>('.placement-screen__skip-link');
+    skipLink?.focus();
+  };
+
+  const getNextBoardCell = (cell: Coordinate): Coordinate | null => {
+    const maxX = board.field.length - 1;
+    const maxY = (board.field[0]?.cells.length ?? 1) - 1;
+    if (cell.x === maxX && cell.y === maxY) {
+      return null;
+    }
+    const nextY = cell.y + 1 > maxY ? 0 : cell.y + 1;
+    const nextX = cell.y + 1 > maxY ? cell.x + 1 : cell.x;
+    return { x: nextX, y: nextY };
+  };
+
+  const handleSkipLink = () => {
+    skipLinkOriginRef.current = null;
+    skipLinkDismissedShipIdRef.current = null;
+    focusTray();
+  };
+
+  const handleSkipLinkKeyDown = (event: KeyboardEvent<HTMLAnchorElement>) => {
+    if (event.key !== 'Tab') {
+      return;
+    }
+
+    const origin = skipLinkOriginRef.current;
+    skipLinkOriginRef.current = null;
+
+    if (event.shiftKey) {
+      if (origin) {
+        event.preventDefault();
+        focusBoardCell(origin);
+      }
+      return;
+    }
+
+    event.preventDefault();
+    if (!origin) {
+      focusBoardCell({ x: 0, y: 0 });
+      return;
+    }
+
+    const next = getNextBoardCell(origin);
+    if (next) {
+      focusBoardCell(next);
+    } else {
+      focusTray();
+    }
   };
 
   const handleRootKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -117,6 +174,20 @@ export function usePlacementKeyboard({ board, boardRef }: UsePlacementKeyboardPa
       return;
     }
 
+    if ((event.key === 'Delete' || event.key === 'Backspace') && board.selectedShipId === null) {
+      const cell = getEventCell(event.target);
+      if (cell) {
+        const removed = board.removeShipAt(cell.x, cell.y);
+        if (removed !== false) {
+          event.preventDefault();
+          if (removed) {
+            focusBoardCell(removed);
+          }
+        }
+      }
+      return;
+    }
+
     if (board.selectedShipId !== null && isCommitKey(event.key)) {
       const cell = getEventCell(event.target);
       if (cell) {
@@ -130,7 +201,28 @@ export function usePlacementKeyboard({ board, boardRef }: UsePlacementKeyboardPa
       const cell = getEventCell(event.target);
       if (cell) {
         event.preventDefault();
-        focusTray();
+        const cellData = board.field[cell.x]?.cells[cell.y];
+        if (cellData && cellData.ship !== -1) {
+          if (skipLinkDismissedShipIdRef.current === cellData.ship) {
+            const next = getNextBoardCell(cell);
+            if (next) {
+              focusBoardCell(next);
+            } else {
+              focusTray();
+            }
+          } else {
+            skipLinkDismissedShipIdRef.current = cellData.ship;
+            focusSkipLink(cell);
+          }
+        } else {
+          skipLinkDismissedShipIdRef.current = null;
+          const next = getNextBoardCell(cell);
+          if (next) {
+            focusBoardCell(next);
+          } else {
+            focusTray();
+          }
+        }
       }
       return;
     }
@@ -157,7 +249,15 @@ export function usePlacementKeyboard({ board, boardRef }: UsePlacementKeyboardPa
     const next = board.startKeyboardMove(cell.x, cell.y, move[0], move[1]);
     if (next !== null) {
       focusBoardCell(next);
+      return;
     }
+
+    const maxX = board.field.length - 1;
+    const maxY = (board.field[0]?.cells.length ?? 1) - 1;
+    focusBoardCell({
+      x: Math.min(Math.max(cell.x + move[0], 0), maxX),
+      y: Math.min(Math.max(cell.y + move[1], 0), maxY),
+    });
   };
 
   const handleBoardBlur = (event: ReactFocusEvent<HTMLDivElement>) => {
@@ -182,6 +282,8 @@ export function usePlacementKeyboard({ board, boardRef }: UsePlacementKeyboardPa
     handleSelectShip,
     handleCellClick,
     handleTrayKeyDown,
+    handleSkipLink,
+    handleSkipLinkKeyDown,
     handleBoardKeyDown,
     handleBoardBlur,
   };

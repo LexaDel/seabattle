@@ -1,4 +1,4 @@
-import type { IShip } from '@seabattle/game-core';
+import type { IShip, Row } from '@seabattle/game-core';
 import type { Coordinate } from '@seabattle/game-core';
 import type { RefObject } from 'react';
 
@@ -31,6 +31,24 @@ import { toGameOrientation } from './toGameOrientation';
 import { useKeyboardMove } from './useKeyboardMove';
 import { usePlacementDrag } from './usePlacementDrag';
 
+function findNextShipCell(nextField: Row[], from: Coordinate): Coordinate | null {
+  const cells: Coordinate[] = [];
+  for (const row of nextField) {
+    for (const cell of row.cells) {
+      if (cell.ship !== -1) {
+        cells.push({ x: cell.x, y: cell.y });
+      }
+    }
+  }
+
+  if (cells.length === 0) {
+    return null;
+  }
+
+  const after = cells.find((cell) => cell.x > from.x || (cell.x === from.x && cell.y > from.y));
+  return after ?? cells[0];
+}
+
 export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
   const [field, setField] = useState(() => markShipCells(createField(SIZE_FIELD)));
   const [ships, setShips] = useState<Map<number, IShip>>(() => createShips(listOfShip));
@@ -40,6 +58,9 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
   const [previewCell, setPreviewCell] = useState<Coordinate | null>(null);
   const [dragPreview, setDragPreview] = useState<ReturnType<typeof getPlacementPreview> | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
+  const announce = (message: string) => {
+    setStatusMessage((prev) => (prev === message ? `${message}\u00A0` : message));
+  };
 
   const selectedShip = selectedShipId === null ? undefined : ships.get(selectedShipId);
 
@@ -88,7 +109,7 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
         next.delete(info.shipId);
         return next;
       });
-      setStatusMessage('Корабль убран с поля');
+      announce('Корабль убран с поля');
       return;
     }
 
@@ -100,7 +121,7 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     const cellLabel = getCellCoordinate(target.x, target.y);
 
     if (!result.field) {
-      setStatusMessage(`Нельзя переместить корабль в клетку ${cellLabel}`);
+      announce(`Нельзя переместить корабль в клетку ${cellLabel}`);
       return;
     }
 
@@ -128,7 +149,7 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     const cellLabel = getCellCoordinate(target.x, target.y);
 
     if (!placed) {
-      setStatusMessage(`Нельзя поставить корабль в клетку ${cellLabel}`);
+      announce(`Нельзя поставить корабль в клетку ${cellLabel}`);
       return;
     }
 
@@ -140,7 +161,15 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     setPlacedShipIds(nextPlaced);
     setSelectedShipId(null);
     setPreviewCell(null);
-    setStatusMessage(`Корабль поставлен в клетку ${cellLabel}. Стрелки — переместить, Tab — к кораблям.`);
+    const size = ship.getSize();
+    const endCell =
+      size > 1
+        ? dragOrientation === ORIENTATION.HORIZONTAL
+          ? { x: target.x, y: target.y + size - 1 }
+          : { x: target.x + size - 1, y: target.y }
+        : null;
+    const placementLabel = endCell ? `${cellLabel}–${getCellCoordinate(endCell.x, endCell.y)}` : cellLabel;
+    setStatusMessage(`Корабль поставлен: ${placementLabel}. Стрелки — переместить, Tab — к кораблям.`);
   };
 
   const drag = usePlacementDrag({
@@ -227,12 +256,39 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     return next;
   };
 
+  const removeShipAt = (x: number, y: number): Coordinate | null | false => {
+    clearKeyboardMove();
+    const cell = field[x]?.cells[y];
+    if (!cell || cell.ship === -1) {
+      return false;
+    }
+
+    const shipId = cell.ship;
+    setSelectedShipId(null);
+    setPreviewCell(null);
+    const nextField = removePlacedShip(field, shipId);
+    setField(nextField);
+    setPlacedShipIds((current) => {
+      const next = new Set(current);
+      next.delete(shipId);
+      return next;
+    });
+    announce('Корабль убран с поля');
+    return findNextShipCell(nextField, { x, y });
+  };
+
   const clickCell = (x: number, y: number): Coordinate | null => {
     clearKeyboardMove();
     const cell = field[x]?.cells[y];
     const cellLabel = getCellCoordinate(x, y);
 
     if (cell && cell.ship !== -1) {
+      if (selectedShipId !== null && selectedShip) {
+        setPreviewCell({ x, y });
+        announce(`Нельзя поставить корабль в клетку ${cellLabel}`);
+        return null;
+      }
+
       const placedInfo = getPlacedShipInfo(field, x, y);
       const shipSize = ships.get(cell.ship)?.getSize();
       const attemptedOrientation = placedInfo ? toggleOrientationValue(placedInfo.orientation) : orientation;
@@ -243,7 +299,7 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
       const nextField = rotatePlacedShip(field, x, y);
 
       if (nextField === null) {
-        setStatusMessage(
+        announce(
           shipSize === 1
             ? `Однопалубный корабль в клетке ${cellLabel} нельзя повернуть`
             : `Нельзя повернуть корабль ${getOrientationLabel(attemptedOrientation)} вокруг клетки ${cellLabel}`,
@@ -270,7 +326,7 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     });
 
     if (!placed) {
-      setStatusMessage(`Нельзя поставить корабль в клетку ${cellLabel}`);
+      announce(`Нельзя поставить корабль в клетку ${cellLabel}`);
       return null;
     }
 
@@ -282,7 +338,11 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     setPlacedShipIds(nextPlaced);
     setSelectedShipId(null);
     setPreviewCell(null);
-    setStatusMessage(`Корабль поставлен в клетку ${cellLabel}. Стрелки — переместить, Tab — к кораблям.`);
+    const size = selectedShip.getSize();
+    const endCell =
+      size > 1 ? (orientation === ORIENTATION.HORIZONTAL ? { x, y: y + size - 1 } : { x: x + size - 1, y }) : null;
+    const placementLabel = endCell ? `${cellLabel}–${getCellCoordinate(endCell.x, endCell.y)}` : cellLabel;
+    setStatusMessage(`Корабль поставлен: ${placementLabel}. Стрелки — переместить, Tab — к кораблям.`);
     return { x, y };
   };
 
@@ -354,6 +414,7 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     placedShipIds,
     preview,
     previewCell,
+    removeShipAt,
     selectedShipId,
     selectShip,
     ships,

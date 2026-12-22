@@ -53,4 +53,20 @@ describe('getPlacedShipInfo', () => {
       grabIndex: 0,
     });
   });
+
+  it('returns null for corrupted non-linear ship shape', () => {
+    const field = createField(4);
+    field[0].cells[0].ship = 1;
+    field[1].cells[1].ship = 1;
+
+    expect(getPlacedShipInfo(field, 0, 0)).toBeNull();
+  });
+
+  it('returns null for corrupted ship with gaps', () => {
+    const field = createField(4);
+    field[0].cells[0].ship = 2;
+    field[0].cells[2].ship = 2;
+
+    expect(getPlacedShipInfo(field, 0, 0)).toBeNull();
+  });
 });

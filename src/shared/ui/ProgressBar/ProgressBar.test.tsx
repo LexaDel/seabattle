@@ -27,4 +27,13 @@ describe('ProgressBar', () => {
     expect(fill.className).toContain('ui-progress__fill--coral');
     expect(fill.style.width).toBe('75%');
   });
+
+  it('falls back to safe max and clamps negative values', () => {
+    render(<ProgressBar value={-5} max={0} label="Пусто" />);
+
+    const bar = screen.getByRole('progressbar', { name: 'Пусто' });
+    expect(bar.getAttribute('aria-valuenow')).toBe('0');
+    expect(bar.getAttribute('aria-valuemax')).toBe('100');
+    expect(bar.getAttribute('aria-valuetext')).toBe('0 из 100');
+  });
 });
