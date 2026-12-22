@@ -49,12 +49,16 @@ test('starts hot-seat flow: mode -> placement -> battle', async ({ page }) => {
   await openHotSeatSetup(page);
 
   await expect(page.getByRole('heading', { name: 'Расстановка кораблей' })).toBeVisible();
-  await expect(page.getByLabel('Игрок 1')).toHaveValue('Player 1');
-  await expect(page.getByLabel('Игрок 2')).toHaveValue('Player 2');
+  await expect(page.getByLabel('Имя игрока')).toHaveValue('Player 1');
+  await page.getByLabel('Имя игрока').fill('Alice');
+  await page.getByRole('button', { name: 'Авторасстановка' }).click();
+  await page.getByRole('button', { name: 'Начать бой' }).click();
 
-  await page.getByLabel('Игрок 1').fill('Alice');
-  await page.getByLabel('Игрок 2').fill('Bob');
-  await clickStart(page);
+  await expect(page.getByRole('heading', { name: 'Расстановка кораблей' })).toBeVisible();
+  await expect(page.getByLabel('Имя игрока')).toHaveValue('Player 2');
+  await page.getByLabel('Имя игрока').fill('Bob');
+  await page.getByRole('button', { name: 'Авторасстановка' }).click();
+  await page.getByRole('button', { name: 'Начать бой' }).click();
 
   await expect(getPlayerPanel(page, 'Alice')).toBeVisible();
   await expect(getPlayerPanel(page, 'Bob')).toBeVisible();
@@ -133,7 +137,7 @@ test('places ships with tap-to-place, preview and rotation', async ({ page }) =>
   await expect(validPreviewCells).toHaveCount(3);
 
   await threeDeck.click();
-  await expect(page.getByRole('button', { name: /Поворот/ })).toContainText('вертикально');
+  await expect(page.getByRole('status')).toContainText('вертикально');
   await expect(validPreviewCells).toHaveCount(3);
 
   await page.getByRole('button', { name: 'Клетка Е1', exact: true }).click();

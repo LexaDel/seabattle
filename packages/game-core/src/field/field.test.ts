@@ -55,7 +55,7 @@ describe('checkCoordinate', () => {
     expect(checkCoordinate(field, { x: 0, y: 10 })).toBe(false);
   });
 
-  it('rejects cells that are not empty', () => {
+  it('rejects cells that were already shot and allows ship cells', () => {
     const field = createField(10);
 
     field[0].cells[0].state = CELL_STATE.HIT;
@@ -64,7 +64,7 @@ describe('checkCoordinate', () => {
 
     expect(checkCoordinate(field, { x: 0, y: 0 })).toBe(false);
     expect(checkCoordinate(field, { x: 0, y: 1 })).toBe(false);
-    expect(checkCoordinate(field, { x: 0, y: 2 })).toBe(false);
+    expect(checkCoordinate(field, { x: 0, y: 2 })).toBe(true);
   });
 });
 

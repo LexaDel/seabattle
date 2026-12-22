@@ -47,7 +47,7 @@ describe('LocalBattleGame', () => {
     render(<LocalBattleGame players={['Alice']} onBack={mockOnBack} />);
 
     expect(screen.getByTestId('battle-ship-mock').textContent).toContain('Alice');
-    expect(useLocalBattleShip).toHaveBeenCalledWith(['Alice'], 'user_pc', undefined);
+    expect(useLocalBattleShip).toHaveBeenCalledWith(['Alice'], 'user_pc', undefined, undefined);
 
     await user.click(screen.getByRole('button', { name: 'В меню' }));
     expect(mockOnBack).toHaveBeenCalledTimes(1);
@@ -56,6 +56,6 @@ describe('LocalBattleGame', () => {
   it('passes selected difficulty to local game setup', () => {
     render(<LocalBattleGame players={['Alice']} difficulty="hard" onBack={mockOnBack} />);
 
-    expect(useLocalBattleShip).toHaveBeenCalledWith(['Alice'], 'user_pc', 'hard');
+    expect(useLocalBattleShip).toHaveBeenCalledWith(['Alice'], 'user_pc', 'hard', undefined);
   });
 });

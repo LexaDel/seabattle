@@ -84,7 +84,7 @@ describe('App', () => {
     await user.click(await screen.findByRole('button', { name: /Против компьютера/ }));
     expect(await screen.findByText('Выберите уровень сложности')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: /На главную/ }));
+    await user.click(screen.getByRole('link', { name: 'Морской бой - на главную' }));
     expect(await screen.findByRole('button', { name: /Против компьютера/ })).toBeTruthy();
   });
 
