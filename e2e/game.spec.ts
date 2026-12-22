@@ -20,6 +20,56 @@ test.beforeEach(async ({ page }) => {
   await seedRandom(page);
 });
 
+test('hot-seat handoff hides boards and preserves turn order between players', async ({ page }) => {
+  await openHotSeatSetup(page);
+  await freezeClock(page);
+
+  await page.getByLabel('Имя игрока').fill('Alice');
+  await page.getByRole('button', { name: 'Авторасстановка' }).click();
+  await page.getByRole('button', { name: 'Начать бой' }).click();
+
+  const handoffHeading = page.getByRole('heading', { name: 'Передайте устройство' });
+  const boardPair = page.locator('.board-pair');
+
+  await expect(handoffHeading).toBeVisible();
+  await expect(boardPair).toBeHidden();
+  await expect(page.getByText('Alice — флот готов')).toBeVisible();
+  await expect(page.getByText('Player 2 — расстановка кораблей')).toBeVisible();
+
+  const confirmPlacement = page.getByRole('button', { name: /начать расстановку/ });
+  await expect(confirmPlacement).toBeFocused();
+  await confirmPlacement.press('Enter');
+
+  await expect(page.getByRole('heading', { name: 'Расстановка кораблей' })).toBeVisible();
+  await page.getByLabel('Имя игрока').fill('Bob');
+  await page.getByRole('button', { name: 'Авторасстановка' }).click();
+  await page.getByRole('button', { name: 'Начать бой' }).click();
+
+  await expect(handoffHeading).toBeVisible();
+  await expect(boardPair).toBeHidden();
+  await expect(page.getByText('Следующий ход:')).toBeVisible();
+  await expect(page.getByText('Alice', { exact: true })).toBeVisible();
+
+  const confirmTurn = page.getByRole('button', { name: /мой ход/ });
+  await expect(confirmTurn).toBeFocused();
+  await confirmTurn.press('Enter');
+
+  await expect(boardPair).toBeVisible();
+  await expect(getActivePlayerName(page)).toHaveText('Alice');
+
+  await getEnemyFieldCell(page).click();
+  await page.clock.fastForward(STEP_TIME);
+
+  await expect(handoffHeading).toBeVisible();
+  await expect(boardPair).toBeHidden();
+  await expect(page.getByText('Alice — ход завершён')).toBeVisible();
+  await expect(page.getByText('Bob — готов к ходу')).toBeVisible();
+  await page.getByRole('button', { name: 'Я Bob, мой ход' }).click();
+
+  await expect(boardPair).toBeVisible();
+  await expect(getActivePlayerName(page)).toHaveText('Bob');
+});
+
 test('registers a shot on the opponent field', async ({ page }) => {
   await openHotSeatSetup(page);
   await freezeClock(page);
