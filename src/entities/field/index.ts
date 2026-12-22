@@ -1,5 +1,6 @@
 export { Field, Row } from './ui';
 export type { FieldProps, RowProps, RowView } from './ui';
+export type { FieldPreview } from './model';
 
 export {
   canPlaceShip,

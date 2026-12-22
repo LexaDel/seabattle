@@ -28,10 +28,10 @@ export const getShipSegment = (field: FieldLike, x: number, y: number, showShips
     return null;
   }
 
-  const hasLeft = sameShip(cell, field[x - 1]?.cells[y], showShips);
-  const hasRight = sameShip(cell, field[x + 1]?.cells[y], showShips);
-  const hasUp = sameShip(cell, field[x]?.cells[y - 1], showShips);
-  const hasDown = sameShip(cell, field[x]?.cells[y + 1], showShips);
+  const hasLeft = sameShip(cell, field[x]?.cells[y - 1], showShips);
+  const hasRight = sameShip(cell, field[x]?.cells[y + 1], showShips);
+  const hasUp = sameShip(cell, field[x - 1]?.cells[y], showShips);
+  const hasDown = sameShip(cell, field[x + 1]?.cells[y], showShips);
 
   const horizontal = hasLeft || hasRight;
   const vertical = hasUp || hasDown;

@@ -153,6 +153,37 @@ test('placement screen after auto placement', async ({ page }) => {
   await expect(page).toHaveScreenshot('placement-auto-placed.png', { fullPage: true });
 });
 
+test('placement screen with selected ship preview', async ({ page }) => {
+  await openHotSeatSetup(page);
+  await page.getByRole('button', { name: /4-палубный/ }).click();
+  await expect(page.locator('.placement-screen .cell--preview-valid')).toHaveCount(4);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('placement-preview.png', { fullPage: true });
+});
+
+test('placement screen with invalid out-of-bounds preview', async ({ page }) => {
+  await openHotSeatSetup(page);
+  await page.getByRole('button', { name: /4-палубный/ }).click();
+  await page.getByRole('button', { name: 'Клетка И9', exact: true }).click();
+  await expect(page.locator('.placement-screen .cell--preview-invalid')).toHaveCount(2);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('placement-preview-invalid-out-of-bounds.png', { fullPage: true });
+});
+
+test('placement screen with invalid intersecting preview', async ({ page }) => {
+  await openHotSeatSetup(page);
+  await page.getByRole('button', { name: /4-палубный/ }).click();
+  await page.getByRole('button', { name: 'Клетка А1', exact: true }).click();
+  await page.getByRole('button', { name: /3-палубный/ }).click();
+  await page.getByRole('button', { name: 'Клетка А2', exact: true }).click();
+  await expect(page.locator('.placement-screen .cell--preview-invalid').first()).toBeVisible();
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('placement-preview-invalid-intersection.png', { fullPage: true });
+});
+
 test('game board for two players', async ({ page }) => {
   await openHotSeatSetup(page);
   await clickStart(page);

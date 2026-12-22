@@ -76,3 +76,117 @@ test('auto places and clears ships on placement screen', async ({ page }) => {
 
   await expect(page.getByRole('button', { name: 'Начать бой' })).toBeEnabled();
 });
+
+test('placement flow: manual placement, invalid intersection, clear and auto place', async ({ page }) => {
+  await openHotSeatSetup(page);
+
+  const shipCells = page.locator('.placement-screen .cell[class*="ship-"]');
+
+  await page.getByRole('button', { name: /4-палубный/ }).click();
+  await page.getByRole('button', { name: 'Клетка А1', exact: true }).click();
+  await expect(shipCells).toHaveCount(4);
+  await expect(page.getByRole('status')).toContainText('Корабль поставлен в клетку А1');
+
+  await page.getByRole('button', { name: /3-палубный/ }).click();
+  await page.getByRole('button', { name: 'Клетка А2', exact: true }).click();
+  await expect(shipCells).toHaveCount(4);
+  await expect(page.locator('.placement-screen .cell--preview-invalid').first()).toBeVisible();
+  await expect(page.getByRole('status')).toHaveText('Нельзя поставить корабль в клетку А2');
+
+  await page.getByRole('button', { name: 'Очистить' }).click();
+  await expect(shipCells).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Авторасстановка' }).click();
+  await expect(shipCells).toHaveCount(20);
+  await expect(page.getByRole('button', { name: 'Начать бой' })).toBeEnabled();
+});
+
+test('places ships with tap-to-place, preview and rotation', async ({ page }) => {
+  await openHotSeatSetup(page);
+
+  const shipCells = page.locator('.placement-screen .cell[class*="ship-"]');
+  const validPreviewCells = page.locator('.placement-screen .cell--preview-valid');
+  const fourDeck = page.getByRole('button', { name: /4-палубный/ });
+
+  await fourDeck.click();
+  await expect(fourDeck).toHaveAttribute('aria-pressed', 'true');
+  await expect(validPreviewCells).toHaveCount(4);
+
+  await page.getByRole('button', { name: 'Клетка И9', exact: true }).click();
+  await expect(shipCells).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveText('Нельзя поставить корабль в клетку И9');
+
+  await page.getByRole('button', { name: 'Клетка А1', exact: true }).click();
+  await expect(shipCells).toHaveCount(4);
+  await expect(fourDeck).toBeDisabled();
+  await expect(fourDeck).toHaveAttribute('aria-pressed', 'false');
+  await expect(validPreviewCells).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Корабль поставлен в клетку А1');
+
+  await page.getByRole('button', { name: 'Клетка А1', exact: true }).click();
+  await expect(shipCells).toHaveCount(4);
+  await expect(page.getByRole('status')).toHaveText('Корабль повёрнут вертикально вокруг клетки А1');
+
+  const threeDeck = page.getByRole('button', { name: /3-палубный/ });
+  await threeDeck.click();
+  await expect(threeDeck).toHaveAttribute('aria-pressed', 'true');
+  await expect(validPreviewCells).toHaveCount(3);
+
+  await threeDeck.click();
+  await expect(page.getByRole('button', { name: /Поворот/ })).toContainText('вертикально');
+  await expect(validPreviewCells).toHaveCount(3);
+
+  await page.getByRole('button', { name: 'Клетка Е1', exact: true }).click();
+  await expect(shipCells).toHaveCount(7);
+  await expect(threeDeck).toHaveAttribute('aria-pressed', 'false');
+  await expect(validPreviewCells).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText('Корабль поставлен в клетку Е1');
+
+  await page.getByRole('button', { name: 'Клетка Е2', exact: true }).click();
+  await expect(shipCells).toHaveCount(7);
+  await expect(page.getByRole('status')).toHaveText('Корабль повёрнут горизонтально вокруг клетки Е2');
+});
+
+test('moves a placed ship with mouse drag and removes it outside the field', async ({ page }) => {
+  await openHotSeatSetup(page);
+
+  const shipCells = page.locator('.placement-screen .cell[class*="ship-"]');
+  const threeDeck = page.getByRole('button', { name: /3-палубный/ });
+
+  await threeDeck.click();
+  await page.getByRole('button', { name: 'Клетка Б2', exact: true }).click();
+  await expect(shipCells).toHaveCount(3);
+
+  const startBox = await page.getByRole('button', { name: 'Клетка В2', exact: true }).boundingBox();
+  const targetBox = await page.getByRole('button', { name: 'Клетка Д2', exact: true }).boundingBox();
+  if (!startBox || !targetBox) {
+    throw new Error('Placement cells are not visible');
+  }
+
+  await page.mouse.move(startBox.x + startBox.width / 2, startBox.y + startBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(targetBox.x + targetBox.width / 2, targetBox.y + targetBox.height / 2, { steps: 6 });
+  await expect(page.locator('.placement-screen .cell--preview-valid')).toHaveCount(3);
+  await page.mouse.up();
+
+  await expect(shipCells).toHaveCount(3);
+  await expect(page.getByRole('button', { name: 'Клетка Г2', exact: true })).toHaveClass(/ship/);
+  await expect(page.getByRole('button', { name: 'Клетка Д2', exact: true })).toHaveClass(/ship/);
+  await expect(page.getByRole('button', { name: 'Клетка Е2', exact: true })).toHaveClass(/ship/);
+  await expect(page.getByRole('status')).toHaveText('Корабль перемещён в клетку Д2');
+
+  const movedBox = await page.getByRole('button', { name: 'Клетка Д2', exact: true }).boundingBox();
+  const trayBox = await page.locator('.placement-screen__tray').boundingBox();
+  if (!movedBox || !trayBox) {
+    throw new Error('Drag targets are not visible');
+  }
+
+  await page.mouse.move(movedBox.x + movedBox.width / 2, movedBox.y + movedBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(trayBox.x + trayBox.width / 2, trayBox.y + trayBox.height / 2, { steps: 10 });
+  await page.mouse.up();
+
+  await expect(shipCells).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveText('Корабль убран с поля');
+  await expect(threeDeck).toHaveAttribute('aria-pressed', 'false');
+});

@@ -50,4 +50,57 @@ describe('Cell', () => {
 
     expect(onCellClick).not.toHaveBeenCalled();
   });
+
+  it('renders preview state classes', () => {
+    const { container, rerender } = render(<Cell cell={makeCell()} preview="valid" />);
+
+    expect(container.firstElementChild?.className).toContain('cell--preview-valid');
+
+    rerender(<Cell cell={makeCell()} preview="invalid" />);
+
+    expect(container.firstElementChild?.className).toContain('cell--preview-invalid');
+  });
+
+  it('reports hover and focus coordinates', () => {
+    const onCellHover = vi.fn();
+    render(<Cell cell={makeCell({ x: 2, y: 3 })} onCellClick={vi.fn()} onCellHover={onCellHover} />);
+
+    const button = screen.getByRole('button', { name: 'Клетка Г3' });
+    fireEvent.mouseEnter(button);
+    fireEvent.focus(button);
+
+    expect(onCellHover).toHaveBeenNthCalledWith(1, 2, 3);
+    expect(onCellHover).toHaveBeenNthCalledWith(2, 2, 3);
+  });
+
+  it('exposes cell coordinates as data attributes', () => {
+    render(<Cell cell={makeCell({ x: 4, y: 5 })} />);
+
+    const cell = document.querySelector('.cell');
+    expect(cell?.getAttribute('data-cell-x')).toBe('4');
+    expect(cell?.getAttribute('data-cell-y')).toBe('5');
+  });
+
+  it('reports pointer down coordinates for interactive cells', () => {
+    const onCellPointerDown = vi.fn();
+    render(<Cell cell={makeCell({ x: 2, y: 3 })} onCellClick={vi.fn()} onCellPointerDown={onCellPointerDown} />);
+
+    const button = screen.getByRole('button', { name: 'Клетка Г3' });
+    fireEvent.pointerDown(button, { button: 0 });
+
+    expect(onCellPointerDown).toHaveBeenCalledTimes(1);
+    expect(onCellPointerDown.mock.calls[0]?.[1]).toBe(2);
+    expect(onCellPointerDown.mock.calls[0]?.[2]).toBe(3);
+  });
+
+  it('does not report pointer down when disabled', () => {
+    const onCellPointerDown = vi.fn();
+    render(
+      <Cell cell={makeCell({ x: 2, y: 3 })} onCellClick={vi.fn()} onCellPointerDown={onCellPointerDown} disabled />,
+    );
+
+    fireEvent.pointerDown(screen.getByRole('button', { name: 'Клетка Г3' }), { button: 0 });
+
+    expect(onCellPointerDown).not.toHaveBeenCalled();
+  });
 });

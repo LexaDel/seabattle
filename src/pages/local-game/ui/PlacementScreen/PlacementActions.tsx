@@ -25,7 +25,7 @@ export const PlacementActions: FC<PlacementActionsProps> = ({
     <Button variant="secondary" size="small" onClick={onClear}>
       Очистить
     </Button>
-    <Button variant="secondary" size="small" onClick={onToggleOrientation}>
+    <Button variant="secondary" size="small" title="Повернуть выбранный корабль" onClick={onToggleOrientation}>
       Поворот: {orientation === ORIENTATION.HORIZONTAL ? 'горизонтально' : 'вертикально'}
     </Button>
     <Button size="large" onClick={onReady}>

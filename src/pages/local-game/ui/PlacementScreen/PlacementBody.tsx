@@ -1,19 +1,35 @@
 import type { IShip, Row } from '@seabattle/game-core';
-import type { FC } from 'react';
+import type { MouseEvent as ReactMouseEvent } from 'react';
+import type { FocusEvent as ReactFocusEvent } from 'react';
+import type { FC, KeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 import { Field } from '@/entities/field';
 import { getShipDisplayName, ShipRow } from '@/entities/ship';
 import { Typography } from '@/shared/ui';
 
+import type { PlacementPreview } from '../../model';
+
 import { STANDARD_PLACEMENT_FLEET, usePlacementCounts } from '../../model';
+
+import './PlacementBody.scss';
 
 type PlacementBodyProps = {
   field: Row[];
   ships: Map<number, IShip>;
   placedShipIds: Set<number>;
   selectedShipId: number | null;
+  preview?: PlacementPreview;
+  statusMessage: string;
+  boardRef: RefObject<HTMLDivElement | null>;
+  trayRef: RefObject<HTMLDivElement | null>;
+  onBoardBlur: (event: ReactFocusEvent<HTMLDivElement>) => void;
+  onBoardKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
+  onTrayKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   onSelectShip: (shipId: number) => void;
+  onCellHover: (x: number, y: number) => void;
   onCellClick: (x: number, y: number) => void;
+  onCellPointerDown: (event: ReactPointerEvent<HTMLElement>, x: number, y: number) => void;
+  onShipPointerDown: (event: ReactPointerEvent<HTMLElement>, shipId: number) => void;
 };
 
 export const PlacementBody: FC<PlacementBodyProps> = ({
@@ -21,20 +37,77 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
   ships,
   placedShipIds,
   selectedShipId,
+  preview,
+  statusMessage,
+  boardRef,
+  trayRef,
+  onBoardBlur,
+  onBoardKeyDown,
+  onTrayKeyDown,
   onSelectShip,
+  onCellHover,
   onCellClick,
+  onCellPointerDown,
+  onShipPointerDown,
 }) => {
   const placedCountBySize = usePlacementCounts(ships, placedShipIds);
 
+  const handleSkipToTray = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    const tray = trayRef.current;
+    if (!tray) {
+      return;
+    }
+
+    const firstShip = tray.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    (firstShip ?? tray).focus();
+  };
+
   return (
     <div className="placement-screen__body">
-      <div className="board placement-screen__board">
-        <Field field={field} showShips onCellClick={onCellClick} />
+      <a className="placement-screen__skip-link" href="#placement-tray" onClick={handleSkipToTray}>
+        Перейти к расстановке кораблей
+      </a>
+      <div
+        className="board placement-screen__board"
+        ref={boardRef}
+        role="application"
+        aria-label="Поле для расстановки кораблей"
+        aria-describedby="placement-hint"
+        onBlur={onBoardBlur}
+        onKeyDown={onBoardKeyDown}
+      >
+        <Field
+          field={field}
+          showShips
+          preview={preview}
+          onCellHover={onCellHover}
+          onCellClick={onCellClick}
+          onCellPointerDown={onCellPointerDown}
+        />
       </div>
 
-      <div className="placement-screen__tray" aria-label="Корабли для расстановки">
+      <div
+        className="placement-screen__tray"
+        id="placement-tray"
+        ref={trayRef}
+        tabIndex={-1}
+        aria-label="Корабли для расстановки"
+        onKeyDown={onTrayKeyDown}
+      >
         <Typography as="h3" variant="body" weight="semibold" className="placement-screen__tray-title">
           Корабли
+        </Typography>
+        <Typography
+          as="p"
+          id="placement-hint"
+          variant="small"
+          color="secondary"
+          className="placement-screen__tray-hint"
+        >
+          Нажмите на корабль, затем на поле. Повторный клик по выбранному или размещённому кораблю — поворот.
+          Размещённый корабль можно перетащить мышью или убрать, перетащив за пределы поля. С клавиатуры: стрелки на
+          размещённом корабле — перемещение, Enter — поставить, Esc — отменить.
         </Typography>
         <div className="placement-screen__tray-list">
           {STANDARD_PLACEMENT_FLEET.map((group) => {
@@ -46,6 +119,7 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
             const selectedShip = selectedShipId === null ? undefined : ships.get(selectedShipId);
             const isSelected =
               selectedShipId !== null && selectedShip?.getSize() === group.size && !placedShipIds.has(selectedShipId);
+            const shipId = isSelected ? selectedShipId : availableShip?.[0];
 
             return (
               <ShipRow
@@ -55,18 +129,16 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
                 count={remaining}
                 placed={remaining === 0}
                 selected={isSelected}
-                onClick={
-                  availableShip
-                    ? () => {
-                        onSelectShip(availableShip[0]);
-                      }
-                    : undefined
-                }
+                onClick={shipId === undefined ? undefined : () => onSelectShip(shipId)}
+                onPointerDown={shipId === undefined ? undefined : (event) => onShipPointerDown(event, shipId)}
               />
             );
           })}
         </div>
       </div>
+      <p className="placement-screen__sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {statusMessage}
+      </p>
     </div>
   );
 };

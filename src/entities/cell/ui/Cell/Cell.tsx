@@ -1,6 +1,9 @@
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { FC } from 'react';
 
 import type { ShipOrientation, ShipSegment } from '../../model';
+
+import { getCellLabel } from '../../lib';
 
 import './Cell.scss';
 
@@ -12,22 +15,29 @@ export interface CellView {
   highlight: boolean;
 }
 
+export type CellPreview = 'valid' | 'invalid';
+
 export interface CellProps {
   cell: CellView;
   onCellClick?: (x: number, y: number) => void;
+  onCellHover?: (x: number, y: number) => void;
+  onCellPointerDown?: (event: ReactPointerEvent<HTMLButtonElement>, x: number, y: number) => void;
   disabled?: boolean;
   orientation?: ShipOrientation;
   segment?: ShipSegment;
+  preview?: CellPreview;
 }
 
-const LETTERS = 'АБВГДЕЖЗИК';
-
-function getCellLabel(x: number, y: number): string {
-  const column = LETTERS[y] ?? String(y + 1);
-  return `Клетка ${column}${x + 1}`;
-}
-
-export const Cell: FC<CellProps> = ({ cell, onCellClick, disabled = false, orientation, segment }) => {
+export const Cell: FC<CellProps> = ({
+  cell,
+  onCellClick,
+  onCellHover,
+  onCellPointerDown,
+  disabled = false,
+  orientation,
+  segment,
+  preview,
+}) => {
   const { x, y, state, highlight } = cell;
   const interactive = Boolean(onCellClick);
   const isDisabled = disabled || !interactive;
@@ -37,6 +47,7 @@ export const Cell: FC<CellProps> = ({ cell, onCellClick, disabled = false, orien
     highlight ? 'highlight' : '',
     interactive ? 'cell--interactive' : '',
     isDisabled && interactive ? 'cell--disabled' : '',
+    preview ? `cell--preview-${preview}` : '',
     orientation ? `ship-${orientation}` : '',
     segment ? `ship-${segment}` : '',
   ]
@@ -51,17 +62,38 @@ export const Cell: FC<CellProps> = ({ cell, onCellClick, disabled = false, orien
     onCellClick?.(x, y);
   };
 
+  const handleHover = () => {
+    if (isDisabled) {
+      return;
+    }
+
+    onCellHover?.(x, y);
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (isDisabled) {
+      return;
+    }
+
+    onCellPointerDown?.(event, x, y);
+  };
+
   if (!interactive) {
-    return <div className={className} aria-hidden="true" />;
+    return <div className={className} data-cell-x={x} data-cell-y={y} aria-hidden="true" />;
   }
 
   return (
     <button
       type="button"
       className={className}
+      data-cell-x={x}
+      data-cell-y={y}
       aria-label={getCellLabel(x, y)}
       disabled={disabled}
       onClick={handleClick}
+      onMouseEnter={handleHover}
+      onFocus={handleHover}
+      onPointerDown={handlePointerDown}
     />
   );
 };
