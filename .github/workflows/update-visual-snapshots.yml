@@ -1,0 +1,50 @@
+﻿name: Update visual snapshots
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit_message:
+        description: Commit message
+        required: false
+        default: "test: update linux visual snapshots"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update-visual-snapshots:
+    name: Update Linux visual snapshots
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
+      options: --user 1001
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - uses: ./.github/actions/setup-project
+
+      - name: Build production bundle
+        run: yarn build
+
+      - name: Update visual snapshots
+        run: yarn playwright test --project=chromium --update-snapshots
+
+      - name: Create pull request with updated snapshots
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: chore/update-visual-snapshots-${{ github.ref_name }}
+          base: ${{ github.ref_name }}
+          commit-message: ${{ inputs.commit_message }}
+          title: "test: update linux visual snapshots"
+          body: |
+            Automated update of Linux visual regression snapshots.
+
+            Source branch: `${{ github.ref_name }}`
+            Triggered by: @${{ github.actor }}
+          add-paths: |
+            e2e/visual/app.visual.spec.ts-snapshots

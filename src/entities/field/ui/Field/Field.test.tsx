@@ -54,4 +54,36 @@ describe('Field', () => {
 
     expect(screen.queryAllByRole('button')).toHaveLength(0);
   });
+
+  it('passes hover coordinates and preview state to cells', () => {
+    const onCellHover = vi.fn();
+    const { container } = render(
+      <Field
+        field={createField(3)}
+        onCellClick={vi.fn()}
+        onCellHover={onCellHover}
+        preview={{ cells: [{ x: 1, y: 2 }], valid: true }}
+      />,
+    );
+
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Клетка В2' }));
+
+    expect(onCellHover).toHaveBeenCalledWith(1, 2);
+    expect(screen.getByRole('button', { name: 'Клетка В2' }).className).toContain('cell--preview-valid');
+    expect(container.querySelectorAll('.cell--preview-valid')).toHaveLength(1);
+  });
+
+  it('renders empty field safely', () => {
+    const { container } = render(<Field field={[]} />);
+
+    expect(container.querySelectorAll('.row')).toHaveLength(0);
+    expect(container.querySelectorAll('.field-coord--col')).toHaveLength(0);
+  });
+
+  it('falls back to numeric column label outside known letters', () => {
+    const { container } = render(<Field field={createField(11)} />);
+
+    const coords = Array.from(container.querySelectorAll('.field-coord--col')).map((node) => node.textContent);
+    expect(coords[10]).toBe('11');
+  });
 });

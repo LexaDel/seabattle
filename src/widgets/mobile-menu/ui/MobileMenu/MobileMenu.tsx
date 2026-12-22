@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 
 import { Avatar, Typography } from '@/shared/ui';
 import { useEffect, useState } from 'react';
@@ -18,6 +18,7 @@ export interface MobileMenuProps {
   profilePath: string;
   loginPath: string;
   isAuthPage: boolean;
+  isServerUnavailable?: boolean;
   user: MobileMenuUser | null;
   theme: 'light' | 'dark';
   onThemeChange: (theme: 'light' | 'dark') => void;
@@ -34,6 +35,7 @@ export const MobileMenu: FC<MobileMenuProps> = ({
   profilePath,
   loginPath,
   isAuthPage,
+  isServerUnavailable = false,
   user,
   theme,
   onThemeChange,
@@ -209,6 +211,8 @@ export const MobileMenu: FC<MobileMenuProps> = ({
                 <button
                   type="button"
                   className="mm-section__header"
+                  disabled={isServerUnavailable}
+                  title={isServerUnavailable ? 'Сервер недоступен' : undefined}
                   onClick={() => {
                     onNavigate(loginPath);
                     onClose();

@@ -99,8 +99,8 @@ export function buildPlayerGameView(meta: RoomMeta, userId: string): PlayerGameV
 
   return {
     game,
-    ownField: toFieldView(own.field, true),
-    enemyField: toFieldView(enemy.field, false),
+    ownField: toFieldView(own.field, true, getSunkShipIds(own)),
+    enemyField: toFieldView(enemy.field, false, getSunkShipIds(enemy)),
     ownFleet: toOwnFleetView(own),
     enemyFleet: toEnemyFleetView(enemy),
   };
@@ -125,25 +125,29 @@ function toPlayerView(meta: RoomMeta, id: string, displayName: string): RoomPlay
   };
 }
 
-function toFieldView(field: Row[], revealShips: boolean): FieldView {
+function toFieldView(field: Row[], revealShips: boolean, sunkShipIds: ReadonlySet<number>): FieldView {
   return {
     size: SIZE_FIELD,
     rows: field.map((row) => ({
       x: row.x,
-      cells: row.cells.map((cell) => ({
-        x: cell.x,
-        y: cell.y,
-        state: toFieldCellState(cell.state),
-        ship: revealShips ? cell.ship : -1,
-        highlight: !revealShips && cell.highlight,
-      })),
+      cells: row.cells.map((cell) => {
+        const isSunkShip = cell.ship >= 0 && sunkShipIds.has(cell.ship);
+
+        return {
+          x: cell.x,
+          y: cell.y,
+          state: toFieldCellState(cell.state, isSunkShip),
+          ship: revealShips || isSunkShip ? cell.ship : -1,
+          highlight: !revealShips && cell.highlight,
+        };
+      }),
     })),
   };
 }
 
-function toFieldCellState(state: CELL_STATE): FieldCellState {
+function toFieldCellState(state: CELL_STATE, isSunkShip: boolean): FieldCellState {
   if (state === CELL_STATE.HIT) {
-    return 'hit';
+    return isSunkShip ? 'sunk' : 'hit';
   }
 
   if (state === CELL_STATE.MISS) {
@@ -151,6 +155,14 @@ function toFieldCellState(state: CELL_STATE): FieldCellState {
   }
 
   return 'empty';
+}
+
+function getSunkShipIds(player: PlayerInfo): ReadonlySet<number> {
+  return new Set(
+    collectPlayerFleetShips(player)
+      .filter((ship) => ship.health <= 0)
+      .map((ship) => ship.id),
+  );
 }
 
 function toOwnFleetView(player: PlayerInfo): PlayerFleetView {
@@ -177,6 +189,6 @@ function toEnemyFleetView(player: PlayerInfo): PlayerFleetView {
   return {
     total: ships.length,
     remaining: ships.filter((ship) => !ship.sunk).length,
-    ships: ships.filter((ship) => ship.sunk),
+    ships,
   };
 }

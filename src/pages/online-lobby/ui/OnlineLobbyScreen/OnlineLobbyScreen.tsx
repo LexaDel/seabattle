@@ -41,9 +41,11 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
   };
 
   const handleLeave = async () => {
-    if (room === null || (await (room.status === 'IN_PROGRESS' ? surrenderRoom() : leaveRoom()))) {
-      onBack();
+    if (room !== null) {
+      await (room.status === 'IN_PROGRESS' ? surrenderRoom() : leaveRoom());
     }
+
+    onBack();
   };
 
   if (room !== null && room.status !== 'PENDING' && gameView !== null) {

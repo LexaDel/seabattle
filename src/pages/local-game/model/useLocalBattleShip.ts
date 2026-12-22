@@ -1,8 +1,9 @@
 import type { State } from '@/widgets/battleship';
-import type { PlayerInfo } from '@seabattle/game-core';
+import type { AiDifficulty, PlayerInfo } from '@seabattle/game-core';
 
-import { createInitialState, getPlayerNames } from '@/widgets/battleship';
+import { createInitialState, getPlayerNames, type PreparedPlacements } from '@/widgets/battleship';
 import {
+  AI_DIFFICULTY,
   calculateCoordinate,
   checkCoordinate,
   createAiState,
@@ -17,12 +18,17 @@ import { useEffect, useRef, useState } from 'react';
 
 import { createLocalGameView } from './createLocalGameView';
 
-export function useLocalBattleShip(playersProp: string[], gameMode: string) {
-  const [state, setState] = useState<State>(() => createInitialState(playersProp));
+export function useLocalBattleShip(
+  playersProp: string[],
+  gameMode: string,
+  difficulty: AiDifficulty = AI_DIFFICULTY.MEDIUM,
+  preparedPlacements?: PreparedPlacements,
+) {
+  const [state, setState] = useState<State>(() => createInitialState(playersProp, undefined, preparedPlacements));
   const stateRef = useRef(state);
   const queuePlayersRef = useRef<string[] | null>(null);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
-  const aiStateRef = useRef(createAiState());
+  const aiStateRef = useRef(createAiState(difficulty));
 
   if (queuePlayersRef.current === null) {
     queuePlayersRef.current = getPlayerNames(playersProp);
@@ -101,9 +107,12 @@ export function useLocalBattleShip(playersProp: string[], gameMode: string) {
 
   const currentPlayer = state[state.gameState] as PlayerInfo;
   const onShot = state.status === STATUS.ATTACK && !currentPlayer.isPC ? cellClick : undefined;
+  const [player1Name] = getPlayerNames(playersProp);
+  const perspectivePlayerId = gameMode === GAME_MODE.USER_VS_USER ? state.gameState : player1Name;
 
   return {
-    gameView: createLocalGameView(state, playersProp),
+    gameView: createLocalGameView(state, playersProp, perspectivePlayerId),
     onShot,
+    perspectivePlayerId,
   };
 }

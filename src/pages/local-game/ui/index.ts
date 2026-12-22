@@ -1,1 +1,1 @@
-export { LocalGameScreen } from './LocalGameScreen';
+export { MainScreen } from './MainScreen';

@@ -7,24 +7,31 @@ export type ShipSegmentInfo = {
 
 type FieldLike = Array<{ cells: CellView[] }>;
 
-const isShipCell = (cell: CellView | undefined): boolean => {
-  return Boolean(cell && (cell.state === 'ship' || cell.state === 'hit' || cell.state === 'sunk') && cell.ship >= 0);
+const isShipCell = (cell: CellView | undefined, showShips = false): boolean => {
+  return Boolean(
+    cell &&
+    (cell.state === 'ship' ||
+      cell.state === 'hit' ||
+      cell.state === 'sunk' ||
+      (showShips && cell.state !== 'miss' && cell.ship >= 0)) &&
+    cell.ship >= 0,
+  );
 };
 
-const sameShip = (cell: CellView, other: CellView | undefined): boolean => {
-  return isShipCell(other) && other?.ship === cell.ship;
+const sameShip = (cell: CellView, other: CellView | undefined, showShips = false): boolean => {
+  return isShipCell(other, showShips) && other?.ship === cell.ship;
 };
 
-export const getShipSegment = (field: FieldLike, x: number, y: number): ShipSegmentInfo | null => {
-  const cell = field[y]?.cells[x];
-  if (!cell || !isShipCell(cell)) {
+export const getShipSegment = (field: FieldLike, x: number, y: number, showShips = false): ShipSegmentInfo | null => {
+  const cell = field[x]?.cells[y];
+  if (!cell || !isShipCell(cell, showShips)) {
     return null;
   }
 
-  const hasLeft = sameShip(cell, field[y]?.cells[x - 1]);
-  const hasRight = sameShip(cell, field[y]?.cells[x + 1]);
-  const hasUp = sameShip(cell, field[y - 1]?.cells[x]);
-  const hasDown = sameShip(cell, field[y + 1]?.cells[x]);
+  const hasLeft = sameShip(cell, field[x]?.cells[y - 1], showShips);
+  const hasRight = sameShip(cell, field[x]?.cells[y + 1], showShips);
+  const hasUp = sameShip(cell, field[x - 1]?.cells[y], showShips);
+  const hasDown = sameShip(cell, field[x + 1]?.cells[y], showShips);
 
   const horizontal = hasLeft || hasRight;
   const vertical = hasUp || hasDown;

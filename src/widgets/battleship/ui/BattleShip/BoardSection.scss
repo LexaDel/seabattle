@@ -1,4 +1,13 @@
+.board-title-row {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
 .board-title {
-  margin: 0 0 8px;
+  margin: 0;
   text-align: center;
 }
+

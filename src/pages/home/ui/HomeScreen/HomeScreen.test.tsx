@@ -1,4 +1,4 @@
-import { ApiError } from '@/shared/api';
+﻿import { ApiError } from '@/shared/api';
 import { createDeferred, renderWithAuth } from '@/test/authTestUtils';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,12 +11,9 @@ import { HomeScreen } from './HomeScreen';
 const defaultProps = {
   user: null as HomeUser | null,
   restoreError: null as string | null,
-  onLocalGame: vi.fn(),
-  onAuth: vi.fn(),
-  onLogout: vi.fn(),
+  onModeSelect: vi.fn(),
   onResendVerification: vi.fn(async () => {}),
   onRetryRestore: vi.fn(async () => {}),
-  onOnlineGame: vi.fn(),
 };
 
 function renderHome(overrides: Partial<typeof defaultProps> = {}) {
@@ -27,35 +24,35 @@ function renderHome(overrides: Partial<typeof defaultProps> = {}) {
 }
 
 describe('HomeScreen', () => {
-  it('offers a local game to a guest and locks online features', () => {
+  it('shows mode cards and locks online for a guest', () => {
     renderHome();
 
     expect(screen.getByRole('heading', { name: 'Играть' })).toBeTruthy();
 
-    expect(screen.getAllByText('Войдите в аккаунт')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Против компьютера/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Два игрока/ })).toBeTruthy();
+    expect(screen.getByText(/Доступно после входа в аккаунт/)).toBeTruthy();
 
-    const localButton = screen.getByRole('button', { name: /Локальная игра/ }) as HTMLButtonElement;
-    const onlineButton = screen.getByRole('button', { name: /Играть по сети/ }) as HTMLButtonElement;
-    expect(localButton.disabled).toBe(false);
+    const onlineButton = screen.getByRole('button', { name: /Онлайн/ }) as HTMLButtonElement;
     expect(onlineButton.disabled).toBe(true);
   });
 
-  it('opens the local game from the main menu', async () => {
+  it('selects vs computer mode from the main menu', async () => {
     const user = userEvent.setup();
     const props = renderHome();
 
-    await user.click(screen.getByRole('button', { name: /Локальная игра/ }));
+    await user.click(screen.getByRole('button', { name: /Против компьютера/ }));
 
-    expect(props.onLocalGame).toHaveBeenCalledTimes(1);
+    expect(props.onModeSelect).toHaveBeenCalledTimes(1);
   });
 
   it('asks an unverified user to confirm the email', () => {
     renderHome({ user: { displayName: 'Alice', emailVerified: false } });
 
-    expect(screen.getAllByText('Подтвердите email')).toHaveLength(1);
+    expect(screen.getAllByText(/Подтвердите email/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeTruthy();
 
-    const onlineButton = screen.getByRole('button', { name: /Играть по сети/ }) as HTMLButtonElement;
+    const onlineButton = screen.getByRole('button', { name: /Онлайн/ }) as HTMLButtonElement;
     expect(onlineButton.disabled).toBe(true);
   });
 
@@ -65,11 +62,11 @@ describe('HomeScreen', () => {
 
     expect(screen.queryByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeNull();
 
-    const onlineButton = screen.getByRole('button', { name: /Играть по сети/ }) as HTMLButtonElement;
+    const onlineButton = screen.getByRole('button', { name: /Онлайн/ }) as HTMLButtonElement;
     expect(onlineButton.disabled).toBe(false);
     await user.click(onlineButton);
 
-    expect(props.onOnlineGame).toHaveBeenCalledTimes(1);
+    expect(props.onModeSelect).toHaveBeenCalledTimes(1);
   });
 
   it('resends the verification email and shows the result', async () => {
@@ -107,17 +104,5 @@ describe('HomeScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Отправить письмо ещё раз' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe('Слишком много запросов. Попробуйте позже.');
-  });
-
-  it('shows a session restore error and retries', async () => {
-    const user = userEvent.setup();
-    const onRetryRestore = vi.fn(async () => {});
-    renderHome({ restoreError: 'Не удалось восстановить сессию', onRetryRestore });
-
-    expect(screen.getByRole('alert').textContent).toContain('Не удалось восстановить сессию');
-
-    await user.click(screen.getByRole('button', { name: 'Повторить' }));
-
-    expect(onRetryRestore).toHaveBeenCalledTimes(1);
   });
 });

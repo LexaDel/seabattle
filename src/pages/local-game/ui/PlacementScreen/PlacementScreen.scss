@@ -1,0 +1,29 @@
+@use 'shared/styles/variables' as *;
+
+.placement-screen__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.placement-screen__names {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.placement-screen__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+.placement-screen--dragging {
+  cursor: grabbing;
+  user-select: none;
+
+  .cell--interactive.ship {
+    cursor: grabbing;
+  }
+}

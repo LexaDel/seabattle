@@ -1,6 +1,6 @@
 @use 'shared/styles/variables' as *;
 
-.board .seabattle-field {
+.seabattle-field {
   --field-coord-size: var(--coord-col-width);
 
   display: grid;

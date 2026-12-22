@@ -26,4 +26,26 @@ describe('Row', () => {
 
     expect(screen.queryByRole('button')).toBeNull();
   });
+
+  it('applies preview state to matching cells', () => {
+    const { container } = render(
+      <Row
+        cells={[makeCell({ x: 0, y: 0 }), makeCell({ x: 1, y: 0 })]}
+        preview={{ cells: [{ x: 1, y: 0 }], valid: false }}
+      />,
+    );
+
+    const cells = container.querySelectorAll('.cell');
+    expect(cells[0].className).not.toContain('cell--preview');
+    expect(cells[1].className).toContain('cell--preview-invalid');
+  });
+
+  it('passes hover coordinates from cells', () => {
+    const onCellHover = vi.fn();
+    render(<Row cells={[makeCell({ x: 2, y: 5 })]} onCellClick={vi.fn()} onCellHover={onCellHover} />);
+
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'Клетка Е3' }));
+
+    expect(onCellHover).toHaveBeenCalledWith(2, 5);
+  });
 });

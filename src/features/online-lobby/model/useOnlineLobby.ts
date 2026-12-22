@@ -72,6 +72,10 @@ export function useOnlineLobby() {
           .catch((reconnectError: unknown) => {
             if (active) {
               setError(getOnlineLobbyErrorMessage(reconnectError));
+              setRoom(null);
+              setGameView(null);
+              setRestoreCode(null);
+              clearRoomCode();
             }
           });
       }
@@ -257,18 +261,35 @@ export function useOnlineLobby() {
     });
   };
 
-  const reconnectRoom = (): Promise<boolean> => {
+  const reconnectRoom = async (): Promise<boolean> => {
     const roomCode = getRestoreCode();
 
     if (roomCode === null) {
-      return Promise.resolve(false);
+      return false;
     }
 
-    return performAction<RoomView>('reconnect', ROOM_EVENTS.RECONNECT, { roomCode }, (view) => {
+    const socket = socketRef.current;
+    if (socket === null || getPendingAction() !== null || getConnectionStatus() !== 'online') {
+      return false;
+    }
+
+    setPendingAction('reconnect');
+    setError(null);
+
+    try {
+      const view = await emitWithAck<RoomView>(socket, ROOM_EVENTS.RECONNECT, { roomCode });
       setRoom(view);
       setRestoreCode(view.roomCode);
       saveRoomCode(view.roomCode);
-    });
+      return true;
+    } catch (actionError) {
+      setError(getOnlineLobbyErrorMessage(actionError));
+      setRestoreCode(null);
+      clearRoomCode();
+      return false;
+    } finally {
+      setPendingAction(null);
+    }
   };
 
   const dismissRestore = () => {

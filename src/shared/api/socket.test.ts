@@ -44,6 +44,15 @@ describe('socket API', () => {
     await expect(emitWithAck(socket, 'room:join', { roomCode: 'ABC23456' })).rejects.toThrow('Room not found');
   });
 
+  it('rejects with default message when acknowledgement has no message', async () => {
+    const socket = createSocketMock();
+    socket.emit.mockImplementation((_event, _payload, callback) => {
+      callback(null, { success: false });
+    });
+
+    await expect(emitWithAck(socket, 'room:join')).rejects.toThrow('Не удалось выполнить действие.');
+  });
+
   it('rejects an acknowledgement timeout', async () => {
     const socket = createSocketMock();
     socket.emit.mockImplementation((_event, _payload, callback) => {

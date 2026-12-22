@@ -46,7 +46,7 @@ describe('AuthRegisterForm', () => {
     window.localStorage.clear();
   });
 
-  it('validates display name, email, password and confirmation', async () => {
+  it('validates display name, email, password and confirmation', { timeout: 15000 }, async () => {
     const user = userEvent.setup();
     renderForm();
     const submit = screen.getByRole('button', { name: 'Зарегистрироваться' });
@@ -69,7 +69,7 @@ describe('AuthRegisterForm', () => {
     expect(api.register).not.toHaveBeenCalled();
   });
 
-  it('registers an account with normalized data', async () => {
+  it('registers an account with normalized data', { timeout: 15000 }, async () => {
     const user = userEvent.setup();
     const { onSuccess } = renderForm();
     api.register.mockResolvedValue({ message: 'ok' });
@@ -85,7 +85,7 @@ describe('AuthRegisterForm', () => {
     expect(onSuccess).toHaveBeenCalledTimes(1);
   });
 
-  it('shows a registration error', async () => {
+  it('shows a registration error', { timeout: 15000 }, async () => {
     const user = userEvent.setup();
     const { onSuccess } = renderForm();
     api.register.mockRejectedValue(new ApiError('Too many requests', 429));

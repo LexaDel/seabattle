@@ -12,6 +12,8 @@ packages/game-protocol/dist
 logs
 coverage
 coverage-baseline
+coverage.lcov
+coverage.tmp
 test-results
 playwright-report
 blob-report

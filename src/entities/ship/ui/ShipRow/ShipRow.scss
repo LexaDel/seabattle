@@ -3,15 +3,30 @@
   background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
-  cursor: grab;
+  color: inherit;
+  cursor: pointer;
   display: flex;
+  font: inherit;
   gap: var(--space-3);
+  margin: 0;
   padding: var(--space-3);
+  text-align: left;
   transition: border-color var(--transition-base);
+  width: 100%;
 
-  &:hover {
+  &:hover:not(:disabled) {
     border-color: var(--accent-blue-fg);
   }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-blue-fg);
+    outline-offset: 2px;
+  }
+}
+
+.ui-ship-row--selected {
+  border-color: var(--accent-blue-fg);
+  box-shadow: 0 0 0 1px var(--accent-blue-fg);
 }
 
 .ui-ship-row--placed {

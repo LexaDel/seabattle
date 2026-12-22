@@ -1,4 +1,4 @@
-import type { Meta, StoryObj } from '@storybook/react-webpack5';
+﻿import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import { expect, fn, userEvent, within } from 'storybook/test';
 
@@ -10,10 +10,9 @@ const meta = {
   args: {
     user: null,
     restoreError: null,
-    onLocalGame: fn(),
+    onModeSelect: fn(),
     onResendVerification: fn(async () => undefined),
     onRetryRestore: fn(async () => undefined),
-    onOnlineGame: fn(),
   },
 } satisfies Meta<typeof HomeScreen>;
 
@@ -24,10 +23,10 @@ type Story = StoryObj<typeof meta>;
 export const Guest: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    const localButton = canvas.getByRole('button', { name: /Локальная игра/ });
+    const computerButton = canvas.getByRole('button', { name: /Против компьютера/ });
 
-    await userEvent.click(localButton);
-    await expect(args.onLocalGame).toHaveBeenCalled();
+    await userEvent.click(computerButton);
+    await expect(args.onModeSelect).toHaveBeenCalled();
   },
 };
 
@@ -46,17 +45,5 @@ export const EmailNotVerified: Story = {
       displayName: 'Командир',
       emailVerified: false,
     },
-  },
-};
-
-export const RestoreError: Story = {
-  args: {
-    restoreError: 'Не удалось восстановить сессию.',
-  },
-  play: async ({ canvasElement, args }) => {
-    const canvas = within(canvasElement);
-
-    await userEvent.click(canvas.getByRole('button', { name: 'Повторить' }));
-    await expect(args.onRetryRestore).toHaveBeenCalled();
   },
 };

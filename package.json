@@ -23,9 +23,8 @@
     "test:e2e": "yarn build && playwright test --project=e2e",
     "test:e2e:nobuild": "playwright test --project=e2e",
     "test:e2e:report": "playwright show-report",
-    "test:visual": "yarn build && playwright test --project=chromium",
+    "test:visual": "node scripts/visual.js",
     "test:visual:nobuild": "playwright test --project=chromium",
-    "test:visual:update": "yarn build && playwright test --project=chromium --update-snapshots",
     "test:visual:report": "playwright show-report",
     "serve:build": "serve -s build -l 4173",
     "server:dev": "yarn workspace @seabattle/server dev",
@@ -34,7 +33,9 @@
     "server:typecheck": "yarn workspace @seabattle/server typecheck",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "test:storybook": "test-storybook --index-json"
+    "test:storybook": "test-storybook --index-json",
+    "test:visual:update": "node scripts/visual.js --update",
+    "test:visual:update-all": "node scripts/visual.js --update=all --linux"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",

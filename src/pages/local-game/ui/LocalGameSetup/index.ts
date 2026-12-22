@@ -1,0 +1,1 @@
+export { LocalGameSetup } from './LocalGameSetup';

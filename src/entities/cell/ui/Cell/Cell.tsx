@@ -1,6 +1,9 @@
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { FC } from 'react';
 
 import type { ShipOrientation, ShipSegment } from '../../model';
+
+import { getCellLabel } from '../../lib';
 
 import './Cell.scss';
 
@@ -12,33 +15,45 @@ export interface CellView {
   highlight: boolean;
 }
 
+export type CellPreview = 'valid' | 'invalid';
+
 export interface CellProps {
   cell: CellView;
   onCellClick?: (x: number, y: number) => void;
+  onCellHover?: (x: number, y: number) => void;
+  onCellPointerDown?: (event: ReactPointerEvent<HTMLButtonElement>, x: number, y: number) => void;
   disabled?: boolean;
   orientation?: ShipOrientation;
   segment?: ShipSegment;
+  preview?: CellPreview;
+  showShips?: boolean;
 }
 
-const LETTERS = 'АБВГДЕЖЗИК';
-
-function getCellLabel(x: number, y: number): string {
-  const column = LETTERS[y] ?? String(y + 1);
-  return `Клетка ${column}${x + 1}`;
-}
-
-export const Cell: FC<CellProps> = ({ cell, onCellClick, disabled = false, orientation, segment }) => {
+export const Cell: FC<CellProps> = ({
+  cell,
+  onCellClick,
+  onCellHover,
+  onCellPointerDown,
+  disabled = false,
+  orientation,
+  segment,
+  preview,
+  showShips = false,
+}) => {
   const { x, y, state, highlight } = cell;
+  const isHiddenShip = !showShips && state === 'ship';
+  const displayState = isHiddenShip ? 'empty' : state;
   const interactive = Boolean(onCellClick);
   const isDisabled = disabled || !interactive;
   const className = [
     'cell',
-    state,
-    highlight ? 'highlight' : '',
+    displayState,
+    highlight && !isHiddenShip ? 'highlight' : '',
     interactive ? 'cell--interactive' : '',
     isDisabled && interactive ? 'cell--disabled' : '',
-    orientation ? `ship-${orientation}` : '',
-    segment ? `ship-${segment}` : '',
+    preview ? `cell--preview-${preview}` : '',
+    !isHiddenShip && orientation ? `ship-${orientation}` : '',
+    !isHiddenShip && segment ? `ship-${segment}` : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -51,17 +66,41 @@ export const Cell: FC<CellProps> = ({ cell, onCellClick, disabled = false, orien
     onCellClick?.(x, y);
   };
 
+  const handleHover = () => {
+    if (isDisabled) {
+      return;
+    }
+
+    onCellHover?.(x, y);
+  };
+
+  const handlePointerDown = (event: ReactPointerEvent<HTMLButtonElement>) => {
+    if (isDisabled) {
+      return;
+    }
+
+    onCellPointerDown?.(event, x, y);
+  };
+
   if (!interactive) {
-    return <div className={className} aria-hidden="true" />;
+    return <div className={className} data-cell-x={x} data-cell-y={y} aria-hidden="true" />;
   }
+
+  const hasShip = state === 'hit' || state === 'killed' || state === 'sunk' || (showShips && cell.ship >= 0);
 
   return (
     <button
       type="button"
       className={className}
+      data-cell-x={x}
+      data-cell-y={y}
       aria-label={getCellLabel(x, y)}
+      aria-description={hasShip ? 'Часть корабля' : undefined}
       disabled={disabled}
       onClick={handleClick}
+      onMouseEnter={handleHover}
+      onFocus={handleHover}
+      onPointerDown={handlePointerDown}
     />
   );
 };

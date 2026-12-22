@@ -1,7 +1,9 @@
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { FC } from 'react';
 
 import { Fragment } from 'react';
 
+import type { FieldPreview } from '../../model';
 import type { RowView } from '../Row';
 
 import { Row } from '../Row';
@@ -14,6 +16,10 @@ export interface FieldProps {
   playerID?: string;
   field: RowView[];
   onCellClick?: (x: number, y: number) => void;
+  onCellHover?: (x: number, y: number) => void;
+  onCellPointerDown?: (event: ReactPointerEvent<HTMLButtonElement>, x: number, y: number) => void;
+  showShips?: boolean;
+  preview?: FieldPreview;
 }
 
 const LETTERS = 'АБВГДЕЖЗИК';
@@ -22,7 +28,15 @@ function getColumnLabel(index: number): string {
   return LETTERS[index] ?? String(index + 1);
 }
 
-export const Field: FC<FieldProps> = ({ playerID = 'bot', field, onCellClick }) => {
+export const Field: FC<FieldProps> = ({
+  playerID = 'bot',
+  field,
+  onCellClick,
+  onCellHover,
+  onCellPointerDown,
+  showShips = false,
+  preview,
+}) => {
   const className = `seabattle-field player-${playerID}`;
   const columnCount = field[0]?.cells.length ?? field.length;
 
@@ -45,7 +59,15 @@ export const Field: FC<FieldProps> = ({ playerID = 'bot', field, onCellClick }) 
           <div className="field-coord field-coord--row" aria-hidden="true">
             {rowIndex + 1}
           </div>
-          <Row cells={row.cells} onCellClick={onCellClick} field={field} />
+          <Row
+            cells={row.cells}
+            onCellClick={onCellClick}
+            onCellHover={onCellHover}
+            onCellPointerDown={onCellPointerDown}
+            field={field}
+            showShips={showShips}
+            preview={preview}
+          />
         </Fragment>
       ))}
     </div>

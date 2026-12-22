@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 
 import { useAuth } from '@/features/auth';
 import { Typography } from '@/shared/ui';
@@ -6,18 +6,20 @@ import { MobileMenu } from '@/widgets/mobile-menu';
 import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 
-import { useTheme } from '../../../lib';
+import { useServerHealth, useTheme } from '../../../lib';
 import { APP_PATHS } from '../../../router';
 import { ThemeToggle } from '../../ThemeToggle';
 import { UserMenu } from '../UserMenu';
+import { ServerStatusIndicator } from './ServerStatusIndicator';
 
 import './Header.scss';
 
 export const Header: FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
-  const { user, logout } = useAuth();
+  const { user, restoreError, logout } = useAuth();
   const { theme, setTheme } = useTheme();
+  const { isServerUnavailable: isHealthUnavailable } = useServerHealth();
   const [menuState, setMenuState] = useState({ isOpen: false, pathname: location.pathname });
   const isMenuOpen = menuState.isOpen && menuState.pathname === location.pathname;
 
@@ -31,6 +33,7 @@ export const Header: FC = () => {
     location.pathname === APP_PATHS.legacyAuth ||
     location.pathname === APP_PATHS.legacyRegister ||
     location.pathname === APP_PATHS.legacyForgotPassword;
+  const isServerUnavailable = restoreError !== null || isHealthUnavailable;
 
   return (
     <header className="layout-header">
@@ -63,21 +66,25 @@ export const Header: FC = () => {
           </nav>
 
           <div className="layout-header__actions">
+            <ServerStatusIndicator isServerUnavailable={isServerUnavailable} />
             <ThemeToggle />
             <UserMenu />
           </div>
         </div>
 
-        <button
-          type="button"
-          className="layout-header__menu-toggle"
-          aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
-          aria-expanded={isMenuOpen}
-          aria-controls="mobile-menu"
-          onClick={toggleMenu}
-        >
-          <span aria-hidden="true">{isMenuOpen ? '✕' : '☰'}</span>
-        </button>
+        <div className="layout-header__mobile-actions">
+          <ServerStatusIndicator isServerUnavailable={isServerUnavailable} />
+          <button
+            type="button"
+            className="layout-header__menu-toggle"
+            aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-menu"
+            onClick={toggleMenu}
+          >
+            <span aria-hidden="true">{isMenuOpen ? '✕' : '☰'}</span>
+          </button>
+        </div>
       </div>
 
       <MobileMenu
@@ -87,6 +94,7 @@ export const Header: FC = () => {
         profilePath={APP_PATHS.profile}
         loginPath={APP_PATHS.login}
         isAuthPage={isAuthPage}
+        isServerUnavailable={isServerUnavailable}
         user={user ? { displayName: user.displayName, email: user.email } : null}
         theme={theme}
         onThemeChange={setTheme}

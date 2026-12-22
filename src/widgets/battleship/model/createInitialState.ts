@@ -1,4 +1,4 @@
-import type { History, PlayerInfo, RandomFn } from '@seabattle/game-core';
+import type { History, PlayerInfo, PreparedPlacement, RandomFn } from '@seabattle/game-core';
 
 import {
   COMPUTER_NAME,
@@ -19,6 +19,11 @@ export interface State {
   winner?: string;
 }
 
+export type PreparedPlacements = {
+  player1?: PreparedPlacement;
+  player2?: PreparedPlacement;
+};
+
 export function getPlayerNames(players: string[]): string[] {
   const names = [...players];
   if (names.length === 1) {
@@ -27,18 +32,28 @@ export function getPlayerNames(players: string[]): string[] {
   return names;
 }
 
-export function createInitialState(playersProp: string[], rng?: RandomFn): State {
-  const fieldP1 = createField(SIZE_FIELD);
-  const fieldP2 = createField(SIZE_FIELD);
-  const shipsP1 = createShips(listOfShip);
-  const shipsP2 = createShips(listOfShip);
+function resolvePlacement(prepared: PreparedPlacement | undefined, rng?: RandomFn): PreparedPlacement {
+  if (prepared) {
+    return prepared;
+  }
+
+  const field = createField(SIZE_FIELD);
+  const ships = createShips(listOfShip);
+  fillRandom(field, ships, rng);
+  return { field, ships };
+}
+
+export function createInitialState(
+  playersProp: string[],
+  rng?: RandomFn,
+  preparedPlacements?: PreparedPlacements,
+): State {
+  const { field: fieldP1, ships: shipsP1 } = resolvePlacement(preparedPlacements?.player1, rng);
+  const { field: fieldP2, ships: shipsP2 } = resolvePlacement(preparedPlacements?.player2, rng);
   const history: History = { steps: [] };
   const players = getPlayerNames(playersProp);
   const isPC = playersProp.length === 1;
 
-  // TODO: вынести в создание или поля или игрока
-  fillRandom(fieldP1, shipsP1, rng);
-  fillRandom(fieldP2, shipsP2, rng);
   const player1 = new Player(players[0], fieldP2, history, shipsP1);
   const player2 = new Player(players[1], fieldP1, history, shipsP2, isPC);
 

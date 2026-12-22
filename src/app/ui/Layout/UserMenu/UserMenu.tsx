@@ -1,4 +1,4 @@
-import type { FC, KeyboardEvent } from 'react';
+﻿import type { FC, KeyboardEvent } from 'react';
 
 import { useAuth } from '@/features/auth';
 import { Avatar, Button, Typography } from '@/shared/ui';
@@ -11,12 +11,13 @@ import { useClickOutside } from '../lib/useClickOutside';
 import './UserMenu.scss';
 
 export const UserMenu: FC = () => {
-  const { user, logout } = useAuth();
+  const { user, restoreError, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const isServerUnavailable = restoreError !== null;
   const isAuthPage =
     location.pathname === APP_PATHS.login ||
     location.pathname === APP_PATHS.signin ||
@@ -69,7 +70,13 @@ export const UserMenu: FC = () => {
 
     return (
       <div className="layout-user">
-        <Button size="sm" variant="secondary" onClick={() => navigate(APP_PATHS.login)}>
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={isServerUnavailable}
+          title={isServerUnavailable ? 'Сервер недоступен' : undefined}
+          onClick={() => navigate(APP_PATHS.login)}
+        >
           Войти
         </Button>
       </div>

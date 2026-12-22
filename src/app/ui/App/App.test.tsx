@@ -20,6 +20,14 @@ const api = vi.hoisted(() => ({
 
 vi.mock('../../../features/auth/api/authApi', () => api);
 
+vi.mock('@/shared/api', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/shared/api')>();
+  return {
+    ...actual,
+    getHealth: vi.fn().mockResolvedValue({ status: 'ok' }),
+  };
+});
+
 const onlineLobby = vi.hoisted(() => ({
   connectionStatus: 'online',
   room: null,
@@ -65,19 +73,19 @@ describe('App', () => {
   it('shows the main menu first', async () => {
     render(<App />);
 
-    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Локальная игра/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Против компьютера/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /На одном устройстве/ })).toBeTruthy();
   });
 
   it('opens the local game setup and returns to the main menu', async () => {
     const user = userEvent.setup();
     render(<App />);
 
-    await user.click(await screen.findByRole('button', { name: /Локальная игра/ }));
-    expect(await screen.findByText('Выберите количество игроков')).toBeTruthy();
+    await user.click(await screen.findByRole('button', { name: /Против компьютера/ }));
+    expect(await screen.findByText('Выберите уровень сложности')).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: /На главную/ }));
-    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
+    await user.click(screen.getByRole('link', { name: 'Морской бой - на главную' }));
+    expect(await screen.findByRole('button', { name: /Против компьютера/ })).toBeTruthy();
   });
 
   it('opens the online lobby for a verified user', async () => {
@@ -91,8 +99,11 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Войти' }));
 
     expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/');
+    });
 
-    await user.click(screen.getByRole('button', { name: /Играть по сети/ }));
+    await user.click(await screen.findByRole('button', { name: /Онлайн/ }));
 
     expect(await screen.findByRole('heading', { name: 'Сетевая игра' })).toBeTruthy();
     expect(window.location.pathname).toBe('/online');
@@ -113,7 +124,7 @@ describe('App', () => {
     window.history.replaceState({}, '', '/online');
     render(<App />);
 
-    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Против компьютера/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -146,7 +157,7 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/login');
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));
-    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Против компьютера/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -182,7 +193,7 @@ describe('App', () => {
     expect(await screen.findByRole('heading', { name: 'Регистрация' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));
-    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Против компьютера/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -190,7 +201,7 @@ describe('App', () => {
     window.history.replaceState({}, '', '/unknown/path');
     render(<App />);
 
-    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Против компьютера/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
@@ -265,18 +276,13 @@ describe('App', () => {
     });
   });
 
-  it('retries a failed session restore from the main menu', async () => {
-    const user = userEvent.setup();
+  it('shows server unavailable indicator and disables login when session restore fails', async () => {
     seedAuthTokens();
-    api.getMe.mockRejectedValueOnce(new ApiError('Network down', 0)).mockResolvedValueOnce(TEST_USER);
+    api.getMe.mockRejectedValueOnce(new ApiError('Network down', 0));
     render(<App />);
 
-    expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByText('Network down')).toBeTruthy();
-
-    await user.click(screen.getByRole('button', { name: 'Повторить' }));
-
-    expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
+    expect((await screen.findAllByRole('img', { name: 'Сервер недоступен' })).length).toBeGreaterThan(0);
+    expect((screen.getByRole('button', { name: 'Войти' }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it('handles an email verification deep link and cleans the URL', async () => {
@@ -294,7 +300,7 @@ describe('App', () => {
     expect(window.location.search).toBe('');
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));
-    expect(await screen.findByRole('button', { name: /Локальная игра/ })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: /Против компьютера/ })).toBeTruthy();
     expect(window.location.pathname).toBe('/');
   });
 
