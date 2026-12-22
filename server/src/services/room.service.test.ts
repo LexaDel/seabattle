@@ -540,10 +540,10 @@ describe('RoomService', () => {
       .flatMap((row) => row.cells)
       .find((cell) => cell.ship === -1 && cell.state === 'empty')!;
     const ownShips = player2View.ownFleet.ships;
-    const findShipCells = (shipId: number) =>
-      player2View.ownField.rows.flatMap((row) => row.cells).filter((cell) => cell.ship === shipId);
-    const largeShip = ownShips.find((ship) => ship.size === 4)!;
-    const singleShip = ownShips.find((ship) => ship.size === 1)!;
+    const ownFieldCells = player2View.ownField.rows.flatMap((row) => row.cells);
+    const findShipCells = (shipId: number) => ownFieldCells.filter((cell) => cell.ship === shipId);
+    const largeShip = ownShips.find((ship) => ship.size === 4 && findShipCells(ship.id).length === 4)!;
+    const singleShip = ownShips.find((ship) => ship.size === 1 && findShipCells(ship.id).length === 1)!;
     const largeCell = findShipCells(largeShip.id)[0];
     const singleCell = findShipCells(singleShip.id)[0];
 
