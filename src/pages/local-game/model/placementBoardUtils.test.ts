@@ -80,5 +80,9 @@ describe('placementBoardUtils', () => {
     it('clamps coordinates beyond the field size', () => {
       expect(clampCell(field, { x: 10, y: 10 })).toEqual({ x: 4, y: 4 });
     });
+
+    it('handles an empty field', () => {
+      expect(clampCell([], { x: 2, y: 3 })).toEqual({ x: 0, y: 0 });
+    });
   });
 });

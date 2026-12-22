@@ -283,6 +283,17 @@ describe('PlacementScreen', () => {
     expect(document.activeElement).toBe(cell);
   });
 
+  it('does not jump to board on Shift+Tab from tray when nothing was placed', async () => {
+    const user = userEvent.setup();
+    renderPlacementScreen();
+
+    const shipRow = screen.getByRole('button', { name: /4-палубный/ });
+    shipRow.focus();
+    await user.tab({ shift: true });
+
+    expect(document.activeElement).not.toBe(screen.getByRole('button', { name: 'Клетка А1' }));
+  });
+
   it('moves a placed ship with arrow keys and commits with Enter', async () => {
     const user = userEvent.setup();
     const { container } = renderPlacementScreen();
@@ -369,6 +380,12 @@ describe('PlacementScreen', () => {
   });
 
   it('auto places and clears ships on the field', async () => {
+    let seed = 20261216;
+    const randomSpy = vi.spyOn(Math, 'random').mockImplementation(() => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    });
+
     const user = userEvent.setup();
     const { container } = renderPlacementScreen();
 
@@ -380,6 +397,8 @@ describe('PlacementScreen', () => {
 
     await user.click(screen.getByRole('button', { name: 'Очистить' }));
     expect(shipCells().length).toBe(0);
+
+    randomSpy.mockRestore();
   });
 
   it('moves a placed ship with a mouse drag and suppresses the click after it', async () => {

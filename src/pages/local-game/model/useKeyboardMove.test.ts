@@ -113,4 +113,41 @@ describe('useKeyboardMove', () => {
     expect(result.current.isKeyboardMoving).toBe(false);
     expect(result.current.statusMessage).toBe('Перемещение корабля отменено');
   });
+
+  it('ignores move/drop when there is no active keyboard move', () => {
+    const { result } = renderHook(() => useTestKeyboardMove(createFieldWithShip()));
+
+    act(() => {
+      expect(result.current.moveKeyboardMove(1, 0)).toBeNull();
+      result.current.dropKeyboardMove();
+      expect(result.current.cancelKeyboardMove()).toBeNull();
+    });
+
+    expect(result.current.statusMessage).toBe('');
+  });
+
+  it('does not start when dragging is active', () => {
+    const field = createFieldWithShip();
+    const { result } = renderHook(() => {
+      const [f, setF] = useState(field);
+      const [, setSelectedShipId] = useState<number | null>(null);
+      const [, setPreviewCell] = useState<Coordinate | null>(null);
+      const [statusMessage, setStatusMessage] = useState('');
+      const move = useKeyboardMove({
+        field: f,
+        setField: setF,
+        setSelectedShipId,
+        setPreviewCell,
+        setStatusMessage,
+        isDragging: () => true,
+        dragPreview: null,
+      });
+      return { ...move, statusMessage };
+    });
+
+    act(() => {
+      expect(result.current.startKeyboardMove(1, 2, 1, 0)).toBeNull();
+    });
+    expect(result.current.isKeyboardMoving).toBe(false);
+  });
 });
