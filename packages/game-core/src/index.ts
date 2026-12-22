@@ -13,7 +13,7 @@ export { createShips, listOfShip, Ship } from './ship/ship';
 export type { IShip } from './ship/ship';
 
 export { Player } from './player/player';
-export type { History, PlayerInfo, PlayerModel } from './player/player';
+export type { History, PlayerInfo, PlayerModel, PreparedPlacement } from './player/player';
 
 export { collectPlayerFleetShips } from './ship/fleet';
 export type { FleetShipInfo } from './ship/fleet';

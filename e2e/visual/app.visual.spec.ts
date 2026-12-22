@@ -137,8 +137,12 @@ test('placement screen for one player', async ({ page }) => {
 
 test('placement screen for two players with names', async ({ page }) => {
   await openHotSeatSetup(page);
-  await page.getByLabel('Игрок 1').fill('Alice');
-  await page.getByLabel('Игрок 2').fill('Bob');
+  await page.getByLabel('Имя игрока').fill('Alice');
+  await page.getByRole('button', { name: 'Авторасстановка' }).click();
+  await page.getByRole('button', { name: 'Начать бой' }).click();
+
+  await expect(page.getByLabel('Имя игрока')).toHaveValue('Player 2');
+  await page.getByLabel('Имя игрока').fill('Bob');
   await blurActiveElement(page);
 
   await expect(page).toHaveScreenshot('placement-two-players.png', { fullPage: true });

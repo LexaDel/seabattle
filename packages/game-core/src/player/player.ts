@@ -16,6 +16,11 @@ export interface PlayerInfo {
   isPC: boolean;
 }
 
+export type PreparedPlacement = {
+  field: Row[];
+  ships: Map<number, IShip>;
+};
+
 export interface PlayerModel {
   [name: string]: PlayerInfo;
 }

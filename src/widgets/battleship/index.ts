@@ -6,6 +6,7 @@ export type {
   GameOverOutcome,
   GameOverStat,
   GameOverSummary,
+  PreparedPlacements,
   State,
 } from './model';
 export { createInitialState, getGameOverSummary, getPlayerNames } from './model';

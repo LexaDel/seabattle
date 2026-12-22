@@ -1,4 +1,4 @@
-﻿import type { AiDifficulty } from '@seabattle/game-core';
+﻿import type { AiDifficulty, PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
 import { APP_PATHS } from '@/app/router';
@@ -19,6 +19,7 @@ interface MainScreenProps {
 interface BattleConfig {
   players: string[];
   difficulty?: AiDifficulty;
+  placements?: { player1?: PreparedPlacement; player2?: PreparedPlacement };
 }
 
 interface LocalGameLocationState {
@@ -57,6 +58,7 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
         key={battleConfig.players.join('\0')}
         players={battleConfig.players}
         difficulty={battleConfig.difficulty}
+        placements={battleConfig.placements}
         onBack={onBack}
       />
     );
@@ -80,7 +82,9 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
         initialMode={state.mode}
         players={players}
         onPlayersChange={setPlayers}
-        onStartBattle={(difficulty) => setBattleConfig({ players: normalizePlayers(players, state.mode!), difficulty })}
+        onStartBattle={(difficulty, placements) =>
+          setBattleConfig({ players: normalizePlayers(players, state.mode!), difficulty, placements })
+        }
       />
     </div>
   );

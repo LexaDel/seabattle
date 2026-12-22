@@ -10,5 +10,6 @@ export function checkCoordinate(field: Row[], coordinate: Coordinate) {
     return false;
   }
 
-  return field[x].cells[y].state === CELL_STATE.EMPTY;
+  const state = field[x].cells[y].state;
+  return state === CELL_STATE.EMPTY || state === CELL_STATE.SHIP;
 }

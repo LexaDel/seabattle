@@ -1,11 +1,12 @@
+import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
-import { useEffect } from 'react';
+import { useState } from 'react';
 
 import type { AiDifficulty } from '../../model';
 import type { LocalGameMode } from '../../model';
 
-import { LOCAL_GAME_SETUP_STEP } from '../../model';
+import { LOCAL_GAME_MODE, LOCAL_GAME_SETUP_STEP } from '../../model';
 import { useLocalGameSetup } from '../../model/useLocalGameSetup';
 import { DifficultySelect } from '../DifficultySelect';
 import { PlacementScreen } from '../PlacementScreen';
@@ -14,7 +15,7 @@ interface LocalGameSetupProps {
   initialMode: LocalGameMode;
   players: string[];
   onPlayersChange: (players: string[]) => void;
-  onStartBattle: (difficulty?: AiDifficulty) => void;
+  onStartBattle: (difficulty: AiDifficulty | undefined, placements: { player1?: PreparedPlacement; player2?: PreparedPlacement }) => void;
 }
 
 export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, onPlayersChange, onStartBattle }) => {
@@ -23,19 +24,32 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
     onOnlineLobby: () => {},
     onExit: () => {},
   });
-
-  useEffect(() => {
-    if (setup.step === LOCAL_GAME_SETUP_STEP.BATTLE) {
-      onStartBattle(setup.difficulty ?? undefined);
-    }
-  }, [setup.step, setup.difficulty, onStartBattle]);
+  const [placements, setPlacements] = useState<{ player1?: PreparedPlacement; player2?: PreparedPlacement }>({});
+  const [placingPlayerIndex, setPlacingPlayerIndex] = useState(0);
 
   const handleSelectDifficulty = (difficulty: AiDifficulty) => {
     setup.selectDifficulty(difficulty);
   };
 
-  const handlePlacementReady = () => {
+  const handlePlacementReady = (placement: PreparedPlacement) => {
+    if (initialMode === LOCAL_GAME_MODE.HOT_SEAT && placingPlayerIndex === 0) {
+      setPlacements({ player1: placement });
+      setPlacingPlayerIndex(1);
+      return;
+    }
+
+    if (initialMode === LOCAL_GAME_MODE.HOT_SEAT) {
+      const next = { ...placements, player2: placement };
+      setPlacements(next);
+      setup.completeSetup();
+      onStartBattle(setup.difficulty ?? undefined, next);
+      return;
+    }
+
+    const next = { player1: placement };
+    setPlacements(next);
     setup.completeSetup();
+    onStartBattle(setup.difficulty ?? undefined, next);
   };
 
   if (setup.step === LOCAL_GAME_SETUP_STEP.DIFFICULTY) {
@@ -43,7 +57,26 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
   }
 
   if (setup.step === LOCAL_GAME_SETUP_STEP.PLACEMENT) {
-    return <PlacementScreen players={players} onPlayersChange={onPlayersChange} onReady={handlePlacementReady} />;
+    const isHotSeat = initialMode === LOCAL_GAME_MODE.HOT_SEAT;
+    const activePlayerName = isHotSeat ? (players[placingPlayerIndex] ?? `Player ${placingPlayerIndex + 1}`) : (players[0] ?? 'Player 1');
+
+    return (
+      <PlacementScreen
+        key={placingPlayerIndex}
+        players={[activePlayerName]}
+        onPlayersChange={(nextPlayers) => {
+          const nextName = nextPlayers[0] ?? '';
+          if (isHotSeat) {
+            const next = [...players];
+            next[placingPlayerIndex] = nextName;
+            onPlayersChange(next);
+          } else {
+            onPlayersChange([nextName]);
+          }
+        }}
+        onReady={handlePlacementReady}
+      />
+    );
   }
 
   return null;

@@ -1,3 +1,4 @@
+import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
 import { Card, PageHeader } from '@/shared/ui';
@@ -13,7 +14,7 @@ import './PlacementScreen.scss';
 interface PlacementScreenProps {
   players: string[];
   onPlayersChange: (players: string[]) => void;
-  onReady: () => void;
+  onReady: (placement: PreparedPlacement) => void;
 }
 
 export const PlacementScreen: FC<PlacementScreenProps> = ({ players, onPlayersChange, onReady }) => {
@@ -76,7 +77,7 @@ export const PlacementScreen: FC<PlacementScreenProps> = ({ players, onPlayersCh
           onAutoPlace={handleAutoPlace}
           onClear={handleClear}
           onToggleOrientation={board.toggleOrientation}
-          onReady={onReady}
+          onReady={() => onReady({ field: board.field, ships: board.ships })}
         />
       </Card>
     </div>

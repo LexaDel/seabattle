@@ -72,6 +72,10 @@ describe('MainScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
+    expect(screen.getByText('Расстановка кораблей')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
+    await user.click(screen.getByRole('button', { name: 'Начать бой' }));
+
     expect(screen.getByTestId('battle-ship').textContent).toBe('Player 1,Player 2');
   });
 
