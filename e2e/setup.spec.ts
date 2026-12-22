@@ -194,3 +194,37 @@ test('moves a placed ship with mouse drag and removes it outside the field', asy
   await expect(page.getByRole('status')).toHaveText('Корабль убран с поля');
   await expect(threeDeck).toHaveAttribute('aria-pressed', 'false');
 });
+
+test('manually places the full fleet and starts battle', async ({ page }) => {
+  await openVsComputerSetup(page);
+  await selectDifficulty(page, /Легко/);
+
+  const shipCells = page.locator('.placement-screen .cell[class*="ship-"]');
+  const startButton = page.getByRole('button', { name: 'Начать бой' });
+
+  await expect(startButton).toBeDisabled();
+
+  const place = async (name: RegExp, cell: string) => {
+    await page.getByRole('button', { name }).click();
+    await page.getByRole('button', { name: `Клетка ${cell}`, exact: true }).click();
+  };
+
+  await place(/4-палубный/, 'А1');
+  await place(/3-палубный/, 'А3');
+  await place(/3-палубный/, 'Е1');
+  await place(/2-палубный/, 'Е3');
+  await place(/2-палубный/, 'А5');
+  await place(/2-палубный/, 'Д5');
+  await place(/1-палубный/, 'А7');
+  await place(/1-палубный/, 'В7');
+  await place(/1-палубный/, 'Д7');
+  await place(/1-палубный/, 'Ж7');
+
+  await expect(shipCells).toHaveCount(20);
+  await expect(startButton).toBeEnabled();
+
+  await startButton.click();
+
+  await expect(page.locator('.board-pair')).toBeVisible();
+  await expect(getActivePlayerName(page)).toHaveText('Player 1');
+});
