@@ -101,21 +101,15 @@
 }
 
 .placement-screen__tray-header .placement-screen__hint-toggle {
-  display: none;
+  display: inline-flex;
 }
 
 .placement-screen__tray-hint {
   margin: 0;
 }
 
-@media (max-width: $breakpoint-sm) {
-  .placement-screen__tray-header .placement-screen__hint-toggle {
-    display: inline-flex;
-  }
-
-  .placement-screen__tray-hint--hidden {
-    display: none;
-  }
+.placement-screen__tray-hint--hidden {
+  display: none;
 }
 
 .placement-screen__tray-list {

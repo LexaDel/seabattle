@@ -72,11 +72,9 @@ export const PlacementScreen: FC<PlacementScreenProps> = ({ players, onPlayersCh
           onShipPointerDown={board.onShipPointerDown}
         />
         <PlacementActions
-          orientation={board.orientation}
           isReadyDisabled={!board.isFleetPlaced}
           onAutoPlace={handleAutoPlace}
           onClear={handleClear}
-          onToggleOrientation={board.toggleOrientation}
           onReady={() => onReady({ field: board.field, ships: board.ships })}
         />
       </Card>

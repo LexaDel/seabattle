@@ -57,7 +57,6 @@ describe('PlacementScreen', () => {
     expect(screen.getByText('1-палубный')).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Авторасстановка' }) as HTMLButtonElement).disabled).toBe(false);
     expect((screen.getByRole('button', { name: 'Очистить' }) as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByRole('button', { name: /Поворот/ })).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Начать бой' }) as HTMLButtonElement).disabled).toBe(true);
 
     await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
@@ -79,18 +78,20 @@ describe('PlacementScreen', () => {
     expect((screen.getByLabelText('Игрок 2') as HTMLInputElement).value).toBe('Player 2');
   });
 
-  it('toggles ship orientation and announces it with direction', async () => {
+  it('toggles ship orientation on repeated click and announces it with direction', async () => {
     const user = userEvent.setup();
 
     renderPlacementScreen();
 
-    const rotate = screen.getByRole('button', { name: /Поворот/ });
-    expect(rotate.textContent).toContain('горизонтально');
+    const shipRow = screen.getByRole('button', { name: /4-палубный/ });
+    await user.click(shipRow);
+    await user.click(shipRow);
 
-    await user.click(rotate);
+    expect(screen.getByRole('status').textContent).toBe('Ориентация 4-палубного корабля: вертикально');
 
-    expect(screen.getByRole('button', { name: /Поворот/ }).textContent).toContain('вертикально');
-    expect(screen.getByRole('status').textContent).toBe('Ориентация: вертикально');
+    await user.click(shipRow);
+
+    expect(screen.getByRole('status').textContent).toBe('Ориентация 4-палубного корабля: горизонтально');
   });
 
   it('selects and places a ship on the field', async () => {
@@ -140,7 +141,7 @@ describe('PlacementScreen', () => {
     );
   });
 
-  it('rotates the selected ship on repeated click and on the rotate button', async () => {
+  it('rotates the selected ship on repeated click', async () => {
     const user = userEvent.setup();
     const { container } = renderPlacementScreen();
 
@@ -148,14 +149,12 @@ describe('PlacementScreen', () => {
     await user.click(shipRow);
     await user.click(shipRow);
 
-    expect(screen.getByRole('button', { name: /Поворот/ }).textContent).toContain('вертикально');
     expect(container.querySelectorAll('.cell--preview-valid')).toHaveLength(4);
     expect(screen.getByRole('button', { name: 'Клетка А2' }).className).toContain('cell--preview-valid');
     expect(screen.getByRole('button', { name: 'Клетка Б1' }).className).not.toContain('cell--preview-valid');
 
-    await user.click(screen.getByRole('button', { name: /Поворот/ }));
+    await user.click(shipRow);
 
-    expect(screen.getByRole('button', { name: /Поворот/ }).textContent).toContain('горизонтально');
     expect(screen.getByRole('button', { name: 'Клетка Б1' }).className).toContain('cell--preview-valid');
   });
 

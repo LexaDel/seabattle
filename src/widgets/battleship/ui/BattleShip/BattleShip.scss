@@ -53,17 +53,7 @@
 }
 
 .board-show-ships {
-  align-items: center;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  display: inline-flex;
   font-size: 12px;
-  gap: 6px;
-  user-select: none;
-}
-
-.board-show-ships input {
-  margin: 0;
 }
 
 .battle-ship .board {

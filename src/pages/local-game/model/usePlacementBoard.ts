@@ -219,17 +219,6 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     return nextPreviewCell;
   };
 
-  const toggleOrientation = () => {
-    clearKeyboardMove();
-    const nextOrientation = toggleOrientationValue(orientation);
-    setOrientation(nextOrientation);
-    setStatusMessage(getOrientationStatus(nextOrientation, selectedShip?.getSize()));
-
-    if (selectedShip && previewCell === null) {
-      setPreviewCell(findFirstValidPlacement(field, selectedShip.getSize(), nextOrientation));
-    }
-  };
-
   const hoverCell = (x: number, y: number) => {
     if (selectedShip === undefined) {
       return;
@@ -423,6 +412,5 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     ships,
     startKeyboardMove,
     statusMessage,
-    toggleOrientation,
   };
 }

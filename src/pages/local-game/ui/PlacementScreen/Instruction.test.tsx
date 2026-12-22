@@ -43,4 +43,12 @@ describe('Instruction', () => {
     expect(screen.getByText(/Повторный тап — поворот/)).toBeTruthy();
     expect(screen.queryByText(/С клавиатуры/)).toBeNull();
   });
+
+  it('shows mobile instruction on non-desktop breakpoints', () => {
+    useBreakpointMock.mockReturnValue({ isMobile: false, isTablet: true, isDesktop: false });
+    render(<Instruction />);
+
+    expect(screen.getByText(/Повторный тап — поворот/)).toBeTruthy();
+    expect(screen.queryByText(/С клавиатуры/)).toBeNull();
+  });
 });

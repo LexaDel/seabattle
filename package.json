@@ -26,6 +26,8 @@
     "test:visual": "yarn build && playwright test --project=chromium",
     "test:visual:nobuild": "playwright test --project=chromium",
     "test:visual:update": "yarn build && playwright test --project=chromium --update-snapshots",
+    "test:visual:linux": "node scripts/visual-linux.js",
+    "test:visual:linux:update": "node scripts/visual-linux.js --update",
     "test:visual:report": "playwright show-report",
     "serve:build": "serve -s build -l 4173",
     "server:dev": "yarn workspace @seabattle/server dev",

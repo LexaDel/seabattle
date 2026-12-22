@@ -2,6 +2,7 @@ import type { FC } from 'react';
 
 import { type TurnIndicatorOwner } from '@/entities/game';
 import { PlayerInfoForm } from '@/entities/player';
+import { Checkbox } from '@/shared/ui';
 import { useState } from 'react';
 
 import type { BattleShipGameView } from '../../model';
@@ -79,14 +80,12 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
                 showShips={showOwnShips}
                 onCellClick={shootOwn ? onShot : undefined}
                 headerRight={
-                  <label className="board-show-ships">
-                    <input
-                      type="checkbox"
-                      checked={showOwnShips}
-                      onChange={(e) => setShowOwnShips(e.target.checked)}
-                    />
-                    <span>Показать корабли</span>
-                  </label>
+                  <Checkbox
+                    className="board-show-ships"
+                    label="Показать корабли"
+                    checked={showOwnShips}
+                    onChange={(e) => setShowOwnShips(e.target.checked)}
+                  />
                 }
               />
               <BoardSection
