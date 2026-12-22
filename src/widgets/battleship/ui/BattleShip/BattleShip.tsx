@@ -98,11 +98,7 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
             </div>
           </div>
         </div>
-        <PlayerInfoForm
-          player={player2}
-          active={player2.id === gameView.currentTurnPlayerId}
-          position="right"
-        />
+        <PlayerInfoForm player={player2} active={player2.id === gameView.currentTurnPlayerId} position="right" />
       </div>
       {infoPlayer && (
         <InfoPlayerModal

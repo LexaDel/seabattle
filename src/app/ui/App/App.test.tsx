@@ -99,8 +99,11 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Войти' }));
 
     expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
+    await waitFor(() => {
+      expect(window.location.pathname).toBe('/');
+    });
 
-    await user.click(screen.getByRole('button', { name: /Онлайн/ }));
+    await user.click(await screen.findByRole('button', { name: /Онлайн/ }));
 
     expect(await screen.findByRole('heading', { name: 'Сетевая игра' })).toBeTruthy();
     expect(window.location.pathname).toBe('/online');

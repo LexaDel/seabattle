@@ -5,11 +5,7 @@ const linux = args.includes('--linux');
 const updateArg = args.find(
   (arg) => arg === '--update' || arg.startsWith('--update=') || arg.startsWith('--update-snapshots='),
 );
-const updateSnapshots = updateArg
-  ? updateArg.includes('=')
-    ? updateArg.split('=').slice(1).join('=')
-    : 'all'
-  : null;
+const updateSnapshots = updateArg ? (updateArg.includes('=') ? updateArg.split('=').slice(1).join('=') : 'all') : null;
 
 const playwrightArgs = ['playwright', 'test', '--project=chromium'];
 if (updateSnapshots) {
