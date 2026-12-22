@@ -68,4 +68,30 @@ describe('LocalBattleGame handoff timers', () => {
     expect(screen.getByTestId('current-turn').textContent).toBe('Bob');
     expect(vi.getTimerCount()).toBe(0);
   });
+
+  it('keeps player order after each handoff confirmation', () => {
+    render(<LocalBattleGame players={['Alice', 'Bob']} onBack={() => {}} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Я Alice, мой ход' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Выстрел' }));
+
+    act(() => {
+      vi.advanceTimersByTime(STEP_TIME);
+    });
+
+    expect(screen.getByRole('button', { name: 'Я Bob, мой ход' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Я Bob, мой ход' }));
+    expect(screen.getByTestId('current-turn').textContent).toBe('Bob');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Выстрел' }));
+
+    act(() => {
+      vi.advanceTimersByTime(STEP_TIME);
+    });
+
+    expect(screen.getByRole('button', { name: 'Я Alice, мой ход' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Я Alice, мой ход' }));
+    expect(screen.getByTestId('current-turn').textContent).toBe('Alice');
+    expect(screen.getByRole('button', { name: 'Выстрел' })).toBeTruthy();
+  });
 });
