@@ -180,7 +180,10 @@ describe('socket game with two clients', () => {
 
     await expect(emitAck(guest, 'game:shot', { roomCode: 'ABC23456', x: 0, y: 0 })).rejects.toThrow('Not your turn');
 
-    const target = guestView.ownField.rows.flatMap((row) => row.cells).find((cell) => cell.ship !== -1)!;
+    const allGuestCells = guestView.ownField.rows.flatMap((row) => row.cells);
+    const target = allGuestCells.find(
+      (cell) => cell.ship !== -1 && allGuestCells.filter((candidate) => candidate.ship === cell.ship).length > 1,
+    )!;
     const hostAfterShot = onceEvent<PlayerGameView>(host, 'game:state');
     const guestAfterShot = onceEvent<PlayerGameView>(guest, 'game:state');
     const shot = await emitAck<{ cell: { state: string } }>(host, 'game:shot', {
