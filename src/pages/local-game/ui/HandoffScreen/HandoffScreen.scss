@@ -1,0 +1,98 @@
+﻿@use 'shared/styles/variables' as *;
+
+.handoff {
+  align-items: center;
+  display: flex;
+  justify-content: center;
+  min-height: 60vh;
+  padding: var(--space-6);
+}
+
+.handoff__card {
+  background: var(--surface-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 35%);
+  max-width: 480px;
+  padding: var(--space-7) var(--space-6);
+  text-align: center;
+  width: 100%;
+}
+
+.handoff__icon {
+  animation: handoff-spin 2s ease-in-out infinite;
+  display: inline-block;
+  font-size: 56px;
+  margin-bottom: var(--space-4);
+}
+
+.handoff .handoff__title {
+  margin-bottom: var(--space-3);
+}
+
+.handoff .handoff__text {
+  line-height: 1.6;
+  margin-bottom: var(--space-5);
+}
+
+.handoff__text strong {
+  color: var(--text-primary);
+  font-weight: var(--fw-semibold);
+}
+
+.handoff__progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+  text-align: left;
+}
+
+.handoff__progress-item {
+  align-items: center;
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+  color: var(--text-secondary);
+  display: flex;
+  font-size: var(--fs-base);
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+}
+
+.handoff__progress-item--done {
+  color: var(--text-primary);
+}
+
+.handoff__progress-icon {
+  flex-shrink: 0;
+  font-size: var(--fs-lg);
+  width: 1.25em;
+}
+
+@keyframes handoff-spin {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+
+  50% {
+    transform: rotate(180deg);
+  }
+}
+
+@media (max-width: $breakpoint-sm) {
+  .handoff {
+    min-height: auto;
+    padding: var(--space-4);
+  }
+
+  .handoff__card {
+    padding: var(--space-6) var(--space-4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .handoff__icon {
+    animation: none;
+  }
+}
