@@ -141,6 +141,9 @@ test('placement screen for two players with names', async ({ page }) => {
   await page.getByRole('button', { name: 'Авторасстановка' }).click();
   await page.getByRole('button', { name: 'Начать бой' }).click();
 
+  await expect(page.getByRole('heading', { name: 'Передайте устройство' })).toBeVisible();
+  await page.getByRole('button', { name: /начать расстановку/ }).click();
+
   await expect(page.getByLabel('Имя игрока')).toHaveValue('Player 2');
   await page.getByLabel('Имя игрока').fill('Bob');
   await blurActiveElement(page);

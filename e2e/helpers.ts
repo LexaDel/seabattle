@@ -65,6 +65,7 @@ export async function clickStart(page: Page): Promise<void> {
 
     const battleField = page.locator('.board-pair');
     const placementHeading = page.getByRole('heading', { name: 'Расстановка кораблей' });
+    const handoffHeading = page.getByRole('heading', { name: 'Передайте устройство' });
 
     const reachedBattle = await battleField
       .waitFor({ state: 'visible', timeout: 1500 })
@@ -72,6 +73,13 @@ export async function clickStart(page: Page): Promise<void> {
       .catch(() => false);
     if (reachedBattle) {
       return;
+    }
+
+    const isHandoff = await handoffHeading.isVisible().catch(() => false);
+    if (isHandoff) {
+      await page.getByRole('button', { name: /начать расстановку/ }).click();
+      await expect(placementHeading).toBeVisible();
+      continue;
     }
 
     const stillPlacing = await placementHeading.isVisible().catch(() => false);

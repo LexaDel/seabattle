@@ -54,6 +54,11 @@ test('starts hot-seat flow: mode -> placement -> battle', async ({ page }) => {
   await page.getByRole('button', { name: 'Авторасстановка' }).click();
   await page.getByRole('button', { name: 'Начать бой' }).click();
 
+  await expect(page.getByRole('heading', { name: 'Передайте устройство' })).toBeVisible();
+  await expect(page.getByText('Alice')).toBeVisible();
+  await expect(page.getByText('Player 2')).toBeVisible();
+  await page.getByRole('button', { name: /начать расстановку/ }).click();
+
   await expect(page.getByRole('heading', { name: 'Расстановка кораблей' })).toBeVisible();
   await expect(page.getByLabel('Имя игрока')).toHaveValue('Player 2');
   await page.getByLabel('Имя игрока').fill('Bob');
