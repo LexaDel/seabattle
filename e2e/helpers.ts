@@ -55,40 +55,53 @@ export async function selectDifficulty(page: Page, name: RegExp | string = /Ср
   await expect(page.getByRole('heading', { name: 'Расстановка кораблей' })).toBeVisible();
 }
 
+async function confirmHandoffIfVisible(page: Page): Promise<boolean> {
+  const handoffHeading = page.getByRole('heading', { name: 'Передайте устройство' });
+  const isHandoff = await handoffHeading.isVisible().catch(() => false);
+  if (!isHandoff) {
+    return false;
+  }
+
+  const placementConfirm = page.getByRole('button', { name: /начать расстановку/ });
+  if (await placementConfirm.isVisible().catch(() => false)) {
+    await placementConfirm.click();
+    return true;
+  }
+
+  const turnConfirm = page.getByRole('button', { name: /мой ход/ });
+  if (await turnConfirm.isVisible().catch(() => false)) {
+    await turnConfirm.click();
+    return true;
+  }
+
+  return false;
+}
+
 export async function clickStart(page: Page): Promise<void> {
-  for (let attempt = 0; attempt < 2; attempt += 1) {
-    const startButton = page.getByRole('button', { name: 'Начать бой' });
-    if (await startButton.isDisabled()) {
-      await page.getByRole('button', { name: 'Авторасстановка' }).click();
-    }
-    await startButton.click();
-
+  for (let attempt = 0; attempt < 4; attempt += 1) {
     const battleField = page.locator('.board-pair');
-    const placementHeading = page.getByRole('heading', { name: 'Расстановка кораблей' });
-    const handoffHeading = page.getByRole('heading', { name: 'Передайте устройство' });
-
-    const reachedBattle = await battleField
-      .waitFor({ state: 'visible', timeout: 1500 })
-      .then(() => true)
-      .catch(() => false);
-    if (reachedBattle) {
+    if (await battleField.isVisible().catch(() => false)) {
       return;
     }
 
-    const isHandoff = await handoffHeading.isVisible().catch(() => false);
-    if (isHandoff) {
-      await page.getByRole('button', { name: /начать расстановку/ }).click();
-      await expect(placementHeading).toBeVisible();
+    if (await confirmHandoffIfVisible(page)) {
       continue;
     }
 
-    const stillPlacing = await placementHeading.isVisible().catch(() => false);
-    if (!stillPlacing) {
-      await expect(battleField).toBeVisible();
-      return;
+    const startButton = page.getByRole('button', { name: 'Начать бой' });
+    if (await startButton.isVisible().catch(() => false)) {
+      if (await startButton.isDisabled()) {
+        await page.getByRole('button', { name: 'Авторасстановка' }).click();
+      }
+      await startButton.click();
+      continue;
     }
+
+    await page.waitForTimeout(200);
   }
 
+  // Confirm initial turn handoff in hot-seat battle if present.
+  await confirmHandoffIfVisible(page);
   await expect(page.locator('.board-pair')).toBeVisible();
 }
 
@@ -139,37 +152,49 @@ export async function readShotCounts(panel: Locator): Promise<{ hits: number; mi
 }
 
 async function getShootableEmptyCell(page: Page): Promise<Locator> {
-  const activePlayerName = (await getActivePlayerName(page).innerText()).trim();
-  const player1Name = (
-    (await page
-      .locator('.battle-ship > .player-info-container .player-name, .battle-players-bar__name')
-      .first()
-      .textContent()) ?? ''
-  ).trim();
-  const boardIndex = activePlayerName === player1Name ? 1 : 0;
+  await confirmHandoffIfVisible(page);
 
   return page
     .locator('.board-pair > section')
-    .nth(boardIndex)
+    .nth(1)
     .locator('.cell:not(.hit):not(.miss):not(.sunk):not(.killed)')
     .first();
+}
+
+async function waitForTurnChangeOrGameOver(page: Page, previousPlayerName: string): Promise<void> {
+  const gameOver = page.locator('.game-over');
+  const activePlayer = getActivePlayerName(page);
+  const handoffHeading = page.getByRole('heading', { name: 'Передайте устройство' });
+
+  await expect
+    .poll(async () => {
+      if (await gameOver.isVisible().catch(() => false)) {
+        return true;
+      }
+      if (await handoffHeading.isVisible().catch(() => false)) {
+        return true;
+      }
+      const name = await activePlayer.innerText({ timeout: 500 }).catch(() => '');
+      return name.trim() !== '' && name.trim() !== previousPlayerName;
+    })
+    .toBe(true);
+
+  if (await handoffHeading.isVisible().catch(() => false)) {
+    await confirmHandoffIfVisible(page);
+  }
 }
 
 export async function playUntilSunkShip(page: Page): Promise<Locator> {
   const sunkShip = page.locator('.cell.sunk:not(.ship-single)').first();
   const unshotCells = page.locator('.cell:not(.hit):not(.miss):not(.sunk):not(.killed)');
-  const activePlayer = page
-    .locator(
-      '.player-info-container.active .player-name, .battle-players-bar__player--active .battle-players-bar__name',
-    )
-    .first();
 
   for (let shot = 0; shot < 200; shot++) {
     if ((await sunkShip.count()) > 0) {
       break;
     }
 
-    const activePlayerName = (await activePlayer.innerText()).trim();
+    await confirmHandoffIfVisible(page);
+    const activePlayerName = (await getActivePlayerName(page).innerText()).trim();
     const unshotBefore = await unshotCells.count();
 
     await (await getShootableEmptyCell(page)).click();
@@ -180,9 +205,10 @@ export async function playUntilSunkShip(page: Page): Promise<Locator> {
     }
 
     await page.clock.fastForward(STEP_TIME);
-    await expect.poll(async () => (await activePlayer.innerText()).trim() !== activePlayerName).toBe(true);
+    await waitForTurnChangeOrGameOver(page, activePlayerName);
   }
 
+  await confirmHandoffIfVisible(page);
   await expect(sunkShip).toBeVisible();
 
   return sunkShip;
@@ -190,36 +216,25 @@ export async function playUntilSunkShip(page: Page): Promise<Locator> {
 
 export async function playUntilGameOver(page: Page): Promise<Locator> {
   const gameOver = page.locator('.game-over');
-  const activePlayer = page
-    .locator(
-      '.player-info-container.active .player-name, .battle-players-bar__player--active .battle-players-bar__name',
-    )
-    .first();
   const unshotCells = page.locator('.cell:not(.hit):not(.miss):not(.sunk):not(.killed)');
 
   for (let shot = 0; shot < 200; shot++) {
-    if (await gameOver.isVisible()) {
+    if (await gameOver.isVisible().catch(() => false)) {
       break;
     }
 
-    const activePlayerName = (await activePlayer.innerText()).trim();
+    await confirmHandoffIfVisible(page);
+    const activePlayerName = (await getActivePlayerName(page).innerText()).trim();
     const unshotBefore = await unshotCells.count();
 
     await (await getShootableEmptyCell(page)).click();
     await expect.poll(() => unshotCells.count()).toBeLessThan(unshotBefore);
 
     await page.clock.fastForward(STEP_TIME);
-    await expect
-      .poll(async () => {
-        if (await gameOver.isVisible()) {
-          return true;
-        }
-
-        return (await activePlayer.innerText()).trim() !== activePlayerName;
-      })
-      .toBe(true);
+    await waitForTurnChangeOrGameOver(page, activePlayerName);
   }
 
+  await confirmHandoffIfVisible(page);
   await expect(gameOver).toBeVisible();
 
   return gameOver;

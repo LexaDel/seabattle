@@ -1,14 +1,14 @@
 ﻿import type { FC, ReactNode } from 'react';
 
 import { Button, Card, Typography } from '@/shared/ui';
-import clsx from 'clsx';
+
+import type { HandoffProgressItem } from './HandoffProgressItemRow';
+
+import { HandoffProgressItemRow } from './HandoffProgressItemRow';
 
 import './HandoffScreen.scss';
 
-export interface HandoffProgressItem {
-  label: string;
-  done: boolean;
-}
+export type { HandoffProgressItem };
 
 export interface HandoffScreenProps {
   icon?: string;
@@ -44,15 +44,7 @@ export const HandoffScreen: FC<HandoffScreenProps> = ({
         {progressItems && progressItems.length > 0 ? (
           <div className="handoff__progress" aria-label="Прогресс подготовки">
             {progressItems.map((item) => (
-              <div
-                key={item.label}
-                className={clsx('handoff__progress-item', item.done && 'handoff__progress-item--done')}
-              >
-                <span className="handoff__progress-icon" aria-hidden="true">
-                  {item.done ? '✓' : '○'}
-                </span>
-                <span>{item.label}</span>
-              </div>
+              <HandoffProgressItemRow key={item.label} item={item} />
             ))}
           </div>
         ) : null}

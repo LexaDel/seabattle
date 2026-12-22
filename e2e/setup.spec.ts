@@ -55,8 +55,8 @@ test('starts hot-seat flow: mode -> placement -> battle', async ({ page }) => {
   await page.getByRole('button', { name: 'Начать бой' }).click();
 
   await expect(page.getByRole('heading', { name: 'Передайте устройство' })).toBeVisible();
-  await expect(page.getByText('Alice')).toBeVisible();
-  await expect(page.getByText('Player 2')).toBeVisible();
+  await expect(page.getByText('Alice — флот готов')).toBeVisible();
+  await expect(page.getByText('Player 2 — расстановка кораблей')).toBeVisible();
   await page.getByRole('button', { name: /начать расстановку/ }).click();
 
   await expect(page.getByRole('heading', { name: 'Расстановка кораблей' })).toBeVisible();
@@ -64,6 +64,9 @@ test('starts hot-seat flow: mode -> placement -> battle', async ({ page }) => {
   await page.getByLabel('Имя игрока').fill('Bob');
   await page.getByRole('button', { name: 'Авторасстановка' }).click();
   await page.getByRole('button', { name: 'Начать бой' }).click();
+
+  await expect(page.getByRole('heading', { name: 'Передайте устройство' })).toBeVisible();
+  await page.getByRole('button', { name: /мой ход/ }).click();
 
   await expect(getPlayerPanel(page, 'Alice')).toBeVisible();
   await expect(getPlayerPanel(page, 'Bob')).toBeVisible();

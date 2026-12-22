@@ -12,7 +12,11 @@ describe('HandoffScreen', () => {
     render(
       <HandoffScreen
         title="Передайте устройство"
-        description={<><strong>Игрок 1</strong> расставил корабли.</>}
+        description={
+          <>
+            <strong>Игрок 1</strong> расставил корабли.
+          </>
+        }
         confirmLabel="Я готов"
         onConfirm={onConfirm}
       />,

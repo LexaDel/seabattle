@@ -6,7 +6,6 @@ import {
   freezeClock,
   getActivePlayerName,
   getEnemyFieldCell,
-  getOwnFieldCell,
   getPlayerPanel,
   openHotSeatSetup,
   openVsComputerSetup,
@@ -47,6 +46,9 @@ test('passes the turn to the next player after the step time', async ({ page }) 
 
   await page.clock.fastForward(STEP_TIME);
 
+  await expect(page.getByRole('heading', { name: 'Передайте устройство' })).toBeVisible();
+  await page.getByRole('button', { name: /мой ход/ }).click();
+
   await expect(getActivePlayerName(page)).toHaveText('Player 2');
   await expect(page.locator('.seabattle-field').first()).toBeVisible();
 });
@@ -63,13 +65,17 @@ test('does not allow shooting an already shot cell', async ({ page }) => {
   await firstEnemyCell.click();
   await expect(firstEnemyCell).toHaveClass(/(hit|miss)/);
   await page.clock.fastForward(STEP_TIME);
+  await expect(page.getByRole('heading', { name: 'Передайте устройство' })).toBeVisible();
+  await page.getByRole('button', { name: /мой ход/ }).click();
   await expect(getActivePlayerName(page)).toHaveText('Player 2');
 
   const player2CountsBefore = await readShotCounts(player2);
-  await getOwnFieldCell(page, 1).click();
+  await getEnemyFieldCell(page, 1).click();
   await expect.poll(async () => (await readShotCounts(player2)).total).toBe(player2CountsBefore.total + 1);
 
   await page.clock.fastForward(STEP_TIME);
+  await expect(page.getByRole('heading', { name: 'Передайте устройство' })).toBeVisible();
+  await page.getByRole('button', { name: /мой ход/ }).click();
   await expect(getActivePlayerName(page)).toHaveText('Player 1');
 
   const player1CountsBefore = await readShotCounts(player1);

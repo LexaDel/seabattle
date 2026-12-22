@@ -107,9 +107,12 @@ export function useLocalBattleShip(
 
   const currentPlayer = state[state.gameState] as PlayerInfo;
   const onShot = state.status === STATUS.ATTACK && !currentPlayer.isPC ? cellClick : undefined;
+  const [player1Name] = getPlayerNames(playersProp);
+  const perspectivePlayerId = gameMode === GAME_MODE.USER_VS_USER ? state.gameState : player1Name;
 
   return {
-    gameView: createLocalGameView(state, playersProp),
+    gameView: createLocalGameView(state, playersProp, perspectivePlayerId),
     onShot,
+    perspectivePlayerId,
   };
 }
