@@ -29,7 +29,9 @@ export const Instruction: FC = () => {
         id="placement-hint"
         variant="small"
         color="secondary"
-        className={isHintOpen ? 'placement-screen__tray-hint' : 'placement-screen__tray-hint placement-screen__tray-hint--hidden'}
+        className={
+          isHintOpen ? 'placement-screen__tray-hint' : 'placement-screen__tray-hint placement-screen__tray-hint--hidden'
+        }
       >
         {isDesktop
           ? 'Выберите корабль и нажмите на поле. Повторный клик по выбранному или размещённому кораблю — поворот. Размещённый корабль можно перетащить или убрать за пределы поля. С клавиатуры: стрелки — перемещение, Enter — поставить, Delete — убрать, Esc — отменить.'

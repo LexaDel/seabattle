@@ -15,7 +15,10 @@ interface LocalGameSetupProps {
   initialMode: LocalGameMode;
   players: string[];
   onPlayersChange: (players: string[]) => void;
-  onStartBattle: (difficulty: AiDifficulty | undefined, placements: { player1?: PreparedPlacement; player2?: PreparedPlacement }) => void;
+  onStartBattle: (
+    difficulty: AiDifficulty | undefined,
+    placements: { player1?: PreparedPlacement; player2?: PreparedPlacement },
+  ) => void;
 }
 
 export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, onPlayersChange, onStartBattle }) => {
@@ -58,7 +61,9 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
 
   if (setup.step === LOCAL_GAME_SETUP_STEP.PLACEMENT) {
     const isHotSeat = initialMode === LOCAL_GAME_MODE.HOT_SEAT;
-    const activePlayerName = isHotSeat ? (players[placingPlayerIndex] ?? `Player ${placingPlayerIndex + 1}`) : (players[0] ?? 'Player 1');
+    const activePlayerName = isHotSeat
+      ? (players[placingPlayerIndex] ?? `Player ${placingPlayerIndex + 1}`)
+      : (players[0] ?? 'Player 1');
 
     return (
       <PlacementScreen

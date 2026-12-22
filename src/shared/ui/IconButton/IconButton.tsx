@@ -10,12 +10,7 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(
   ({ children, className, size = 'sm', type = 'button', ...props }, ref) => (
-    <button
-      ref={ref}
-      type={type}
-      className={clsx('ui-icon-button', `ui-icon-button--${size}`, className)}
-      {...props}
-    >
+    <button ref={ref} type={type} className={clsx('ui-icon-button', `ui-icon-button--${size}`, className)} {...props}>
       {children}
     </button>
   ),

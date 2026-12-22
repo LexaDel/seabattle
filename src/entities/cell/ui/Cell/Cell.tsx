@@ -86,8 +86,7 @@ export const Cell: FC<CellProps> = ({
     return <div className={className} data-cell-x={x} data-cell-y={y} aria-hidden="true" />;
   }
 
-  const hasShip =
-    state === 'hit' || state === 'killed' || state === 'sunk' || (showShips && cell.ship >= 0);
+  const hasShip = state === 'hit' || state === 'killed' || state === 'sunk' || (showShips && cell.ship >= 0);
 
   return (
     <button

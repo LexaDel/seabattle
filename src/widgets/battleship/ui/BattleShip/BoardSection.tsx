@@ -16,7 +16,14 @@ type BoardSectionProps = {
   headerRight?: ReactNode;
 };
 
-export const BoardSection: FC<BoardSectionProps> = ({ title, playerID, field, onCellClick, showShips, headerRight }) => (
+export const BoardSection: FC<BoardSectionProps> = ({
+  title,
+  playerID,
+  field,
+  onCellClick,
+  showShips,
+  headerRight,
+}) => (
   <section>
     <div className="board-title-row">
       <Typography as="h2" variant="h3" className="board-title">

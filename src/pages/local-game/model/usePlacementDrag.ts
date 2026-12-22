@@ -1,10 +1,9 @@
 ﻿import type { PointerEvent as ReactPointerEvent } from 'react';
 
+import { ORIENTATION } from '@seabattle/game-core';
 import { useRef, useState } from 'react';
 
 import type { DragSession, UsePlacementDragParams } from './placementDragTypes';
-
-import { ORIENTATION } from '@seabattle/game-core';
 
 import { getPlacedShipInfo } from './getPlacedShipInfo';
 import { getPlacementPreview } from './getPlacementPreview';

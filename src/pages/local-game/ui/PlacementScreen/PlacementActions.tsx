@@ -9,12 +9,7 @@ type PlacementActionsProps = {
   onReady: () => void;
 };
 
-export const PlacementActions: FC<PlacementActionsProps> = ({
-  isReadyDisabled,
-  onAutoPlace,
-  onClear,
-  onReady,
-}) => (
+export const PlacementActions: FC<PlacementActionsProps> = ({ isReadyDisabled, onAutoPlace, onClear, onReady }) => (
   <div className="placement-screen__actions">
     <Button variant="secondary" size="small" onClick={onAutoPlace}>
       Авторасстановка
