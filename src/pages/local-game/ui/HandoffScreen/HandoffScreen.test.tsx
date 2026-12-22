@@ -66,4 +66,21 @@ describe('HandoffScreen', () => {
 
     expect((screen.getByRole('button', { name: 'Готово' }) as HTMLButtonElement).disabled).toBe(true);
   });
+
+  it('focuses confirm button and supports keyboard activation', async () => {
+    const onConfirm = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <HandoffScreen title="Передайте устройство" description="..." confirmLabel="Готово" onConfirm={onConfirm} />,
+    );
+
+    const button = screen.getByRole('button', { name: 'Готово' });
+    expect(document.activeElement).toBe(button);
+
+    await user.keyboard('{Enter}');
+    await user.keyboard('[Space]');
+
+    expect(onConfirm).toHaveBeenCalledTimes(2);
+  });
 });

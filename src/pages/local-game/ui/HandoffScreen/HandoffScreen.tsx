@@ -48,7 +48,7 @@ export const HandoffScreen: FC<HandoffScreenProps> = ({
             ))}
           </div>
         ) : null}
-        <Button variant="primary" size="large" block onClick={onConfirm} disabled={confirmDisabled}>
+        <Button variant="primary" size="large" block onClick={onConfirm} disabled={confirmDisabled} autoFocus>
           {confirmLabel}
         </Button>
       </Card>
