@@ -400,6 +400,7 @@ export function usePlacementBoard(boardRef: RefObject<HTMLDivElement | null>) {
     field,
     hoverCell,
     isDragging: drag.isDragging,
+    isFleetPlaced: placedShipIds.size === ships.size,
     isKeyboardMoving: keyboardMove !== null,
     moveKeyboardMove,
     movePreview,

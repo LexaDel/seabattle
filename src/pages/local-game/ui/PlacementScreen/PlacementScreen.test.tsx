@@ -43,7 +43,7 @@ function renderPlacementScreen() {
 }
 
 describe('PlacementScreen', () => {
-  it('renders placement screen and starts battle', async () => {
+  it('renders placement screen and starts battle when fleet is placed', async () => {
     const user = userEvent.setup();
     const onReady = vi.fn();
     const onPlayersChange = vi.fn();
@@ -58,7 +58,9 @@ describe('PlacementScreen', () => {
     expect((screen.getByRole('button', { name: 'Авторасстановка' }) as HTMLButtonElement).disabled).toBe(false);
     expect((screen.getByRole('button', { name: 'Очистить' }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole('button', { name: /Поворот/ })).toBeTruthy();
+    expect((screen.getByRole('button', { name: 'Начать бой' }) as HTMLButtonElement).disabled).toBe(true);
 
+    await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
     expect(onReady).toHaveBeenCalledTimes(1);

@@ -57,6 +57,7 @@ describe('MainScreen', () => {
 
     expect(screen.getByText('Расстановка кораблей')).toBeTruthy();
 
+    await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
     expect(screen.getByTestId('battle-ship').textContent).toBe('Player 1,computer');
@@ -68,6 +69,7 @@ describe('MainScreen', () => {
 
     expect(screen.getByText('Расстановка кораблей')).toBeTruthy();
 
+    await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
     expect(screen.getByTestId('battle-ship').textContent).toBe('Player 1,Player 2');
@@ -80,6 +82,7 @@ describe('MainScreen', () => {
     renderScreen(LOCAL_GAME_MODE.VS_COMPUTER, onBack);
 
     await user.click(screen.getByRole('button', { name: /Средне/ }));
+    await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
     await user.click(screen.getByRole('button', { name: 'В меню' }));
 

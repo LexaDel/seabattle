@@ -15,13 +15,13 @@ test('creates, joins, readies and starts an online game with two clients', async
     await Promise.all([seedOnlineUser(host, ONLINE_HOST), seedOnlineUser(guest, ONLINE_GUEST)]);
     await Promise.all([openHome(host), openHome(guest)]);
 
-    await host.getByRole('button', { name: /Играть по сети/ }).click();
+    await host.getByRole('button', { name: /Онлайн/ }).click();
     await host.getByRole('button', { name: 'Создать комнату' }).click();
 
     await expect(host.getByText('ABC23456')).toBeVisible();
     await expect(host.getByText('Ожидаем соперника…')).toBeVisible();
 
-    await guest.getByRole('button', { name: /Играть по сети/ }).click();
+    await guest.getByRole('button', { name: /Онлайн/ }).click();
     await guest.getByLabel('Код комнаты').fill('ZZZZ9999');
     await guest.getByRole('button', { name: 'Войти по коду' }).click();
 

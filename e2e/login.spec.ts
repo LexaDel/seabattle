@@ -37,7 +37,7 @@ test('starts a two player hot-seat game', async ({ page }) => {
   await expect(getPlayerPanel(page, 'Player 2')).toBeVisible();
   await expect(getActivePlayerName(page)).toHaveText('Player 1');
   await expect(page.locator('.cell')).toHaveCount(200);
-  await expect(getPlayerPanel(page, 'Player 1').locator('.player-ships')).toContainText('Корабли: 10 из 10');
+  await expect(getPlayerPanel(page, 'Player 1').locator('.player-ships')).toContainText('На плаву: 10 из 10');
   await expect(getPlayerPanel(page, 'Player 1').locator('.ship-tray__item')).toHaveCount(4);
 });
 

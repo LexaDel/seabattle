@@ -72,6 +72,7 @@ export const PlacementScreen: FC<PlacementScreenProps> = ({ players, onPlayersCh
         />
         <PlacementActions
           orientation={board.orientation}
+          isReadyDisabled={!board.isFleetPlaced}
           onAutoPlace={handleAutoPlace}
           onClear={handleClear}
           onToggleOrientation={board.toggleOrientation}

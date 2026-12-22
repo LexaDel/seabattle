@@ -155,12 +155,12 @@ test('keeps the compact player bar stable on a 320px viewport when the turn chan
   await playersBar.getByRole('button', { name: 'Статистика игрока Player 1' }).click();
   const dialog = page.getByRole('dialog', { name: 'Статистика игрока Player 1' });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText('Корабли: 10 из 10');
+  await expect(dialog).toContainText('На плаву: 10 из 10');
   await expect(dialog.locator('.ship-tray__item')).toHaveCount(4);
   await expect(dialog).not.toContainText('Попадания');
   await expect(dialog.locator('table')).toContainText('Промахов');
   await expect(dialog.locator('table')).toContainText('Попаданий');
-  await expect(dialog.locator('table')).toContainText('Сделано ходов');
+  await expect(dialog.locator('table')).toContainText('Точность');
 
   await page.getByRole('button', { name: 'Закрыть' }).click();
   await expect(dialog).toBeHidden();

@@ -118,7 +118,7 @@ test('logs in and logs out', async ({ page }) => {
   await page.getByRole('button', { name: 'Войти', exact: true }).click();
 
   await expect(page.getByText('Alice')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Играть по сети' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: /Онлайн/ })).toBeEnabled();
 
   const storedTokens = await page.evaluate((key) => window.localStorage.getItem(key), STORAGE_KEY);
   expect(storedTokens).toBe(JSON.stringify(OLD_TOKENS));
@@ -214,7 +214,7 @@ test('restores a session, refreshes tokens and resends the verification email', 
 
   await expect(page.getByText('Alice')).toBeVisible();
   await expect(page.getByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Играть по сети' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: /Онлайн/ })).toBeDisabled();
 
   expect(requests.find((request) => request.path === '/api/v1/auth/refresh')?.body).toEqual({
     refreshToken: OLD_TOKENS.refreshToken,
@@ -243,7 +243,7 @@ test('confirms an email via a deep link', async ({ page }) => {
   expect(new URL(page.url()).pathname).toBe('/login');
 
   await page.getByRole('button', { name: '← На главную' }).click();
-  await expect(page.getByRole('button', { name: /Локальная игра/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Против компьютера/ })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe('/');
 });
 

@@ -5,6 +5,7 @@ import { ORIENTATION } from '@seabattle/game-core';
 
 type PlacementActionsProps = {
   orientation: ORIENTATION;
+  isReadyDisabled: boolean;
   onAutoPlace: () => void;
   onClear: () => void;
   onToggleOrientation: () => void;
@@ -13,6 +14,7 @@ type PlacementActionsProps = {
 
 export const PlacementActions: FC<PlacementActionsProps> = ({
   orientation,
+  isReadyDisabled,
   onAutoPlace,
   onClear,
   onToggleOrientation,
@@ -28,7 +30,12 @@ export const PlacementActions: FC<PlacementActionsProps> = ({
     <Button variant="secondary" size="small" title="Повернуть выбранный корабль" onClick={onToggleOrientation}>
       Поворот: {orientation === ORIENTATION.HORIZONTAL ? 'горизонтально' : 'вертикально'}
     </Button>
-    <Button size="large" onClick={onReady}>
+    <Button
+      size="large"
+      onClick={onReady}
+      disabled={isReadyDisabled}
+      title={isReadyDisabled ? 'Расставьте все корабли' : undefined}
+    >
       Начать бой
     </Button>
   </div>

@@ -74,7 +74,7 @@ test('auto places and clears ships on placement screen', async ({ page }) => {
   await page.getByRole('button', { name: 'Очистить' }).click();
   await expect(shipCells).toHaveCount(0);
 
-  await expect(page.getByRole('button', { name: 'Начать бой' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Начать бой' })).toBeDisabled();
 });
 
 test('placement flow: manual placement, invalid intersection, clear and auto place', async ({ page }) => {
@@ -85,7 +85,7 @@ test('placement flow: manual placement, invalid intersection, clear and auto pla
   await page.getByRole('button', { name: /4-палубный/ }).click();
   await page.getByRole('button', { name: 'Клетка А1', exact: true }).click();
   await expect(shipCells).toHaveCount(4);
-  await expect(page.getByRole('status')).toContainText('Корабль поставлен в клетку А1');
+  await expect(page.getByRole('status')).toContainText('Корабль поставлен: А1–Г1');
 
   await page.getByRole('button', { name: /3-палубный/ }).click();
   await page.getByRole('button', { name: 'Клетка А2', exact: true }).click();
@@ -121,7 +121,7 @@ test('places ships with tap-to-place, preview and rotation', async ({ page }) =>
   await expect(fourDeck).toBeDisabled();
   await expect(fourDeck).toHaveAttribute('aria-pressed', 'false');
   await expect(validPreviewCells).toHaveCount(0);
-  await expect(page.getByRole('status')).toContainText('Корабль поставлен в клетку А1');
+  await expect(page.getByRole('status')).toContainText('Корабль поставлен: А1–Г1');
 
   await page.getByRole('button', { name: 'Клетка А1', exact: true }).click();
   await expect(shipCells).toHaveCount(4);
@@ -140,7 +140,7 @@ test('places ships with tap-to-place, preview and rotation', async ({ page }) =>
   await expect(shipCells).toHaveCount(7);
   await expect(threeDeck).toHaveAttribute('aria-pressed', 'false');
   await expect(validPreviewCells).toHaveCount(0);
-  await expect(page.getByRole('status')).toContainText('Корабль поставлен в клетку Е1');
+  await expect(page.getByRole('status')).toContainText('Корабль поставлен: Е1–Е3');
 
   await page.getByRole('button', { name: 'Клетка Е2', exact: true }).click();
   await expect(shipCells).toHaveCount(7);

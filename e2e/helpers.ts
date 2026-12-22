@@ -56,7 +56,11 @@ export async function selectDifficulty(page: Page, name: RegExp | string = /Ср
 }
 
 export async function clickStart(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'Начать бой' }).click();
+  const startButton = page.getByRole('button', { name: 'Начать бой' });
+  if (await startButton.isDisabled()) {
+    await page.getByRole('button', { name: 'Авторасстановка' }).click();
+  }
+  await startButton.click();
   await expect(page.locator('.seabattle-field').first()).toBeVisible();
 }
 
