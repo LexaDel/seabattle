@@ -767,7 +767,7 @@ describe('PlacementScreen', () => {
     expect(container.querySelectorAll('.cell--preview-valid')).toHaveLength(0);
   });
 
-  it('ignores non-mouse pointer drags and cancels on lost pointer capture', async () => {
+  it('supports touch pointer drags and cancels on lost pointer capture', async () => {
     const user = userEvent.setup();
     const { container } = renderPlacementScreen();
 
@@ -783,13 +783,16 @@ describe('PlacementScreen', () => {
     dispatchPointer(root, 'pointermove', { pointerType: 'touch', clientX: 20, clientY: 0 });
     dispatchPointer(root, 'pointerup', { pointerType: 'touch', clientX: 20, clientY: 0 });
 
-    expect(screen.getByRole('button', { name: 'Клетка Б2' }).className).toContain('ship');
+    expect(screen.getByRole('button', { name: 'Клетка Г2' }).className).toContain('ship');
+    expect(screen.getByRole('button', { name: 'Клетка Д2' }).className).toContain('ship');
+    expect(screen.getByRole('button', { name: 'Клетка Е2' }).className).toContain('ship');
 
-    dispatchPointer(startCell, 'pointerdown', { clientX: 0, clientY: 0 });
+    const movedStartCell = screen.getByRole('button', { name: 'Клетка Д2' });
+    dispatchPointer(movedStartCell, 'pointerdown', { clientX: 0, clientY: 0 });
     dispatchPointer(root, 'pointermove', { clientX: 20, clientY: 0 });
     dispatchPointer(root, 'lostpointercapture', { clientX: 20, clientY: 0 });
 
-    expect(screen.getByRole('button', { name: 'Клетка Б2' }).className).toContain('ship');
+    expect(screen.getByRole('button', { name: 'Клетка Г2' }).className).toContain('ship');
     expect(container.querySelectorAll('.cell--preview-valid')).toHaveLength(0);
   });
 });

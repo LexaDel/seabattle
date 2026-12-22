@@ -24,6 +24,7 @@ interface BattleShipProps {
 
 export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectivePlayerId, onBack, backPending }) => {
   const [infoPlayerId, setInfoPlayerId] = useState<string | null>(null);
+  const [showOwnShips, setShowOwnShips] = useState(true);
 
   if (gameView.status !== 'IN_PROGRESS') {
     const summary = getGameOverSummary(gameView, perspectivePlayerId);
@@ -75,12 +76,24 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
                 title="Ваше поле"
                 playerID="own"
                 field={ownField}
+                showShips={showOwnShips}
                 onCellClick={shootOwn ? onShot : undefined}
+                headerRight={
+                  <label className="board-show-ships">
+                    <input
+                      type="checkbox"
+                      checked={showOwnShips}
+                      onChange={(e) => setShowOwnShips(e.target.checked)}
+                    />
+                    <span>Показать корабли</span>
+                  </label>
+                }
               />
               <BoardSection
                 title="Поле соперника"
                 playerID="enemy"
                 field={enemyField}
+                showShips={false}
                 onCellClick={shootEnemy ? onShot : undefined}
               />
             </div>

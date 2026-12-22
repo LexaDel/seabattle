@@ -56,6 +56,7 @@ export const Row: FC<RowProps> = ({
             orientation={segments[index]?.orientation}
             segment={segments[index]?.segment}
             preview={previewState}
+            showShips={showShips}
           />
         );
       })}

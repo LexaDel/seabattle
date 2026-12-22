@@ -4,12 +4,11 @@ import type { FocusEvent as ReactFocusEvent } from 'react';
 import type { FC, KeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 import { Field } from '@/entities/field';
-import { getShipDisplayName, ShipRow } from '@/entities/ship';
-import { Typography } from '@/shared/ui';
 
 import type { PlacementPreview } from '../../model';
 
-import { STANDARD_PLACEMENT_FLEET, usePlacementCounts } from '../../model';
+import { Instruction } from './Instruction';
+import { Tray } from './Tray';
 
 import './PlacementBody.scss';
 
@@ -54,8 +53,6 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
   onCellPointerDown,
   onShipPointerDown,
 }) => {
-  const placedCountBySize = usePlacementCounts(ships, placedShipIds);
-
   const handleSkipToTray = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     onSkipLink();
@@ -98,46 +95,14 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
         aria-label="Корабли для расстановки"
         onKeyDown={onTrayKeyDown}
       >
-        <Typography as="h3" variant="body" weight="semibold" className="placement-screen__tray-title">
-          Корабли
-        </Typography>
-        <Typography
-          as="p"
-          id="placement-hint"
-          variant="small"
-          color="secondary"
-          className="placement-screen__tray-hint"
-        >
-          Нажмите на корабль, затем на поле. Повторный клик по выбранному или размещённому кораблю — поворот.
-          Размещённый корабль можно перетащить мышью или убрать, перетащив за пределы поля. С клавиатуры: стрелки на
-          размещённом корабле — перемещение, Enter — поставить, Delete — убрать, Esc — отменить.
-        </Typography>
-        <div className="placement-screen__tray-list">
-          {STANDARD_PLACEMENT_FLEET.map((group) => {
-            const placedCount = placedCountBySize.get(group.size) ?? 0;
-            const remaining = group.count - placedCount;
-            const availableShip = [...ships.entries()].find(
-              ([id, ship]) => ship.getSize() === group.size && !placedShipIds.has(id),
-            );
-            const selectedShip = selectedShipId === null ? undefined : ships.get(selectedShipId);
-            const isSelected =
-              selectedShipId !== null && selectedShip?.getSize() === group.size && !placedShipIds.has(selectedShipId);
-            const shipId = isSelected ? selectedShipId : availableShip?.[0];
-
-            return (
-              <ShipRow
-                key={group.size}
-                name={getShipDisplayName(group.size)}
-                size={group.size}
-                count={remaining}
-                placed={remaining === 0}
-                selected={isSelected}
-                onClick={shipId === undefined ? undefined : () => onSelectShip(shipId)}
-                onPointerDown={shipId === undefined ? undefined : (event) => onShipPointerDown(event, shipId)}
-              />
-            );
-          })}
-        </div>
+        <Instruction />
+        <Tray
+          ships={ships}
+          placedShipIds={placedShipIds}
+          selectedShipId={selectedShipId}
+          onSelectShip={onSelectShip}
+          onShipPointerDown={onShipPointerDown}
+        />
       </div>
       <p className="placement-screen__sr-only" role="status" aria-live="polite" aria-atomic="true">
         {statusMessage}

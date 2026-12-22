@@ -136,7 +136,7 @@ export function usePlacementDrag({
   };
 
   const onCellPointerDown = (event: ReactPointerEvent<HTMLElement>, x: number, y: number) => {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || sessionRef.current) {
+    if (event.button !== 0 || sessionRef.current) {
       return;
     }
 
@@ -149,7 +149,7 @@ export function usePlacementDrag({
   };
 
   const onShipPointerDown = (event: ReactPointerEvent<HTMLElement>, shipId: number) => {
-    if (event.pointerType !== 'mouse' || event.button !== 0 || sessionRef.current) {
+    if (event.button !== 0 || sessionRef.current) {
       return;
     }
 

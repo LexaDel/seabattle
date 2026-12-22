@@ -26,6 +26,7 @@ export interface CellProps {
   orientation?: ShipOrientation;
   segment?: ShipSegment;
   preview?: CellPreview;
+  showShips?: boolean;
 }
 
 export const Cell: FC<CellProps> = ({
@@ -37,19 +38,22 @@ export const Cell: FC<CellProps> = ({
   orientation,
   segment,
   preview,
+  showShips = false,
 }) => {
   const { x, y, state, highlight } = cell;
+  const isHiddenShip = !showShips && state === 'ship';
+  const displayState = isHiddenShip ? 'empty' : state;
   const interactive = Boolean(onCellClick);
   const isDisabled = disabled || !interactive;
   const className = [
     'cell',
-    state,
-    highlight ? 'highlight' : '',
+    displayState,
+    highlight && !isHiddenShip ? 'highlight' : '',
     interactive ? 'cell--interactive' : '',
     isDisabled && interactive ? 'cell--disabled' : '',
     preview ? `cell--preview-${preview}` : '',
-    orientation ? `ship-${orientation}` : '',
-    segment ? `ship-${segment}` : '',
+    !isHiddenShip && orientation ? `ship-${orientation}` : '',
+    !isHiddenShip && segment ? `ship-${segment}` : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -82,7 +86,8 @@ export const Cell: FC<CellProps> = ({
     return <div className={className} data-cell-x={x} data-cell-y={y} aria-hidden="true" />;
   }
 
-  const hasShip = cell.ship >= 0 || state === 'hit' || state === 'killed';
+  const hasShip =
+    state === 'hit' || state === 'killed' || state === 'sunk' || (showShips && cell.ship >= 0);
 
   return (
     <button

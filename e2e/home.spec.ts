@@ -17,7 +17,7 @@ test('returns from the local game setup to the main menu', async ({ page }) => {
   await page.getByRole('button', { name: /Против компьютера/ }).click();
   await expect(page.getByText('Выберите уровень сложности')).toBeVisible();
 
-  await page.getByRole('button', { name: /На главную/ }).click();
+  await page.getByRole('link', { name: 'Морской бой - на главную' }).click();
   await expect(page.getByRole('button', { name: /Против компьютера/ })).toBeVisible();
 });
 

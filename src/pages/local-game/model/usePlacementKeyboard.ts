@@ -53,7 +53,7 @@ export function usePlacementKeyboard({ board, boardRef }: UsePlacementKeyboardPa
       return;
     }
 
-    const firstShip = tray.querySelector<HTMLButtonElement>('button:not(:disabled)');
+    const firstShip = tray.querySelector<HTMLButtonElement>('button[aria-pressed]:not(:disabled)');
     (firstShip ?? tray).focus();
   };
 

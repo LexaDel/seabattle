@@ -7,9 +7,15 @@ import { Cell } from './Cell';
 
 describe('Cell', () => {
   it('renders the cell state as a class', () => {
-    const { container } = render(<Cell cell={makeCell({ state: CELL_STATE.SHIP })} />);
+    const { container } = render(<Cell cell={makeCell({ state: CELL_STATE.SHIP })} showShips />);
 
     expect(container.firstElementChild?.className).toBe('cell ship');
+  });
+
+  it('hides ship state when ships are not shown', () => {
+    const { container } = render(<Cell cell={makeCell({ state: CELL_STATE.SHIP, ship: 1 })} />);
+
+    expect(container.firstElementChild?.className).toBe('cell empty');
   });
 
   it('adds the highlight class when the cell is highlighted', () => {

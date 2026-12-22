@@ -2,7 +2,7 @@
 import type { FC } from 'react';
 
 import { APP_PATHS } from '@/app/router';
-import { Button, PageHeader } from '@/shared/ui';
+import { PageHeader } from '@/shared/ui';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
@@ -70,14 +70,7 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
 
   return (
     <div className="local-game">
-      <PageHeader
-        title="Локальная игра"
-        actions={
-          <Button variant="secondary" size="small" onClick={() => navigate(APP_PATHS.home, { replace: true })}>
-            ← На главную
-          </Button>
-        }
-      />
+      <PageHeader title="Локальная игра" />
       <LocalGameSetup
         initialMode={state.mode}
         players={players}
