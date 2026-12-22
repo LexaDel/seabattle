@@ -25,7 +25,10 @@
     border-color: var(--cell-hover-border);
   }
 
-  &.ship {
+  &.ship,
+  &.ship-single,
+  &.ship-horizontal,
+  &.ship-vertical {
     background: var(--ship-bg);
     border-color: var(--ship-border);
     border-width: var(--ship-border-width);

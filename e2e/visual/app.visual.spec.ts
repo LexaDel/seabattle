@@ -144,6 +144,15 @@ test('placement screen for two players with names', async ({ page }) => {
   await expect(page).toHaveScreenshot('placement-two-players.png', { fullPage: true });
 });
 
+test('placement screen after auto placement', async ({ page }) => {
+  await openHotSeatSetup(page);
+  await page.getByRole('button', { name: 'Авторасстановка' }).click();
+  await expect(page.locator('.placement-screen .cell[class*="ship-"]')).toHaveCount(20);
+  await blurActiveElement(page);
+
+  await expect(page).toHaveScreenshot('placement-auto-placed.png', { fullPage: true });
+});
+
 test('game board for two players', async ({ page }) => {
   await openHotSeatSetup(page);
   await clickStart(page);

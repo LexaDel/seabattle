@@ -14,6 +14,7 @@ export interface FieldProps {
   playerID?: string;
   field: RowView[];
   onCellClick?: (x: number, y: number) => void;
+  showShips?: boolean;
 }
 
 const LETTERS = 'АБВГДЕЖЗИК';
@@ -22,7 +23,7 @@ function getColumnLabel(index: number): string {
   return LETTERS[index] ?? String(index + 1);
 }
 
-export const Field: FC<FieldProps> = ({ playerID = 'bot', field, onCellClick }) => {
+export const Field: FC<FieldProps> = ({ playerID = 'bot', field, onCellClick, showShips = false }) => {
   const className = `seabattle-field player-${playerID}`;
   const columnCount = field[0]?.cells.length ?? field.length;
 
@@ -45,7 +46,7 @@ export const Field: FC<FieldProps> = ({ playerID = 'bot', field, onCellClick }) 
           <div className="field-coord field-coord--row" aria-hidden="true">
             {rowIndex + 1}
           </div>
-          <Row cells={row.cells} onCellClick={onCellClick} field={field} />
+          <Row cells={row.cells} onCellClick={onCellClick} field={field} showShips={showShips} />
         </Fragment>
       ))}
     </div>

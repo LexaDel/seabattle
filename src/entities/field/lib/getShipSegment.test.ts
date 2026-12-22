@@ -5,12 +5,18 @@ import { getShipSegment } from './getShipSegment';
 const empty = (x: number, y: number) => ({ x, y, state: 'empty', ship: -1, highlight: false });
 const ship = (x: number, y: number, id: number, state = 'ship') => ({ x, y, state, ship: id, highlight: false });
 
+// Real field convention: field[x].cells[y] = cell(x,y)
 const makeField = () => {
-  // 4x1 horizontal ship at y=0, x=0..3; single ship at y=2,x=0; vertical at x=5,y=0..2
+  // 4-cell horizontal ship id=1 at y=0, x=0..3
+  // 3-cell vertical ship id=2 at x=5, y=0..2
+  // single ship id=3 at x=0, y=2
   return [
-    { x: 0, cells: [ship(0, 0, 1), ship(1, 0, 1), ship(2, 0, 1), ship(3, 0, 1), empty(4, 0), ship(5, 0, 2)] },
-    { x: 1, cells: [empty(0, 1), empty(1, 1), empty(2, 1), empty(3, 1), empty(4, 1), ship(5, 1, 2)] },
-    { x: 2, cells: [ship(0, 2, 3), empty(1, 2), empty(2, 2), empty(3, 2), empty(4, 2), ship(5, 2, 2)] },
+    { x: 0, cells: [ship(0, 0, 1), empty(0, 1), ship(0, 2, 3)] },
+    { x: 1, cells: [ship(1, 0, 1), empty(1, 1), empty(1, 2)] },
+    { x: 2, cells: [ship(2, 0, 1), empty(2, 1), empty(2, 2)] },
+    { x: 3, cells: [ship(3, 0, 1), empty(3, 1), empty(3, 2)] },
+    { x: 4, cells: [empty(4, 0), empty(4, 1), empty(4, 2)] },
+    { x: 5, cells: [ship(5, 0, 2), ship(5, 1, 2), ship(5, 2, 2)] },
   ];
 };
 
@@ -40,15 +46,15 @@ describe('getShipSegment', () => {
 
   it('treats hit/sunk cells as ship segments', () => {
     const field = makeField();
-    field[0].cells[1] = { x: 1, y: 0, state: 'hit', ship: 1, highlight: false };
+    field[1].cells[0] = { x: 1, y: 0, state: 'hit', ship: 1, highlight: false };
     expect(getShipSegment(field, 1, 0)).toEqual({ orientation: 'horizontal', segment: 'middle' });
   });
 
   it('handles ships on field edges', () => {
     const field = [
-      { x: 0, cells: [ship(0, 0, 1), ship(1, 0, 1), empty(2, 0)] },
-      { x: 1, cells: [empty(0, 1), empty(1, 1), empty(2, 1)] },
-      { x: 2, cells: [empty(0, 2), empty(1, 2), ship(2, 2, 2)] },
+      { x: 0, cells: [ship(0, 0, 1), empty(0, 1), empty(0, 2)] },
+      { x: 1, cells: [ship(1, 0, 1), empty(1, 1), empty(1, 2)] },
+      { x: 2, cells: [empty(2, 0), empty(2, 1), ship(2, 2, 2)] },
     ];
 
     expect(getShipSegment(field, 0, 0)).toEqual({ orientation: 'horizontal', segment: 'start' });
@@ -59,8 +65,8 @@ describe('getShipSegment', () => {
   it('does not merge adjacent cells that belong to different ships', () => {
     // Two different ships placed next to each other horizontally (invalid in game rules, but segment calc must stay local)
     const field = [
-      { x: 0, cells: [ship(0, 0, 1), ship(1, 0, 2), empty(2, 0)] },
-      { x: 1, cells: [empty(0, 1), empty(1, 1), empty(2, 1)] },
+      { x: 0, cells: [ship(0, 0, 1), empty(0, 1)] },
+      { x: 1, cells: [ship(1, 0, 2), empty(1, 1)] },
     ];
 
     expect(getShipSegment(field, 0, 0)).toEqual({ orientation: 'single', segment: 'single' });

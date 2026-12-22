@@ -62,10 +62,17 @@ test('starts hot-seat flow: mode -> placement -> battle', async ({ page }) => {
   await expect(page.locator('.cell')).toHaveCount(200);
 });
 
-test('shows placement actions and keeps unimplemented actions disabled', async ({ page }) => {
+test('auto places and clears ships on placement screen', async ({ page }) => {
   await openHotSeatSetup(page);
 
-  await expect(page.getByRole('button', { name: 'Авторасстановка' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Очистить' })).toBeDisabled();
+  const shipCells = page.locator('.placement-screen .cell[class*="ship-"]');
+  await expect(shipCells).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Авторасстановка' }).click();
+  await expect(shipCells).toHaveCount(20);
+
+  await page.getByRole('button', { name: 'Очистить' }).click();
+  await expect(shipCells).toHaveCount(0);
+
   await expect(page.getByRole('button', { name: 'Начать бой' })).toBeEnabled();
 });

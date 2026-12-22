@@ -16,10 +16,11 @@ export interface RowProps {
   cells: CellView[];
   onCellClick?: (x: number, y: number) => void;
   field?: RowView[];
+  showShips?: boolean;
 }
 
-export const Row: FC<RowProps> = ({ cells, onCellClick, field }) => {
-  const segments = useShipSegment(field ?? [{ x: 0, cells }], cells);
+export const Row: FC<RowProps> = ({ cells, onCellClick, field, showShips = false }) => {
+  const segments = useShipSegment(field ?? [{ x: 0, cells }], cells, showShips);
 
   return (
     <div className="row">

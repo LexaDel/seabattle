@@ -23,8 +23,8 @@ describe('PlacementScreen', () => {
     expect(screen.getByText('Корабли')).toBeTruthy();
     expect(screen.getByText('4-палубный')).toBeTruthy();
     expect(screen.getByText('1-палубный')).toBeTruthy();
-    expect((screen.getByRole('button', { name: 'Авторасстановка' }) as HTMLButtonElement).disabled).toBe(true);
-    expect((screen.getByRole('button', { name: 'Очистить' }) as HTMLButtonElement).disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Авторасстановка' }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole('button', { name: 'Очистить' }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole('button', { name: /Поворот/ })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
@@ -56,5 +56,21 @@ describe('PlacementScreen', () => {
     await user.click(rotate);
 
     expect(screen.getByRole('button', { name: /Поворот/ }).textContent).toContain('вертикально');
+  });
+
+  it('auto places and clears ships on the field', async () => {
+    const user = userEvent.setup();
+    const { container } = render(
+      <PlacementScreen players={['Player 1']} onPlayersChange={vi.fn()} onReady={vi.fn()} />,
+    );
+
+    const shipCells = () => container.querySelectorAll('.cell[class*="ship-"]');
+    expect(shipCells().length).toBe(0);
+
+    await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
+    expect(shipCells().length).toBe(20);
+
+    await user.click(screen.getByRole('button', { name: 'Очистить' }));
+    expect(shipCells().length).toBe(0);
   });
 });

@@ -1,12 +1,20 @@
 import type { FC } from 'react';
 
-import { Field } from '@/entities/field';
-import { getShipDisplayName, ShipRow } from '@/entities/ship';
-import { Button, Card, Input, PageHeader, Typography } from '@/shared/ui';
-import { createField, ORIENTATION, SIZE_FIELD } from '@seabattle/game-core';
+import { Card, PageHeader } from '@/shared/ui';
+import {
+  CELL_STATE,
+  createField,
+  createShips,
+  fillRandom,
+  listOfShip,
+  ORIENTATION,
+  SIZE_FIELD,
+} from '@seabattle/game-core';
 import { useState } from 'react';
 
-import { STANDARD_PLACEMENT_FLEET } from '../../model';
+import { PlacementActions } from './PlacementActions';
+import { PlacementBody } from './PlacementBody';
+import { PlacementPanel } from './PlacementPanel';
 
 import './PlacementScreen.scss';
 
@@ -17,8 +25,9 @@ interface PlacementScreenProps {
 }
 
 export const PlacementScreen: FC<PlacementScreenProps> = ({ players, onPlayersChange, onReady }) => {
-  const [field] = useState(() => createField(SIZE_FIELD));
+  const [field, setField] = useState(() => createField(SIZE_FIELD));
   const [orientation, setOrientation] = useState<ORIENTATION>(ORIENTATION.HORIZONTAL);
+  const [isFleetPlaced, setIsFleetPlaced] = useState(false);
 
   const handleNameChange = (index: number, value: string) => {
     const nextPlayers = [...players];
@@ -26,62 +35,43 @@ export const PlacementScreen: FC<PlacementScreenProps> = ({ players, onPlayersCh
     onPlayersChange(nextPlayers);
   };
 
+  const handleAutoPlace = () => {
+    const nextField = createField(SIZE_FIELD);
+    const ships = createShips(listOfShip);
+    fillRandom(nextField, ships);
+    for (const row of nextField) {
+      for (const cell of row.cells) {
+        if (cell.ship !== -1) {
+          cell.state = CELL_STATE.SHIP;
+        }
+      }
+    }
+    setField(nextField);
+    setIsFleetPlaced(true);
+  };
+
+  const handleClear = () => {
+    setField(createField(SIZE_FIELD));
+    setIsFleetPlaced(false);
+  };
+
+  const handleToggleOrientation = () => {
+    setOrientation((current) => (current === ORIENTATION.HORIZONTAL ? ORIENTATION.VERTICAL : ORIENTATION.HORIZONTAL));
+  };
+
   return (
     <div className="placement-screen">
       <PageHeader title="Расстановка кораблей" subtitle="Расставьте корабли на поле" />
       <Card className="placement-screen__panel">
-        <div className="placement-screen__names">
-          {players.map((name, index) => (
-            <Input
-              key={index}
-              label={players.length > 1 ? `Игрок ${index + 1}` : 'Имя игрока'}
-              value={name}
-              onChange={(event) => handleNameChange(index, event.target.value)}
-              maxLength={24}
-              autoComplete="off"
-            />
-          ))}
-        </div>
-
-        <div className="placement-screen__body">
-          <div className="board placement-screen__board">
-            <Field field={field} />
-          </div>
-
-          <div className="placement-screen__tray" aria-label="Корабли для расстановки">
-            <Typography as="h3" variant="body" weight="semibold" className="placement-screen__tray-title">
-              Корабли
-            </Typography>
-            <div className="placement-screen__tray-list">
-              {STANDARD_PLACEMENT_FLEET.map((group) => (
-                <ShipRow key={group.size} name={getShipDisplayName(group.size)} size={group.size} count={group.count} />
-              ))}
-            </div>
-          </div>
-        </div>
-
-        <div className="placement-screen__actions">
-          <Button variant="secondary" size="small" disabled>
-            Авторасстановка
-          </Button>
-          <Button variant="secondary" size="small" disabled>
-            Очистить
-          </Button>
-          <Button
-            variant="secondary"
-            size="small"
-            onClick={() =>
-              setOrientation((current) =>
-                current === ORIENTATION.HORIZONTAL ? ORIENTATION.VERTICAL : ORIENTATION.HORIZONTAL,
-              )
-            }
-          >
-            Поворот: {orientation === ORIENTATION.HORIZONTAL ? 'горизонтально' : 'вертикально'}
-          </Button>
-          <Button size="large" onClick={onReady}>
-            Начать бой
-          </Button>
-        </div>
+        <PlacementPanel players={players} onNameChange={handleNameChange} />
+        <PlacementBody field={field} isFleetPlaced={isFleetPlaced} />
+        <PlacementActions
+          orientation={orientation}
+          onAutoPlace={handleAutoPlace}
+          onClear={handleClear}
+          onToggleOrientation={handleToggleOrientation}
+          onReady={onReady}
+        />
       </Card>
     </div>
   );
