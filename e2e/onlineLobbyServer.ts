@@ -66,13 +66,16 @@ export async function seedOnlineUser(page: Page, user: User): Promise<void> {
   });
 }
 
-export async function startOnlineLobbyServer(): Promise<{ close: () => Promise<void> }> {
+export async function startOnlineLobbyServer(placementTimeoutMs = 60_000): Promise<{ close: () => Promise<void> }> {
   const httpServer = createServer();
   const io = new Server(httpServer, {
     cors: { origin: '*', methods: ['GET', 'POST'] },
   });
   let view = createRoomView([LOBBY_HOST]);
   let gameViews = new Map<string, PlayerGameView>();
+  let placementDeadline: string | null = null;
+  const readyPlayerIds = new Set<string>();
+  let placementTimeout: NodeJS.Timeout | null = null;
 
   io.use((socket, next) => {
     const token = socket.handshake.auth.token;
@@ -118,7 +121,12 @@ export async function startOnlineLobbyServer(): Promise<{ close: () => Promise<v
       io.to(view.roomCode).emit('room:state', view);
     });
 
-    socket.on('room:start', (_payload: unknown, ack: Ack) => {
+    function startBattle(): void {
+      if (placementTimeout !== null) {
+        clearTimeout(placementTimeout);
+        placementTimeout = null;
+      }
+
       const startedAt = new Date().toISOString();
       const game = {
         roomCode: view.roomCode,
@@ -138,12 +146,44 @@ export async function startOnlineLobbyServer(): Promise<{ close: () => Promise<v
         [ONLINE_HOST.id, createPlayerGameView({ game, ownField: createFieldView(), enemyField: createFieldView() })],
         [ONLINE_GUEST.id, createPlayerGameView({ game, ownField: createFieldView(), enemyField: createFieldView() })],
       ]);
-      view = { ...view, status: 'IN_PROGRESS', startedAt, game };
-      ack({ success: true, data: view });
+      view = { ...view, status: 'IN_PROGRESS', placement: null, startedAt, game };
       io.to(view.roomCode).emit('room:state', view);
 
       for (const [userId, playerView] of gameViews) {
         io.to(userId).emit(GAME_EVENTS.STATE, playerView);
+      }
+    }
+
+    socket.on('room:start', (_payload: unknown, ack: Ack) => {
+      readyPlayerIds.clear();
+      if (placementTimeout !== null) {
+        clearTimeout(placementTimeout);
+      }
+      placementDeadline = new Date(Date.now() + placementTimeoutMs).toISOString();
+      view = { ...view, status: 'PENDING', placement: { deadline: placementDeadline, readyPlayerIds: [] } };
+      ack({ success: true, data: view });
+      io.to(view.roomCode).emit('room:state', view);
+      placementTimeout = setTimeout(startBattle, placementTimeoutMs);
+    });
+
+    socket.on('room:placement', (_payload: unknown, ack: Ack) => {
+      const userId = socket.data.userId as string;
+
+      if (view.status !== 'PENDING' || view.placement === null) {
+        ack({ success: false, message: 'Placement phase is not active' });
+        return;
+      }
+
+      readyPlayerIds.add(userId);
+      view = {
+        ...view,
+        placement: { deadline: view.placement.deadline, readyPlayerIds: [...readyPlayerIds] },
+      };
+      ack({ success: true, data: view });
+      io.to(view.roomCode).emit('room:state', view);
+
+      if (readyPlayerIds.has(ONLINE_HOST.id) && readyPlayerIds.has(ONLINE_GUEST.id)) {
+        startBattle();
       }
     });
 
@@ -200,6 +240,10 @@ export async function startOnlineLobbyServer(): Promise<{ close: () => Promise<v
   return {
     close: () =>
       new Promise<void>((resolve) => {
+        if (placementTimeout !== null) {
+          clearTimeout(placementTimeout);
+          placementTimeout = null;
+        }
         io.close(() => resolve());
       }),
   };

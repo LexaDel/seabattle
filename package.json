@@ -35,7 +35,7 @@
     "build-storybook": "storybook build",
     "test:storybook": "test-storybook --index-json",
     "test:visual:update": "node scripts/visual.js --update",
-    "test:visual:update-all": "node scripts/visual.js --update=all --linux"
+    "test:visual:update-all": "node scripts/visual.js --update=all"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",
