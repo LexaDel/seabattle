@@ -7,8 +7,8 @@ import { Field } from '@/entities/field';
 
 import type { PlacementPreview } from '../../model';
 
-import { Instruction } from './Instruction';
-import { Tray } from './Tray';
+import { Instruction } from '../Instruction';
+import { Tray } from '../Tray';
 
 import './PlacementBody.scss';
 

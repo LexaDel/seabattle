@@ -1,7 +1,7 @@
 import type { PlayerGameView, RoomView } from '@seabattle/game-protocol';
 
 import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '@/test/onlineLobbyTestUtils';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -13,7 +13,7 @@ interface LobbyMock {
   gameView: PlayerGameView | null;
   restoreCode: string | null;
   error: string | null;
-  pendingAction: 'create' | 'join' | 'ready' | 'start' | 'leave' | 'shot' | 'reconnect' | null;
+  pendingAction: 'create' | 'join' | 'ready' | 'start' | 'leave' | 'shot' | 'reconnect' | 'placement' | null;
   currentUserId: string;
   createRoom: ReturnType<typeof vi.fn>;
   joinRoom: ReturnType<typeof vi.fn>;
@@ -22,6 +22,7 @@ interface LobbyMock {
   leaveRoom: ReturnType<typeof vi.fn>;
   surrenderRoom: ReturnType<typeof vi.fn>;
   takeShot: ReturnType<typeof vi.fn>;
+  submitPlacement: ReturnType<typeof vi.fn>;
   reconnectRoom: ReturnType<typeof vi.fn>;
   dismissRestore: ReturnType<typeof vi.fn>;
   retryConnection: ReturnType<typeof vi.fn>;
@@ -42,6 +43,7 @@ const lobby = vi.hoisted((): LobbyMock => ({
   leaveRoom: vi.fn(),
   surrenderRoom: vi.fn(),
   takeShot: vi.fn(),
+  submitPlacement: vi.fn(),
   reconnectRoom: vi.fn(),
   dismissRestore: vi.fn(),
   retryConnection: vi.fn(),
@@ -52,6 +54,7 @@ vi.mock('../../../../features/online-lobby/model/useOnlineLobby', () => ({ useOn
 describe('OnlineLobbyScreen', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.useRealTimers();
     Object.assign(lobby, {
       connectionStatus: 'online',
       room: null,
@@ -275,5 +278,94 @@ describe('OnlineLobbyScreen', () => {
     await waitFor(() => {
       expect(onBack).toHaveBeenCalledTimes(1);
     });
+  });
+
+  it('shows placement editor for an unconfirmed player during placement phase', async () => {
+    const user = userEvent.setup();
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2099-01-01T12:02:00.000Z', readyPlayerIds: [] },
+    });
+
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Расстановка кораблей' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Готово' })).toBeTruthy();
+    expect(screen.queryByText('Флот готов')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
+    await user.click(screen.getByRole('button', { name: 'Готово' }));
+
+    expect(lobby.submitPlacement).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows waiting handoff for a confirmed player during placement phase', async () => {
+    const user = userEvent.setup();
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2099-01-01T12:02:00.000Z', readyPlayerIds: ['user-1'] },
+    });
+
+    const { container } = render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Флот готов' })).toBeTruthy();
+    expect(screen.getByText('Ожидаем, пока соперник расставит корабли')).toBeTruthy();
+    expect(screen.getByText('Вы — флот готов')).toBeTruthy();
+    expect(screen.getByText('Соперник — расставляет корабли')).toBeTruthy();
+    expect(screen.getByRole('timer', { name: 'Осталось времени на расстановку' })).toBeTruthy();
+    expect(container.querySelector('.seabattle-field')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Готово' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Покинуть комнату' }));
+    expect(lobby.leaveRoom).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows both players as ready on waiting handoff when readyPlayerIds contains both', () => {
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2099-01-01T12:02:00.000Z', readyPlayerIds: ['user-1', 'user-2'] },
+    });
+
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    expect(screen.getByText('Вы — флот готов')).toBeTruthy();
+    expect(screen.getByText('Соперник — флот готов')).toBeTruthy();
+  });
+
+  it('keeps waiting for authoritative state at zero without switching to battle locally', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse('2026-01-01T12:00:00.000Z'));
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2026-01-01T12:00:01.000Z', readyPlayerIds: ['user-1'] },
+    });
+
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+
+    expect(screen.getByRole('heading', { name: 'Флот готов' })).toBeTruthy();
+    expect(screen.getByRole('timer', { name: 'Осталось времени на расстановку' }).textContent).toBe('00:00');
+    expect(screen.getByText('Время вышло. Ожидаем ответ сервера.')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Расстановка кораблей' })).toBeNull();
+    expect(lobby.submitPlacement).not.toHaveBeenCalled();
+
+    vi.useRealTimers();
+  });
+
+  it('keeps placement editor visible while placement submission is pending', () => {
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2099-01-01T12:02:00.000Z', readyPlayerIds: ['user-1'] },
+    });
+    lobby.pendingAction = 'placement';
+
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Расстановка кораблей' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Отправляем…' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Флот готов' })).toBeNull();
   });
 });

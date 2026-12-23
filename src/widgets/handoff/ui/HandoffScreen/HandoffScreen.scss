@@ -1,4 +1,4 @@
-﻿@use 'shared/styles/variables' as *;
+@use 'shared/styles/variables' as *;
 
 .handoff {
   align-items: center;
@@ -46,6 +46,18 @@
   gap: var(--space-2);
   margin-bottom: var(--space-5);
   text-align: left;
+}
+
+.handoff__timer {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+
+.handoff__secondary-action {
+  margin-top: var(--space-3);
 }
 
 .handoff__progress-item {

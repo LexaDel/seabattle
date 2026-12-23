@@ -1,7 +1,10 @@
 import type { FC } from 'react';
 
 import { OnlineGame } from '@/features/online-game';
-import { OnlineLobbyView, useOnlineLobby } from '@/features/online-lobby';
+import { OnlineLobbyView, OnlinePlacementScreen, useOnlineLobby } from '@/features/online-lobby';
+import { useCountdown } from '@/shared/lib';
+import { Button, CountdownTimer } from '@/shared/ui';
+import { HandoffScreen } from '@/widgets/handoff';
 import { useState } from 'react';
 
 interface OnlineLobbyScreenProps {
@@ -24,11 +27,14 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
     leaveRoom,
     surrenderRoom,
     takeShot,
+    submitPlacement,
     reconnectRoom,
     dismissRestore,
     retryConnection,
   } = useOnlineLobby();
   const [roomCode, setRoomCode] = useState('');
+  const placementDeadline = room?.placement?.deadline ?? null;
+  const placementRemainingSeconds = useCountdown(placementDeadline);
 
   const isOnline = connectionStatus === 'online';
 
@@ -63,6 +69,54 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
         onShot={canShoot ? takeShot : undefined}
         onBack={() => void handleLeave()}
         backPending={pendingAction === 'leave'}
+      />
+    );
+  }
+
+  if (room?.placement) {
+    const isPlacementPending = pendingAction === 'placement';
+    const isPlacementConfirmed = room.placement.readyPlayerIds.includes(currentUserId);
+
+    if (isPlacementConfirmed && !isPlacementPending) {
+      const opponent = room.players.find((player) => player.id !== currentUserId);
+      const isOpponentReady = opponent ? room.placement.readyPlayerIds.includes(opponent.id) : false;
+
+      return (
+        <HandoffScreen
+          title="Флот готов"
+          description="Ожидаем, пока соперник расставит корабли"
+          progressItems={[
+            { label: 'Вы — флот готов', done: true },
+            {
+              label: isOpponentReady ? 'Соперник — флот готов' : 'Соперник — расставляет корабли',
+              done: isOpponentReady,
+            },
+          ]}
+          timer={
+            <CountdownTimer
+              label="Осталось времени на расстановку"
+              remainingSeconds={placementRemainingSeconds}
+              status={placementRemainingSeconds === 0 ? 'Время вышло. Ожидаем ответ сервера.' : null}
+            />
+          }
+          secondaryAction={
+            <Button variant="secondary" onClick={() => void handleLeave()}>
+              Покинуть комнату
+            </Button>
+          }
+        />
+      );
+    }
+
+    return (
+      <OnlinePlacementScreen
+        players={room.players}
+        currentUserId={currentUserId}
+        isOnline={isOnline}
+        isSubmitting={isPlacementPending}
+        error={error}
+        placementDeadline={room.placement.deadline}
+        onReady={(placement) => void submitPlacement(placement)}
       />
     );
   }

@@ -1,4 +1,5 @@
-﻿import { render, screen } from '@testing-library/react';
+import { CountdownTimer } from '@/shared/ui';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -82,5 +83,33 @@ describe('HandoffScreen', () => {
     await user.keyboard('[Space]');
 
     expect(onConfirm).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders waiting timer and secondary action without confirmation', async () => {
+    const onLeave = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <HandoffScreen
+        title="Флот готов"
+        description="Ожидаем, пока соперник расставит корабли"
+        progressItems={[
+          { label: 'Вы — флот готов', done: true },
+          { label: 'Соперник — расставляет корабли', done: false },
+        ]}
+        timer={<CountdownTimer label="Осталось времени на расстановку" remainingSeconds={120} />}
+        secondaryAction={
+          <button type="button" onClick={onLeave}>
+            Покинуть комнату
+          </button>
+        }
+      />,
+    );
+
+    expect(screen.getByRole('timer', { name: 'Осталось времени на расстановку' }).textContent).toBe('02:00');
+    expect(screen.queryByRole('button', { name: /Готово|Я .*начать/ })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Покинуть комнату' }));
+    expect(onLeave).toHaveBeenCalledTimes(1);
   });
 });

@@ -12,6 +12,8 @@ export { IconButton } from './IconButton';
 export type { IconButtonProps } from './IconButton';
 export { Card } from './Card';
 export type { CardProps } from './Card';
+export { CountdownTimer } from './CountdownTimer';
+export type { CountdownTimerProps } from './CountdownTimer';
 export { Checkbox } from './Checkbox';
 export type { CheckboxProps } from './Checkbox';
 export { DifficultyCard } from './DifficultyCard';

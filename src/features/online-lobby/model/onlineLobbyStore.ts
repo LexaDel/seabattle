@@ -3,7 +3,16 @@ import type { PlayerGameView, RoomView } from '@seabattle/game-protocol';
 import { create } from 'zustand';
 
 export type LobbyConnectionStatus = 'connecting' | 'online' | 'error';
-export type LobbyPendingAction = 'create' | 'join' | 'ready' | 'start' | 'leave' | 'shot' | 'reconnect' | null;
+export type LobbyPendingAction =
+  | 'create'
+  | 'join'
+  | 'ready'
+  | 'start'
+  | 'leave'
+  | 'shot'
+  | 'reconnect'
+  | 'placement'
+  | null;
 
 interface OnlineLobbyState {
   connectionStatus: LobbyConnectionStatus;

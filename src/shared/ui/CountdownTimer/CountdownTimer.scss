@@ -1,0 +1,16 @@
+.ui-countdown-timer {
+  align-items: center;
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.ui-countdown-timer__value {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+
+.ui-countdown-timer__status {
+  margin: 0;
+  text-align: center;
+}
