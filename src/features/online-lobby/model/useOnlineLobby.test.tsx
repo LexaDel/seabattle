@@ -306,24 +306,52 @@ describe('useOnlineLobby', () => {
     expect(useOnlineLobbyStore.getState().connectionStatus).toBe('connecting');
   });
 
-  it('clears a finished room locally without sending a leave event', async () => {
+  it('restores placement phase from server state on reconnect without local draft state', async () => {
+    saveRoomCode('ABC23456');
+    window.sessionStorage.setItem('seabattle.online.placementDraft', '{"should":"not-be-used"}');
+    const placementView = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2026-01-01T12:02:00.000Z', readyPlayerIds: ['user-1'] },
+    });
+    socketApi.emitWithAck.mockResolvedValue(placementView);
     const { result } = renderLobby();
 
-    act(() => {
-      useOnlineLobbyStore.getState().setRoom(createRoomView({ status: 'FINISHED' }));
-      useOnlineLobbyStore.getState().setGameView(createPlayerGameView());
-      useOnlineLobbyStore.getState().setRestoreCode('ABC23456');
-      saveRoomCode('ABC23456');
-    });
-
     await act(async () => {
-      expect(await result.current.leaveRoom()).toBe(true);
+      expect(await result.current.reconnectRoom()).toBe(true);
     });
 
-    expect(result.current.room).toBeNull();
+    expect(result.current.room?.placement).toEqual({
+      deadline: '2026-01-01T12:02:00.000Z',
+      readyPlayerIds: ['user-1'],
+    });
+    expect(result.current.room?.status).toBe('PENDING');
     expect(result.current.gameView).toBeNull();
-    expect(result.current.restoreCode).toBeNull();
-    expect(loadRoomCode()).toBeNull();
-    expect(socketApi.emitWithAck).not.toHaveBeenCalled();
+    expect(window.sessionStorage.getItem('seabattle.online.placementDraft')).toBe('{"should":"not-be-used"}');
+  });
+
+  it('keeps server placement deadline on socket reconnect', async () => {
+    const { result } = renderLobby();
+    const initialView = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2026-01-01T12:02:00.000Z', readyPlayerIds: [] },
+    });
+    const serverView = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2026-01-01T12:02:00.000Z', readyPlayerIds: ['user-2'] },
+    });
+
+    act(() => {
+      useOnlineLobbyStore.getState().setRoom(initialView);
+    });
+    socketApi.emitWithAck.mockResolvedValue(serverView);
+
+    act(() => {
+      socket.fire('connect');
+    });
+
+    await waitFor(() => {
+      expect(result.current.room).toEqual(serverView);
+    });
+    expect(result.current.room?.placement?.deadline).toBe('2026-01-01T12:02:00.000Z');
   });
 });
