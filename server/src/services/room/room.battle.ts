@@ -24,6 +24,34 @@ export interface ShotOutcome {
   winnerId: string | null;
 }
 
+/**
+ * Returns the PlayerInfo whose field the given user is shooting at.
+ * In the game-core model a PlayerInfo stores the target field, not the owner's field.
+ */
+export function getTargetPlayer(battle: BattleState, userId: string): PlayerInfo {
+  const player = battle.players.get(userId);
+
+  if (!player) {
+    throw new ApiError('Player state is not initialized', 500);
+  }
+
+  return player;
+}
+
+/**
+ * Returns the PlayerInfo that contains the given user's own field.
+ * Because of the game-core model this is stored under the opponent's entry.
+ */
+export function getOwnFieldSource(battle: BattleState, userId: string, opponentId: string): PlayerInfo {
+  const player = battle.players.get(opponentId);
+
+  if (!player) {
+    throw new ApiError('Player state is not initialized', 500);
+  }
+
+  return player;
+}
+
 export function createBattle(
   game: GameWithPlayers,
   player1Placement: PreparedPlacement,
@@ -34,6 +62,8 @@ export function createBattle(
   }
 
   const players = new Map<string, PlayerInfo>();
+  // In the game-core model a PlayerInfo stores the field this player is shooting at,
+  // not the player's own field. This matches the local game setup in createInitialState.
   players.set(game.player1Id, createPlayer(game.player1Id, player2Placement.field, player2Placement.ships));
   players.set(game.player2Id, createPlayer(game.player2Id, player1Placement.field, player1Placement.ships));
 
@@ -63,19 +93,15 @@ export function applyShot(meta: RoomMeta, userId: string, coordinate: Coordinate
   }
 
   assertCoordinate(coordinate);
-  const shooter = battle.players.get(userId);
+  const targetPlayer = getTargetPlayer(battle, userId);
 
-  if (!shooter) {
-    throw new ApiError('Player state is not initialized', 500);
-  }
-
-  if (!checkCoordinate(shooter.field, coordinate)) {
+  if (!checkCoordinate(targetPlayer.field, coordinate)) {
     throw new ApiError('Cell is out of bounds or has already been targeted', 400);
   }
 
-  const cell = shooter.field[coordinate.x].cells[coordinate.y];
-  const result = ply(cell, shooter, battle.currentTurnUserId);
-  highlightRiskCells(shooter.field, cell);
+  const cell = targetPlayer.field[coordinate.x].cells[coordinate.y];
+  const result = ply(cell, targetPlayer, battle.currentTurnUserId);
+  highlightRiskCells(targetPlayer.field, cell);
   battle.message = result.message;
 
   if (result.winner) {

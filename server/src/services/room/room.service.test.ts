@@ -26,6 +26,7 @@ import {
   startGame,
   surrenderGame,
 } from '../game/game.service.js';
+import { getOwnFieldSource, getTargetPlayer } from './room.battle.js';
 import { RoomService } from './room.service.js';
 
 const createGameState = (overrides: Partial<Record<string, unknown>> = {}) => ({
@@ -368,12 +369,11 @@ describe('RoomService', () => {
       expect(meta.game.status).toBe('IN_PROGRESS');
       expect(meta.placement).toBeUndefined();
       expect(meta.placementTimer).toBeUndefined();
-      expect(meta.battle?.players.get('user-1')?.field).toBe(confirmedPlacement.field);
-      expect(meta.battle?.players.get('user-1')?.ships).toBe(confirmedPlacement.ships);
+      expect(getTargetPlayer(meta.battle!, 'user-1').field).toBe(confirmedPlacement.field);
+      expect(getTargetPlayer(meta.battle!, 'user-1').ships).toBe(confirmedPlacement.ships);
       expect(
-        meta.battle?.players
-          .get('user-2')
-          ?.field.flatMap((row) => row.cells)
+        getOwnFieldSource(meta.battle!, 'user-2', 'user-1')
+          .field.flatMap((row) => row.cells)
           .filter((cell) => cell.ship !== -1),
       ).toHaveLength(20);
       expect(listener).toHaveBeenCalledTimes(1);
@@ -623,12 +623,11 @@ describe('RoomService', () => {
       expect(startGame).toHaveBeenCalledTimes(1);
       expect(meta.game.status).toBe('IN_PROGRESS');
       expect(meta.pause).toBeUndefined();
-      expect(meta.battle?.players.get('user-2')?.field).toBe(confirmedPlacement.field);
-      expect(meta.battle?.players.get('user-2')?.ships).toBe(confirmedPlacement.ships);
+      expect(getTargetPlayer(meta.battle!, 'user-2').field).toBe(confirmedPlacement.field);
+      expect(getTargetPlayer(meta.battle!, 'user-2').ships).toBe(confirmedPlacement.ships);
       expect(
-        meta.battle?.players
-          .get('user-1')
-          ?.field.flatMap((row) => row.cells)
+        getOwnFieldSource(meta.battle!, 'user-1', 'user-2')
+          .field.flatMap((row) => row.cells)
           .filter((cell) => cell.ship !== -1),
       ).toHaveLength(20);
     } finally {
