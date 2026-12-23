@@ -1076,10 +1076,6 @@ describe('RoomService', () => {
     await startBattle(service);
 
     const player2View = service.getPlayerGameView('ABC23456', 'user-2')!;
-    const player1View = service.getPlayerGameView('ABC23456', 'user-1')!;
-    const emptyCellForGuest = player1View.ownField.rows
-      .flatMap((row) => row.cells)
-      .find((cell) => cell.ship === -1 && cell.state === 'empty')!;
     const ownShips = player2View.ownFleet.ships;
     const ownFieldCells = player2View.ownField.rows.flatMap((row) => row.cells);
     const findShipCells = (shipId: number) => ownFieldCells.filter((cell) => cell.ship === shipId);

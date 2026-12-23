@@ -1,14 +1,7 @@
 import type { BattleShipGameView } from '@/widgets/battleship';
-import type { PreparedPlacement, RandomFn } from '@seabattle/game-core';
+import type { PreparedPlacement } from '@seabattle/game-core';
 
-import {
-  createField,
-  createRandom,
-  createShips,
-  fillRandom,
-  listOfShip,
-  STEP_TIME,
-} from '@seabattle/game-core';
+import { createField, createRandom, createShips, fillRandom, listOfShip, STEP_TIME } from '@seabattle/game-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 

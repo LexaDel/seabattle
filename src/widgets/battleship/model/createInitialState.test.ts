@@ -72,7 +72,7 @@ describe('createInitialState', () => {
   });
 
   it('normalizes prepared placement field state so AI sees ships as empty targets', () => {
-    const preparedField = createInitialState(['Alice']).Alice.field;
+    const preparedField = (createInitialState(['Alice']).Alice as PlayerInfo).field;
     preparedField.forEach((row) =>
       row.cells.forEach((cell) => {
         if (cell.ship !== -1) {
@@ -81,7 +81,9 @@ describe('createInitialState', () => {
       }),
     );
 
-    const state = createInitialState(['Alice'], undefined, { player1: { field: preparedField, ships: createShips(listOfShip) } });
+    const state = createInitialState(['Alice'], undefined, {
+      player1: { field: preparedField, ships: createShips(listOfShip) },
+    });
     const alice = state.Alice as PlayerInfo;
 
     const shipCells = alice.field.flatMap((row) => row.cells.filter((cell) => cell.ship !== -1));
