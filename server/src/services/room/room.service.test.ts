@@ -653,6 +653,39 @@ describe('RoomService', () => {
     }
   });
 
+  it('returns the remaining player to the lobby when the guest leaves during placement', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      const meta = internals.store.get('ABC23456')!;
+      vi.mocked(leavePendingGame).mockResolvedValue(createGameState() as never);
+
+      const result = await service.leaveRoom('ABC23456', 'user-2', 'socket-2');
+
+      expect(result.closed).toBe(false);
+      if (!result.closed) {
+        expect(result.view.placement).toBeNull();
+        expect(result.view.players).toHaveLength(1);
+        expect(result.view.players[0]).toMatchObject({ id: 'user-1', ready: true });
+      }
+      expect(meta.placement).toBeUndefined();
+      expect(meta.placementTimer).toBeUndefined();
+      expect(meta.ready.has('user-2')).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(startGame).not.toHaveBeenCalled();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
   it('rejects invalid ship placement on the server', async () => {
     await startPlacementPhase(service);
 

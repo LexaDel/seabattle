@@ -325,6 +325,8 @@ export class RoomService {
 
     meta.game = updatedGame;
     meta.ready.delete(userId);
+    this.clearPlacementTimer(meta);
+    meta.placement = undefined;
     return { closed: false, view: toRoomView(meta) };
   }
 
