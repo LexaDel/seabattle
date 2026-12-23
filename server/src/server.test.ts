@@ -87,11 +87,15 @@ describe('server', () => {
     const response = await fetch(`http://localhost:${port}/api/v1/health`);
 
     expect(response.status).toBe(200);
-    const body = (await response.json()) as { status: string; version: string; timestamp: string };
-    expect(body.status).toBe('ok');
-    expect(typeof body.version).toBe('string');
-    expect(body.version).toMatch(/^\d+\.\d+\.\d+$/);
-    expect(typeof body.timestamp).toBe('string');
+    const body = (await response.json()) as {
+      success: boolean;
+      data: { status: string; version: string; timestamp: string };
+    };
+    expect(body.success).toBe(true);
+    expect(body.data.status).toBe('ok');
+    expect(typeof body.data.version).toBe('string');
+    expect(body.data.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(typeof body.data.timestamp).toBe('string');
   });
 
   it('trusts the first proxy hop for client IP rate limits', () => {
