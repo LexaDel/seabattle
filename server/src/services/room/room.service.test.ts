@@ -620,6 +620,39 @@ describe('RoomService', () => {
     }
   });
 
+  it('returns the current placement deadline and readyPlayerIds on reconnect', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      const submitted = await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+      const deadline = submitted.placement!.deadline;
+      service.disconnectSocket('socket-1');
+      service.disconnectSocket('socket-2');
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      const confirmedView = await service.reconnectRoom('ABC23456', 'user-1', 'socket-3');
+      const unconfirmedView = await service.reconnectRoom('ABC23456', 'user-2', 'socket-4');
+
+      expect(confirmedView.placement).toEqual({
+        deadline,
+        readyPlayerIds: ['user-1'],
+      });
+      expect(unconfirmedView.placement).toEqual({
+        deadline,
+        readyPlayerIds: ['user-1'],
+      });
+      expect(confirmedView.status).toBe('PENDING');
+      expect(confirmedView.game).toBeNull();
+      expect(JSON.stringify(confirmedView)).not.toContain('orientation');
+      expect(JSON.stringify(unconfirmedView)).not.toContain('ships');
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
   it('rejects invalid ship placement on the server', async () => {
     await startPlacementPhase(service);
 
