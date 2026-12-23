@@ -36,6 +36,7 @@ export function createServerInstance(): Server {
   app.use(express.json());
 
   app.get(`/api/${env.API_VERSION}/health`, healthHandler);
+  app.get('/', healthHandler);
   app.use(`/api/${env.API_VERSION}/auth`, authRoutes);
   app.use(errorHandler);
 
