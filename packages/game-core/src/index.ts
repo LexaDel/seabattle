@@ -7,6 +7,8 @@ export { createField } from './field/createField';
 export { ORIENTATION, SIZE_FIELD } from './field/field.constants';
 export type { Place, Row } from './field/field.types';
 export { fillRandom } from './field/fillRandom';
+export { getShipPlacement } from './field/getShipPlacement';
+export type { ShipPlacement } from './field/getShipPlacement';
 export { placeShip } from './field/placeShip';
 
 export { createShips, listOfShip, Ship } from './ship/ship';

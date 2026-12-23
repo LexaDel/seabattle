@@ -1,19 +1,20 @@
-import type { Coordinate, RandomFn } from '@seabattle/game-core';
+import type { Coordinate, PreparedPlacement, RandomFn } from '@seabattle/game-core';
 import type {
   GameStateEvent,
   GameStateView,
   LeaveRoomResult,
+  PlacementPayload,
   PlayerGameView,
   RoomView,
   ShotResult,
 } from '@seabattle/game-protocol';
 
-import { random } from '@seabattle/game-core';
+import { createField, createShips, fillRandom, listOfShip, random, SIZE_FIELD } from '@seabattle/game-core';
 
 import type { GameStateListener, RoomClosedListener, RoomStateListener } from './room.model.js';
 
-import { logger } from '../logger.js';
-import { ApiError } from '../utils/ApiError.js';
+import { logger } from '../../logger.js';
+import { ApiError } from '../../utils/ApiError.js';
 import {
   cleanupExpiredRooms,
   closeGame,
@@ -24,7 +25,7 @@ import {
   leavePendingGame,
   startGame,
   surrenderGame,
-} from './game.service.js';
+} from '../game/game.service.js';
 import {
   advanceTurnAfterTimeout,
   applyShot,
@@ -33,30 +34,17 @@ import {
   pauseBattle,
   resumeBattle,
 } from './room.battle.js';
+import {
+  PLACEMENT_TIMEOUT_MS,
+  RECONNECT_TIMEOUT_MS,
+  ROOM_CLEANUP_INTERVAL_MS,
+  ROOM_TTL_MS,
+  TURN_TIMEOUT_MS,
+} from './room.constants.js';
 import { assertParticipant, createRoomMeta, getOpponentId, normalizeRoomCode, type RoomMeta } from './room.model.js';
+import { toPreparedPlacement } from './room.placement.js';
 import { RoomStore } from './room.store.js';
 import { buildGameStateEvents, buildPlayerGameView, toGameStateView, toRoomView } from './room.view.js';
-
-export const ROOM_TTL_MS = 15 * 60 * 1000;
-export const ROOM_CLEANUP_INTERVAL_MS = 60 * 1000;
-export const TURN_TIMEOUT_MS = 30 * 1000;
-export const RECONNECT_TIMEOUT_MS = 15 * 60 * 1000;
-
-export type {
-  FieldCellView,
-  FieldCellState,
-  FieldRowView,
-  FieldView,
-  GamePlayerView,
-  GameStateEvent,
-  GameStateView,
-  LeaveRoomResult,
-  PlayerGameView,
-  RoomPlayerView,
-  RoomView,
-  ShotResult,
-} from '@seabattle/game-protocol';
-export type { BattleState, GameStateListener, RoomMeta, RoomStateListener, SocketMembership } from './room.model.js';
 
 export class RoomService {
   private readonly store = new RoomStore();
@@ -70,7 +58,8 @@ export class RoomService {
     private readonly cleanupIntervalMs = ROOM_CLEANUP_INTERVAL_MS,
     private readonly turnTimeoutMs = TURN_TIMEOUT_MS,
     private readonly reconnectTimeoutMs = RECONNECT_TIMEOUT_MS,
-    private readonly rng: RandomFn = random,
+    readonly placementTimeoutMs = PLACEMENT_TIMEOUT_MS,
+    readonly rng: RandomFn = random,
   ) {}
 
   setGameStateListener(listener: GameStateListener): void {
@@ -107,7 +96,7 @@ export class RoomService {
   async setReady(roomCode: string, userId: string, ready: boolean): Promise<RoomView> {
     const meta = await this.getActiveMeta(roomCode);
 
-    if (meta.game.status !== 'PENDING') {
+    if (meta.game.status !== 'PENDING' || meta.placement) {
       throw new ApiError('Game has already started', 409);
     }
 
@@ -124,7 +113,7 @@ export class RoomService {
       throw new ApiError('Only the room host can start the game', 403);
     }
 
-    if (game.status !== 'PENDING') {
+    if (game.status !== 'PENDING' || meta.placement) {
       throw new ApiError('Game has already started', 409);
     }
 
@@ -136,11 +125,143 @@ export class RoomService {
       throw new ApiError('Both players must be ready', 400);
     }
 
-    meta.game = await startGame(game.id);
-    meta.battle = createBattle(meta.game, this.rng);
+    meta.placement = {
+      deadline: Date.now() + this.placementTimeoutMs,
+      placements: new Map(),
+      finishing: false,
+    };
+    this.schedulePlacementTimer(meta);
+    return toRoomView(meta);
+  }
+
+  async submitPlacement(roomCode: string, userId: string, payload: PlacementPayload): Promise<RoomView> {
+    const meta = await this.getActiveMeta(roomCode);
+    assertParticipant(meta.game, userId);
+
+    if (meta.game.status !== 'PENDING' || !meta.placement || meta.placement.finishing) {
+      throw new ApiError('Placement phase is not active', 409);
+    }
+
+    if (meta.placement.placements.has(userId)) {
+      throw new ApiError('Placement has already been submitted', 409);
+    }
+
+    meta.placement.placements.set(userId, toPreparedPlacement(payload));
+    await this.startBattleIfPlacementsReady(meta);
+    return toRoomView(meta);
+  }
+
+  private async startBattleIfPlacementsReady(meta: RoomMeta): Promise<void> {
+    const placement = meta.placement;
+
+    if (!placement || !meta.game.player2Id) {
+      return;
+    }
+
+    const player1Placement = placement.placements.get(meta.game.player1Id);
+    const player2Placement = placement.placements.get(meta.game.player2Id);
+
+    if (!player1Placement || !player2Placement) {
+      return;
+    }
+
+    await this.startBattleFromPlacements(meta, placement, placement.deadline, player1Placement, player2Placement);
+  }
+
+  private async startBattleFromPlacements(
+    meta: RoomMeta,
+    placement: NonNullable<RoomMeta['placement']>,
+    expectedDeadline: number,
+    player1Placement: PreparedPlacement,
+    player2Placement: PreparedPlacement,
+  ): Promise<void> {
+    if (
+      meta.placement !== placement ||
+      placement.deadline !== expectedDeadline ||
+      placement.finishing ||
+      meta.game.status !== 'PENDING'
+    ) {
+      return;
+    }
+
+    placement.finishing = true;
+    this.clearPlacementTimer(meta);
+    meta.game = await startGame(meta.game.id);
+    meta.battle = createBattle(meta.game, player1Placement, player2Placement);
+    meta.placement = undefined;
     this.scheduleTurn(meta);
     this.emitGameState(meta);
-    return toRoomView(meta);
+  }
+
+  private schedulePlacementTimer(meta: RoomMeta): void {
+    this.clearPlacementTimer(meta);
+
+    const placement = meta.placement;
+
+    if (!placement) {
+      return;
+    }
+
+    const expectedDeadline = placement.deadline;
+    const timer: NodeJS.Timeout = setTimeout(
+      () => {
+        if (meta.placementTimer === timer) {
+          meta.placementTimer = undefined;
+        }
+
+        void this.expirePlacement(meta, placement, expectedDeadline).catch((error: unknown) => {
+          logger.error('Failed to finish placement phase by timeout', {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      },
+      Math.max(0, expectedDeadline - Date.now()),
+    );
+    meta.placementTimer = timer;
+    timer.unref();
+  }
+
+  private async expirePlacement(
+    meta: RoomMeta,
+    expectedPlacement: NonNullable<RoomMeta['placement']>,
+    expectedDeadline: number,
+  ): Promise<void> {
+    if (
+      meta.placement !== expectedPlacement ||
+      expectedPlacement.deadline !== expectedDeadline ||
+      expectedPlacement.finishing ||
+      meta.game.status !== 'PENDING' ||
+      !meta.game.player2Id
+    ) {
+      return;
+    }
+
+    const placements = new Map(expectedPlacement.placements);
+
+    for (const userId of [meta.game.player1Id, meta.game.player2Id]) {
+      if (!placements.has(userId)) {
+        const field = createField(SIZE_FIELD);
+        const ships = createShips(listOfShip);
+        fillRandom(field, ships, this.rng);
+        placements.set(userId, { field, ships });
+      }
+    }
+
+    const player1Placement = placements.get(meta.game.player1Id);
+    const player2Placement = placements.get(meta.game.player2Id);
+
+    if (!player1Placement || !player2Placement) {
+      return;
+    }
+
+    await this.startBattleFromPlacements(meta, expectedPlacement, expectedDeadline, player1Placement, player2Placement);
+  }
+
+  private clearPlacementTimer(meta: RoomMeta): void {
+    if (meta.placementTimer) {
+      clearTimeout(meta.placementTimer);
+      meta.placementTimer = undefined;
+    }
   }
 
   async takeShot(roomCode: string, userId: string, coordinate: Coordinate): Promise<ShotResult> {
@@ -204,6 +325,8 @@ export class RoomService {
 
     meta.game = updatedGame;
     meta.ready.delete(userId);
+    this.clearPlacementTimer(meta);
+    meta.placement = undefined;
     return { closed: false, view: toRoomView(meta) };
   }
 
@@ -271,6 +394,7 @@ export class RoomService {
     for (const meta of this.store.values()) {
       this.clearTurnTimer(meta);
       this.clearDisconnectPause(meta);
+      this.clearPlacementTimer(meta);
     }
   }
 
@@ -310,6 +434,7 @@ export class RoomService {
     if (meta) {
       this.clearTurnTimer(meta);
       this.clearDisconnectPause(meta);
+      this.clearPlacementTimer(meta);
     }
 
     this.store.remove(roomCode);

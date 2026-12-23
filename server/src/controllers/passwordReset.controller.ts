@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import { requestPasswordReset, resetPassword } from '../services/passwordReset.service.js';
+import { requestPasswordReset, resetPassword } from '../services/auth/passwordReset.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { formatZodIssues } from '../utils/validation.js';
 import { forgotPasswordSchema, resetPasswordSchema } from '../validation/auth.schema.js';

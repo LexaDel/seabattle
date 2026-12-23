@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../prisma.js', () => {
+vi.mock('../../prisma.js', () => {
   const mockPrisma = {
     user: {
       findUnique: vi.fn(),
@@ -20,8 +20,8 @@ vi.mock('../prisma.js', () => {
   return { prisma: mockPrisma };
 });
 
-import { prisma } from '../prisma.js';
-import { ApiError } from '../utils/ApiError.js';
+import { prisma } from '../../prisma.js';
+import { ApiError } from '../../utils/ApiError.js';
 import {
   cleanupExpiredRooms,
   closeGame,

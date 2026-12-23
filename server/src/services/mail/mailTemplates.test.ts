@@ -4,7 +4,7 @@ const mockEnv = vi.hoisted(() => ({
   APP_URL: 'https://seabattle.example.com',
 }));
 
-vi.mock('../config/env.js', () => ({ env: mockEnv }));
+vi.mock('../../config/env.js', () => ({ env: mockEnv }));
 
 import {
   buildPasswordResetLink,

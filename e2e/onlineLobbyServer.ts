@@ -215,6 +215,7 @@ function createRoomView(players: RoomView['players']): RoomView {
     finishedAt: null,
     expiresAt: null,
     game: null,
+    placement: null,
   };
 }
 

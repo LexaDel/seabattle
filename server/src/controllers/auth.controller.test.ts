@@ -2,14 +2,14 @@ import type { Request, Response } from 'express';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../services/auth.service.js', () => ({
+vi.mock('../services/auth/auth.service.js', () => ({
   login: vi.fn(),
   logout: vi.fn(),
   refresh: vi.fn(),
   getUserById: vi.fn(),
 }));
 
-import { getUserById, login, logout, refresh } from '../services/auth.service.js';
+import { getUserById, login, logout, refresh } from '../services/auth/auth.service.js';
 import { loginController, logoutController, meController, refreshController } from './auth.controller.js';
 
 const createResponse = (): Response =>

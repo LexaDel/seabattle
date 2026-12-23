@@ -78,6 +78,7 @@ export function createRoomView(overrides: Partial<RoomView> = {}): RoomView {
     finishedAt: null,
     expiresAt: null,
     game: null,
+    placement: null,
     ...overrides,
   };
 }

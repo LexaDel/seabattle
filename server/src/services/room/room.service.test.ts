@@ -1,6 +1,7 @@
+import { createRandom, getShipPlacement, ORIENTATION } from '@seabattle/game-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./game.service.js', () => ({
+vi.mock('../game/game.service.js', () => ({
   cleanupExpiredRooms: vi.fn(),
   closeGame: vi.fn(),
   createGame: vi.fn(),
@@ -12,6 +13,8 @@ vi.mock('./game.service.js', () => ({
   surrenderGame: vi.fn(),
 }));
 
+import type { RoomMeta } from './room.model.js';
+
 import {
   cleanupExpiredRooms,
   closeGame,
@@ -22,7 +25,7 @@ import {
   leavePendingGame,
   startGame,
   surrenderGame,
-} from './game.service.js';
+} from '../game/game.service.js';
 import { RoomService } from './room.service.js';
 
 const createGameState = (overrides: Partial<Record<string, unknown>> = {}) => ({
@@ -48,12 +51,39 @@ const withPlayers = (overrides: Partial<Record<string, unknown>> = {}) =>
     ...overrides,
   });
 
-async function startBattle(service: RoomService): Promise<void> {
+const VALID_SHIPS = [
+  { id: 9, x: 0, y: 0, orientation: 'horizontal' },
+  { id: 7, x: 5, y: 0, orientation: 'horizontal' },
+  { id: 8, x: 0, y: 2, orientation: 'horizontal' },
+  { id: 4, x: 5, y: 2, orientation: 'horizontal' },
+  { id: 5, x: 8, y: 2, orientation: 'horizontal' },
+  { id: 6, x: 0, y: 4, orientation: 'vertical' },
+  { id: 0, x: 3, y: 5, orientation: 'horizontal' },
+  { id: 1, x: 6, y: 6, orientation: 'horizontal' },
+  { id: 2, x: 9, y: 9, orientation: 'horizontal' },
+  { id: 3, x: 3, y: 9, orientation: 'horizontal' },
+] as const;
+
+const VALID_PAYLOAD = { roomCode: 'ABC23456', ships: VALID_SHIPS };
+
+async function startPlacementPhase(service: RoomService): Promise<void> {
   await service.createRoom('user-1', 'socket-1');
   await service.joinRoom('ABC23456', 'user-2', 'socket-2');
   await service.setReady('ABC23456', 'user-1', true);
   await service.setReady('ABC23456', 'user-2', true);
   await service.startRoom('ABC23456', 'user-1');
+}
+
+async function flushPromises(): Promise<void> {
+  for (let index = 0; index < 5; index += 1) {
+    await Promise.resolve();
+  }
+}
+
+async function startBattle(service: RoomService): Promise<void> {
+  await startPlacementPhase(service);
+  await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+  await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
 }
 
 describe('RoomService', () => {
@@ -110,6 +140,23 @@ describe('RoomService', () => {
     expect(view.players[1].connected).toBe(true);
   });
 
+  it('returns a restored PENDING room to the lobby with reset readiness and no placement', async () => {
+    vi.mocked(getGameByRoomCode).mockResolvedValue(withPlayers() as never);
+
+    const view = await service.reconnectRoom('ABC23456', 'user-2', 'socket-2');
+
+    expect(view.status).toBe('PENDING');
+    expect(view.game).toBeNull();
+    expect(view.placement).toBeNull();
+    expect(view.players).toEqual([
+      { id: 'user-1', displayName: 'Host', ready: false, connected: false },
+      { id: 'user-2', displayName: 'Guest', ready: false, connected: true },
+    ]);
+
+    const hostView = await service.setReady('ABC23456', 'user-1', true);
+    expect(hostView.players[0].ready).toBe(true);
+  });
+
   it('updates readiness in both directions', async () => {
     await service.createRoom('user-1', 'socket-1');
 
@@ -124,11 +171,8 @@ describe('RoomService', () => {
   });
 
   it('rejects readiness after the game has started', async () => {
+    vi.mocked(createGame).mockResolvedValue(withPlayers({ status: 'IN_PROGRESS' }) as never);
     await service.createRoom('user-1', 'socket-1');
-    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
-    await service.setReady('ABC23456', 'user-1', true);
-    await service.setReady('ABC23456', 'user-2', true);
-    await service.startRoom('ABC23456', 'user-1');
 
     await expect(service.setReady('ABC23456', 'user-1', true)).rejects.toThrow('already started');
   });
@@ -151,21 +195,523 @@ describe('RoomService', () => {
     await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('Both players must be ready');
   });
 
-  it('starts the game when both players are ready', async () => {
+  it('rejects readiness changes after the placement phase starts', async () => {
     await service.createRoom('user-1', 'socket-1');
     await service.joinRoom('ABC23456', 'user-2', 'socket-2');
     await service.setReady('ABC23456', 'user-1', true);
     await service.setReady('ABC23456', 'user-2', true);
+    await service.startRoom('ABC23456', 'user-1');
 
-    const view = await service.startRoom('ABC23456', 'user-1');
+    await expect(service.setReady('ABC23456', 'user-1', false)).rejects.toThrow('already started');
+    await expect(service.setReady('ABC23456', 'user-2', false)).rejects.toThrow('already started');
+  });
 
+  it('rejects starting the placement phase twice', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+    await service.startRoom('ABC23456', 'user-1');
+
+    await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('already started');
+  });
+
+  it('starts the placement phase when both players are ready without starting the battle', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await service.createRoom('user-1', 'socket-1');
+      await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+      await service.setReady('ABC23456', 'user-1', true);
+      await service.setReady('ABC23456', 'user-2', true);
+
+      const view = await service.startRoom('ABC23456', 'user-1');
+
+      expect(view.status).toBe('PENDING');
+      expect(view.game).toBeNull();
+      expect(view.placement).toEqual({
+        deadline: new Date(Date.now() + 5_000).toISOString(),
+        readyPlayerIds: [],
+      });
+      expect(startGame).not.toHaveBeenCalled();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('accepts a placement in the active placement phase without exposing coordinates', async () => {
+    await startPlacementPhase(service);
+
+    const view = await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+
+    expect(view.status).toBe('PENDING');
+    expect(view.game).toBeNull();
+    expect(view.placement).toEqual({
+      deadline: expect.any(String),
+      readyPlayerIds: ['user-1'],
+    });
+    expect(view.placement).not.toHaveProperty('ships');
+    expect(JSON.stringify(view)).not.toContain('orientation');
+  });
+
+  it('updates readyPlayerIds after the first accepted fleet without exposing coordinates', async () => {
+    await startPlacementPhase(service);
+
+    const view = await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
+
+    expect(view.placement?.readyPlayerIds).toEqual(['user-2']);
+    expect(Object.keys(view.placement!)).toEqual(['deadline', 'readyPlayerIds']);
+    expect(view).toMatchObject({ status: 'PENDING', game: null });
+    expect(JSON.stringify(view)).not.toContain('ships');
+    expect(JSON.stringify(view)).not.toContain('orientation');
+    expect(startGame).not.toHaveBeenCalled();
+  });
+
+  it('starts the battle after both fleets are accepted and notifies players', async () => {
+    await startPlacementPhase(service);
+    const listener = vi.fn();
+    service.setGameStateListener(listener);
+    await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
+
+    const view = await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+
+    expect(startGame).toHaveBeenCalledWith('game-1');
     expect(view.status).toBe('IN_PROGRESS');
+    expect(view.placement).toBeNull();
     expect(view.game).toMatchObject({
       currentTurnUserId: 'user-1',
       winnerId: null,
     });
     expect(view.game?.turnDeadline).toBeTypeOf('string');
-    expect(startGame).toHaveBeenCalledWith('game-1');
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ userId: 'user-1' }),
+        expect.objectContaining({ userId: 'user-2' }),
+      ]),
+    );
+    expect(
+      service
+        .getPlayerGameView('ABC23456', 'user-1')
+        ?.ownField.rows.flatMap((row) => row.cells)
+        .filter((cell) => cell.ship !== -1),
+    ).toHaveLength(20);
+  });
+
+  it('rejects placement from a non-participant', async () => {
+    await startPlacementPhase(service);
+
+    await expect(service.submitPlacement('ABC23456', 'user-3', VALID_PAYLOAD)).rejects.toThrow('not a participant');
+  });
+
+  it('rejects placement when the placement phase is not active', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD)).rejects.toThrow(
+      'Placement phase is not active',
+    );
+  });
+
+  it('rejects a repeated placement and keeps the previously saved fleet', async () => {
+    await startPlacementPhase(service);
+    await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+
+    const internals = service as unknown as {
+      store: { get(code: string): RoomMeta | undefined };
+    };
+    const saved = internals.store.get('ABC23456')?.placement?.placements.get('user-1');
+    expect(saved).toBeDefined();
+
+    await expect(
+      service.submitPlacement('ABC23456', 'user-1', {
+        roomCode: 'ABC23456',
+        ships: VALID_SHIPS.map((ship) => (ship.id === 0 ? { ...ship, x: 5, y: 5 } : ship)),
+      }),
+    ).rejects.toThrow('Placement has already been submitted');
+
+    const placementAfterRetry = internals.store.get('ABC23456')?.placement?.placements.get('user-1');
+    expect(placementAfterRetry).toBe(saved);
+    expect(getShipPlacement(placementAfterRetry!.field, 0)).toEqual({
+      x: 3,
+      y: 5,
+      orientation: ORIENTATION.HORIZONTAL,
+      size: 1,
+    });
+    expect((await service.reconnectRoom('ABC23456', 'user-1', 'socket-3')).placement?.readyPlayerIds).toEqual([
+      'user-1',
+    ]);
+  });
+
+  it('auto-fills a missing fleet on deadline and keeps the confirmed placement', async () => {
+    vi.useFakeTimers();
+
+    try {
+      const rng = vi.fn(createRandom(42));
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000, rng);
+      await startPlacementPhase(service);
+      await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
+
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      const meta = internals.store.get('ABC23456')!;
+      const confirmedPlacement = meta.placement!.placements.get('user-2')!;
+      const listener = vi.fn();
+      service.setGameStateListener(listener);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(rng).toHaveBeenCalled();
+      expect(meta.game.status).toBe('IN_PROGRESS');
+      expect(meta.placement).toBeUndefined();
+      expect(meta.placementTimer).toBeUndefined();
+      expect(meta.battle?.players.get('user-1')?.field).toBe(confirmedPlacement.field);
+      expect(meta.battle?.players.get('user-1')?.ships).toBe(confirmedPlacement.ships);
+      expect(
+        meta.battle?.players
+          .get('user-2')
+          ?.field.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('auto-fills both fleets on deadline when nobody confirmed placement', async () => {
+    vi.useFakeTimers();
+
+    try {
+      const rng = vi.fn(createRandom(7));
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000, rng);
+      await startPlacementPhase(service);
+
+      await vi.advanceTimersByTimeAsync(4_999);
+      expect(startGame).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(rng).toHaveBeenCalled();
+      expect(service.getGameState('ABC23456')?.status).toBe('IN_PROGRESS');
+      expect(
+        service
+          .getPlayerGameView('ABC23456', 'user-1')!
+          .ownField.rows.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+      expect(
+        service
+          .getPlayerGameView('ABC23456', 'user-2')!
+          .ownField.rows.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears the placement timer after both fleets are confirmed', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+      expect(internals.store.get('ABC23456')?.placementTimer).toBeDefined();
+
+      await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
+
+      expect(internals.store.get('ABC23456')?.placementTimer).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(startGame).toHaveBeenCalledTimes(1);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('starts the battle only once when the last placement races the timeout', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      let resolveStartGame!: (value: unknown) => void;
+      const pendingStartGame = new Promise((resolve) => {
+        resolveStartGame = resolve;
+      });
+      vi.mocked(startGame).mockReturnValue(pendingStartGame as never);
+      await startPlacementPhase(service);
+      await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+
+      const secondSubmission = service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
+      await flushPromises();
+
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      const meta = internals.store.get('ABC23456')!;
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(meta.placement?.finishing).toBe(true);
+      expect(meta.placementTimer).toBeUndefined();
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(meta.game.status).toBe('PENDING');
+
+      resolveStartGame(withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() }));
+      const view = await secondSubmission;
+
+      expect(view.status).toBe('IN_PROGRESS');
+      expect(view.placement).toBeNull();
+      expect(meta.placement).toBeUndefined();
+      expect(startGame).toHaveBeenCalledTimes(1);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('rejects a late placement while the timeout transition is finishing', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      let resolveStartGame!: (value: unknown) => void;
+      const pendingStartGame = new Promise((resolve) => {
+        resolveStartGame = resolve;
+      });
+      vi.mocked(startGame).mockReturnValue(pendingStartGame as never);
+      await startPlacementPhase(service);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      const meta = internals.store.get('ABC23456')!;
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(meta.placement?.finishing).toBe(true);
+
+      await expect(service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD)).rejects.toThrow(
+        'Placement phase is not active',
+      );
+      expect(meta.placement?.placements.size).toBe(0);
+
+      resolveStartGame(withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() }));
+      await flushPromises();
+
+      expect(meta.game.status).toBe('IN_PROGRESS');
+      expect(meta.placement).toBeUndefined();
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(
+        meta.battle?.players
+          .get('user-1')
+          ?.field.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+      expect(
+        meta.battle?.players
+          .get('user-2')
+          ?.field.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('ignores stale placement timeout callbacks', async () => {
+    service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+    await startPlacementPhase(service);
+
+    const internals = service as unknown as {
+      store: { get(code: string): RoomMeta | undefined };
+      expirePlacement(meta: RoomMeta, placement: NonNullable<RoomMeta['placement']>, deadline: number): Promise<void>;
+    };
+    const meta = internals.store.get('ABC23456')!;
+    const stalePlacement = meta.placement!;
+    const replacementPlacement = { ...stalePlacement, placements: new Map(), finishing: false };
+    meta.placement = replacementPlacement;
+
+    await internals.expirePlacement(meta, stalePlacement, stalePlacement.deadline);
+    await internals.expirePlacement(meta, replacementPlacement, stalePlacement.deadline + 1);
+
+    expect(startGame).not.toHaveBeenCalled();
+    service.stopCleanup();
+  });
+
+  it('clears the placement timer when a room is removed before the deadline', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      expect(internals.store.get('ABC23456')?.placementTimer).toBeDefined();
+      vi.mocked(leavePendingGame).mockResolvedValue(null);
+
+      const result = await service.leaveRoom('ABC23456', 'user-1', 'socket-1');
+      expect(result).toEqual({ closed: true, roomCode: 'ABC23456' });
+      expect(internals.store.get('ABC23456')).toBeUndefined();
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(startGame).not.toHaveBeenCalled();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears placement timers on stopCleanup', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      expect(internals.store.get('ABC23456')?.placementTimer).toBeDefined();
+
+      service.stopCleanup();
+
+      expect(internals.store.get('ABC23456')?.placementTimer).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(startGame).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the placement deadline running when a player disconnects and auto-fills their fleet', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      const submitted = await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+      const deadline = submitted.placement!.deadline;
+
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      const meta = internals.store.get('ABC23456')!;
+      const confirmedPlacement = meta.placement!.placements.get('user-1')!;
+
+      const disconnected = service.disconnectSocket('socket-2');
+
+      expect(disconnected?.view.placement?.deadline).toBe(deadline);
+      expect(meta.pause).toBeUndefined();
+      expect(meta.placementTimer).toBeDefined();
+      expect(surrenderGame).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(meta.game.status).toBe('IN_PROGRESS');
+      expect(meta.pause).toBeUndefined();
+      expect(meta.battle?.players.get('user-2')?.field).toBe(confirmedPlacement.field);
+      expect(meta.battle?.players.get('user-2')?.ships).toBe(confirmedPlacement.ships);
+      expect(
+        meta.battle?.players
+          .get('user-1')
+          ?.field.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('returns the current placement deadline and readyPlayerIds on reconnect', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      const submitted = await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+      const deadline = submitted.placement!.deadline;
+      service.disconnectSocket('socket-1');
+      service.disconnectSocket('socket-2');
+      await vi.advanceTimersByTimeAsync(1_000);
+
+      const confirmedView = await service.reconnectRoom('ABC23456', 'user-1', 'socket-3');
+      const unconfirmedView = await service.reconnectRoom('ABC23456', 'user-2', 'socket-4');
+
+      expect(confirmedView.placement).toEqual({
+        deadline,
+        readyPlayerIds: ['user-1'],
+      });
+      expect(unconfirmedView.placement).toEqual({
+        deadline,
+        readyPlayerIds: ['user-1'],
+      });
+      expect(confirmedView.status).toBe('PENDING');
+      expect(confirmedView.game).toBeNull();
+      expect(JSON.stringify(confirmedView)).not.toContain('orientation');
+      expect(JSON.stringify(unconfirmedView)).not.toContain('ships');
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('returns the remaining player to the lobby when the guest leaves during placement', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      const meta = internals.store.get('ABC23456')!;
+      vi.mocked(leavePendingGame).mockResolvedValue(createGameState() as never);
+
+      const result = await service.leaveRoom('ABC23456', 'user-2', 'socket-2');
+
+      expect(result.closed).toBe(false);
+      if (!result.closed) {
+        expect(result.view.placement).toBeNull();
+        expect(result.view.players).toHaveLength(1);
+        expect(result.view.players[0]).toMatchObject({ id: 'user-1', ready: true });
+      }
+      expect(meta.placement).toBeUndefined();
+      expect(meta.placementTimer).toBeUndefined();
+      expect(meta.ready.has('user-2')).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(startGame).not.toHaveBeenCalled();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('rejects invalid ship placement on the server', async () => {
+    await startPlacementPhase(service);
+
+    await expect(
+      service.submitPlacement('ABC23456', 'user-1', {
+        roomCode: 'ABC23456',
+        ships: VALID_SHIPS.map((ship) => (ship.id === 0 ? { ...ship, x: 0, y: 0 } : ship)),
+      }),
+    ).rejects.toThrow('Invalid placement for ship 0');
   });
 
   it('rejects starting an already started game', async () => {
@@ -209,11 +755,7 @@ describe('RoomService', () => {
   });
 
   it('surrenders an active game and removes its room state', async () => {
-    await service.createRoom('user-1', 'socket-1');
-    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
-    await service.setReady('ABC23456', 'user-1', true);
-    await service.setReady('ABC23456', 'user-2', true);
-    await service.startRoom('ABC23456', 'user-1');
+    await startBattle(service);
 
     const view = await service.surrenderRoom('ABC23456', 'user-1');
 
@@ -421,17 +963,17 @@ describe('RoomService', () => {
           : withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() })) as never,
     );
 
-    await service.createRoom('user-1', 'socket-1');
-    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
-    await service.setReady('ABC23456', 'user-1', true);
-    await service.setReady('ABC23456', 'user-2', true);
-    await service.startRoom('ABC23456', 'user-1');
+    await startPlacementPhase(service);
+    await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+    await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
 
     await service.createRoom('user-3', 'socket-3');
     await service.joinRoom('BBB23456', 'user-4', 'socket-4');
     await service.setReady('BBB23456', 'user-3', true);
     await service.setReady('BBB23456', 'user-4', true);
     await service.startRoom('BBB23456', 'user-3');
+    await service.submitPlacement('BBB23456', 'user-3', { ...VALID_PAYLOAD, roomCode: 'BBB23456' });
+    await service.submitPlacement('BBB23456', 'user-4', { ...VALID_PAYLOAD, roomCode: 'BBB23456' });
 
     await service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 });
 

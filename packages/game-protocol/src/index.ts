@@ -5,6 +5,7 @@ export const ROOM_EVENTS = {
   JOIN: 'room:join',
   READY: 'room:ready',
   START: 'room:start',
+  PLACEMENT: 'room:placement',
   LEAVE: 'room:leave',
   RECONNECT: 'room:reconnect',
   SURRENDER: 'room:surrender',
@@ -97,6 +98,11 @@ export interface GameStateEvent {
   view: PlayerGameView;
 }
 
+export interface RoomPlacementView {
+  deadline: string;
+  readyPlayerIds: string[];
+}
+
 export interface RoomView {
   roomCode: string;
   status: RoomStatus;
@@ -106,9 +112,12 @@ export interface RoomView {
   finishedAt: string | null;
   expiresAt: string | null;
   game: GameStateView | null;
+  placement: RoomPlacementView | null;
 }
 
 export type LeaveRoomResult = { closed: false; view: RoomView } | { closed: true; roomCode: string };
+
+export type PlacementResult = RoomView;
 
 export interface ShotResult {
   cell: {
@@ -144,6 +153,9 @@ export type SocketAck<T> = SocketAckSuccess<T> | SocketAckError;
 const ROOM_CODE_PATTERN = /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/;
 const COORDINATE_MIN = 0;
 const COORDINATE_MAX = 9;
+const SHIP_COUNT = 10;
+const SHIP_ID_MIN = 0;
+const SHIP_ID_MAX = 9;
 
 export const roomCodeSchema = z
   .string({ error: 'Room code is required' })
@@ -180,10 +192,46 @@ export const shotPayloadSchema = roomCodePayloadSchema
   })
   .strict();
 
+const shipIdSchema = z
+  .number({
+    error: (issue) => (issue.input === undefined ? 'Ship id is required' : 'Ship id must be a number'),
+  })
+  .int('Ship id must be an integer from 0 to 9')
+  .min(SHIP_ID_MIN, 'Ship id must be an integer from 0 to 9')
+  .max(SHIP_ID_MAX, 'Ship id must be an integer from 0 to 9');
+
+export const placementOrientationSchema = z.enum(['horizontal', 'vertical'], {
+  error: (issue) =>
+    issue.input === undefined ? 'Ship orientation is required' : 'Ship orientation must be horizontal or vertical',
+});
+
+export const placementShipSchema = z
+  .object({
+    id: shipIdSchema,
+    x: coordinateSchema,
+    y: coordinateSchema,
+    orientation: placementOrientationSchema,
+  })
+  .strict();
+
+export const placementPayloadSchema = roomCodePayloadSchema
+  .extend({
+    ships: z
+      .array(placementShipSchema, {
+        error: (issue) => (issue.input === undefined ? 'Ships are required' : 'Ships must be an array'),
+      })
+      .length(SHIP_COUNT, `Fleet must contain exactly ${SHIP_COUNT} ships`)
+      .refine((ships) => new Set(ships.map((ship) => ship.id)).size === ships.length, 'Ship ids must be unique'),
+  })
+  .strict();
+
 export type RoomCode = z.infer<typeof roomCodeSchema>;
 export type RoomCodePayload = z.infer<typeof roomCodePayloadSchema>;
 export type ReadyPayload = z.infer<typeof readyPayloadSchema>;
 export type ShotPayload = z.infer<typeof shotPayloadSchema>;
+export type PlacementOrientation = z.infer<typeof placementOrientationSchema>;
+export type PlacementShipPayload = z.infer<typeof placementShipSchema>;
+export type PlacementPayload = z.infer<typeof placementPayloadSchema>;
 
 export function parseRoomCodePayload(payload: unknown): RoomCodePayload {
   return parsePayload(roomCodePayloadSchema, payload);
@@ -196,6 +244,12 @@ export function parseReadyPayload(payload: unknown): ReadyPayload {
 export function parseShotPayload(payload: unknown): ShotPayload {
   return parsePayload(shotPayloadSchema, payload);
 }
+
+export function parsePlacementPayload(payload: unknown): PlacementPayload {
+  return parsePayload(placementPayloadSchema, payload);
+}
+
+export { toPlacementPayload } from './toPlacementPayload';
 
 function parsePayload<T>(schema: z.ZodType<T>, payload: unknown): T {
   const result = schema.safeParse(payload);

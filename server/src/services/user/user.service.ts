@@ -1,10 +1,10 @@
 import { hash, Algorithm } from '@node-rs/argon2';
 
-import { logger } from '../logger.js';
-import { prisma } from '../prisma.js';
-import { ApiError } from '../utils/ApiError.js';
-import { isUniqueConstraintError } from '../utils/isUniqueConstraintError.js';
-import { sendVerificationEmail } from './emailVerification.service.js';
+import { logger } from '../../logger.js';
+import { prisma } from '../../prisma.js';
+import { ApiError } from '../../utils/ApiError.js';
+import { isUniqueConstraintError } from '../../utils/isUniqueConstraintError.js';
+import { sendVerificationEmail } from '../auth/emailVerification.service.js';
 
 export interface RegisterUserInput {
   email: string;

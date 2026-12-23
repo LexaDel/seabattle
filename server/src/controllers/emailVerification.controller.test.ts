@@ -2,12 +2,12 @@ import type { Request, Response } from 'express';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../services/emailVerification.service.js', () => ({
+vi.mock('../services/auth/emailVerification.service.js', () => ({
   verifyEmail: vi.fn(),
   resendVerificationEmail: vi.fn(),
 }));
 
-import { resendVerificationEmail, verifyEmail } from '../services/emailVerification.service.js';
+import { resendVerificationEmail, verifyEmail } from '../services/auth/emailVerification.service.js';
 import { resendVerificationController, verifyEmailController } from './emailVerification.controller.js';
 
 const createResponse = (): Response =>

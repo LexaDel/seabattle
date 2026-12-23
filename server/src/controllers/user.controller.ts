@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import { getUserStatsById, registerUser } from '../services/user.service.js';
+import { getUserStatsById, registerUser } from '../services/user/user.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { formatZodIssues } from '../utils/validation.js';
 import { registerSchema } from '../validation/auth.schema.js';

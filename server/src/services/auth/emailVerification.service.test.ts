@@ -4,9 +4,9 @@ const mockEnv = vi.hoisted(() => ({
   APP_URL: 'https://seabattle.example.com',
 }));
 
-vi.mock('../config/env.js', () => ({ env: mockEnv }));
+vi.mock('../../config/env.js', () => ({ env: mockEnv }));
 
-vi.mock('../prisma.js', () => ({
+vi.mock('../../prisma.js', () => ({
   prisma: {
     user: {
       findUnique: vi.fn(),
@@ -23,12 +23,13 @@ vi.mock('../prisma.js', () => ({
   },
 }));
 
-vi.mock('./mail.service.js', () => ({
+vi.mock('../mail/mail.service.js', () => ({
   sendMail: vi.fn(),
 }));
 
-import { prisma } from '../prisma.js';
-import { sha256 } from '../utils/crypto.js';
+import { prisma } from '../../prisma.js';
+import { sha256 } from '../../utils/crypto.js';
+import { sendMail } from '../mail/mail.service.js';
 import {
   RESEND_COOLDOWN_MS,
   RESEND_MAX_PER_WINDOW,
@@ -38,7 +39,6 @@ import {
   sendVerificationEmail,
   verifyEmail,
 } from './emailVerification.service.js';
-import { sendMail } from './mail.service.js';
 
 const createUser = (overrides: Partial<Record<string, unknown>> = {}) => ({
   id: 'user-1',

@@ -2,6 +2,7 @@ import type { Server as IoServer, Socket } from 'socket.io';
 
 import {
   GAME_EVENTS,
+  parsePlacementPayload,
   parseReadyPayload,
   parseRoomCodePayload,
   parseShotPayload,
@@ -10,7 +11,7 @@ import {
   userRoom,
 } from '@seabattle/game-protocol';
 
-import type { RoomService } from './services/room.service.js';
+import type { RoomService } from './services/room/room.service.js';
 
 type RoomAck = (response: SocketAck<unknown>) => void;
 
@@ -50,6 +51,15 @@ export function registerRoomSocketHandlers(io: IoServer, socket: Socket, roomSer
     await execute(socket, ackValue, async () => {
       const { roomCode } = parseRoomCodePayload(payload);
       const view = await roomService.startRoom(roomCode, userId);
+      io.to(view.roomCode).emit(ROOM_EVENTS.STATE, view);
+      return view;
+    });
+  });
+
+  socket.on(ROOM_EVENTS.PLACEMENT, async (payload: unknown, ackValue?: unknown) => {
+    await execute(socket, ackValue, async () => {
+      const parsed = parsePlacementPayload(payload);
+      const view = await roomService.submitPlacement(parsed.roomCode, userId, parsed);
       io.to(view.roomCode).emit(ROOM_EVENTS.STATE, view);
       return view;
     });

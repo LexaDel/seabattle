@@ -13,7 +13,7 @@ import type {
 
 import { CELL_STATE, collectPlayerFleetShips, SIZE_FIELD } from '@seabattle/game-core';
 
-import { ApiError } from '../utils/ApiError.js';
+import { ApiError } from '../../utils/ApiError.js';
 import { getOpponentId, type RoomMeta } from './room.model.js';
 
 export function toRoomView(meta: RoomMeta): RoomView {
@@ -33,6 +33,12 @@ export function toRoomView(meta: RoomMeta): RoomView {
     finishedAt: game.finishedAt?.toISOString() ?? null,
     expiresAt: game.expiresAt?.toISOString() ?? null,
     game: toGameStateView(meta),
+    placement: meta.placement
+      ? {
+          deadline: new Date(meta.placement.deadline).toISOString(),
+          readyPlayerIds: [...meta.placement.placements.keys()],
+        }
+      : null,
   };
 }
 
