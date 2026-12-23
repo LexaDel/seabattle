@@ -534,6 +534,51 @@ describe('RoomService', () => {
     service.stopCleanup();
   });
 
+  it('clears the placement timer when a room is removed before the deadline', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      expect(internals.store.get('ABC23456')?.placementTimer).toBeDefined();
+      vi.mocked(leavePendingGame).mockResolvedValue(null);
+
+      const result = await service.leaveRoom('ABC23456', 'user-1', 'socket-1');
+      expect(result).toEqual({ closed: true, roomCode: 'ABC23456' });
+      expect(internals.store.get('ABC23456')).toBeUndefined();
+
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(startGame).not.toHaveBeenCalled();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears placement timers on stopCleanup', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      expect(internals.store.get('ABC23456')?.placementTimer).toBeDefined();
+
+      service.stopCleanup();
+
+      expect(internals.store.get('ABC23456')?.placementTimer).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(startGame).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('rejects invalid ship placement on the server', async () => {
     await startPlacementPhase(service);
 

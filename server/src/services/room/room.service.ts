@@ -203,8 +203,12 @@ export class RoomService {
     }
 
     const expectedDeadline = placement.deadline;
-    meta.placementTimer = setTimeout(
+    const timer: NodeJS.Timeout = setTimeout(
       () => {
+        if (meta.placementTimer === timer) {
+          meta.placementTimer = undefined;
+        }
+
         void this.expirePlacement(meta, placement, expectedDeadline).catch((error: unknown) => {
           logger.error('Failed to finish placement phase by timeout', {
             error: error instanceof Error ? error.message : String(error),
@@ -213,7 +217,8 @@ export class RoomService {
       },
       Math.max(0, expectedDeadline - Date.now()),
     );
-    meta.placementTimer.unref();
+    meta.placementTimer = timer;
+    timer.unref();
   }
 
   private async expirePlacement(
