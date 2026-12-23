@@ -1,7 +1,8 @@
 import type { PlayerInfo } from '@/entities/player';
 
+import { CELL_STATE } from '@/entities/cell';
 import { COMPUTER_NAME, STATUS } from '@/entities/game';
-import { listOfShip } from '@/entities/ship';
+import { createShips, listOfShip } from '@/entities/ship';
 import { describe, expect, it, vi } from 'vitest';
 
 import { createInitialState, getPlayerNames } from './createInitialState';
@@ -68,5 +69,23 @@ describe('createInitialState', () => {
     expect(alice.isPC).toBe(false);
     expect(computer.name).toBe(COMPUTER_NAME);
     expect(computer.isPC).toBe(true);
+  });
+
+  it('normalizes prepared placement field state so AI sees ships as empty targets', () => {
+    const preparedField = createInitialState(['Alice']).Alice.field;
+    preparedField.forEach((row) =>
+      row.cells.forEach((cell) => {
+        if (cell.ship !== -1) {
+          cell.state = CELL_STATE.SHIP;
+        }
+      }),
+    );
+
+    const state = createInitialState(['Alice'], undefined, { player1: { field: preparedField, ships: createShips(listOfShip) } });
+    const alice = state.Alice as PlayerInfo;
+
+    const shipCells = alice.field.flatMap((row) => row.cells.filter((cell) => cell.ship !== -1));
+    expect(shipCells.length).toBeGreaterThan(0);
+    expect(shipCells.every((cell) => cell.state === CELL_STATE.EMPTY)).toBe(true);
   });
 });
