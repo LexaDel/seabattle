@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.3](https://github.com/LexaDel/seabattle/compare/v0.7.2...v0.7.3) (2026-12-23)
+
+
+### Bug Fixes
+
+* **server:** Исправление иконки о неработающем сервере ([#83](https://github.com/LexaDel/seabattle/issues/83)) ([0acb13e](https://github.com/LexaDel/seabattle/commit/0acb13ef0603167dac8a3271b19f2e8c5e889959))
+
 ## [0.7.2](https://github.com/LexaDel/seabattle/compare/v0.7.1...v0.7.2) (2026-12-23)
 
 
