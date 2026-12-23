@@ -3,6 +3,7 @@ import type {
   GameStateEvent,
   GameStateView,
   LeaveRoomResult,
+  PlacementPayload,
   PlayerGameView,
   RoomView,
   ShotResult,
@@ -33,6 +34,7 @@ import {
   TURN_TIMEOUT_MS,
 } from './room.constants.js';
 import { assertParticipant, createRoomMeta, getOpponentId, normalizeRoomCode, type RoomMeta } from './room.model.js';
+import { toPreparedPlacement } from './room.placement.js';
 import { RoomStore } from './room.store.js';
 import { buildGameStateEvents, buildPlayerGameView, toGameStateView, toRoomView } from './room.view.js';
 
@@ -119,6 +121,22 @@ export class RoomService {
       deadline: Date.now() + this.placementTimeoutMs,
       placements: new Map(),
     };
+    return toRoomView(meta);
+  }
+
+  async submitPlacement(roomCode: string, userId: string, payload: PlacementPayload): Promise<RoomView> {
+    const meta = await this.getActiveMeta(roomCode);
+    assertParticipant(meta.game, userId);
+
+    if (meta.game.status !== 'PENDING' || !meta.placement) {
+      throw new ApiError('Placement phase is not active', 409);
+    }
+
+    if (meta.placement.placements.has(userId)) {
+      throw new ApiError('Placement has already been submitted', 409);
+    }
+
+    meta.placement.placements.set(userId, toPreparedPlacement(payload));
     return toRoomView(meta);
   }
 

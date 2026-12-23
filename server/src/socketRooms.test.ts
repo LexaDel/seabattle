@@ -30,6 +30,7 @@ describe('room socket handlers', () => {
     joinRoom: ReturnType<typeof vi.fn>;
     setReady: ReturnType<typeof vi.fn>;
     startRoom: ReturnType<typeof vi.fn>;
+    submitPlacement: ReturnType<typeof vi.fn>;
     leaveRoom: ReturnType<typeof vi.fn>;
     reconnectRoom: ReturnType<typeof vi.fn>;
     surrenderRoom: ReturnType<typeof vi.fn>;
@@ -57,6 +58,11 @@ describe('room socket handlers', () => {
       joinRoom: vi.fn().mockResolvedValue(createView()),
       setReady: vi.fn().mockResolvedValue(createView({ players: [{ id: 'user-1', ready: true }] })),
       startRoom: vi.fn().mockResolvedValue(createView({ status: 'IN_PROGRESS' })),
+      submitPlacement: vi.fn().mockResolvedValue(
+        createView({
+          placement: { deadline: '2026-01-01T00:02:00.000Z', readyPlayerIds: ['user-1'] },
+        }),
+      ),
       leaveRoom: vi.fn().mockResolvedValue({ closed: false, view: createView() }),
       reconnectRoom: vi.fn().mockResolvedValue(createView()),
       surrenderRoom: vi.fn().mockResolvedValue(createView({ status: 'FORFEITED' })),
@@ -103,6 +109,45 @@ describe('room socket handlers', () => {
     expect(roomService.setReady).toHaveBeenCalledWith('ABC23456', 'user-1', true);
     expect(roomService.startRoom).toHaveBeenCalledWith('ABC23456', 'user-1');
     expect(ioEmit).toHaveBeenCalledWith('room:state', expect.objectContaining({ status: 'IN_PROGRESS' }));
+  });
+
+  it('submits placement with an acknowledgement and broadcasts the room state', async () => {
+    const ack = vi.fn();
+    const payload = {
+      roomCode: 'ABC23456',
+      ships: [
+        { id: 9, x: 0, y: 0, orientation: 'horizontal' },
+        { id: 7, x: 5, y: 0, orientation: 'horizontal' },
+        { id: 8, x: 0, y: 2, orientation: 'horizontal' },
+        { id: 4, x: 5, y: 2, orientation: 'horizontal' },
+        { id: 5, x: 8, y: 2, orientation: 'horizontal' },
+        { id: 6, x: 0, y: 4, orientation: 'vertical' },
+        { id: 0, x: 3, y: 5, orientation: 'horizontal' },
+        { id: 1, x: 6, y: 6, orientation: 'horizontal' },
+        { id: 2, x: 9, y: 9, orientation: 'horizontal' },
+        { id: 3, x: 3, y: 9, orientation: 'horizontal' },
+      ],
+    };
+
+    await handlers.get('room:placement')!(payload as never, ack as never);
+
+    expect(roomService.submitPlacement).toHaveBeenCalledWith('ABC23456', 'user-1', payload);
+    expect(ioEmit).toHaveBeenCalledWith(
+      'room:state',
+      expect.objectContaining({
+        placement: expect.objectContaining({ readyPlayerIds: ['user-1'] }),
+      }),
+    );
+    expect(ack).toHaveBeenCalledWith({ success: true, data: expect.any(Object) });
+  });
+
+  it('validates the placement payload before submitting it', async () => {
+    const ack = vi.fn();
+
+    await handlers.get('room:placement')!({ roomCode: 'ABC23456', ships: [] } as never, ack as never);
+
+    expect(roomService.submitPlacement).not.toHaveBeenCalled();
+    expect(ack).toHaveBeenCalledWith({ success: false, message: 'Fleet must contain exactly 10 ships' });
   });
 
   it('handles a shot and returns the per-player view', async () => {

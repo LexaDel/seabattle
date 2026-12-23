@@ -1,4 +1,4 @@
-import { random } from '@seabattle/game-core';
+import { getShipPlacement, ORIENTATION, random } from '@seabattle/game-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../game/game.service.js', () => ({
@@ -68,6 +68,29 @@ async function completeBattle(service: RoomService, roomCode = 'ABC23456'): Prom
   meta.battle = createBattle(meta.game, random);
   internals.scheduleTurn(meta);
   internals.emitGameState(meta);
+}
+
+const VALID_SHIPS = [
+  { id: 9, x: 0, y: 0, orientation: 'horizontal' },
+  { id: 7, x: 5, y: 0, orientation: 'horizontal' },
+  { id: 8, x: 0, y: 2, orientation: 'horizontal' },
+  { id: 4, x: 5, y: 2, orientation: 'horizontal' },
+  { id: 5, x: 8, y: 2, orientation: 'horizontal' },
+  { id: 6, x: 0, y: 4, orientation: 'vertical' },
+  { id: 0, x: 3, y: 5, orientation: 'horizontal' },
+  { id: 1, x: 6, y: 6, orientation: 'horizontal' },
+  { id: 2, x: 9, y: 9, orientation: 'horizontal' },
+  { id: 3, x: 3, y: 9, orientation: 'horizontal' },
+] as const;
+
+const VALID_PAYLOAD = { roomCode: 'ABC23456', ships: VALID_SHIPS };
+
+async function startPlacementPhase(service: RoomService): Promise<void> {
+  await service.createRoom('user-1', 'socket-1');
+  await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+  await service.setReady('ABC23456', 'user-1', true);
+  await service.setReady('ABC23456', 'user-2', true);
+  await service.startRoom('ABC23456', 'user-1');
 }
 
 async function startBattle(service: RoomService): Promise<void> {
@@ -215,6 +238,76 @@ describe('RoomService', () => {
       service.stopCleanup();
       vi.useRealTimers();
     }
+  });
+
+  it('accepts a placement in the active placement phase without exposing coordinates', async () => {
+    await startPlacementPhase(service);
+
+    const view = await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+
+    expect(view.status).toBe('PENDING');
+    expect(view.game).toBeNull();
+    expect(view.placement).toEqual({
+      deadline: expect.any(String),
+      readyPlayerIds: ['user-1'],
+    });
+    expect(view.placement).not.toHaveProperty('ships');
+    expect(JSON.stringify(view)).not.toContain('orientation');
+  });
+
+  it('rejects placement from a non-participant', async () => {
+    await startPlacementPhase(service);
+
+    await expect(service.submitPlacement('ABC23456', 'user-3', VALID_PAYLOAD)).rejects.toThrow('not a participant');
+  });
+
+  it('rejects placement when the placement phase is not active', async () => {
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD)).rejects.toThrow(
+      'Placement phase is not active',
+    );
+  });
+
+  it('rejects a repeated placement and keeps the previously saved fleet', async () => {
+    await startPlacementPhase(service);
+    await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+
+    const internals = service as unknown as {
+      store: { get(code: string): RoomMeta | undefined };
+    };
+    const saved = internals.store.get('ABC23456')?.placement?.placements.get('user-1');
+    expect(saved).toBeDefined();
+
+    await expect(
+      service.submitPlacement('ABC23456', 'user-1', {
+        roomCode: 'ABC23456',
+        ships: VALID_SHIPS.map((ship) => (ship.id === 0 ? { ...ship, x: 5, y: 5 } : ship)),
+      }),
+    ).rejects.toThrow('Placement has already been submitted');
+
+    const placementAfterRetry = internals.store.get('ABC23456')?.placement?.placements.get('user-1');
+    expect(placementAfterRetry).toBe(saved);
+    expect(getShipPlacement(placementAfterRetry!.field, 0)).toEqual({
+      x: 3,
+      y: 5,
+      orientation: ORIENTATION.HORIZONTAL,
+      size: 1,
+    });
+    expect((await service.reconnectRoom('ABC23456', 'user-1', 'socket-3')).placement?.readyPlayerIds).toEqual([
+      'user-1',
+    ]);
+  });
+
+  it('rejects invalid ship placement on the server', async () => {
+    await startPlacementPhase(service);
+
+    await expect(
+      service.submitPlacement('ABC23456', 'user-1', {
+        roomCode: 'ABC23456',
+        ships: VALID_SHIPS.map((ship) => (ship.id === 0 ? { ...ship, x: 0, y: 0 } : ship)),
+      }),
+    ).rejects.toThrow('Invalid placement for ship 0');
   });
 
   it('rejects starting an already started game', async () => {
