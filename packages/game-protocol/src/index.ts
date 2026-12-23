@@ -98,6 +98,11 @@ export interface GameStateEvent {
   view: PlayerGameView;
 }
 
+export interface RoomPlacementView {
+  deadline: string;
+  readyPlayerIds: string[];
+}
+
 export interface RoomView {
   roomCode: string;
   status: RoomStatus;
@@ -107,6 +112,7 @@ export interface RoomView {
   finishedAt: string | null;
   expiresAt: string | null;
   game: GameStateView | null;
+  placement: RoomPlacementView | null;
 }
 
 export type LeaveRoomResult = { closed: false; view: RoomView } | { closed: true; roomCode: string };
