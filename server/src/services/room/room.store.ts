@@ -1,4 +1,4 @@
-import { ApiError } from '../utils/ApiError.js';
+import { ApiError } from '../../utils/ApiError.js';
 import { assertParticipant, type RoomMeta, type SocketMembership } from './room.model.js';
 
 export class RoomStore {

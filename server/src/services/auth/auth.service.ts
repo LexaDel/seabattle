@@ -2,12 +2,12 @@ import { verify, Algorithm } from '@node-rs/argon2';
 import jwt from 'jsonwebtoken';
 import crypto from 'node:crypto';
 
-import type { UserDto } from './user.service.js';
+import type { UserDto } from '../user/user.service.js';
 
-import { env } from '../config/env.js';
-import { prisma } from '../prisma.js';
-import { ApiError } from '../utils/ApiError.js';
-import { sha256 } from '../utils/crypto.js';
+import { env } from '../../config/env.js';
+import { prisma } from '../../prisma.js';
+import { ApiError } from '../../utils/ApiError.js';
+import { sha256 } from '../../utils/crypto.js';
 
 export interface LoginInput {
   email: string;

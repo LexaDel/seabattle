@@ -17,9 +17,9 @@ vi.mock('nodemailer', () => ({
   default: { createTransport: nodemailerMock.createTransport },
 }));
 
-vi.mock('../config/env.js', () => ({ env: mockEnv }));
+vi.mock('../../config/env.js', () => ({ env: mockEnv }));
 
-vi.mock('../logger.js', () => ({
+vi.mock('../../logger.js', () => ({
   logger: {
     debug: vi.fn(),
     info: vi.fn(),
@@ -28,7 +28,7 @@ vi.mock('../logger.js', () => ({
   },
 }));
 
-import { logger } from '../logger.js';
+import { logger } from '../../logger.js';
 import { sendMail } from './mail.service.js';
 
 const message = {

@@ -13,7 +13,7 @@ import type {
 
 import { CELL_STATE, collectPlayerFleetShips, SIZE_FIELD } from '@seabattle/game-core';
 
-import { ApiError } from '../utils/ApiError.js';
+import { ApiError } from '../../utils/ApiError.js';
 import { getOpponentId, type RoomMeta } from './room.model.js';
 
 export function toRoomView(meta: RoomMeta): RoomView {

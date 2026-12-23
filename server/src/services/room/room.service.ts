@@ -12,8 +12,8 @@ import { random } from '@seabattle/game-core';
 
 import type { GameStateListener, RoomClosedListener, RoomStateListener } from './room.model.js';
 
-import { logger } from '../logger.js';
-import { ApiError } from '../utils/ApiError.js';
+import { logger } from '../../logger.js';
+import { ApiError } from '../../utils/ApiError.js';
 import {
   cleanupExpiredRooms,
   closeGame,
@@ -24,7 +24,7 @@ import {
   leavePendingGame,
   startGame,
   surrenderGame,
-} from './game.service.js';
+} from '../game/game.service.js';
 import {
   advanceTurnAfterTimeout,
   applyShot,
@@ -33,30 +33,16 @@ import {
   pauseBattle,
   resumeBattle,
 } from './room.battle.js';
+import {
+  PLACEMENT_TIMEOUT_MS,
+  RECONNECT_TIMEOUT_MS,
+  ROOM_CLEANUP_INTERVAL_MS,
+  ROOM_TTL_MS,
+  TURN_TIMEOUT_MS,
+} from './room.constants.js';
 import { assertParticipant, createRoomMeta, getOpponentId, normalizeRoomCode, type RoomMeta } from './room.model.js';
 import { RoomStore } from './room.store.js';
 import { buildGameStateEvents, buildPlayerGameView, toGameStateView, toRoomView } from './room.view.js';
-
-export const ROOM_TTL_MS = 15 * 60 * 1000;
-export const ROOM_CLEANUP_INTERVAL_MS = 60 * 1000;
-export const TURN_TIMEOUT_MS = 30 * 1000;
-export const RECONNECT_TIMEOUT_MS = 15 * 60 * 1000;
-
-export type {
-  FieldCellView,
-  FieldCellState,
-  FieldRowView,
-  FieldView,
-  GamePlayerView,
-  GameStateEvent,
-  GameStateView,
-  LeaveRoomResult,
-  PlayerGameView,
-  RoomPlayerView,
-  RoomView,
-  ShotResult,
-} from '@seabattle/game-protocol';
-export type { BattleState, GameStateListener, RoomMeta, RoomStateListener, SocketMembership } from './room.model.js';
 
 export class RoomService {
   private readonly store = new RoomStore();
@@ -70,6 +56,7 @@ export class RoomService {
     private readonly cleanupIntervalMs = ROOM_CLEANUP_INTERVAL_MS,
     private readonly turnTimeoutMs = TURN_TIMEOUT_MS,
     private readonly reconnectTimeoutMs = RECONNECT_TIMEOUT_MS,
+    readonly placementTimeoutMs = PLACEMENT_TIMEOUT_MS,
     private readonly rng: RandomFn = random,
   ) {}
 

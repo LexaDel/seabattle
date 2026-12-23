@@ -2,12 +2,12 @@ import type { Request, Response } from 'express';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../services/passwordReset.service.js', () => ({
+vi.mock('../services/auth/passwordReset.service.js', () => ({
   requestPasswordReset: vi.fn(),
   resetPassword: vi.fn(),
 }));
 
-import { requestPasswordReset, resetPassword } from '../services/passwordReset.service.js';
+import { requestPasswordReset, resetPassword } from '../services/auth/passwordReset.service.js';
 import { forgotPasswordController, resetPasswordController } from './passwordReset.controller.js';
 
 const createResponse = (): Response =>

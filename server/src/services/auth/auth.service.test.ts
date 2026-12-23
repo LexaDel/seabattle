@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../prisma.js', () => ({
+vi.mock('../../prisma.js', () => ({
   prisma: {
     user: {
       findFirst: vi.fn(),
@@ -22,7 +22,7 @@ vi.mock('@node-rs/argon2', () => ({
 
 import { verify } from '@node-rs/argon2';
 
-import { prisma } from '../prisma.js';
+import { prisma } from '../../prisma.js';
 import { getUserById, login, logout, logoutAll, refresh } from './auth.service.js';
 
 const createUser = (overrides: Partial<Record<string, unknown>> = {}) => ({

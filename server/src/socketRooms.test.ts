@@ -2,7 +2,7 @@ import type { Socket } from 'socket.io';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { RoomService } from './services/room.service.js';
+import type { RoomService } from './services/room/room.service.js';
 
 import { registerRoomSocketHandlers } from './socketRooms.js';
 

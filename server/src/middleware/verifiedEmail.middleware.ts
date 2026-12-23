@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from 'express';
 
 import { env } from '../config/env.js';
-import { EMAIL_VERIFICATION_REQUIRED_MESSAGE, isEmailVerified } from '../services/user.service.js';
+import { EMAIL_VERIFICATION_REQUIRED_MESSAGE, isEmailVerified } from '../services/user/user.service.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export async function verifiedEmailMiddleware(req: Request, _res: Response, next: NextFunction): Promise<void> {

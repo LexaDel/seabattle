@@ -9,7 +9,7 @@ import { healthHandler } from './health.js';
 import { logger } from './logger.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { authRoutes } from './routes/auth.routes.js';
-import { RoomService } from './services/room.service.js';
+import { RoomService } from './services/room/room.service.js';
 import { registerShutdownHandlers } from './shutdown.js';
 import { registerSocketHandlers } from './socket.js';
 

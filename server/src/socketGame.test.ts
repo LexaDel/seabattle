@@ -31,7 +31,7 @@ vi.mock('./prisma.js', () => ({
   },
 }));
 
-vi.mock('./services/game.service.js', () => ({
+vi.mock('./services/game/game.service.js', () => ({
   cleanupExpiredRooms: vi.fn(),
   closeGame: vi.fn(),
   createGame: vi.fn(),
@@ -45,7 +45,7 @@ vi.mock('./services/game.service.js', () => ({
 
 import { prisma } from './prisma.js';
 import { createServerInstance } from './server.js';
-import { cleanupExpiredRooms, createGame, joinGame, startGame, surrenderGame } from './services/game.service.js';
+import { cleanupExpiredRooms, createGame, joinGame, startGame, surrenderGame } from './services/game/game.service.js';
 
 const JWT_ACCESS_SECRET = 'socket-game-test-secret-at-least-32-characters';
 const HOST = { id: 'user-1', email: 'host@example.com', displayName: 'Host' };

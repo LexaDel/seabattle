@@ -10,7 +10,7 @@ import {
   userRoom,
 } from '@seabattle/game-protocol';
 
-import type { RoomService } from './services/room.service.js';
+import type { RoomService } from './services/room/room.service.js';
 
 type RoomAck = (response: SocketAck<unknown>) => void;
 

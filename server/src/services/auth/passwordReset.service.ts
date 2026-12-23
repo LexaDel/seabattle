@@ -1,11 +1,11 @@
 import { hash, Algorithm } from '@node-rs/argon2';
 
-import { logger } from '../logger.js';
-import { prisma } from '../prisma.js';
-import { ApiError } from '../utils/ApiError.js';
-import { generateToken, sha256 } from '../utils/crypto.js';
-import { sendMail } from './mail.service.js';
-import { createPasswordResetEmail } from './mailTemplates.js';
+import { logger } from '../../logger.js';
+import { prisma } from '../../prisma.js';
+import { ApiError } from '../../utils/ApiError.js';
+import { generateToken, sha256 } from '../../utils/crypto.js';
+import { sendMail } from '../mail/mail.service.js';
+import { createPasswordResetEmail } from '../mail/mailTemplates.js';
 
 export const PASSWORD_RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
 export const PASSWORD_RESET_REQUEST_COOLDOWN_MS = 60 * 1000;

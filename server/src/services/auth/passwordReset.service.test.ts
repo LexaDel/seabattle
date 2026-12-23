@@ -4,9 +4,9 @@ const mockEnv = vi.hoisted(() => ({
   APP_URL: 'https://seabattle.example.com',
 }));
 
-vi.mock('../config/env.js', () => ({ env: mockEnv }));
+vi.mock('../../config/env.js', () => ({ env: mockEnv }));
 
-vi.mock('../prisma.js', () => ({
+vi.mock('../../prisma.js', () => ({
   prisma: {
     user: {
       findFirst: vi.fn(),
@@ -31,7 +31,7 @@ vi.mock('@node-rs/argon2', () => ({
   Algorithm: { Argon2id: 'Argon2id' },
 }));
 
-vi.mock('../logger.js', () => ({
+vi.mock('../../logger.js', () => ({
   logger: {
     debug: vi.fn(),
     info: vi.fn(),
@@ -40,16 +40,16 @@ vi.mock('../logger.js', () => ({
   },
 }));
 
-vi.mock('./mail.service.js', () => ({
+vi.mock('../mail/mail.service.js', () => ({
   sendMail: vi.fn(),
 }));
 
 import { hash } from '@node-rs/argon2';
 
-import { logger } from '../logger.js';
-import { prisma } from '../prisma.js';
-import { sha256 } from '../utils/crypto.js';
-import { sendMail } from './mail.service.js';
+import { logger } from '../../logger.js';
+import { prisma } from '../../prisma.js';
+import { sha256 } from '../../utils/crypto.js';
+import { sendMail } from '../mail/mail.service.js';
 import {
   PASSWORD_RESET_MAX_REQUESTS_PER_WINDOW,
   PASSWORD_RESET_REQUEST_COOLDOWN_MS,

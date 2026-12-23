@@ -1,6 +1,6 @@
 import type { MailMessage } from './mail.service.js';
 
-import { env } from '../config/env.js';
+import { env } from '../../config/env.js';
 
 interface AuthEmailOptions {
   path: 'verify-email' | 'reset-password';

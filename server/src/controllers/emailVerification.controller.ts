@@ -1,6 +1,6 @@
 import type { Request, Response } from 'express';
 
-import { resendVerificationEmail, verifyEmail } from '../services/emailVerification.service.js';
+import { resendVerificationEmail, verifyEmail } from '../services/auth/emailVerification.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { formatZodIssues } from '../utils/validation.js';
 import { verifyEmailSchema } from '../validation/auth.schema.js';

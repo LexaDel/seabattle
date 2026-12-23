@@ -1,8 +1,8 @@
-import { prisma } from '../prisma.js';
-import { ApiError } from '../utils/ApiError.js';
-import { generateToken, sha256 } from '../utils/crypto.js';
-import { sendMail } from './mail.service.js';
-import { createVerificationEmail } from './mailTemplates.js';
+import { prisma } from '../../prisma.js';
+import { ApiError } from '../../utils/ApiError.js';
+import { generateToken, sha256 } from '../../utils/crypto.js';
+import { sendMail } from '../mail/mail.service.js';
+import { createVerificationEmail } from '../mail/mailTemplates.js';
 
 export const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
 export const RESEND_COOLDOWN_MS = 60 * 1000;

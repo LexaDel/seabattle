@@ -3,11 +3,11 @@ import type { Server as IoServer } from 'socket.io';
 import { GAME_EVENTS, ROOM_EVENTS, userRoom } from '@seabattle/game-protocol';
 import jwt from 'jsonwebtoken';
 
-import type { RoomService } from './services/room.service.js';
+import type { RoomService } from './services/room/room.service.js';
 
 import { env } from './config/env.js';
 import { logger } from './logger.js';
-import { EMAIL_VERIFICATION_REQUIRED_MESSAGE, isEmailVerified } from './services/user.service.js';
+import { EMAIL_VERIFICATION_REQUIRED_MESSAGE, isEmailVerified } from './services/user/user.service.js';
 import { registerRoomSocketHandlers } from './socketRooms.js';
 
 export function registerSocketHandlers(io: IoServer, roomService: RoomService): void {

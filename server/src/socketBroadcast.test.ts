@@ -11,12 +11,12 @@ vi.mock('./config/env.js', () => ({
   },
 }));
 
-vi.mock('./services/user.service.js', () => ({
+vi.mock('./services/user/user.service.js', () => ({
   EMAIL_VERIFICATION_REQUIRED_MESSAGE: 'Email verification is required',
   isEmailVerified: vi.fn(),
 }));
 
-import type { RoomService } from './services/room.service.js';
+import type { RoomService } from './services/room/room.service.js';
 
 import { registerSocketHandlers } from './socket.js';
 

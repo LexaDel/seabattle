@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('./game.service.js', () => ({
+vi.mock('../game/game.service.js', () => ({
   cleanupExpiredRooms: vi.fn(),
   closeGame: vi.fn(),
   createGame: vi.fn(),
@@ -22,7 +22,7 @@ import {
   leavePendingGame,
   startGame,
   surrenderGame,
-} from './game.service.js';
+} from '../game/game.service.js';
 import { RoomService } from './room.service.js';
 
 const createGameState = (overrides: Partial<Record<string, unknown>> = {}) => ({

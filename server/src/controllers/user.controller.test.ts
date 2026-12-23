@@ -2,12 +2,12 @@ import type { Request, Response } from 'express';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../services/user.service.js', () => ({
+vi.mock('../services/user/user.service.js', () => ({
   registerUser: vi.fn(),
   getUserStatsById: vi.fn(),
 }));
 
-import { getUserStatsById, registerUser } from '../services/user.service.js';
+import { getUserStatsById, registerUser } from '../services/user/user.service.js';
 import { registerController, statsController } from './user.controller.js';
 
 const createResponse = (): Response =>

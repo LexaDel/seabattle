@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../prisma.js', () => ({
+vi.mock('../../prisma.js', () => ({
   prisma: {
     user: {
       findFirst: vi.fn(),
@@ -16,15 +16,15 @@ vi.mock('@node-rs/argon2', () => ({
   Algorithm: { Argon2id: 'Argon2id' },
 }));
 
-vi.mock('./emailVerification.service.js', () => ({
+vi.mock('../auth/emailVerification.service.js', () => ({
   sendVerificationEmail: vi.fn(),
 }));
 
 import { hash } from '@node-rs/argon2';
 
-import { logger } from '../logger.js';
-import { prisma } from '../prisma.js';
-import { sendVerificationEmail } from './emailVerification.service.js';
+import { logger } from '../../logger.js';
+import { prisma } from '../../prisma.js';
+import { sendVerificationEmail } from '../auth/emailVerification.service.js';
 import { getUserStatsById, isEmailVerified, registerUser } from './user.service.js';
 
 const createUser = (overrides: Partial<Record<string, unknown>> = {}) => ({

@@ -11,9 +11,9 @@ import {
   SIZE_FIELD,
 } from '@seabattle/game-core';
 
-import type { GameWithPlayers } from './game.service.js';
+import type { GameWithPlayers } from '../game/game.service.js';
 
-import { ApiError } from '../utils/ApiError.js';
+import { ApiError } from '../../utils/ApiError.js';
 import {
   assertParticipant,
   getDisplayName,

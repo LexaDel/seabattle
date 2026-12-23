@@ -2,13 +2,13 @@ import type { Request, Response, NextFunction } from 'express';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('../services/user.service.js', () => ({
+vi.mock('../services/user/user.service.js', () => ({
   EMAIL_VERIFICATION_REQUIRED_MESSAGE: 'Email verification is required for online play and statistics',
   isEmailVerified: vi.fn(),
 }));
 
 import { env } from '../config/env.js';
-import { isEmailVerified } from '../services/user.service.js';
+import { isEmailVerified } from '../services/user/user.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { verifiedEmailMiddleware } from './verifiedEmail.middleware.js';
 
