@@ -5,13 +5,26 @@ import { Button } from '@/shared/ui';
 import './PlacementActions.scss';
 
 type PlacementActionsProps = {
-  isReadyDisabled: boolean;
+  confirmLabel: string;
+  confirmPendingLabel: string;
+  confirmDisabledTitle?: string;
+  isConfirmDisabled: boolean;
+  isConfirmPending: boolean;
   onAutoPlace: () => void;
   onClear: () => void;
-  onReady: () => void;
+  onConfirm: () => void;
 };
 
-export const PlacementActions: FC<PlacementActionsProps> = ({ isReadyDisabled, onAutoPlace, onClear, onReady }) => (
+export const PlacementActions: FC<PlacementActionsProps> = ({
+  confirmLabel,
+  confirmPendingLabel,
+  confirmDisabledTitle,
+  isConfirmDisabled,
+  isConfirmPending,
+  onAutoPlace,
+  onClear,
+  onConfirm,
+}) => (
   <div className="placement-screen__actions">
     <Button variant="secondary" size="small" onClick={onAutoPlace}>
       Авторасстановка
@@ -21,11 +34,12 @@ export const PlacementActions: FC<PlacementActionsProps> = ({ isReadyDisabled, o
     </Button>
     <Button
       size="large"
-      onClick={onReady}
-      disabled={isReadyDisabled}
-      title={isReadyDisabled ? 'Расставьте все корабли' : undefined}
+      onClick={onConfirm}
+      disabled={isConfirmDisabled || isConfirmPending}
+      aria-busy={isConfirmPending}
+      title={isConfirmDisabled ? confirmDisabledTitle : undefined}
     >
-      Начать бой
+      {isConfirmPending ? confirmPendingLabel : confirmLabel}
     </Button>
   </div>
 );

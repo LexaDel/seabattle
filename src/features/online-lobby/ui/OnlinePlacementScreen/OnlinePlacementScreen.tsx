@@ -10,23 +10,42 @@ import './OnlinePlacementScreen.scss';
 export interface OnlinePlacementScreenProps {
   players: RoomPlayerView[];
   currentUserId: string;
+  isOnline: boolean;
+  isSubmitting?: boolean;
+  error?: string | null;
   onReady: (placement: PreparedPlacement) => void;
 }
 
-export const OnlinePlacementScreen: FC<OnlinePlacementScreenProps> = ({ players, currentUserId, onReady }) => (
-  <ShipPlacementEditor
-    playerInfo={
-      <div className="online-placement-screen__players">
-        {players.map((player) => (
-          <div key={player.id} className="online-placement-screen__player">
-            <Typography color="secondary" variant="small">
-              {player.id === currentUserId ? 'Вы' : 'Соперник'}
-            </Typography>
-            <Typography weight="medium">{player.displayName}</Typography>
-          </div>
-        ))}
-      </div>
-    }
-    onReady={onReady}
-  />
-);
+export const OnlinePlacementScreen: FC<OnlinePlacementScreenProps> = ({
+  players,
+  currentUserId,
+  isOnline,
+  isSubmitting = false,
+  error = null,
+  onReady,
+}) => {
+  const offlineReason = isOnline ? null : 'Нет соединения с сервером.';
+
+  return (
+    <ShipPlacementEditor
+      playerInfo={
+        <div className="online-placement-screen__players">
+          {players.map((player) => (
+            <div key={player.id} className="online-placement-screen__player">
+              <Typography color="secondary" variant="small">
+                {player.id === currentUserId ? 'Вы' : 'Соперник'}
+              </Typography>
+              <Typography weight="medium">{player.displayName}</Typography>
+            </div>
+          ))}
+        </div>
+      }
+      confirmLabel="Готово"
+      confirmDisabled={!isOnline}
+      confirmDisabledReason={offlineReason}
+      confirmError={error}
+      confirmPending={isSubmitting}
+      onReady={onReady}
+    />
+  );
+};

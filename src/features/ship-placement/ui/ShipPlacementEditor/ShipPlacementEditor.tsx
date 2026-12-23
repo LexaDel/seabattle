@@ -1,7 +1,7 @@
 import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC, ReactNode } from 'react';
 
-import { Card, PageHeader } from '@/shared/ui';
+import { Alert, Card, PageHeader, Typography } from '@/shared/ui';
 import { useRef } from 'react';
 
 import { usePlacementBoard, usePlacementKeyboard } from '../../model';
@@ -12,10 +12,25 @@ import './ShipPlacementEditor.scss';
 
 interface ShipPlacementEditorProps {
   playerInfo: ReactNode;
+  confirmLabel?: string;
+  confirmPendingLabel?: string;
+  confirmDisabled?: boolean;
+  confirmDisabledReason?: string | null;
+  confirmError?: string | null;
+  confirmPending?: boolean;
   onReady: (placement: PreparedPlacement) => void;
 }
 
-export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({ playerInfo, onReady }) => {
+export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
+  playerInfo,
+  confirmLabel = 'Начать бой',
+  confirmPendingLabel = 'Отправляем…',
+  confirmDisabled = false,
+  confirmDisabledReason,
+  confirmError,
+  confirmPending = false,
+  onReady,
+}) => {
   const boardRef = useRef<HTMLDivElement>(null);
   const board = usePlacementBoard(boardRef);
   const keyboard = usePlacementKeyboard({ board, boardRef });
@@ -29,6 +44,10 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({ playerInfo, 
     keyboard.resetLastPlacedCell();
     board.autoPlace();
   };
+
+  const isFleetIncomplete = !board.isFleetPlaced;
+  const isConfirmDisabled = isFleetIncomplete || confirmDisabled;
+  const confirmDisabledTitle = isFleetIncomplete ? 'Расставьте все корабли' : (confirmDisabledReason ?? undefined);
 
   return (
     <div
@@ -63,12 +82,26 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({ playerInfo, 
           onCellPointerDown={board.onCellPointerDown}
           onShipPointerDown={board.onShipPointerDown}
         />
+        {confirmDisabledReason ? (
+          <Typography variant="small" color="secondary" role="status">
+            {confirmDisabledReason}
+          </Typography>
+        ) : null}
         <PlacementActions
-          isReadyDisabled={!board.isFleetPlaced}
+          confirmLabel={confirmLabel}
+          confirmPendingLabel={confirmPendingLabel}
+          confirmDisabledTitle={confirmDisabledTitle}
+          isConfirmDisabled={isConfirmDisabled}
+          isConfirmPending={confirmPending}
           onAutoPlace={handleAutoPlace}
           onClear={handleClear}
-          onReady={() => onReady({ field: board.field, ships: board.ships })}
+          onConfirm={() => onReady({ field: board.field, ships: board.ships })}
         />
+        {confirmError ? (
+          <Alert variant="error" className="placement-screen__error">
+            {confirmError}
+          </Alert>
+        ) : null}
       </Card>
     </div>
   );
