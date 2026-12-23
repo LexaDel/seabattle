@@ -21,4 +21,4 @@ export type {
   PlacementFleetGroup,
   PlacementPreview,
 } from './model';
-export { Instruction, PlacementActions, PlacementBody, Tray } from './ui';
+export { Instruction, PlacementActions, PlacementBody, ShipPlacementEditor, Tray } from './ui';
