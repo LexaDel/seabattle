@@ -579,6 +579,47 @@ describe('RoomService', () => {
     }
   });
 
+  it('keeps the placement deadline running when a player disconnects and auto-fills their fleet', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      const submitted = await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+      const deadline = submitted.placement!.deadline;
+
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      const meta = internals.store.get('ABC23456')!;
+      const confirmedPlacement = meta.placement!.placements.get('user-1')!;
+
+      const disconnected = service.disconnectSocket('socket-2');
+
+      expect(disconnected?.view.placement?.deadline).toBe(deadline);
+      expect(meta.pause).toBeUndefined();
+      expect(meta.placementTimer).toBeDefined();
+      expect(surrenderGame).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(meta.game.status).toBe('IN_PROGRESS');
+      expect(meta.pause).toBeUndefined();
+      expect(meta.battle?.players.get('user-2')?.field).toBe(confirmedPlacement.field);
+      expect(meta.battle?.players.get('user-2')?.ships).toBe(confirmedPlacement.ships);
+      expect(
+        meta.battle?.players
+          .get('user-1')
+          ?.field.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
   it('rejects invalid ship placement on the server', async () => {
     await startPlacementPhase(service);
 
