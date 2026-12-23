@@ -7,7 +7,7 @@
     "target": "ES2022",
     "moduleResolution": "NodeNext",
     "resolveJsonModule": true,
-    "lib": ["ES2022"],
+    "lib": ["ES2023"],
     "jsx": "preserve",
     "types": ["node"],
     "paths": {

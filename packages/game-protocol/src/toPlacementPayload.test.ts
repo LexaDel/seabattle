@@ -63,7 +63,9 @@ describe('toPlacementPayload', () => {
     const placement = createPreparedPlacement();
     placement.field[0].cells[7].ship = -1;
 
-    expect(() => toPlacementPayload('ABC23456', placement)).toThrow('Ship 0 is not placed on the field');
+    expect(() => toPlacementPayload('ABC23456', placement)).toThrow(
+      'Ship 0 is missing or has invalid placement on the field',
+    );
   });
 
   it('rejects a non-linear ship placement', () => {
@@ -71,6 +73,8 @@ describe('toPlacementPayload', () => {
     placement.field[8].cells[0].ship = -1;
     placement.field[8].cells[1].ship = 4;
 
-    expect(() => toPlacementPayload('ABC23456', placement)).toThrow('Ship 4 has invalid placement on the field');
+    expect(() => toPlacementPayload('ABC23456', placement)).toThrow(
+      'Ship 4 is missing or has invalid placement on the field',
+    );
   });
 });
