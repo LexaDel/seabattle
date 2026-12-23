@@ -1,4 +1,4 @@
-import { getShipPlacement, ORIENTATION, random } from '@seabattle/game-core';
+import { getShipPlacement, ORIENTATION } from '@seabattle/game-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../game/game.service.js', () => ({
@@ -27,6 +27,7 @@ import {
   surrenderGame,
 } from '../game/game.service.js';
 import { createBattle } from './room.battle.js';
+import { toPreparedPlacement } from './room.placement.js';
 import { RoomService } from './room.service.js';
 
 const createGameState = (overrides: Partial<Record<string, unknown>> = {}) => ({
@@ -65,7 +66,7 @@ async function completeBattle(service: RoomService, roomCode = 'ABC23456'): Prom
   }
 
   meta.game = await startGame(meta.game.id);
-  meta.battle = createBattle(meta.game, random);
+  meta.battle = createBattle(meta.game, toPreparedPlacement(VALID_PAYLOAD), toPreparedPlacement(VALID_PAYLOAD));
   internals.scheduleTurn(meta);
   internals.emitGameState(meta);
 }

@@ -1,15 +1,6 @@
-import type { Coordinate, PlayerInfo, RandomFn } from '@seabattle/game-core';
+import type { Coordinate, PlayerInfo, PreparedPlacement } from '@seabattle/game-core';
 
-import {
-  checkCoordinate,
-  createField,
-  createShips,
-  fillRandom,
-  highlightRiskCells,
-  listOfShip,
-  ply,
-  SIZE_FIELD,
-} from '@seabattle/game-core';
+import { checkCoordinate, highlightRiskCells, ply, SIZE_FIELD } from '@seabattle/game-core';
 
 import type { GameWithPlayers } from '../game/game.service.js';
 
@@ -33,22 +24,18 @@ export interface ShotOutcome {
   winnerId: string | null;
 }
 
-export function createBattle(game: GameWithPlayers, rng: RandomFn): BattleState {
+export function createBattle(
+  game: GameWithPlayers,
+  player1Placement: PreparedPlacement,
+  player2Placement: PreparedPlacement,
+): BattleState {
   if (!game.player2Id) {
     throw new ApiError('Game needs two players', 400);
   }
 
-  const field1 = createField(SIZE_FIELD);
-  const field2 = createField(SIZE_FIELD);
-  const ships1 = createShips(listOfShip);
-  const ships2 = createShips(listOfShip);
-
-  fillRandom(field1, ships1, rng);
-  fillRandom(field2, ships2, rng);
-
   const players = new Map<string, PlayerInfo>();
-  players.set(game.player1Id, createPlayer(game.player1Id, field2, ships2));
-  players.set(game.player2Id, createPlayer(game.player2Id, field1, ships1));
+  players.set(game.player1Id, createPlayer(game.player1Id, player2Placement.field, player2Placement.ships));
+  players.set(game.player2Id, createPlayer(game.player2Id, player1Placement.field, player1Placement.ships));
 
   return {
     players,
