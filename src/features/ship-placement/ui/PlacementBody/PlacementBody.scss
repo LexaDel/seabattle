@@ -78,6 +78,15 @@
   touch-action: none;
 }
 
+.placement-screen--dragging {
+  cursor: grabbing;
+  user-select: none;
+
+  .cell--interactive.ship {
+    cursor: grabbing;
+  }
+}
+
 .placement-screen__tray {
   background: var(--surface-raised);
   border: 1px solid var(--line);

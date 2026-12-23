@@ -1,12 +1,10 @@
 import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
+import { PlacementActions, PlacementBody, usePlacementBoard, usePlacementKeyboard } from '@/features/ship-placement';
 import { Card, PageHeader } from '@/shared/ui';
 import { useRef } from 'react';
 
-import { usePlacementBoard, usePlacementKeyboard } from '../../model';
-import { PlacementActions } from './PlacementActions';
-import { PlacementBody } from './PlacementBody';
 import { PlacementPanel } from './PlacementPanel';
 
 import './PlacementScreen.scss';

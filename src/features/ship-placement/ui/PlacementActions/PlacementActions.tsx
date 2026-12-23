@@ -2,6 +2,8 @@ import type { FC } from 'react';
 
 import { Button } from '@/shared/ui';
 
+import './PlacementActions.scss';
+
 type PlacementActionsProps = {
   isReadyDisabled: boolean;
   onAutoPlace: () => void;
