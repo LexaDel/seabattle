@@ -1,7 +1,7 @@
 import type { PlayerGameView, RoomView } from '@seabattle/game-protocol';
 
 import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '@/test/onlineLobbyTestUtils';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -54,6 +54,7 @@ vi.mock('../../../../features/online-lobby/model/useOnlineLobby', () => ({ useOn
 describe('OnlineLobbyScreen', () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    vi.useRealTimers();
     Object.assign(lobby, {
       connectionStatus: 'online',
       room: null,
@@ -329,6 +330,29 @@ describe('OnlineLobbyScreen', () => {
 
     expect(screen.getByText('Вы — флот готов')).toBeTruthy();
     expect(screen.getByText('Соперник — флот готов')).toBeTruthy();
+  });
+
+  it('keeps waiting for authoritative state at zero without switching to battle locally', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse('2026-01-01T12:00:00.000Z'));
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2026-01-01T12:00:01.000Z', readyPlayerIds: ['user-1'] },
+    });
+
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+
+    expect(screen.getByRole('heading', { name: 'Флот готов' })).toBeTruthy();
+    expect(screen.getByRole('timer', { name: 'Осталось времени на расстановку' }).textContent).toBe('00:00');
+    expect(screen.getByText('Время вышло. Ожидаем ответ сервера.')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Расстановка кораблей' })).toBeNull();
+    expect(lobby.submitPlacement).not.toHaveBeenCalled();
+
+    vi.useRealTimers();
   });
 
   it('keeps placement editor visible while placement submission is pending', () => {

@@ -1,6 +1,6 @@
 import type { RoomPlayerView } from '@seabattle/game-protocol';
 
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -147,5 +147,32 @@ describe('OnlinePlacementScreen', () => {
 
     expect(screen.getByRole('timer', { name: 'Осталось времени на расстановку' }).textContent).toBe('00:30');
     expect(screen.getByText('Ожидаем ответ сервера.')).toBeTruthy();
+  });
+
+  it('waits for authoritative state at zero without auto-submitting placement', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse('2026-01-01T12:00:00.000Z'));
+    const onReady = vi.fn();
+
+    render(
+      <OnlinePlacementScreen
+        players={PLAYERS}
+        currentUserId="user-1"
+        isOnline
+        onReady={onReady}
+        placementDeadline="2026-01-01T12:00:02.000Z"
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Авторасстановка' }));
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+
+    expect(screen.getByRole('timer', { name: 'Осталось времени на расстановку' }).textContent).toBe('00:00');
+    expect(screen.getByText('Время вышло. Ожидаем ответ сервера.')).toBeTruthy();
+    expect(onReady).not.toHaveBeenCalled();
+    expect((screen.getByRole('button', { name: 'Готово' }) as HTMLButtonElement).disabled).toBe(false);
   });
 });
