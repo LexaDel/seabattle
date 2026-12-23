@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.7.0](https://github.com/LexaDel/seabattle/compare/v0.6.7...v0.7.0) (2026-12-23)
+
+
+### Features
+
+* **client:** Новые экраны предигрового сценария ([#72](https://github.com/LexaDel/seabattle/issues/72)) ([491138c](https://github.com/LexaDel/seabattle/commit/491138cd6c8fc1924d015fe1a3827bf397a32c98))
+* **client:** онлайн-расстановка флота и ожидание соперника ([#77](https://github.com/LexaDel/seabattle/issues/77)) ([ff67a43](https://github.com/LexaDel/seabattle/commit/ff67a432bb7382130bc85c01af48e7076c2577b0))
+* **server:** ручная онлайн-расстановка кораблей в протоколе и на сервере ([#76](https://github.com/LexaDel/seabattle/issues/76)) ([5ecbca5](https://github.com/LexaDel/seabattle/commit/5ecbca5c38d22ff079f21e20a4b3d0a557b207c0))
+
 ## [0.6.7](https://github.com/LexaDel/seabattle/compare/v0.6.6...v0.6.7) (2026-12-21)
 
 
