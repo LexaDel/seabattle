@@ -1,8 +1,8 @@
 import type { RoomPlayerView } from '@seabattle/game-protocol';
 
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OnlinePlacementScreen } from './OnlinePlacementScreen';
 
@@ -12,6 +12,13 @@ const PLAYERS: RoomPlayerView[] = [
 ];
 
 describe('OnlinePlacementScreen', () => {
+  beforeEach(() => {
+    vi.useRealTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
   it('shows current authorized user displayName and fixed room participants without name editing', () => {
     render(<OnlinePlacementScreen players={PLAYERS} currentUserId="user-1" isOnline onReady={vi.fn()} />);
 
@@ -94,5 +101,51 @@ describe('OnlinePlacementScreen', () => {
     expect(screen.getByRole('heading', { name: 'Расстановка кораблей' })).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Готово' }) as HTMLButtonElement).disabled).toBe(false);
     expect(container.querySelectorAll('.cell[class*="ship-"]')).toHaveLength(20);
+  });
+
+  it('shows the same formatted mm:ss countdown and unobtrusive zero status', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse('2026-01-01T12:00:00.000Z'));
+
+    render(
+      <OnlinePlacementScreen
+        players={PLAYERS}
+        currentUserId="user-1"
+        isOnline
+        onReady={vi.fn()}
+        placementDeadline="2026-01-01T12:01:05.000Z"
+      />,
+    );
+
+    const timer = screen.getByRole('timer', { name: 'Осталось времени на расстановку' });
+    expect(timer.textContent).toBe('01:05');
+    expect(timer.getAttribute('aria-live')).toBeNull();
+    expect(screen.queryByText('Время вышло. Ожидаем ответ сервера.')).toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(65_000);
+    });
+
+    expect(screen.getByRole('timer', { name: 'Осталось времени на расстановку' }).textContent).toBe('00:00');
+    expect(screen.getByText('Время вышло. Ожидаем ответ сервера.')).toBeTruthy();
+  });
+
+  it('shows a waiting-for-server status while placement submission is pending', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(Date.parse('2026-01-01T12:00:00.000Z'));
+
+    render(
+      <OnlinePlacementScreen
+        players={PLAYERS}
+        currentUserId="user-1"
+        isOnline
+        isSubmitting
+        onReady={vi.fn()}
+        placementDeadline="2026-01-01T12:00:30.000Z"
+      />,
+    );
+
+    expect(screen.getByRole('timer', { name: 'Осталось времени на расстановку' }).textContent).toBe('00:30');
+    expect(screen.getByText('Ожидаем ответ сервера.')).toBeTruthy();
   });
 });

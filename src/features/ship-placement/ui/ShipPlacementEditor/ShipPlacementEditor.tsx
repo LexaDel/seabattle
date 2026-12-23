@@ -12,6 +12,7 @@ import './ShipPlacementEditor.scss';
 
 interface ShipPlacementEditorProps {
   playerInfo: ReactNode;
+  timer?: ReactNode;
   confirmLabel?: string;
   confirmPendingLabel?: string;
   confirmDisabled?: boolean;
@@ -23,6 +24,7 @@ interface ShipPlacementEditorProps {
 
 export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
   playerInfo,
+  timer,
   confirmLabel = 'Начать бой',
   confirmPendingLabel = 'Отправляем…',
   confirmDisabled = false,
@@ -62,6 +64,7 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
       <PageHeader title="Расстановка кораблей" subtitle="Расставьте корабли на поле" />
       <Card className="placement-screen__panel">
         {playerInfo}
+        {timer !== undefined && <div className="placement-screen__timer">{timer}</div>}
         <PlacementBody
           field={board.field}
           ships={board.ships}

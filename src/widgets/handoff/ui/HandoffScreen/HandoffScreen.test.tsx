@@ -1,3 +1,4 @@
+import { CountdownTimer } from '@/shared/ui';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -96,11 +97,7 @@ describe('HandoffScreen', () => {
           { label: 'Вы — флот готов', done: true },
           { label: 'Соперник — расставляет корабли', done: false },
         ]}
-        timer={
-          <span role="timer" aria-label="Осталось времени">
-            02:00
-          </span>
-        }
+        timer={<CountdownTimer label="Осталось времени на расстановку" remainingSeconds={120} />}
         secondaryAction={
           <button type="button" onClick={onLeave}>
             Покинуть комнату
@@ -109,7 +106,7 @@ describe('HandoffScreen', () => {
       />,
     );
 
-    expect(screen.getByRole('timer', { name: 'Осталось времени' }).textContent).toBe('02:00');
+    expect(screen.getByRole('timer', { name: 'Осталось времени на расстановку' }).textContent).toBe('02:00');
     expect(screen.queryByRole('button', { name: /Готово|Я .*начать/ })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Покинуть комнату' }));

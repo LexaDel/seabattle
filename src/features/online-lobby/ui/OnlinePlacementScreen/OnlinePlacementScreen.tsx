@@ -3,7 +3,8 @@ import type { RoomPlayerView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
 
 import { ShipPlacementEditor } from '@/features/ship-placement';
-import { Typography } from '@/shared/ui';
+import { useCountdown } from '@/shared/lib';
+import { CountdownTimer, Typography } from '@/shared/ui';
 
 import './OnlinePlacementScreen.scss';
 
@@ -13,6 +14,7 @@ export interface OnlinePlacementScreenProps {
   isOnline: boolean;
   isSubmitting?: boolean;
   error?: string | null;
+  placementDeadline?: string | null;
   onReady: (placement: PreparedPlacement) => void;
 }
 
@@ -22,9 +24,16 @@ export const OnlinePlacementScreen: FC<OnlinePlacementScreenProps> = ({
   isOnline,
   isSubmitting = false,
   error = null,
+  placementDeadline = null,
   onReady,
 }) => {
   const offlineReason = isOnline ? null : 'Нет соединения с сервером.';
+  const remainingSeconds = useCountdown(placementDeadline);
+  const timerStatus = isSubmitting
+    ? 'Ожидаем ответ сервера.'
+    : placementDeadline && remainingSeconds === 0
+      ? 'Время вышло. Ожидаем ответ сервера.'
+      : null;
 
   return (
     <ShipPlacementEditor
@@ -39,6 +48,15 @@ export const OnlinePlacementScreen: FC<OnlinePlacementScreenProps> = ({
             </div>
           ))}
         </div>
+      }
+      timer={
+        placementDeadline ? (
+          <CountdownTimer
+            label="Осталось времени на расстановку"
+            remainingSeconds={remainingSeconds}
+            status={timerStatus}
+          />
+        ) : undefined
       }
       confirmLabel="Готово"
       confirmDisabled={!isOnline}
