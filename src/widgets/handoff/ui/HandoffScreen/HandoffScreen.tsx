@@ -15,9 +15,11 @@ export interface HandoffScreenProps {
   title: string;
   description: ReactNode;
   progressItems?: HandoffProgressItem[];
-  confirmLabel: string;
-  onConfirm: () => void;
+  timer?: ReactNode;
+  confirmLabel?: string;
+  onConfirm?: () => void;
   confirmDisabled?: boolean;
+  secondaryAction?: ReactNode;
 }
 
 export const HandoffScreen: FC<HandoffScreenProps> = ({
@@ -25,10 +27,14 @@ export const HandoffScreen: FC<HandoffScreenProps> = ({
   title,
   description,
   progressItems,
+  timer,
   confirmLabel,
   onConfirm,
   confirmDisabled = false,
+  secondaryAction,
 }) => {
+  const hasConfirm = confirmLabel !== undefined && onConfirm !== undefined;
+
   return (
     <div className="handoff">
       <Card className="handoff__card">
@@ -41,6 +47,7 @@ export const HandoffScreen: FC<HandoffScreenProps> = ({
         <Typography as="p" variant="body" color="secondary" className="handoff__text">
           {description}
         </Typography>
+        {timer !== undefined && <div className="handoff__timer">{timer}</div>}
         {progressItems && progressItems.length > 0 ? (
           <div className="handoff__progress" aria-label="Прогресс подготовки">
             {progressItems.map((item) => (
@@ -48,9 +55,12 @@ export const HandoffScreen: FC<HandoffScreenProps> = ({
             ))}
           </div>
         ) : null}
-        <Button variant="primary" size="large" block onClick={onConfirm} disabled={confirmDisabled} autoFocus>
-          {confirmLabel}
-        </Button>
+        {hasConfirm && (
+          <Button variant="primary" size="large" block onClick={onConfirm} disabled={confirmDisabled} autoFocus>
+            {confirmLabel}
+          </Button>
+        )}
+        {secondaryAction !== undefined && <div className="handoff__secondary-action">{secondaryAction}</div>}
       </Card>
     </div>
   );

@@ -83,4 +83,36 @@ describe('HandoffScreen', () => {
 
     expect(onConfirm).toHaveBeenCalledTimes(2);
   });
+
+  it('renders waiting timer and secondary action without confirmation', async () => {
+    const onLeave = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <HandoffScreen
+        title="Флот готов"
+        description="Ожидаем, пока соперник расставит корабли"
+        progressItems={[
+          { label: 'Вы — флот готов', done: true },
+          { label: 'Соперник — расставляет корабли', done: false },
+        ]}
+        timer={
+          <span role="timer" aria-label="Осталось времени">
+            02:00
+          </span>
+        }
+        secondaryAction={
+          <button type="button" onClick={onLeave}>
+            Покинуть комнату
+          </button>
+        }
+      />,
+    );
+
+    expect(screen.getByRole('timer', { name: 'Осталось времени' }).textContent).toBe('02:00');
+    expect(screen.queryByRole('button', { name: /Готово|Я .*начать/ })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Покинуть комнату' }));
+    expect(onLeave).toHaveBeenCalledTimes(1);
+  });
 });
