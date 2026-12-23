@@ -305,16 +305,30 @@ describe('OnlineLobbyScreen', () => {
       placement: { deadline: '2099-01-01T12:02:00.000Z', readyPlayerIds: ['user-1'] },
     });
 
-    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+    const { container } = render(<OnlineLobbyScreen onBack={vi.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'Флот готов' })).toBeTruthy();
     expect(screen.getByText('Ожидаем, пока соперник расставит корабли')).toBeTruthy();
     expect(screen.getByText('Вы — флот готов')).toBeTruthy();
     expect(screen.getByText('Соперник — расставляет корабли')).toBeTruthy();
+    expect(screen.getByRole('timer', { name: 'Осталось времени на расстановку' })).toBeTruthy();
+    expect(container.querySelector('.seabattle-field')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Готово' })).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Покинуть комнату' }));
     expect(lobby.leaveRoom).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows both players as ready on waiting handoff when readyPlayerIds contains both', () => {
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2099-01-01T12:02:00.000Z', readyPlayerIds: ['user-1', 'user-2'] },
+    });
+
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    expect(screen.getByText('Вы — флот готов')).toBeTruthy();
+    expect(screen.getByText('Соперник — флот готов')).toBeTruthy();
   });
 
   it('keeps placement editor visible while placement submission is pending', () => {
