@@ -26,6 +26,7 @@ export interface DisconnectPause {
 export interface PlacementState {
   deadline: number;
   placements: Map<string, PreparedPlacement>;
+  finishing: boolean;
 }
 
 export interface RoomMeta {

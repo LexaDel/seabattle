@@ -74,6 +74,12 @@ async function startPlacementPhase(service: RoomService): Promise<void> {
   await service.startRoom('ABC23456', 'user-1');
 }
 
+async function flushPromises(): Promise<void> {
+  for (let index = 0; index < 5; index += 1) {
+    await Promise.resolve();
+  }
+}
+
 async function startBattle(service: RoomService): Promise<void> {
   await startPlacementPhase(service);
   await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
@@ -415,6 +421,117 @@ describe('RoomService', () => {
       service.stopCleanup();
       vi.useRealTimers();
     }
+  });
+
+  it('starts the battle only once when the last placement races the timeout', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      let resolveStartGame!: (value: unknown) => void;
+      const pendingStartGame = new Promise((resolve) => {
+        resolveStartGame = resolve;
+      });
+      vi.mocked(startGame).mockReturnValue(pendingStartGame as never);
+      await startPlacementPhase(service);
+      await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+
+      const secondSubmission = service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
+      await flushPromises();
+
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      const meta = internals.store.get('ABC23456')!;
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(meta.placement?.finishing).toBe(true);
+      expect(meta.placementTimer).toBeUndefined();
+
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(meta.game.status).toBe('PENDING');
+
+      resolveStartGame(withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() }));
+      const view = await secondSubmission;
+
+      expect(view.status).toBe('IN_PROGRESS');
+      expect(view.placement).toBeNull();
+      expect(meta.placement).toBeUndefined();
+      expect(startGame).toHaveBeenCalledTimes(1);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('rejects a late placement while the timeout transition is finishing', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      let resolveStartGame!: (value: unknown) => void;
+      const pendingStartGame = new Promise((resolve) => {
+        resolveStartGame = resolve;
+      });
+      vi.mocked(startGame).mockReturnValue(pendingStartGame as never);
+      await startPlacementPhase(service);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      const meta = internals.store.get('ABC23456')!;
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(meta.placement?.finishing).toBe(true);
+
+      await expect(service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD)).rejects.toThrow(
+        'Placement phase is not active',
+      );
+      expect(meta.placement?.placements.size).toBe(0);
+
+      resolveStartGame(withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() }));
+      await flushPromises();
+
+      expect(meta.game.status).toBe('IN_PROGRESS');
+      expect(meta.placement).toBeUndefined();
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(
+        meta.battle?.players
+          .get('user-1')
+          ?.field.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+      expect(
+        meta.battle?.players
+          .get('user-2')
+          ?.field.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('ignores stale placement timeout callbacks', async () => {
+    service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+    await startPlacementPhase(service);
+
+    const internals = service as unknown as {
+      store: { get(code: string): RoomMeta | undefined };
+      expirePlacement(meta: RoomMeta, placement: NonNullable<RoomMeta['placement']>, deadline: number): Promise<void>;
+    };
+    const meta = internals.store.get('ABC23456')!;
+    const stalePlacement = meta.placement!;
+    const replacementPlacement = { ...stalePlacement, placements: new Map(), finishing: false };
+    meta.placement = replacementPlacement;
+
+    await internals.expirePlacement(meta, stalePlacement, stalePlacement.deadline);
+    await internals.expirePlacement(meta, replacementPlacement, stalePlacement.deadline + 1);
+
+    expect(startGame).not.toHaveBeenCalled();
+    service.stopCleanup();
   });
 
   it('rejects invalid ship placement on the server', async () => {

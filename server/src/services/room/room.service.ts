@@ -128,6 +128,7 @@ export class RoomService {
     meta.placement = {
       deadline: Date.now() + this.placementTimeoutMs,
       placements: new Map(),
+      finishing: false,
     };
     this.schedulePlacementTimer(meta);
     return toRoomView(meta);
@@ -137,7 +138,7 @@ export class RoomService {
     const meta = await this.getActiveMeta(roomCode);
     assertParticipant(meta.game, userId);
 
-    if (meta.game.status !== 'PENDING' || !meta.placement) {
+    if (meta.game.status !== 'PENDING' || !meta.placement || meta.placement.finishing) {
       throw new ApiError('Placement phase is not active', 409);
     }
 
@@ -164,18 +165,30 @@ export class RoomService {
       return;
     }
 
-    await this.startBattleFromPlacements(meta, player1Placement, player2Placement);
+    await this.startBattleFromPlacements(meta, placement, placement.deadline, player1Placement, player2Placement);
   }
 
   private async startBattleFromPlacements(
     meta: RoomMeta,
+    placement: NonNullable<RoomMeta['placement']>,
+    expectedDeadline: number,
     player1Placement: PreparedPlacement,
     player2Placement: PreparedPlacement,
   ): Promise<void> {
+    if (
+      meta.placement !== placement ||
+      placement.deadline !== expectedDeadline ||
+      placement.finishing ||
+      meta.game.status !== 'PENDING'
+    ) {
+      return;
+    }
+
+    placement.finishing = true;
     this.clearPlacementTimer(meta);
-    meta.placement = undefined;
     meta.game = await startGame(meta.game.id);
     meta.battle = createBattle(meta.game, player1Placement, player2Placement);
+    meta.placement = undefined;
     this.scheduleTurn(meta);
     this.emitGameState(meta);
   }
@@ -183,14 +196,16 @@ export class RoomService {
   private schedulePlacementTimer(meta: RoomMeta): void {
     this.clearPlacementTimer(meta);
 
-    if (!meta.placement) {
+    const placement = meta.placement;
+
+    if (!placement) {
       return;
     }
 
-    const expectedDeadline = meta.placement.deadline;
+    const expectedDeadline = placement.deadline;
     meta.placementTimer = setTimeout(
       () => {
-        void this.expirePlacement(meta, expectedDeadline).catch((error: unknown) => {
+        void this.expirePlacement(meta, placement, expectedDeadline).catch((error: unknown) => {
           logger.error('Failed to finish placement phase by timeout', {
             error: error instanceof Error ? error.message : String(error),
           });
@@ -201,19 +216,22 @@ export class RoomService {
     meta.placementTimer.unref();
   }
 
-  private async expirePlacement(meta: RoomMeta, expectedDeadline: number): Promise<void> {
-    const placement = meta.placement;
-
+  private async expirePlacement(
+    meta: RoomMeta,
+    expectedPlacement: NonNullable<RoomMeta['placement']>,
+    expectedDeadline: number,
+  ): Promise<void> {
     if (
-      !placement ||
-      placement.deadline !== expectedDeadline ||
+      meta.placement !== expectedPlacement ||
+      expectedPlacement.deadline !== expectedDeadline ||
+      expectedPlacement.finishing ||
       meta.game.status !== 'PENDING' ||
       !meta.game.player2Id
     ) {
       return;
     }
 
-    const placements = new Map(placement.placements);
+    const placements = new Map(expectedPlacement.placements);
 
     for (const userId of [meta.game.player1Id, meta.game.player2Id]) {
       if (!placements.has(userId)) {
@@ -231,7 +249,7 @@ export class RoomService {
       return;
     }
 
-    await this.startBattleFromPlacements(meta, player1Placement, player2Placement);
+    await this.startBattleFromPlacements(meta, expectedPlacement, expectedDeadline, player1Placement, player2Placement);
   }
 
   private clearPlacementTimer(meta: RoomMeta): void {
