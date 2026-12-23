@@ -13,6 +13,7 @@ import {
   readShotCounts,
   seedRandom,
   selectDifficulty,
+  shootEnemyUntilMiss,
   STEP_TIME,
 } from './helpers';
 
@@ -57,8 +58,7 @@ test('hot-seat handoff hides boards and preserves turn order between players', a
   await expect(boardPair).toBeVisible();
   await expect(getActivePlayerName(page)).toHaveText('Alice');
 
-  await getEnemyFieldCell(page).click();
-  await page.clock.fastForward(STEP_TIME);
+  await shootEnemyUntilMiss(page, 'Alice');
 
   await expect(handoffHeading).toBeVisible();
   await expect(boardPair).toBeHidden();
@@ -91,10 +91,7 @@ test('passes the turn to the next player after the step time', async ({ page }) 
   await freezeClock(page);
   await clickStart(page);
 
-  await getEnemyFieldCell(page).click();
-  await expect(getActivePlayerName(page)).toHaveText('Player 1');
-
-  await page.clock.fastForward(STEP_TIME);
+  await shootEnemyUntilMiss(page, 'Player 1');
 
   await expect(page.getByRole('heading', { name: 'Передайте устройство' })).toBeVisible();
   await page.getByRole('button', { name: /мой ход/ }).click();
@@ -109,30 +106,23 @@ test('does not allow shooting an already shot cell', async ({ page }) => {
   await clickStart(page);
 
   const player1 = getPlayerPanel(page, 'Player 1');
-  const player2 = getPlayerPanel(page, 'Player 2');
-  const firstEnemyCell = getEnemyFieldCell(page);
 
-  await firstEnemyCell.click();
-  await expect(firstEnemyCell).toHaveClass(/(hit|miss)/);
-  await page.clock.fastForward(STEP_TIME);
+  const player1MissCell = await shootEnemyUntilMiss(page, 'Player 1');
   await expect(page.getByRole('heading', { name: 'Передайте устройство' })).toBeVisible();
   await page.getByRole('button', { name: /мой ход/ }).click();
   await expect(getActivePlayerName(page)).toHaveText('Player 2');
 
-  const player2CountsBefore = await readShotCounts(player2);
-  await getEnemyFieldCell(page, 1).click();
-  await expect.poll(async () => (await readShotCounts(player2)).total).toBe(player2CountsBefore.total + 1);
+  await shootEnemyUntilMiss(page, 'Player 2');
 
-  await page.clock.fastForward(STEP_TIME);
   await expect(page.getByRole('heading', { name: 'Передайте устройство' })).toBeVisible();
   await page.getByRole('button', { name: /мой ход/ }).click();
   await expect(getActivePlayerName(page)).toHaveText('Player 1');
 
   const player1CountsBefore = await readShotCounts(player1);
-  await firstEnemyCell.click();
+  await player1MissCell.click();
   await page.waitForTimeout(200);
 
-  await expect(firstEnemyCell).toHaveClass(/(hit|miss)/);
+  await expect(player1MissCell).toHaveClass(/(hit|miss)/);
   await expect.poll(async () => (await readShotCounts(player1)).total).toBe(player1CountsBefore.total);
 });
 
@@ -145,17 +135,20 @@ test('lets the computer answer the player shot', async ({ page }) => {
   const computer = getPlayerPanel(page, 'computer');
   const countsBefore = await readShotCounts(computer);
 
-  await getEnemyFieldCell(page).click();
-  await expect(getActivePlayerName(page)).toHaveText('Player 1');
-
-  await page.clock.fastForward(STEP_TIME);
+  await shootEnemyUntilMiss(page, 'Player 1');
   await expect(getActivePlayerName(page)).toHaveText('computer');
 
   await page.clock.fastForward(COMPUTER_STEP_TIME);
-  await expect.poll(async () => (await readShotCounts(computer)).total).toBe(countsBefore.total + 1);
+  await expect.poll(async () => (await readShotCounts(computer)).total).toBeGreaterThan(countsBefore.total);
 
-  await page.clock.fastForward(STEP_TIME);
-  await expect(getActivePlayerName(page)).toHaveText('Player 1');
+  await expect
+    .poll(async () => {
+      await page.clock.fastForward(COMPUTER_STEP_TIME + STEP_TIME);
+      return await getActivePlayerName(page)
+        .innerText()
+        .catch(() => '');
+    })
+    .toBe('Player 1');
 });
 
 test('keeps the compact player bar stable on a 320px viewport when the turn changes', async ({ page }) => {
@@ -198,8 +191,7 @@ test('keeps the compact player bar stable on a 320px viewport when the turn chan
   expect(ownBox.x + ownBox.width).toBeLessThanOrEqual(320);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
 
-  await getEnemyFieldCell(page).click();
-  await page.clock.fastForward(STEP_TIME);
+  await shootEnemyUntilMiss(page, 'Player 1');
   await expect(getActivePlayerName(page)).toHaveText('computer');
   await expect(activeName).toHaveText('computer');
 
