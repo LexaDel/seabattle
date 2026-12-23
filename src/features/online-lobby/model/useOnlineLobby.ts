@@ -1,3 +1,4 @@
+import type { PreparedPlacement } from '@seabattle/game-core';
 import type {
   LeaveRoomResult,
   PlayerGameView,
@@ -10,7 +11,7 @@ import type { Socket } from 'socket.io-client';
 
 import { getAuthTokens, useAuth } from '@/features/auth';
 import { createSocket, emitWithAck } from '@/shared/api';
-import { GAME_EVENTS, ROOM_EVENTS, roomCodeSchema } from '@seabattle/game-protocol';
+import { GAME_EVENTS, ROOM_EVENTS, roomCodeSchema, toPlacementPayload } from '@seabattle/game-protocol';
 import { useEffect, useRef } from 'react';
 
 import type { LobbyPendingAction } from './onlineLobbyStore';
@@ -261,6 +262,23 @@ export function useOnlineLobby() {
     });
   };
 
+  const submitPlacement = (placement: PreparedPlacement): Promise<boolean> => {
+    const currentRoom = getRoom();
+
+    if (currentRoom === null) {
+      return Promise.resolve(false);
+    }
+
+    return performAction<RoomView>(
+      'placement',
+      ROOM_EVENTS.PLACEMENT,
+      toPlacementPayload(currentRoom.roomCode, placement),
+      (view) => {
+        setRoom(view);
+      },
+    );
+  };
+
   const reconnectRoom = async (): Promise<boolean> => {
     const roomCode = getRestoreCode();
 
@@ -318,6 +336,7 @@ export function useOnlineLobby() {
     leaveRoom,
     surrenderRoom,
     takeShot,
+    submitPlacement,
     reconnectRoom,
     dismissRestore,
     retryConnection,

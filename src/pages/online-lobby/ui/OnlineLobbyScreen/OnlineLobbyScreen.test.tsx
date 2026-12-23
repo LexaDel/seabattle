@@ -13,7 +13,7 @@ interface LobbyMock {
   gameView: PlayerGameView | null;
   restoreCode: string | null;
   error: string | null;
-  pendingAction: 'create' | 'join' | 'ready' | 'start' | 'leave' | 'shot' | 'reconnect' | null;
+  pendingAction: 'create' | 'join' | 'ready' | 'start' | 'leave' | 'shot' | 'reconnect' | 'placement' | null;
   currentUserId: string;
   createRoom: ReturnType<typeof vi.fn>;
   joinRoom: ReturnType<typeof vi.fn>;
@@ -22,6 +22,7 @@ interface LobbyMock {
   leaveRoom: ReturnType<typeof vi.fn>;
   surrenderRoom: ReturnType<typeof vi.fn>;
   takeShot: ReturnType<typeof vi.fn>;
+  submitPlacement: ReturnType<typeof vi.fn>;
   reconnectRoom: ReturnType<typeof vi.fn>;
   dismissRestore: ReturnType<typeof vi.fn>;
   retryConnection: ReturnType<typeof vi.fn>;
@@ -42,6 +43,7 @@ const lobby = vi.hoisted((): LobbyMock => ({
   leaveRoom: vi.fn(),
   surrenderRoom: vi.fn(),
   takeShot: vi.fn(),
+  submitPlacement: vi.fn(),
   reconnectRoom: vi.fn(),
   dismissRestore: vi.fn(),
   retryConnection: vi.fn(),
