@@ -140,6 +140,23 @@ describe('RoomService', () => {
     expect(view.players[1].connected).toBe(true);
   });
 
+  it('returns a restored PENDING room to the lobby with reset readiness and no placement', async () => {
+    vi.mocked(getGameByRoomCode).mockResolvedValue(withPlayers() as never);
+
+    const view = await service.reconnectRoom('ABC23456', 'user-2', 'socket-2');
+
+    expect(view.status).toBe('PENDING');
+    expect(view.game).toBeNull();
+    expect(view.placement).toBeNull();
+    expect(view.players).toEqual([
+      { id: 'user-1', displayName: 'Host', ready: false, connected: false },
+      { id: 'user-2', displayName: 'Guest', ready: false, connected: true },
+    ]);
+
+    const hostView = await service.setReady('ABC23456', 'user-1', true);
+    expect(hostView.players[0].ready).toBe(true);
+  });
+
   it('updates readiness in both directions', async () => {
     await service.createRoom('user-1', 'socket-1');
 
