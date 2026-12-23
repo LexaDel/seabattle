@@ -255,6 +255,20 @@ describe('RoomService', () => {
     expect(JSON.stringify(view)).not.toContain('orientation');
   });
 
+  it('updates readyPlayerIds after each accepted fleet without exposing coordinates', async () => {
+    await startPlacementPhase(service);
+
+    const first = await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
+    expect(first.placement?.readyPlayerIds).toEqual(['user-2']);
+
+    const second = await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+    expect(second.placement?.readyPlayerIds).toEqual(['user-2', 'user-1']);
+    expect(Object.keys(second.placement!)).toEqual(['deadline', 'readyPlayerIds']);
+    expect(second).toMatchObject({ status: 'PENDING', game: null });
+    expect(JSON.stringify(second)).not.toContain('ships');
+    expect(JSON.stringify(second)).not.toContain('orientation');
+  });
+
   it('rejects placement from a non-participant', async () => {
     await startPlacementPhase(service);
 

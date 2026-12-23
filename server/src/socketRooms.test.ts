@@ -17,6 +17,22 @@ const createView = (overrides: Partial<Record<string, unknown>> = {}) => ({
   ...overrides,
 });
 
+const VALID_PLACEMENT_PAYLOAD = {
+  roomCode: 'ABC23456',
+  ships: [
+    { id: 9, x: 0, y: 0, orientation: 'horizontal' },
+    { id: 7, x: 5, y: 0, orientation: 'horizontal' },
+    { id: 8, x: 0, y: 2, orientation: 'horizontal' },
+    { id: 4, x: 5, y: 2, orientation: 'horizontal' },
+    { id: 5, x: 8, y: 2, orientation: 'horizontal' },
+    { id: 6, x: 0, y: 4, orientation: 'vertical' },
+    { id: 0, x: 3, y: 5, orientation: 'horizontal' },
+    { id: 1, x: 6, y: 6, orientation: 'horizontal' },
+    { id: 2, x: 9, y: 9, orientation: 'horizontal' },
+    { id: 3, x: 3, y: 9, orientation: 'horizontal' },
+  ],
+};
+
 type Handler = (...args: never[]) => Promise<void>;
 
 describe('room socket handlers', () => {
@@ -113,25 +129,11 @@ describe('room socket handlers', () => {
 
   it('submits placement with an acknowledgement and broadcasts the room state', async () => {
     const ack = vi.fn();
-    const payload = {
-      roomCode: 'ABC23456',
-      ships: [
-        { id: 9, x: 0, y: 0, orientation: 'horizontal' },
-        { id: 7, x: 5, y: 0, orientation: 'horizontal' },
-        { id: 8, x: 0, y: 2, orientation: 'horizontal' },
-        { id: 4, x: 5, y: 2, orientation: 'horizontal' },
-        { id: 5, x: 8, y: 2, orientation: 'horizontal' },
-        { id: 6, x: 0, y: 4, orientation: 'vertical' },
-        { id: 0, x: 3, y: 5, orientation: 'horizontal' },
-        { id: 1, x: 6, y: 6, orientation: 'horizontal' },
-        { id: 2, x: 9, y: 9, orientation: 'horizontal' },
-        { id: 3, x: 3, y: 9, orientation: 'horizontal' },
-      ],
-    };
 
-    await handlers.get('room:placement')!(payload as never, ack as never);
+    await handlers.get('room:placement')!(VALID_PLACEMENT_PAYLOAD as never, ack as never);
 
-    expect(roomService.submitPlacement).toHaveBeenCalledWith('ABC23456', 'user-1', payload);
+    expect(roomService.submitPlacement).toHaveBeenCalledWith('ABC23456', 'user-1', VALID_PLACEMENT_PAYLOAD);
+    expect(io.to).toHaveBeenCalledWith('ABC23456');
     expect(ioEmit).toHaveBeenCalledWith(
       'room:state',
       expect.objectContaining({
@@ -147,7 +149,18 @@ describe('room socket handlers', () => {
     await handlers.get('room:placement')!({ roomCode: 'ABC23456', ships: [] } as never, ack as never);
 
     expect(roomService.submitPlacement).not.toHaveBeenCalled();
+    expect(ioEmit).not.toHaveBeenCalledWith('room:state', expect.anything());
     expect(ack).toHaveBeenCalledWith({ success: false, message: 'Fleet must contain exactly 10 ships' });
+  });
+
+  it('does not broadcast room state when placement submission fails', async () => {
+    const ack = vi.fn();
+    roomService.submitPlacement.mockRejectedValue(new Error('Placement has already been submitted'));
+
+    await handlers.get('room:placement')!(VALID_PLACEMENT_PAYLOAD as never, ack as never);
+
+    expect(ioEmit).not.toHaveBeenCalledWith('room:state', expect.anything());
+    expect(ack).toHaveBeenCalledWith({ success: false, message: 'Placement has already been submitted' });
   });
 
   it('handles a shot and returns the per-player view', async () => {
