@@ -1,4 +1,4 @@
-import type { PlayerInfo } from '@seabattle/game-core';
+import type { PlayerInfo, PreparedPlacement } from '@seabattle/game-core';
 import type { GameStateEvent, RoomView } from '@seabattle/game-protocol';
 
 import type { GameWithPlayers } from './game.service.js';
@@ -23,6 +23,11 @@ export interface DisconnectPause {
   turnRemainingMs: number | null;
 }
 
+export interface PlacementState {
+  deadline: number;
+  placements: Map<string, PreparedPlacement>;
+}
+
 export interface RoomMeta {
   game: GameWithPlayers;
   ready: Map<string, boolean>;
@@ -31,6 +36,8 @@ export interface RoomMeta {
   turnTimer?: NodeJS.Timeout;
   pause?: DisconnectPause;
   disconnectTimer?: NodeJS.Timeout;
+  placement?: PlacementState;
+  placementTimer?: NodeJS.Timeout;
 }
 
 export interface SocketMembership {
