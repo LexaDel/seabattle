@@ -14,6 +14,7 @@ import type {
 import { CELL_STATE, collectPlayerFleetShips, SIZE_FIELD } from '@seabattle/game-core';
 
 import { ApiError } from '../../utils/ApiError.js';
+import { getOwnFieldSource, getTargetPlayer } from './room.battle.js';
 import { getOpponentId, type RoomMeta } from './room.model.js';
 
 export function toRoomView(meta: RoomMeta): RoomView {
@@ -96,19 +97,15 @@ export function buildPlayerGameView(meta: RoomMeta, userId: string): PlayerGameV
   }
 
   const opponentId = getOpponentId(meta.game, userId);
-  const own = battle.players.get(opponentId);
-  const enemy = battle.players.get(userId);
-
-  if (!own || !enemy) {
-    throw new ApiError('Player state is not initialized', 500);
-  }
+  const ownFieldSource = getOwnFieldSource(battle, userId, opponentId);
+  const enemyFieldSource = getTargetPlayer(battle, userId);
 
   return {
     game,
-    ownField: toFieldView(own.field, true, getSunkShipIds(own)),
-    enemyField: toFieldView(enemy.field, false, getSunkShipIds(enemy)),
-    ownFleet: toOwnFleetView(own),
-    enemyFleet: toEnemyFleetView(enemy),
+    ownField: toFieldView(ownFieldSource.field, true, getSunkShipIds(ownFieldSource)),
+    enemyField: toFieldView(enemyFieldSource.field, false, getSunkShipIds(enemyFieldSource)),
+    ownFleet: toOwnFleetView(ownFieldSource),
+    enemyFleet: toEnemyFleetView(enemyFieldSource),
   };
 }
 

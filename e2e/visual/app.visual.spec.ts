@@ -83,6 +83,11 @@ test('online game board', async ({ browser }) => {
     await guest.getByRole('button', { name: 'Я готов' }).click();
     await host.getByRole('button', { name: 'Начать игру' }).click();
 
+    await host.getByRole('button', { name: 'Авторасстановка' }).click();
+    await host.getByRole('button', { name: 'Готово' }).click();
+    await guest.getByRole('button', { name: 'Авторасстановка' }).click();
+    await guest.getByRole('button', { name: 'Готово' }).click();
+
     await expect(host.locator('.cell')).toHaveCount(200);
     await blurActiveElement(host);
 
