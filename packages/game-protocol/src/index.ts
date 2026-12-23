@@ -249,6 +249,8 @@ export function parsePlacementPayload(payload: unknown): PlacementPayload {
   return parsePayload(placementPayloadSchema, payload);
 }
 
+export { toPlacementPayload } from './toPlacementPayload';
+
 function parsePayload<T>(schema: z.ZodType<T>, payload: unknown): T {
   const result = schema.safeParse(payload);
 

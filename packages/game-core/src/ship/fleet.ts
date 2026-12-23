@@ -38,6 +38,5 @@ export function collectPlayerFleetShips(player: PlayerInfo): FleetShipInfo[] {
     });
   }
 
-  // oxlint-disable-next-line unicorn/no-array-sort -- toSorted requires lib.es2023; project target is lower
-  return ships.slice().sort((a, b) => b.size - a.size || a.id - b.id);
+  return ships.toSorted((a, b) => b.size - a.size || a.id - b.id);
 }
