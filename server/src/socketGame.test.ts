@@ -216,7 +216,7 @@ describe('socket game with two clients', () => {
     expect(shot.cell.state).toBe('hit');
 
     const [hostNext, guestNext] = await Promise.all([hostAfterShot, guestAfterShot]);
-    expect(hostNext.game.currentTurnUserId).toBe(GUEST.id);
+    expect(hostNext.game.currentTurnUserId).toBe(HOST.id);
     expect(hostNext.enemyField.rows[target.x].cells[target.y].state).toBe('hit');
     expect(hostNext.enemyField.rows[target.x].cells[target.y].ship).toBe(-1);
     expect(guestNext.ownField.rows[target.x].cells[target.y].state).toBe('hit');

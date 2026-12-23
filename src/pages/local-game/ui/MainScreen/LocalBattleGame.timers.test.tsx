@@ -1,10 +1,30 @@
 import type { BattleShipGameView } from '@/widgets/battleship';
+import type { PreparedPlacement, RandomFn } from '@seabattle/game-core';
 
-import { STEP_TIME } from '@seabattle/game-core';
+import {
+  createField,
+  createRandom,
+  createShips,
+  fillRandom,
+  listOfShip,
+  STEP_TIME,
+} from '@seabattle/game-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LocalBattleGame } from './LocalBattleGame';
+
+function createPlacementWithEmptyCorner(startSeed: number): PreparedPlacement {
+  for (let seed = startSeed; seed < startSeed + 1000; seed++) {
+    const field = createField(10);
+    const ships = createShips(listOfShip);
+    fillRandom(field, ships, createRandom(seed));
+    if (field[0].cells[0].ship === -1) {
+      return { field, ships };
+    }
+  }
+  throw new Error('Failed to generate placement with empty (0,0)');
+}
 
 vi.mock('@/widgets/battleship', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/widgets/battleship')>();
@@ -32,7 +52,15 @@ describe('LocalBattleGame handoff timers', () => {
   });
 
   it('does not run turn timers or change the active player while handoff is open', () => {
-    render(<LocalBattleGame players={['Alice', 'Bob']} onBack={() => {}} />);
+    const player1Placement = createPlacementWithEmptyCorner(1);
+    const player2Placement = createPlacementWithEmptyCorner(1001);
+    render(
+      <LocalBattleGame
+        players={['Alice', 'Bob']}
+        placements={{ player1: player1Placement, player2: player2Placement }}
+        onBack={() => {}}
+      />,
+    );
 
     expect(screen.getByRole('button', { name: 'Я Alice, мой ход' })).toBeTruthy();
     expect(vi.getTimerCount()).toBe(0);
@@ -70,7 +98,15 @@ describe('LocalBattleGame handoff timers', () => {
   });
 
   it('keeps player order after each handoff confirmation', () => {
-    render(<LocalBattleGame players={['Alice', 'Bob']} onBack={() => {}} />);
+    const player1Placement = createPlacementWithEmptyCorner(2001);
+    const player2Placement = createPlacementWithEmptyCorner(3001);
+    render(
+      <LocalBattleGame
+        players={['Alice', 'Bob']}
+        placements={{ player1: player1Placement, player2: player2Placement }}
+        onBack={() => {}}
+      />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Я Alice, мой ход' }));
     fireEvent.click(screen.getByRole('button', { name: 'Выстрел' }));

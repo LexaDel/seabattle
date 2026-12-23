@@ -70,6 +70,7 @@ export function useLocalBattleShip(
     if (!checkCoordinate(player.field, { x, y })) return;
 
     const cell = player.field[x].cells[y];
+    const isHit = cell.ship !== -1;
     const queuePlayers = queuePlayersRef.current!;
     const result = ply(cell, player, queuePlayers[0]);
     highlightRiskCells(player.field, cell);
@@ -85,11 +86,17 @@ export function useLocalBattleShip(
 
     if (result.gameState !== GAME_OVER) {
       scheduleTimeout(() => {
-        const turn = queuePlayers.shift();
-        if (turn !== undefined) {
-          queuePlayers.push(turn);
+        let nextGameState: string;
+
+        if (isHit) {
+          nextGameState = queuePlayers[0];
+        } else {
+          const turn = queuePlayers.shift();
+          if (turn !== undefined) {
+            queuePlayers.push(turn);
+          }
+          nextGameState = queuePlayers[0];
         }
-        const nextGameState = queuePlayers[0];
 
         applyState((previous) => ({
           ...previous,

@@ -100,6 +100,7 @@ export function applyShot(meta: RoomMeta, userId: string, coordinate: Coordinate
   }
 
   const cell = targetPlayer.field[coordinate.x].cells[coordinate.y];
+  const isHit = cell.ship !== -1;
   const result = ply(cell, targetPlayer, battle.currentTurnUserId);
   highlightRiskCells(targetPlayer.field, cell);
   battle.message = result.message;
@@ -109,7 +110,7 @@ export function applyShot(meta: RoomMeta, userId: string, coordinate: Coordinate
     battle.currentTurnUserId = null;
     battle.turnDeadline = null;
   } else {
-    battle.currentTurnUserId = getOpponentId(meta.game, userId);
+    battle.currentTurnUserId = isHit ? userId : getOpponentId(meta.game, userId);
   }
 
   return {

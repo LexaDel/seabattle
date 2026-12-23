@@ -90,87 +90,83 @@ describe('createBattle', () => {
   });
 });
 
+function createInProgressMeta(battle: ReturnType<typeof createBattle>): RoomMeta {
+  return {
+    game: {
+      ...game,
+      status: 'IN_PROGRESS' as const,
+      startedAt: new Date(),
+      expiresAt: new Date(Date.now() + 60_000),
+    },
+    battle,
+    ready: new Map([
+      ['user-1', true],
+      ['user-2', true],
+    ]),
+    connections: new Map(),
+  } as unknown as RoomMeta;
+}
+
 describe('applyShot', () => {
-  it('modifies only the target field and switches the turn', () => {
+  it('modifies only the target field and keeps the turn after a hit', () => {
     const player1Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER1_SHIPS });
     const player2Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER2_SHIPS });
     const battle = createBattle(game, player1Placement, player2Placement);
-
     const ownBefore = getOwnFieldSource(battle, 'user-1', 'user-2');
 
-    const result = applyShot(
-      {
-        game: {
-          ...game,
-          status: 'IN_PROGRESS' as const,
-          startedAt: new Date(),
-          expiresAt: new Date(Date.now() + 60_000),
-        },
-        battle,
-        ready: new Map([
-          ['user-1', true],
-          ['user-2', true],
-        ]),
-        connections: new Map(),
-      } as unknown as RoomMeta,
-      'user-1',
-      { x: 6, y: 0 },
-    );
+    const result = applyShot(createInProgressMeta(battle), 'user-1', { x: 6, y: 0 });
 
     expect(result.cell.state).toBe('hit');
     expect(getTargetPlayer(battle, 'user-1').field[6].cells[0].state).toBe('hit');
     expect(getOwnFieldSource(battle, 'user-1', 'user-2').field).toBe(ownBefore.field);
     expect(getOwnFieldSource(battle, 'user-1', 'user-2').field[0].cells[0].state).toBe('empty');
-    expect(battle.currentTurnUserId).toBe('user-2');
+    expect(battle.currentTurnUserId).toBe('user-1');
   });
 
-  it('throws when the same player shoots twice in a row', () => {
+  it('switches the turn after a miss', () => {
     const player1Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER1_SHIPS });
     const player2Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER2_SHIPS });
     const battle = createBattle(game, player1Placement, player2Placement);
-    const meta = {
-      game: {
-        ...game,
-        status: 'IN_PROGRESS' as const,
-        startedAt: new Date(),
-        expiresAt: new Date(Date.now() + 60_000),
-      },
-      battle,
-      ready: new Map([
-        ['user-1', true],
-        ['user-2', true],
-      ]),
-      connections: new Map(),
-    } as unknown as RoomMeta;
+
+    const result = applyShot(createInProgressMeta(battle), 'user-1', { x: 5, y: 0 });
+
+    expect(result.cell.state).toBe('miss');
+    expect(battle.currentTurnUserId).toBe('user-2');
+  });
+
+  it('allows the same player to shoot again after a hit', () => {
+    const player1Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER1_SHIPS });
+    const player2Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER2_SHIPS });
+    const battle = createBattle(game, player1Placement, player2Placement);
+    const meta = createInProgressMeta(battle);
 
     applyShot(meta, 'user-1', { x: 6, y: 0 });
 
-    expect(() => applyShot(meta, 'user-1', { x: 7, y: 0 })).toThrow('Not your turn');
+    expect(() => applyShot(meta, 'user-1', { x: 7, y: 0 })).not.toThrow();
+    expect(battle.currentTurnUserId).toBe('user-1');
+  });
+
+  it('throws when the same player shoots twice in a row after a miss', () => {
+    const player1Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER1_SHIPS });
+    const player2Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER2_SHIPS });
+    const battle = createBattle(game, player1Placement, player2Placement);
+    const meta = createInProgressMeta(battle);
+
+    applyShot(meta, 'user-1', { x: 5, y: 0 });
+
+    expect(() => applyShot(meta, 'user-1', { x: 6, y: 0 })).toThrow('Not your turn');
   });
 
   it('throws when the target cell has already been targeted', () => {
     const player1Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER1_SHIPS });
     const player2Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER2_SHIPS });
     const battle = createBattle(game, player1Placement, player2Placement);
-    const meta = {
-      game: {
-        ...game,
-        status: 'IN_PROGRESS' as const,
-        startedAt: new Date(),
-        expiresAt: new Date(Date.now() + 60_000),
-      },
-      battle,
-      ready: new Map([
-        ['user-1', true],
-        ['user-2', true],
-      ]),
-      connections: new Map(),
-    } as unknown as RoomMeta;
+    const meta = createInProgressMeta(battle);
 
-    applyShot(meta, 'user-1', { x: 6, y: 0 });
-    applyShot(meta, 'user-2', { x: 0, y: 0 });
+    applyShot(meta, 'user-1', { x: 5, y: 0 });
+    applyShot(meta, 'user-2', { x: 4, y: 0 });
 
-    expect(() => applyShot(meta, 'user-1', { x: 6, y: 0 })).toThrow(
+    expect(() => applyShot(meta, 'user-1', { x: 5, y: 0 })).toThrow(
       'Cell is out of bounds or has already been targeted',
     );
   });
