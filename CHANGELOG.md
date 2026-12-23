@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1](https://github.com/LexaDel/seabattle/compare/v0.7.0...v0.7.1) (2026-12-23)
+
+
+### Bug Fixes
+
+* **ci:** Исправление деплоя ([#79](https://github.com/LexaDel/seabattle/issues/79)) ([1f49e36](https://github.com/LexaDel/seabattle/commit/1f49e36410382c17b8fdf8b140c662d07f7f7498))
+
 ## [0.7.0](https://github.com/LexaDel/seabattle/compare/v0.6.7...v0.7.0) (2026-12-23)
 
 
