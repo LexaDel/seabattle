@@ -2,11 +2,11 @@ import type { AiDifficulty, PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
 import { BattleShip } from '@/widgets/battleship';
+import { HandoffScreen } from '@/widgets/handoff';
 import { GAME_MODE } from '@seabattle/game-core';
 import { useState } from 'react';
 
 import { useLocalBattleShip } from '../../model/useLocalBattleShip';
-import { HandoffScreen } from '../HandoffScreen';
 
 interface LocalBattleGameProps {
   players: string[];

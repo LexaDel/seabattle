@@ -1,10 +1,10 @@
-﻿import type { FC, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { Button, Card, Typography } from '@/shared/ui';
 
-import type { HandoffProgressItem } from './HandoffProgressItemRow';
+import type { HandoffProgressItem } from '../HandoffProgressItemRow';
 
-import { HandoffProgressItemRow } from './HandoffProgressItemRow';
+import { HandoffProgressItemRow } from '../HandoffProgressItemRow';
 
 import './HandoffScreen.scss';
 

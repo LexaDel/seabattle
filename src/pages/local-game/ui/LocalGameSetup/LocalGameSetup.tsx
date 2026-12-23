@@ -1,6 +1,7 @@
 import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
+import { HandoffScreen } from '@/widgets/handoff';
 import { useState } from 'react';
 
 import type { AiDifficulty } from '../../model';
@@ -9,7 +10,6 @@ import type { LocalGameMode } from '../../model';
 import { LOCAL_GAME_MODE, LOCAL_GAME_SETUP_STEP } from '../../model';
 import { useLocalGameSetup } from '../../model/useLocalGameSetup';
 import { DifficultySelect } from '../DifficultySelect';
-import { HandoffScreen } from '../HandoffScreen';
 import { PlacementScreen } from '../PlacementScreen';
 
 interface LocalGameSetupProps {
