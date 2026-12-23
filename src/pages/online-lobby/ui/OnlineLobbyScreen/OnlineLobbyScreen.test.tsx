@@ -278,4 +278,56 @@ describe('OnlineLobbyScreen', () => {
       expect(onBack).toHaveBeenCalledTimes(1);
     });
   });
+
+  it('shows placement editor for an unconfirmed player during placement phase', async () => {
+    const user = userEvent.setup();
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2099-01-01T12:02:00.000Z', readyPlayerIds: [] },
+    });
+
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Расстановка кораблей' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Готово' })).toBeTruthy();
+    expect(screen.queryByText('Флот готов')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
+    await user.click(screen.getByRole('button', { name: 'Готово' }));
+
+    expect(lobby.submitPlacement).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows waiting handoff for a confirmed player during placement phase', async () => {
+    const user = userEvent.setup();
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2099-01-01T12:02:00.000Z', readyPlayerIds: ['user-1'] },
+    });
+
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Флот готов' })).toBeTruthy();
+    expect(screen.getByText('Ожидаем, пока соперник расставит корабли')).toBeTruthy();
+    expect(screen.getByText('Вы — флот готов')).toBeTruthy();
+    expect(screen.getByText('Соперник — расставляет корабли')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Готово' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Покинуть комнату' }));
+    expect(lobby.leaveRoom).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps placement editor visible while placement submission is pending', () => {
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2099-01-01T12:02:00.000Z', readyPlayerIds: ['user-1'] },
+    });
+    lobby.pendingAction = 'placement';
+
+    render(<OnlineLobbyScreen onBack={vi.fn()} />);
+
+    expect(screen.getByRole('heading', { name: 'Расстановка кораблей' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Отправляем…' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Флот готов' })).toBeNull();
+  });
 });
