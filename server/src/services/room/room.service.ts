@@ -22,17 +22,9 @@ import {
   getGameByRoomCode,
   joinGame,
   leavePendingGame,
-  startGame,
   surrenderGame,
 } from '../game/game.service.js';
-import {
-  advanceTurnAfterTimeout,
-  applyShot,
-  createBattle,
-  markForfeit,
-  pauseBattle,
-  resumeBattle,
-} from './room.battle.js';
+import { advanceTurnAfterTimeout, applyShot, markForfeit, pauseBattle, resumeBattle } from './room.battle.js';
 import {
   PLACEMENT_TIMEOUT_MS,
   RECONNECT_TIMEOUT_MS,
@@ -57,7 +49,7 @@ export class RoomService {
     private readonly turnTimeoutMs = TURN_TIMEOUT_MS,
     private readonly reconnectTimeoutMs = RECONNECT_TIMEOUT_MS,
     readonly placementTimeoutMs = PLACEMENT_TIMEOUT_MS,
-    private readonly rng: RandomFn = random,
+    readonly rng: RandomFn = random,
   ) {}
 
   setGameStateListener(listener: GameStateListener): void {
@@ -123,10 +115,10 @@ export class RoomService {
       throw new ApiError('Both players must be ready', 400);
     }
 
-    meta.game = await startGame(game.id);
-    meta.battle = createBattle(meta.game, this.rng);
-    this.scheduleTurn(meta);
-    this.emitGameState(meta);
+    meta.placement = {
+      deadline: Date.now() + this.placementTimeoutMs,
+      placements: new Map(),
+    };
     return toRoomView(meta);
   }
 

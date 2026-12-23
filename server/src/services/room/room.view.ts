@@ -33,7 +33,12 @@ export function toRoomView(meta: RoomMeta): RoomView {
     finishedAt: game.finishedAt?.toISOString() ?? null,
     expiresAt: game.expiresAt?.toISOString() ?? null,
     game: toGameStateView(meta),
-    placement: null,
+    placement: meta.placement
+      ? {
+          deadline: new Date(meta.placement.deadline).toISOString(),
+          readyPlayerIds: [...meta.placement.placements.keys()],
+        }
+      : null,
   };
 }
 

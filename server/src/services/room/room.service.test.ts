@@ -1,3 +1,4 @@
+import { random } from '@seabattle/game-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../game/game.service.js', () => ({
@@ -12,6 +13,8 @@ vi.mock('../game/game.service.js', () => ({
   surrenderGame: vi.fn(),
 }));
 
+import type { RoomMeta } from './room.model.js';
+
 import {
   cleanupExpiredRooms,
   closeGame,
@@ -23,6 +26,7 @@ import {
   startGame,
   surrenderGame,
 } from '../game/game.service.js';
+import { createBattle } from './room.battle.js';
 import { RoomService } from './room.service.js';
 
 const createGameState = (overrides: Partial<Record<string, unknown>> = {}) => ({
@@ -48,12 +52,31 @@ const withPlayers = (overrides: Partial<Record<string, unknown>> = {}) =>
     ...overrides,
   });
 
+async function completeBattle(service: RoomService, roomCode = 'ABC23456'): Promise<void> {
+  const internals = service as unknown as {
+    store: { get(code: string): RoomMeta | undefined };
+    scheduleTurn(meta: RoomMeta): void;
+    emitGameState(meta: RoomMeta): void;
+  };
+  const meta = internals.store.get(roomCode);
+
+  if (!meta) {
+    throw new Error(`Room ${roomCode} is missing`);
+  }
+
+  meta.game = await startGame(meta.game.id);
+  meta.battle = createBattle(meta.game, random);
+  internals.scheduleTurn(meta);
+  internals.emitGameState(meta);
+}
+
 async function startBattle(service: RoomService): Promise<void> {
   await service.createRoom('user-1', 'socket-1');
   await service.joinRoom('ABC23456', 'user-2', 'socket-2');
   await service.setReady('ABC23456', 'user-1', true);
   await service.setReady('ABC23456', 'user-2', true);
   await service.startRoom('ABC23456', 'user-1');
+  await completeBattle(service);
 }
 
 describe('RoomService', () => {
@@ -124,11 +147,8 @@ describe('RoomService', () => {
   });
 
   it('rejects readiness after the game has started', async () => {
+    vi.mocked(createGame).mockResolvedValue(withPlayers({ status: 'IN_PROGRESS' }) as never);
     await service.createRoom('user-1', 'socket-1');
-    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
-    await service.setReady('ABC23456', 'user-1', true);
-    await service.setReady('ABC23456', 'user-2', true);
-    await service.startRoom('ABC23456', 'user-1');
 
     await expect(service.setReady('ABC23456', 'user-1', true)).rejects.toThrow('already started');
   });
@@ -151,21 +171,29 @@ describe('RoomService', () => {
     await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('Both players must be ready');
   });
 
-  it('starts the game when both players are ready', async () => {
-    await service.createRoom('user-1', 'socket-1');
-    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
-    await service.setReady('ABC23456', 'user-1', true);
-    await service.setReady('ABC23456', 'user-2', true);
+  it('starts the placement phase when both players are ready without starting the battle', async () => {
+    vi.useFakeTimers();
 
-    const view = await service.startRoom('ABC23456', 'user-1');
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await service.createRoom('user-1', 'socket-1');
+      await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+      await service.setReady('ABC23456', 'user-1', true);
+      await service.setReady('ABC23456', 'user-2', true);
 
-    expect(view.status).toBe('IN_PROGRESS');
-    expect(view.game).toMatchObject({
-      currentTurnUserId: 'user-1',
-      winnerId: null,
-    });
-    expect(view.game?.turnDeadline).toBeTypeOf('string');
-    expect(startGame).toHaveBeenCalledWith('game-1');
+      const view = await service.startRoom('ABC23456', 'user-1');
+
+      expect(view.status).toBe('PENDING');
+      expect(view.game).toBeNull();
+      expect(view.placement).toEqual({
+        deadline: new Date(Date.now() + 5_000).toISOString(),
+        readyPlayerIds: [],
+      });
+      expect(startGame).not.toHaveBeenCalled();
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
   });
 
   it('rejects starting an already started game', async () => {
@@ -209,11 +237,7 @@ describe('RoomService', () => {
   });
 
   it('surrenders an active game and removes its room state', async () => {
-    await service.createRoom('user-1', 'socket-1');
-    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
-    await service.setReady('ABC23456', 'user-1', true);
-    await service.setReady('ABC23456', 'user-2', true);
-    await service.startRoom('ABC23456', 'user-1');
+    await startBattle(service);
 
     const view = await service.surrenderRoom('ABC23456', 'user-1');
 
@@ -426,12 +450,14 @@ describe('RoomService', () => {
     await service.setReady('ABC23456', 'user-1', true);
     await service.setReady('ABC23456', 'user-2', true);
     await service.startRoom('ABC23456', 'user-1');
+    await completeBattle(service, 'ABC23456');
 
     await service.createRoom('user-3', 'socket-3');
     await service.joinRoom('BBB23456', 'user-4', 'socket-4');
     await service.setReady('BBB23456', 'user-3', true);
     await service.setReady('BBB23456', 'user-4', true);
     await service.startRoom('BBB23456', 'user-3');
+    await completeBattle(service, 'BBB23456');
 
     await service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 });
 
