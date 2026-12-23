@@ -50,6 +50,18 @@ import { cleanupExpiredRooms, createGame, joinGame, startGame, surrenderGame } f
 const JWT_ACCESS_SECRET = 'socket-game-test-secret-at-least-32-characters';
 const HOST = { id: 'user-1', email: 'host@example.com', displayName: 'Host' };
 const GUEST = { id: 'user-2', email: 'guest@example.com', displayName: 'Guest' };
+const VALID_SHIPS = [
+  { id: 9, x: 0, y: 0, orientation: 'horizontal' },
+  { id: 7, x: 5, y: 0, orientation: 'horizontal' },
+  { id: 8, x: 0, y: 2, orientation: 'horizontal' },
+  { id: 4, x: 5, y: 2, orientation: 'horizontal' },
+  { id: 5, x: 8, y: 2, orientation: 'horizontal' },
+  { id: 6, x: 0, y: 4, orientation: 'vertical' },
+  { id: 0, x: 3, y: 5, orientation: 'horizontal' },
+  { id: 1, x: 6, y: 6, orientation: 'horizontal' },
+  { id: 2, x: 9, y: 9, orientation: 'horizontal' },
+  { id: 3, x: 3, y: 9, orientation: 'horizontal' },
+];
 
 function createGameState(overrides: Partial<Record<string, unknown>> = {}) {
   return {
@@ -99,7 +111,16 @@ async function createStartedGame(host: Socket, guest: Socket): Promise<[PlayerGa
 
   const hostState = onceEvent<PlayerGameView>(host, 'game:state');
   const guestState = onceEvent<PlayerGameView>(guest, 'game:state');
-  const started = await emitAck<RoomView>(host, 'room:start', { roomCode: 'ABC23456' });
+  const placementStarted = await emitAck<RoomView>(host, 'room:start', { roomCode: 'ABC23456' });
+
+  expect(placementStarted.status).toBe('PENDING');
+  expect(placementStarted.placement).not.toBeNull();
+
+  await emitAck<RoomView>(host, 'room:placement', { roomCode: 'ABC23456', ships: VALID_SHIPS });
+  const started = await emitAck<RoomView>(guest, 'room:placement', {
+    roomCode: 'ABC23456',
+    ships: VALID_SHIPS,
+  });
 
   expect(started.status).toBe('IN_PROGRESS');
   return Promise.all([hostState, guestState]);

@@ -23,9 +23,17 @@ import {
   getGameByRoomCode,
   joinGame,
   leavePendingGame,
+  startGame,
   surrenderGame,
 } from '../game/game.service.js';
-import { advanceTurnAfterTimeout, applyShot, markForfeit, pauseBattle, resumeBattle } from './room.battle.js';
+import {
+  advanceTurnAfterTimeout,
+  applyShot,
+  createBattle,
+  markForfeit,
+  pauseBattle,
+  resumeBattle,
+} from './room.battle.js';
 import {
   PLACEMENT_TIMEOUT_MS,
   RECONNECT_TIMEOUT_MS,
@@ -137,7 +145,29 @@ export class RoomService {
     }
 
     meta.placement.placements.set(userId, toPreparedPlacement(payload));
+    await this.startBattleIfPlacementsReady(meta);
     return toRoomView(meta);
+  }
+
+  private async startBattleIfPlacementsReady(meta: RoomMeta): Promise<void> {
+    const placement = meta.placement;
+
+    if (!placement || !meta.game.player2Id) {
+      return;
+    }
+
+    const player1Placement = placement.placements.get(meta.game.player1Id);
+    const player2Placement = placement.placements.get(meta.game.player2Id);
+
+    if (!player1Placement || !player2Placement) {
+      return;
+    }
+
+    meta.game = await startGame(meta.game.id);
+    meta.battle = createBattle(meta.game, player1Placement, player2Placement);
+    meta.placement = undefined;
+    this.scheduleTurn(meta);
+    this.emitGameState(meta);
   }
 
   async takeShot(roomCode: string, userId: string, coordinate: Coordinate): Promise<ShotResult> {

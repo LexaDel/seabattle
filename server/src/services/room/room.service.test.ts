@@ -26,8 +26,6 @@ import {
   startGame,
   surrenderGame,
 } from '../game/game.service.js';
-import { createBattle } from './room.battle.js';
-import { toPreparedPlacement } from './room.placement.js';
 import { RoomService } from './room.service.js';
 
 const createGameState = (overrides: Partial<Record<string, unknown>> = {}) => ({
@@ -53,24 +51,6 @@ const withPlayers = (overrides: Partial<Record<string, unknown>> = {}) =>
     ...overrides,
   });
 
-async function completeBattle(service: RoomService, roomCode = 'ABC23456'): Promise<void> {
-  const internals = service as unknown as {
-    store: { get(code: string): RoomMeta | undefined };
-    scheduleTurn(meta: RoomMeta): void;
-    emitGameState(meta: RoomMeta): void;
-  };
-  const meta = internals.store.get(roomCode);
-
-  if (!meta) {
-    throw new Error(`Room ${roomCode} is missing`);
-  }
-
-  meta.game = await startGame(meta.game.id);
-  meta.battle = createBattle(meta.game, toPreparedPlacement(VALID_PAYLOAD), toPreparedPlacement(VALID_PAYLOAD));
-  internals.scheduleTurn(meta);
-  internals.emitGameState(meta);
-}
-
 const VALID_SHIPS = [
   { id: 9, x: 0, y: 0, orientation: 'horizontal' },
   { id: 7, x: 5, y: 0, orientation: 'horizontal' },
@@ -95,12 +75,9 @@ async function startPlacementPhase(service: RoomService): Promise<void> {
 }
 
 async function startBattle(service: RoomService): Promise<void> {
-  await service.createRoom('user-1', 'socket-1');
-  await service.joinRoom('ABC23456', 'user-2', 'socket-2');
-  await service.setReady('ABC23456', 'user-1', true);
-  await service.setReady('ABC23456', 'user-2', true);
-  await service.startRoom('ABC23456', 'user-1');
-  await completeBattle(service);
+  await startPlacementPhase(service);
+  await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+  await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
 }
 
 describe('RoomService', () => {
@@ -256,18 +233,48 @@ describe('RoomService', () => {
     expect(JSON.stringify(view)).not.toContain('orientation');
   });
 
-  it('updates readyPlayerIds after each accepted fleet without exposing coordinates', async () => {
+  it('updates readyPlayerIds after the first accepted fleet without exposing coordinates', async () => {
     await startPlacementPhase(service);
 
-    const first = await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
-    expect(first.placement?.readyPlayerIds).toEqual(['user-2']);
+    const view = await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
 
-    const second = await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
-    expect(second.placement?.readyPlayerIds).toEqual(['user-2', 'user-1']);
-    expect(Object.keys(second.placement!)).toEqual(['deadline', 'readyPlayerIds']);
-    expect(second).toMatchObject({ status: 'PENDING', game: null });
-    expect(JSON.stringify(second)).not.toContain('ships');
-    expect(JSON.stringify(second)).not.toContain('orientation');
+    expect(view.placement?.readyPlayerIds).toEqual(['user-2']);
+    expect(Object.keys(view.placement!)).toEqual(['deadline', 'readyPlayerIds']);
+    expect(view).toMatchObject({ status: 'PENDING', game: null });
+    expect(JSON.stringify(view)).not.toContain('ships');
+    expect(JSON.stringify(view)).not.toContain('orientation');
+    expect(startGame).not.toHaveBeenCalled();
+  });
+
+  it('starts the battle after both fleets are accepted and notifies players', async () => {
+    await startPlacementPhase(service);
+    const listener = vi.fn();
+    service.setGameStateListener(listener);
+    await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
+
+    const view = await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+
+    expect(startGame).toHaveBeenCalledWith('game-1');
+    expect(view.status).toBe('IN_PROGRESS');
+    expect(view.placement).toBeNull();
+    expect(view.game).toMatchObject({
+      currentTurnUserId: 'user-1',
+      winnerId: null,
+    });
+    expect(view.game?.turnDeadline).toBeTypeOf('string');
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(
+      expect.arrayContaining([
+        expect.objectContaining({ userId: 'user-1' }),
+        expect.objectContaining({ userId: 'user-2' }),
+      ]),
+    );
+    expect(
+      service
+        .getPlayerGameView('ABC23456', 'user-1')
+        ?.ownField.rows.flatMap((row) => row.cells)
+        .filter((cell) => cell.ship !== -1),
+    ).toHaveLength(20);
   });
 
   it('rejects placement from a non-participant', async () => {
@@ -574,19 +581,17 @@ describe('RoomService', () => {
           : withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() })) as never,
     );
 
-    await service.createRoom('user-1', 'socket-1');
-    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
-    await service.setReady('ABC23456', 'user-1', true);
-    await service.setReady('ABC23456', 'user-2', true);
-    await service.startRoom('ABC23456', 'user-1');
-    await completeBattle(service, 'ABC23456');
+    await startPlacementPhase(service);
+    await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+    await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
 
     await service.createRoom('user-3', 'socket-3');
     await service.joinRoom('BBB23456', 'user-4', 'socket-4');
     await service.setReady('BBB23456', 'user-3', true);
     await service.setReady('BBB23456', 'user-4', true);
     await service.startRoom('BBB23456', 'user-3');
-    await completeBattle(service, 'BBB23456');
+    await service.submitPlacement('BBB23456', 'user-3', { ...VALID_PAYLOAD, roomCode: 'BBB23456' });
+    await service.submitPlacement('BBB23456', 'user-4', { ...VALID_PAYLOAD, roomCode: 'BBB23456' });
 
     await service.takeShot('ABC23456', 'user-1', { x: 0, y: 0 });
 
