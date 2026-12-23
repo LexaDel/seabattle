@@ -1,4 +1,4 @@
-import { getShipPlacement, ORIENTATION } from '@seabattle/game-core';
+import { createRandom, getShipPlacement, ORIENTATION } from '@seabattle/game-core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../game/game.service.js', () => ({
@@ -319,6 +319,102 @@ describe('RoomService', () => {
     expect((await service.reconnectRoom('ABC23456', 'user-1', 'socket-3')).placement?.readyPlayerIds).toEqual([
       'user-1',
     ]);
+  });
+
+  it('auto-fills a missing fleet on deadline and keeps the confirmed placement', async () => {
+    vi.useFakeTimers();
+
+    try {
+      const rng = vi.fn(createRandom(42));
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000, rng);
+      await startPlacementPhase(service);
+      await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
+
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      const meta = internals.store.get('ABC23456')!;
+      const confirmedPlacement = meta.placement!.placements.get('user-2')!;
+      const listener = vi.fn();
+      service.setGameStateListener(listener);
+
+      await vi.advanceTimersByTimeAsync(5_000);
+
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(rng).toHaveBeenCalled();
+      expect(meta.game.status).toBe('IN_PROGRESS');
+      expect(meta.placement).toBeUndefined();
+      expect(meta.placementTimer).toBeUndefined();
+      expect(meta.battle?.players.get('user-1')?.field).toBe(confirmedPlacement.field);
+      expect(meta.battle?.players.get('user-1')?.ships).toBe(confirmedPlacement.ships);
+      expect(
+        meta.battle?.players
+          .get('user-2')
+          ?.field.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+      expect(listener).toHaveBeenCalledTimes(1);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('auto-fills both fleets on deadline when nobody confirmed placement', async () => {
+    vi.useFakeTimers();
+
+    try {
+      const rng = vi.fn(createRandom(7));
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000, rng);
+      await startPlacementPhase(service);
+
+      await vi.advanceTimersByTimeAsync(4_999);
+      expect(startGame).not.toHaveBeenCalled();
+
+      await vi.advanceTimersByTimeAsync(1);
+
+      expect(startGame).toHaveBeenCalledTimes(1);
+      expect(rng).toHaveBeenCalled();
+      expect(service.getGameState('ABC23456')?.status).toBe('IN_PROGRESS');
+      expect(
+        service
+          .getPlayerGameView('ABC23456', 'user-1')!
+          .ownField.rows.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+      expect(
+        service
+          .getPlayerGameView('ABC23456', 'user-2')!
+          .ownField.rows.flatMap((row) => row.cells)
+          .filter((cell) => cell.ship !== -1),
+      ).toHaveLength(20);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('clears the placement timer after both fleets are confirmed', async () => {
+    vi.useFakeTimers();
+
+    try {
+      service = new RoomService(60_000, 1_000, 1_000, 1_000, 5_000);
+      await startPlacementPhase(service);
+      const internals = service as unknown as {
+        store: { get(code: string): RoomMeta | undefined };
+      };
+      await service.submitPlacement('ABC23456', 'user-1', VALID_PAYLOAD);
+      expect(internals.store.get('ABC23456')?.placementTimer).toBeDefined();
+
+      await service.submitPlacement('ABC23456', 'user-2', VALID_PAYLOAD);
+
+      expect(internals.store.get('ABC23456')?.placementTimer).toBeUndefined();
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(startGame).toHaveBeenCalledTimes(1);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
   });
 
   it('rejects invalid ship placement on the server', async () => {

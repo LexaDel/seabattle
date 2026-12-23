@@ -1,4 +1,4 @@
-import type { Coordinate, RandomFn } from '@seabattle/game-core';
+import type { Coordinate, PreparedPlacement, RandomFn } from '@seabattle/game-core';
 import type {
   GameStateEvent,
   GameStateView,
@@ -9,7 +9,7 @@ import type {
   ShotResult,
 } from '@seabattle/game-protocol';
 
-import { random } from '@seabattle/game-core';
+import { createField, createShips, fillRandom, listOfShip, random, SIZE_FIELD } from '@seabattle/game-core';
 
 import type { GameStateListener, RoomClosedListener, RoomStateListener } from './room.model.js';
 
@@ -129,6 +129,7 @@ export class RoomService {
       deadline: Date.now() + this.placementTimeoutMs,
       placements: new Map(),
     };
+    this.schedulePlacementTimer(meta);
     return toRoomView(meta);
   }
 
@@ -163,11 +164,81 @@ export class RoomService {
       return;
     }
 
+    await this.startBattleFromPlacements(meta, player1Placement, player2Placement);
+  }
+
+  private async startBattleFromPlacements(
+    meta: RoomMeta,
+    player1Placement: PreparedPlacement,
+    player2Placement: PreparedPlacement,
+  ): Promise<void> {
+    this.clearPlacementTimer(meta);
+    meta.placement = undefined;
     meta.game = await startGame(meta.game.id);
     meta.battle = createBattle(meta.game, player1Placement, player2Placement);
-    meta.placement = undefined;
     this.scheduleTurn(meta);
     this.emitGameState(meta);
+  }
+
+  private schedulePlacementTimer(meta: RoomMeta): void {
+    this.clearPlacementTimer(meta);
+
+    if (!meta.placement) {
+      return;
+    }
+
+    const expectedDeadline = meta.placement.deadline;
+    meta.placementTimer = setTimeout(
+      () => {
+        void this.expirePlacement(meta, expectedDeadline).catch((error: unknown) => {
+          logger.error('Failed to finish placement phase by timeout', {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      },
+      Math.max(0, expectedDeadline - Date.now()),
+    );
+    meta.placementTimer.unref();
+  }
+
+  private async expirePlacement(meta: RoomMeta, expectedDeadline: number): Promise<void> {
+    const placement = meta.placement;
+
+    if (
+      !placement ||
+      placement.deadline !== expectedDeadline ||
+      meta.game.status !== 'PENDING' ||
+      !meta.game.player2Id
+    ) {
+      return;
+    }
+
+    const placements = new Map(placement.placements);
+
+    for (const userId of [meta.game.player1Id, meta.game.player2Id]) {
+      if (!placements.has(userId)) {
+        const field = createField(SIZE_FIELD);
+        const ships = createShips(listOfShip);
+        fillRandom(field, ships, this.rng);
+        placements.set(userId, { field, ships });
+      }
+    }
+
+    const player1Placement = placements.get(meta.game.player1Id);
+    const player2Placement = placements.get(meta.game.player2Id);
+
+    if (!player1Placement || !player2Placement) {
+      return;
+    }
+
+    await this.startBattleFromPlacements(meta, player1Placement, player2Placement);
+  }
+
+  private clearPlacementTimer(meta: RoomMeta): void {
+    if (meta.placementTimer) {
+      clearTimeout(meta.placementTimer);
+      meta.placementTimer = undefined;
+    }
   }
 
   async takeShot(roomCode: string, userId: string, coordinate: Coordinate): Promise<ShotResult> {
@@ -298,6 +369,7 @@ export class RoomService {
     for (const meta of this.store.values()) {
       this.clearTurnTimer(meta);
       this.clearDisconnectPause(meta);
+      this.clearPlacementTimer(meta);
     }
   }
 
@@ -337,6 +409,7 @@ export class RoomService {
     if (meta) {
       this.clearTurnTimer(meta);
       this.clearDisconnectPause(meta);
+      this.clearPlacementTimer(meta);
     }
 
     this.store.remove(roomCode);
