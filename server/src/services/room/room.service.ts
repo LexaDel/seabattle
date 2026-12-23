@@ -86,7 +86,7 @@ export class RoomService {
   async setReady(roomCode: string, userId: string, ready: boolean): Promise<RoomView> {
     const meta = await this.getActiveMeta(roomCode);
 
-    if (meta.game.status !== 'PENDING') {
+    if (meta.game.status !== 'PENDING' || meta.placement) {
       throw new ApiError('Game has already started', 409);
     }
 
@@ -103,7 +103,7 @@ export class RoomService {
       throw new ApiError('Only the room host can start the game', 403);
     }
 
-    if (game.status !== 'PENDING') {
+    if (game.status !== 'PENDING' || meta.placement) {
       throw new ApiError('Game has already started', 409);
     }
 

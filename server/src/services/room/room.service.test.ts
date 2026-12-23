@@ -171,6 +171,27 @@ describe('RoomService', () => {
     await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('Both players must be ready');
   });
 
+  it('rejects readiness changes after the placement phase starts', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+    await service.startRoom('ABC23456', 'user-1');
+
+    await expect(service.setReady('ABC23456', 'user-1', false)).rejects.toThrow('already started');
+    await expect(service.setReady('ABC23456', 'user-2', false)).rejects.toThrow('already started');
+  });
+
+  it('rejects starting the placement phase twice', async () => {
+    await service.createRoom('user-1', 'socket-1');
+    await service.joinRoom('ABC23456', 'user-2', 'socket-2');
+    await service.setReady('ABC23456', 'user-1', true);
+    await service.setReady('ABC23456', 'user-2', true);
+    await service.startRoom('ABC23456', 'user-1');
+
+    await expect(service.startRoom('ABC23456', 'user-1')).rejects.toThrow('already started');
+  });
+
   it('starts the placement phase when both players are ready without starting the battle', async () => {
     vi.useFakeTimers();
 
