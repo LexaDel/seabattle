@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.4](https://github.com/LexaDel/seabattle/compare/v0.7.3...v0.7.4) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ai:** Исправление стрельбы ai и повторного хода после попадания ([#85](https://github.com/LexaDel/seabattle/issues/85)) ([17ebbf4](https://github.com/LexaDel/seabattle/commit/17ebbf469f1d7e97c5dbe0920b4e6439b16e1566))
+* **dependabot:** Фикс уязвимостей ([#87](https://github.com/LexaDel/seabattle/issues/87)) ([f88d7c1](https://github.com/LexaDel/seabattle/commit/f88d7c15ba01d27e6749d7dcf9b30676671db7d7))
+
 ## [0.7.3](https://github.com/LexaDel/seabattle/compare/v0.7.2...v0.7.3) (2026-12-23)
 
 
