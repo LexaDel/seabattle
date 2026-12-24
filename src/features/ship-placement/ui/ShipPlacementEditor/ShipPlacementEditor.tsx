@@ -1,6 +1,7 @@
 import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC, ReactNode } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Alert, Card, PageHeader, Typography } from '@/shared/ui';
 import { useRef } from 'react';
 
@@ -25,14 +26,15 @@ interface ShipPlacementEditorProps {
 export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
   playerInfo,
   timer,
-  confirmLabel = 'Начать бой',
-  confirmPendingLabel = 'Отправляем…',
+  confirmLabel,
+  confirmPendingLabel,
   confirmDisabled = false,
   confirmDisabledReason,
   confirmError,
   confirmPending = false,
   onReady,
 }) => {
+  const t = useTranslation();
   const boardRef = useRef<HTMLDivElement>(null);
   const board = usePlacementBoard(boardRef);
   const keyboard = usePlacementKeyboard({ board, boardRef });
@@ -49,7 +51,11 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
 
   const isFleetIncomplete = !board.isFleetPlaced;
   const isConfirmDisabled = isFleetIncomplete || confirmDisabled;
-  const confirmDisabledTitle = isFleetIncomplete ? 'Расставьте все корабли' : (confirmDisabledReason ?? undefined);
+  const resolvedConfirmLabel = confirmLabel ?? t('game.placement.confirm');
+  const resolvedConfirmPendingLabel = confirmPendingLabel ?? t('game.placement.confirmPending');
+  const confirmDisabledTitle = isFleetIncomplete
+    ? t('game.placement.confirmDisabledFleet')
+    : (confirmDisabledReason ?? undefined);
 
   return (
     <div
@@ -61,7 +67,7 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
       onPointerMove={board.onPointerMove}
       onPointerUp={board.onPointerUp}
     >
-      <PageHeader title="Расстановка кораблей" subtitle="Расставьте корабли на поле" />
+      <PageHeader title={t('game.placement.title')} subtitle={t('game.placement.subtitle')} />
       <Card className="placement-screen__panel">
         {playerInfo}
         {timer !== undefined && <div className="placement-screen__timer">{timer}</div>}
@@ -91,8 +97,8 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
           </Typography>
         ) : null}
         <PlacementActions
-          confirmLabel={confirmLabel}
-          confirmPendingLabel={confirmPendingLabel}
+          confirmLabel={resolvedConfirmLabel}
+          confirmPendingLabel={resolvedConfirmPendingLabel}
           confirmDisabledTitle={confirmDisabledTitle}
           isConfirmDisabled={isConfirmDisabled}
           isConfirmPending={confirmPending}

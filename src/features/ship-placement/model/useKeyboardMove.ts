@@ -2,6 +2,7 @@ import type { Coordinate, Row } from '@seabattle/game-core';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { getCellCoordinate } from '@/entities/cell';
+import { useTranslation } from '@/shared/i18n';
 import { useState } from 'react';
 
 import type { PlacedShipInfo } from './getPlacedShipInfo';
@@ -36,6 +37,7 @@ export function useKeyboardMove({
   isDragging,
   dragPreview,
 }: UseKeyboardMoveParams) {
+  const t = useTranslation();
   const [keyboardMove, setKeyboardMove] = useState<KeyboardMoveState | null>(null);
 
   const keyboardPreview = keyboardMove
@@ -56,7 +58,7 @@ export function useKeyboardMove({
     setKeyboardMove({ info, origin: { x, y }, target });
     setSelectedShipId(null);
     setPreviewCell(null);
-    setStatusMessage('Корабль выбран для перемещения. Стрелки — двигать, Enter — поставить, Esc — отменить');
+    setStatusMessage(t('game.placement.status.keyboardMoveStarted'));
     return target;
   };
 
@@ -83,14 +85,14 @@ export function useKeyboardMove({
     const cellLabel = getCellCoordinate(target.x, target.y);
 
     if (!result.field) {
-      const message = `Нельзя переместить корабль в клетку ${cellLabel}`;
+      const message = t('game.placement.status.cannotMoveTo', { cell: cellLabel });
       setStatusMessage((prev) => (prev === message ? `${message}\u00A0` : message));
       return;
     }
 
     setField(result.field);
     setKeyboardMove(null);
-    setStatusMessage(`Корабль перемещён в клетку ${cellLabel}`);
+    setStatusMessage(t('game.placement.status.movedTo', { cell: cellLabel }));
   };
 
   const clearKeyboardMove = () => {
@@ -104,7 +106,7 @@ export function useKeyboardMove({
 
     const { origin } = keyboardMove;
     clearKeyboardMove();
-    setStatusMessage('Перемещение корабля отменено');
+    setStatusMessage(t('game.placement.status.moveCancelled'));
     return origin;
   };
 

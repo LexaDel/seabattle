@@ -11,6 +11,19 @@ import {
 } from './placementBoardUtils';
 import { toGameOrientation } from './toGameOrientation';
 
+const messages: Record<string, string> = {
+  'game.placement.orientation.horizontal': 'горизонтально',
+  'game.placement.orientation.vertical': 'вертикально',
+  'game.placement.orientation.status': 'Ориентация: {label}',
+  'game.placement.orientation.statusSize': 'Ориентация {size}-палубного корабля: {label}',
+};
+
+const t = (key: string, values?: Record<string, string | number>) => {
+  const template = messages[key] ?? key;
+  if (!values) return template;
+  return template.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''));
+};
+
 describe('placementBoardUtils', () => {
   describe('cloneField', () => {
     it('returns a deep clone of the field', () => {
@@ -50,19 +63,19 @@ describe('placementBoardUtils', () => {
   });
 
   describe('getOrientationLabel', () => {
-    it('returns Russian labels', () => {
-      expect(getOrientationLabel(ORIENTATION.HORIZONTAL)).toBe('горизонтально');
-      expect(getOrientationLabel(ORIENTATION.VERTICAL)).toBe('вертикально');
+    it('returns localized labels', () => {
+      expect(getOrientationLabel(ORIENTATION.HORIZONTAL, t)).toBe('горизонтально');
+      expect(getOrientationLabel(ORIENTATION.VERTICAL, t)).toBe('вертикально');
     });
   });
 
   describe('getOrientationStatus', () => {
     it('returns generic status without size', () => {
-      expect(getOrientationStatus(ORIENTATION.HORIZONTAL)).toBe('Ориентация: горизонтально');
+      expect(getOrientationStatus(ORIENTATION.HORIZONTAL, t)).toBe('Ориентация: горизонтально');
     });
 
     it('returns status with ship size', () => {
-      expect(getOrientationStatus(ORIENTATION.VERTICAL, 4)).toBe('Ориентация 4-палубного корабля: вертикально');
+      expect(getOrientationStatus(ORIENTATION.VERTICAL, t, 4)).toBe('Ориентация 4-палубного корабля: вертикально');
     });
   });
 

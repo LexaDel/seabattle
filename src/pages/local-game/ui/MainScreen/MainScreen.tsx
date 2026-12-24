@@ -3,6 +3,7 @@ import type { FC } from 'react';
 
 import { APP_PATHS } from '@/app/router';
 import { useAuth } from '@/features/auth';
+import { useTranslation } from '@/shared/i18n';
 import { PageHeader } from '@/shared/ui';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -52,6 +53,7 @@ function normalizePlayers(players: string[], mode: LocalGameMode): string[] {
 }
 
 export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
+  const t = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAuth();
@@ -85,7 +87,7 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
 
   return (
     <div className="local-game">
-      <PageHeader title="Локальная игра" />
+      <PageHeader title={t('game.local.title')} />
       <LocalGameSetup
         initialMode={state.mode}
         players={players}

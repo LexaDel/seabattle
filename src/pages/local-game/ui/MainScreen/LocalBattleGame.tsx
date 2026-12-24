@@ -1,12 +1,17 @@
 import type { AiDifficulty, PreparedPlacement } from '@seabattle/game-core';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { BattleShip } from '@/widgets/battleship';
 import { HandoffScreen } from '@/widgets/handoff';
+import { useRichTranslation, useTranslation } from '@/shared/i18n';
 import { GAME_MODE } from '@seabattle/game-core';
 import { useState } from 'react';
 
 import { useLocalBattleShip } from '../../model/useLocalBattleShip';
+
+const richTags = {
+  player: (chunks: ReactNode) => <strong>{chunks}</strong>,
+};
 
 interface LocalBattleGameProps {
   players: string[];
@@ -16,6 +21,8 @@ interface LocalBattleGameProps {
 }
 
 export const LocalBattleGame: FC<LocalBattleGameProps> = ({ players, difficulty, placements, onBack }) => {
+  const t = useTranslation();
+  const rich = useRichTranslation();
   const gameMode = players.length === 1 ? GAME_MODE.USER_VS_PC : GAME_MODE.USER_VS_USER;
   const { gameView, onShot, perspectivePlayerId } = useLocalBattleShip(players, gameMode, difficulty, placements);
   const [confirmedTurnPlayerId, setConfirmedTurnPlayerId] = useState<string | null>(
@@ -27,22 +34,19 @@ export const LocalBattleGame: FC<LocalBattleGameProps> = ({ players, difficulty,
   const needsHandoff = isHotSeat && gameView.status === 'IN_PROGRESS' && currentTurnPlayerId !== confirmedTurnPlayerId;
 
   if (needsHandoff && currentTurnPlayerId) {
-    const currentPlayerName = gameView.players.find((p) => p.id === currentTurnPlayerId)?.name ?? 'Игрок';
-    const prevPlayerName = gameView.players.find((p) => p.id !== currentTurnPlayerId)?.name ?? 'Игрок';
+    const fallbackName = t('game.local.fallbackPlayer');
+    const currentPlayerName = gameView.players.find((p) => p.id === currentTurnPlayerId)?.name ?? fallbackName;
+    const prevPlayerName = gameView.players.find((p) => p.id !== currentTurnPlayerId)?.name ?? fallbackName;
 
     return (
       <HandoffScreen
-        title="Передайте устройство"
-        description={
-          <>
-            Следующий ход: <strong>{currentPlayerName}</strong>. Передайте устройство этому игроку.
-          </>
-        }
+        title={t('game.setup.handoff.title')}
+        description={rich('game.local.handoff.description', { playerName: currentPlayerName, ...richTags })}
         progressItems={[
-          { label: `${prevPlayerName} — ход завершён`, done: true },
-          { label: `${currentPlayerName} — готов к ходу`, done: false },
+          { label: t('game.local.handoff.progress.done', { name: prevPlayerName }), done: true },
+          { label: t('game.local.handoff.progress.ready', { name: currentPlayerName }), done: false },
         ]}
-        confirmLabel={`Я ${currentPlayerName}, мой ход`}
+        confirmLabel={t('game.local.handoff.confirm', { name: currentPlayerName })}
         onConfirm={() => setConfirmedTurnPlayerId(currentTurnPlayerId)}
       />
     );

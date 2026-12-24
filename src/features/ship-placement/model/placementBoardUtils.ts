@@ -2,6 +2,8 @@ import type { Coordinate, Row } from '@seabattle/game-core';
 
 import { CELL_STATE, ORIENTATION } from '@seabattle/game-core';
 
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
 export function cloneField(field: Row[]): Row[] {
   return field.map((row) => ({
     ...row,
@@ -24,13 +26,17 @@ export function toggleOrientationValue(orientation: ORIENTATION): ORIENTATION {
   return orientation === ORIENTATION.HORIZONTAL ? ORIENTATION.VERTICAL : ORIENTATION.HORIZONTAL;
 }
 
-export function getOrientationLabel(orientation: ORIENTATION): string {
-  return orientation === ORIENTATION.HORIZONTAL ? 'горизонтально' : 'вертикально';
+export function getOrientationLabel(orientation: ORIENTATION, t: Translate): string {
+  return orientation === ORIENTATION.HORIZONTAL
+    ? t('game.placement.orientation.horizontal')
+    : t('game.placement.orientation.vertical');
 }
 
-export function getOrientationStatus(orientation: ORIENTATION, size?: number): string {
-  const label = getOrientationLabel(orientation);
-  return size === undefined ? `Ориентация: ${label}` : `Ориентация ${size}-палубного корабля: ${label}`;
+export function getOrientationStatus(orientation: ORIENTATION, t: Translate, size?: number): string {
+  const label = getOrientationLabel(orientation, t);
+  return size === undefined
+    ? t('game.placement.orientation.status', { label })
+    : t('game.placement.orientation.statusSize', { size, label });
 }
 
 export function clampCell(field: Row[], coordinate: Coordinate): Coordinate {
