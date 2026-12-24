@@ -13,3 +13,4 @@ export type { Locale, LocalePreference } from './config';
 export { detectSystemLocale } from './lib/detectLocale';
 export { clearLocalePreference, loadLocalePreference, saveLocalePreference } from './lib/storage';
 export { formatDate, formatNumber, formatPercent } from './lib/formatters';
+export { useTranslation } from './lib/useTranslation';

@@ -3,6 +3,7 @@
 import { useAuth } from '@/features/auth';
 import { Avatar, Button, Typography } from '@/shared/ui';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '@/shared/i18n';
 import { useLocation, useNavigate } from 'react-router';
 
 import { APP_PATHS } from '../../../router';
@@ -11,6 +12,7 @@ import { useClickOutside } from '../lib/useClickOutside';
 import './UserMenu.scss';
 
 export const UserMenu: FC = () => {
+  const t = useTranslation();
   const { user, restoreError, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -74,10 +76,10 @@ export const UserMenu: FC = () => {
           size="sm"
           variant="secondary"
           disabled={isServerUnavailable}
-          title={isServerUnavailable ? 'Сервер недоступен' : undefined}
+          title={isServerUnavailable ? t('server.unavailable') : undefined}
           onClick={() => navigate(APP_PATHS.login)}
         >
-          Войти
+          {t('userMenu.login')}
         </Button>
       </div>
     );
@@ -124,32 +126,32 @@ export const UserMenu: FC = () => {
           <div
             className="layout-user__dropdown"
             role="menu"
-            aria-label="Меню пользователя"
+            aria-label={t('userMenu.label')}
             onKeyDown={handleMenuKeyDown}
           >
             <button type="button" className="layout-user__menu-item" role="menuitem" onClick={handleProfileClick}>
               <Typography as="span" variant="caption" color="inherit">
-                Профиль
+                {t('userMenu.profile')}
               </Typography>
             </button>
             <button type="button" className="layout-user__menu-item" role="menuitem" onClick={handleLogoutClick}>
               <Typography as="span" variant="caption" color="inherit">
-                Выйти
+                {t('userMenu.logout')}
               </Typography>
             </button>
           </div>
         )}
       </div>
 
-      <div className="layout-user__mobile-actions" aria-label="Аккаунт">
+      <div className="layout-user__mobile-actions" aria-label={t('menu.section.profile')}>
         <button type="button" className="layout-user__mobile-item" onClick={handleProfileClick}>
           <Typography as="span" variant="small" color="inherit">
-            Профиль
+            {t('userMenu.profile')}
           </Typography>
         </button>
         <button type="button" className="layout-user__mobile-item" onClick={handleLogoutClick}>
           <Typography as="span" variant="small" color="inherit">
-            Выйти
+            {t('userMenu.logout')}
           </Typography>
         </button>
       </div>

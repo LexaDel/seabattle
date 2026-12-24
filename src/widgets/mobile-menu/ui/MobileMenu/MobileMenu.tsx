@@ -2,6 +2,7 @@
 
 import { Avatar, Typography } from '@/shared/ui';
 import { useEffect, useState } from 'react';
+import { useTranslation } from '@/shared/i18n';
 import { NavLink } from 'react-router';
 
 import './MobileMenu.scss';
@@ -42,6 +43,7 @@ export const MobileMenu: FC<MobileMenuProps> = ({
   onLogout,
   onNavigate,
 }) => {
+  const t = useTranslation();
   const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>({
     play: true,
     settings: true,
@@ -62,11 +64,11 @@ export const MobileMenu: FC<MobileMenuProps> = ({
 
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    document.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen, onClose]);
 
@@ -83,18 +85,18 @@ export const MobileMenu: FC<MobileMenuProps> = ({
   return (
     <div className="mobile-menu mobile-menu--open">
       <div className="mobile-menu__overlay" onClick={onClose} aria-hidden="true" />
-      <aside className="mobile-menu__panel" id="mobile-menu" role="dialog" aria-modal="true" aria-label="Меню">
+      <aside className="mobile-menu__panel" id="mobile-menu" role="dialog" aria-modal="true" aria-label={t('menu.title')}>
         <header className="mobile-menu__header">
           <div className="mobile-menu__brand">
             <span className="mobile-menu__anchor" aria-hidden="true">
               ⚓
             </span>
             <Typography as="span" variant="h3" weight="bold" className="mobile-menu__brand-text">
-              Морской бой
+              {t('app.brand')}
             </Typography>
           </div>
-          <button type="button" className="mobile-menu__close" aria-label="Закрыть меню" onClick={onClose}>
-            ×
+          <button type="button" className="mobile-menu__close" aria-label={t('menu.close')} onClick={onClose}>
+            ✕
           </button>
         </header>
 
@@ -102,11 +104,11 @@ export const MobileMenu: FC<MobileMenuProps> = ({
           <div className={`mm-section ${openSections.play ? 'mm-section--open' : ''}`}>
             <button type="button" className="mm-section__header" onClick={() => toggleSection('play')}>
               <span className="mm-section__icon" aria-hidden="true">
-                ⚓
+                🎮
               </span>
-              <span className="mm-section__label">Игра</span>
+              <span className="mm-section__label">{t('menu.section.play')}</span>
               <span className="mm-section__chevron" aria-hidden="true">
-                ›
+                ▾
               </span>
             </button>
             <div className="mm-section__children">
@@ -116,7 +118,7 @@ export const MobileMenu: FC<MobileMenuProps> = ({
                 className={({ isActive }) => `mm-item${isActive ? ' mm-item--active' : ''}`}
                 onClick={onClose}
               >
-                Играть
+                {t('menu.play')}
               </NavLink>
             </div>
           </div>
@@ -124,23 +126,23 @@ export const MobileMenu: FC<MobileMenuProps> = ({
           <div className={`mm-section ${openSections.settings ? 'mm-section--open' : ''}`}>
             <button type="button" className="mm-section__header" onClick={() => toggleSection('settings')}>
               <span className="mm-section__icon" aria-hidden="true">
-                ⚙
+                ⚙️
               </span>
-              <span className="mm-section__label">Настройки</span>
+              <span className="mm-section__label">{t('menu.section.settings')}</span>
               <span className="mm-section__chevron" aria-hidden="true">
-                ›
+                ▾
               </span>
             </button>
             <div className="mm-section__children">
-              {user !== null && (
+              {user ? (
                 <div className={`mm-section ${openSections.profile ? 'mm-section--open' : ''}`}>
                   <button type="button" className="mm-section__header" onClick={() => toggleSection('profile')}>
                     <span className="mm-section__icon" aria-hidden="true">
                       👤
                     </span>
-                    <span className="mm-section__label">Профиль</span>
+                    <span className="mm-section__label">{t('menu.section.profile')}</span>
                     <span className="mm-section__chevron" aria-hidden="true">
-                      ›
+                      ▾
                     </span>
                   </button>
                   <div className="mm-section__children">
@@ -167,20 +169,20 @@ export const MobileMenu: FC<MobileMenuProps> = ({
                         onClose();
                       }}
                     >
-                      Открыть профиль
+                      {t('menu.profile.open')}
                     </button>
                   </div>
                 </div>
-              )}
+              ) : null}
 
               <div className={`mm-section ${openSections.theme ? 'mm-section--open' : ''}`}>
                 <button type="button" className="mm-section__header" onClick={() => toggleSection('theme')}>
                   <span className="mm-section__icon" aria-hidden="true">
-                    ◐
+                    🎨
                   </span>
-                  <span className="mm-section__label">Тема</span>
+                  <span className="mm-section__label">{t('menu.section.theme')}</span>
                   <span className="mm-section__chevron" aria-hidden="true">
-                    ›
+                    ▾
                   </span>
                 </button>
                 <div className="mm-section__children">
@@ -190,14 +192,14 @@ export const MobileMenu: FC<MobileMenuProps> = ({
                       className={theme === 'dark' ? 'is-active' : undefined}
                       onClick={() => onThemeChange('dark')}
                     >
-                      Тёмная
+                      {t('theme.dark')}
                     </button>
                     <button
                       type="button"
                       className={theme === 'light' ? 'is-active' : undefined}
                       onClick={() => onThemeChange('light')}
                     >
-                      Светлая
+                      {t('theme.light')}
                     </button>
                   </div>
                 </div>
@@ -205,30 +207,30 @@ export const MobileMenu: FC<MobileMenuProps> = ({
             </div>
           </div>
 
-          {user === null ? (
-            !isAuthPage && (
-              <div className="mm-section">
-                <button
-                  type="button"
-                  className="mm-section__header"
-                  disabled={isServerUnavailable}
-                  title={isServerUnavailable ? 'Сервер недоступен' : undefined}
-                  onClick={() => {
-                    onNavigate(loginPath);
-                    onClose();
-                  }}
-                >
-                  <span className="mm-section__icon" aria-hidden="true">
-                    ↪
-                  </span>
-                  <span className="mm-section__label">Войти</span>
-                  <span className="mm-section__chevron" aria-hidden="true">
-                    ›
-                  </span>
-                </button>
-              </div>
-            )
-          ) : (
+          {!user && !isAuthPage ? (
+            <div className="mm-section">
+              <button
+                type="button"
+                className="mm-section__header"
+                disabled={isServerUnavailable}
+                title={isServerUnavailable ? t('server.unavailable') : undefined}
+                onClick={() => {
+                  onNavigate(loginPath);
+                  onClose();
+                }}
+              >
+                <span className="mm-section__icon" aria-hidden="true">
+                  →
+                </span>
+                <span className="mm-section__label">{t('menu.login')}</span>
+                <span className="mm-section__chevron" aria-hidden="true">
+                  ›
+                </span>
+              </button>
+            </div>
+          ) : null}
+
+          {user ? (
             <div className="mm-section">
               <button
                 type="button"
@@ -239,15 +241,15 @@ export const MobileMenu: FC<MobileMenuProps> = ({
                 }}
               >
                 <span className="mm-section__icon" aria-hidden="true">
-                  ↩
+                  ←
                 </span>
-                <span className="mm-section__label">Выйти</span>
+                <span className="mm-section__label">{t('menu.logout')}</span>
                 <span className="mm-section__chevron" aria-hidden="true">
                   ›
                 </span>
               </button>
             </div>
-          )}
+          ) : null}
         </div>
       </aside>
     </div>

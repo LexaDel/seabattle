@@ -1,15 +1,17 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 
 import { Typography } from '@/shared/ui';
+import { useTranslation } from '@/shared/i18n';
 
 import { useTheme } from '../../lib';
 
 import './ThemeToggle.scss';
 
 export const ThemeToggle: FC = () => {
+  const t = useTranslation();
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === 'dark';
-  const label = isDark ? 'Светлая тема' : 'Тёмная тема';
+  const label = t(isDark ? 'theme.label.light' : 'theme.label.dark');
 
   return (
     <button
@@ -17,8 +19,8 @@ export const ThemeToggle: FC = () => {
       className="theme-toggle"
       role="switch"
       aria-checked={isDark}
-      aria-label={isDark ? 'Переключить на светлую тему' : 'Переключить на тёмную тему'}
-      title={isDark ? 'Светлая тема' : 'Тёмная тема'}
+      aria-label={t(isDark ? 'theme.toggle.toLight' : 'theme.toggle.toDark')}
+      title={label}
       onClick={toggleTheme}
     >
       <span className="theme-toggle__icon" aria-hidden="true">
