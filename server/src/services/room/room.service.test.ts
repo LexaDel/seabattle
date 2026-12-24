@@ -1162,7 +1162,7 @@ describe('RoomService', () => {
     const shipCell = ownCells.find((cell) => cell.ship !== -1 && hasEmptyNeighbour(cell.x, cell.y))!;
 
     await service.takeShot('ABC23456', 'user-1', { x: 9, y: 9 });
-    await service.takeShot('ABC23456', 'user-1', { x: 8, y: 9 });
+    await service.takeShot('ABC23456', 'user-1', { x: 7, y: 9 });
     await service.takeShot('ABC23456', 'user-2', { x: shipCell.x, y: shipCell.y });
 
     const hitView = service.getPlayerGameView('ABC23456', 'user-2')!;

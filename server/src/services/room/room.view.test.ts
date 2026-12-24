@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { GameWithPlayers } from '../game/game.service.js';
 
-import { createBattle } from './room.battle.js';
+import { applyShot, createBattle } from './room.battle.js';
 import { createRoomMeta } from './room.model.js';
 import { toPreparedPlacement } from './room.placement.js';
 import { buildPlayerGameView } from './room.view.js';
@@ -99,6 +99,23 @@ describe('buildPlayerGameView', () => {
 
     expect(player2View.enemyField.rows[0].cells[0].ship).toBe(shipCell.ship);
     expect(player2View.enemyField.rows[0].cells[0].state).toBe('sunk');
+  });
+
+  it('exposes cells disabled around a sunk ship as misses', () => {
+    const meta = createGameMeta();
+    const player1Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER1_SHIPS });
+    const player2Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER2_SHIPS });
+
+    meta.battle = createBattle(meta.game, player1Placement, player2Placement);
+    applyShot(meta, 'user-1', { x: 3, y: 5 });
+
+    const shooterView = buildPlayerGameView(meta, 'user-1');
+    const opponentView = buildPlayerGameView(meta, 'user-2');
+
+    expect(shooterView.enemyField.rows[3].cells[4].state).toBe('miss');
+    expect(shooterView.enemyField.rows[3].cells[6].state).toBe('miss');
+    expect(shooterView.enemyField.rows[3].cells[7].state).toBe('empty');
+    expect(opponentView.ownField.rows[3].cells[4].state).toBe('miss');
   });
 });
 

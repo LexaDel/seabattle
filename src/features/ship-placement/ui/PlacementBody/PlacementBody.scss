@@ -55,6 +55,8 @@
 }
 
 .placement-screen__board {
+  --placement-max-cell-size: var(--cell-size);
+
   align-items: center;
   background: var(--surface-water);
   border: 1px solid var(--board-border);
@@ -68,6 +70,20 @@
     background var(--transition-slow),
     border-color var(--transition-slow),
     box-shadow var(--transition-slow);
+}
+
+@media (width <= 900px) {
+  .placement-screen__board {
+    container-type: inline-size;
+  }
+
+  /* Keep the fixed-track field within the board on narrow viewports. */
+  .placement-screen__board .seabattle-field {
+    --cell-size: min(
+      var(--placement-max-cell-size),
+      calc((100cqw - var(--field-coord-size) - #{$field-cells} * var(--cell-gap)) / #{$field-cells})
+    );
+  }
 }
 
 /* Prevent browser scrolling/panning on draggable surfaces during touch drag. */

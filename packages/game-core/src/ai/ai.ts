@@ -3,6 +3,7 @@ import type { PlayerInfo } from '../player/player';
 import type { RandomFn } from '../random/random';
 import type { AiState } from './aiState';
 
+import { checkCoordinate } from '../field/checkCoordinate';
 import { random } from '../random/random';
 import { pickSearchCoordinate } from './aiSearch';
 import { resolveTargetedCoordinate } from './aiTargeting';
@@ -15,7 +16,12 @@ export type { AiDifficulty, AiState } from './aiState';
  * Uses queued target steps while finishing off a ship, otherwise picks a cell based on difficulty.
  */
 export function calculateCoordinate(playerInfo: PlayerInfo, aiState: AiState, rng: RandomFn = random): Coordinate {
-  const nextStep = aiState.steps.pop();
+  let nextStep = aiState.steps.pop();
+
+  while (nextStep && !checkCoordinate(playerInfo.field, nextStep)) {
+    nextStep = aiState.steps.pop();
+  }
+
   if (nextStep) {
     return resolveTargetedCoordinate(playerInfo, aiState, nextStep);
   }

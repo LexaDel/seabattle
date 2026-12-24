@@ -10,6 +10,7 @@ import {
   openHotSeatSetup,
   openVsComputerSetup,
   playUntilGameOver,
+  playUntilSunkShip,
   readShotCounts,
   seedRandom,
   selectDifficulty,
@@ -124,6 +125,59 @@ test('does not allow shooting an already shot cell', async ({ page }) => {
 
   await expect(player1MissCell).toHaveClass(/(hit|miss)/);
   await expect.poll(async () => (await readShotCounts(player1)).total).toBe(player1CountsBefore.total);
+});
+
+test('disables surrounding cells after a ship is sunk', async ({ page }) => {
+  await openHotSeatSetup(page);
+  await freezeClock(page);
+  await clickStart(page);
+
+  await playUntilSunkShip(page);
+
+  const sunkCells = await page.evaluate(() =>
+    Array.from(document.querySelectorAll('.board-pair > section:nth-child(2) .cell.sunk')).map((cell) => ({
+      x: Number(cell.getAttribute('data-cell-x')),
+      y: Number(cell.getAttribute('data-cell-y')),
+    })),
+  );
+  const sunkKeys = new Set(sunkCells.map(({ x, y }) => `${x},${y}`));
+  const neighbors = new Set<string>();
+
+  for (const { x, y } of sunkCells) {
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        if (dx === 0 && dy === 0) continue;
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || nx > 9 || ny < 0 || ny > 9 || sunkKeys.has(`${nx},${ny}`)) continue;
+        neighbors.add(`${nx},${ny}`);
+      }
+    }
+  }
+
+  expect(neighbors.size).toBeGreaterThan(0);
+  for (const key of neighbors) {
+    const [x, y] = key.split(',');
+    const neighbor = page
+      .locator('.board-pair > section:nth-child(2)')
+      .locator(`.cell[data-cell-x="${x}"][data-cell-y="${y}"]`);
+    await expect(neighbor).toHaveClass(/\bmiss\b/);
+  }
+
+  const activePlayerBefore = await getActivePlayerName(page).innerText();
+  const countsBefore = await readShotCounts(getPlayerPanel(page, activePlayerBefore));
+  const [targetKey] = neighbors;
+  const [targetX, targetY] = targetKey.split(',');
+  await page
+    .locator('.board-pair > section:nth-child(2)')
+    .locator(`.cell[data-cell-x="${targetX}"][data-cell-y="${targetY}"]`)
+    .click();
+  await page.waitForTimeout(200);
+
+  await expect
+    .poll(async () => (await readShotCounts(getPlayerPanel(page, activePlayerBefore))).total)
+    .toBe(countsBefore.total);
+  await expect(getActivePlayerName(page)).toHaveText(activePlayerBefore);
 });
 
 test('lets the computer answer the player shot', async ({ page }) => {

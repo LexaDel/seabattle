@@ -1,8 +1,10 @@
 import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
+import { useLocalBattleShip } from '@/pages/local-game/model/useLocalBattleShip';
 import {
   calculateCoordinate,
+  CELL_STATE,
   createField,
   createShips,
   GAME_MODE,
@@ -15,7 +17,6 @@ import {
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useLocalBattleShip } from '../../../../pages/local-game/model/useLocalBattleShip';
 import { BattleShip } from './BattleShip';
 
 const LocalBattle: FC<{
@@ -44,6 +45,10 @@ const plyMock = vi.mocked(ply);
 const calculateCoordinateMock = vi.mocked(calculateCoordinate);
 const getEnemyCell = () => document.querySelector('.board-pair > section:nth-child(2) .cell') as HTMLElement;
 const getOwnCell = () => document.querySelector('.board-pair > section:nth-child(1) .cell') as HTMLElement;
+
+function createEmptyPlacement(): PreparedPlacement {
+  return { field: createField(SIZE_FIELD), ships: createShips(listOfShip) };
+}
 
 describe('BattleShip', () => {
   beforeEach(() => {
@@ -80,7 +85,13 @@ describe('BattleShip', () => {
   });
 
   it('applies a shot and passes the turn to the next player', () => {
-    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
+    render(
+      <LocalBattle
+        players={['Alice', 'Bob']}
+        gameMode={GAME_MODE.USER_VS_USER}
+        placements={{ player1: createEmptyPlacement(), player2: createEmptyPlacement() }}
+      />,
+    );
 
     fireEvent.click(getEnemyCell());
 
@@ -101,6 +112,36 @@ describe('BattleShip', () => {
     expect(plyMock).toHaveBeenCalledTimes(2);
     expect(plyMock.mock.calls[1][1].name).toBe('Bob');
     expect(plyMock.mock.calls[1][2]).toBe('Bob');
+  });
+
+  it('ignores clicks on cells that are no longer shootable', () => {
+    const enemyField = createField(2);
+    enemyField[0].cells[0].state = CELL_STATE.MISS;
+    const onShot = vi.fn();
+    const { container } = render(
+      <BattleShip
+        gameView={{
+          status: 'IN_PROGRESS',
+          currentTurnPlayerId: 'Alice',
+          winnerId: null,
+          players: [
+            { id: 'Alice', name: 'Alice', kills: 0, misses: 1 },
+            { id: 'Bob', name: 'Bob', kills: 0, misses: 0 },
+          ],
+          ownField: createField(2),
+          enemyField,
+        }}
+        onShot={onShot}
+        perspectivePlayerId="Alice"
+      />,
+    );
+    const enemyCells = container.querySelectorAll('.board-pair > section:nth-child(2) .cell');
+
+    fireEvent.click(enemyCells[0]);
+    expect(onShot).not.toHaveBeenCalled();
+
+    fireEvent.click(enemyCells[1]);
+    expect(onShot).toHaveBeenCalledWith(0, 1);
   });
 
   it('shows the game over screen when the game is finished', () => {
@@ -171,8 +212,6 @@ describe('BattleShip', () => {
   });
 
   it('lets the computer shoot after the turn passes to it', () => {
-    const emptyPlacement = { field: createField(SIZE_FIELD), ships: createShips(listOfShip) };
-
     calculateCoordinateMock.mockReturnValue({ x: 2, y: 3 });
     plyMock.mockImplementation((cell, player, currentGameState) => ({
       gameState: currentGameState === 'Alice' ? 'computer' : 'Alice',
@@ -184,7 +223,7 @@ describe('BattleShip', () => {
       <LocalBattle
         players={['Alice']}
         gameMode={GAME_MODE.USER_VS_PC}
-        placements={{ player1: emptyPlacement, player2: emptyPlacement }}
+        placements={{ player1: createEmptyPlacement(), player2: createEmptyPlacement() }}
       />,
     );
 

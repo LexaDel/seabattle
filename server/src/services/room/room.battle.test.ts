@@ -170,6 +170,29 @@ describe('applyShot', () => {
       'Cell is out of bounds or has already been targeted',
     );
   });
+
+  it('disables surrounding cells after sinking a ship', () => {
+    const player1Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER1_SHIPS });
+    const player2Placement = toPreparedPlacement({ roomCode: 'ABC23456', ships: PLAYER2_SHIPS });
+    const battle = createBattle(game, player1Placement, player2Placement);
+    const meta = createInProgressMeta(battle);
+    const target = getTargetPlayer(battle, 'user-1');
+
+    const result = applyShot(meta, 'user-1', { x: 3, y: 5 });
+
+    expect(result.cell.state).toBe('hit');
+    expect(target.misses).toBe(0);
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dy = -1; dy <= 1; dy++) {
+        if (dx === 0 && dy === 0) continue;
+        expect(target.field[3 + dx].cells[5 + dy].state).toBe('miss');
+      }
+    }
+
+    expect(() => applyShot(meta, 'user-1', { x: 3, y: 4 })).toThrow(
+      'Cell is out of bounds or has already been targeted',
+    );
+  });
 });
 
 describe('battle player helpers', () => {

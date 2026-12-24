@@ -1,3 +1,4 @@
+import type { RowView } from '@/entities/field';
 import type { FC } from 'react';
 
 import { type TurnIndicatorOwner } from '@/entities/game';
@@ -14,6 +15,10 @@ import { InfoPlayerModal } from './InfoPlayerModal';
 import { PlayerInfoBar } from './PlayerInfoBar';
 
 import './BattleShip.scss';
+
+function isShootableCell(field: RowView[], x: number, y: number): boolean {
+  return field[x]?.cells[y]?.state === 'empty';
+}
 
 interface BattleShipProps {
   gameView: BattleShipGameView;
@@ -59,6 +64,16 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
   const turnOwner: TurnIndicatorOwner = isEnemyTurn ? 'enemy' : 'player';
   const shootOwn = canShoot && !isPerspectiveTurn;
   const shootEnemy = canShoot && isPerspectiveTurn;
+  const handleOwnShot = shootOwn
+    ? (x: number, y: number) => {
+        if (isShootableCell(ownField, x, y)) onShot?.(x, y);
+      }
+    : undefined;
+  const handleEnemyShot = shootEnemy
+    ? (x: number, y: number) => {
+        if (isShootableCell(enemyField, x, y)) onShot?.(x, y);
+      }
+    : undefined;
 
   return (
     <>
@@ -78,7 +93,7 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
                 playerID="own"
                 field={ownField}
                 showShips={showOwnShips}
-                onCellClick={shootOwn ? onShot : undefined}
+                onCellClick={shootOwn ? handleOwnShot : undefined}
                 headerRight={
                   <Checkbox
                     className="board-show-ships"
@@ -93,7 +108,7 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
                 playerID="enemy"
                 field={enemyField}
                 showShips={false}
-                onCellClick={shootEnemy ? onShot : undefined}
+                onCellClick={shootEnemy ? handleEnemyShot : undefined}
               />
             </div>
           </div>
