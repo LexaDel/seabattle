@@ -89,6 +89,35 @@ test('auto places and clears ships on placement screen', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Начать бой' })).toBeDisabled();
 });
 
+test('keeps the placement field inside its board on mobile viewports', async ({ page }) => {
+  for (const width of [320, 360, 400, 430]) {
+    await page.setViewportSize({ width, height: 800 });
+    await openHotSeatSetup(page);
+
+    const layout = await page.evaluate(() => {
+      const board = document.querySelector('.placement-screen__board')?.getBoundingClientRect();
+      const field = document.querySelector('.placement-screen__board .seabattle-field')?.getBoundingClientRect();
+      if (!board || !field) {
+        throw new Error('Placement board is not rendered');
+      }
+
+      return {
+        boardLeft: board.left,
+        boardRight: board.right,
+        fieldLeft: field.left,
+        fieldRight: field.right,
+        scrollWidth: document.documentElement.scrollWidth,
+      };
+    });
+
+    expect(layout.fieldLeft).toBeGreaterThanOrEqual(layout.boardLeft);
+    expect(layout.fieldRight).toBeLessThanOrEqual(layout.boardRight);
+    expect(layout.boardLeft).toBeGreaterThanOrEqual(0);
+    expect(layout.boardRight).toBeLessThanOrEqual(width);
+    expect(layout.scrollWidth).toBeLessThanOrEqual(width);
+  }
+});
+
 test('placement flow: manual placement, invalid intersection, clear and auto place', async ({ page }) => {
   await openHotSeatSetup(page);
 

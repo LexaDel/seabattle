@@ -37,9 +37,11 @@ export function ply(cell: Cell, player: PlayerInfo, currentGameState: string): P
     const ship = player.ships.get(cell.ship);
     const deathShip = ship && ship.hit();
     if (deathShip) {
+      const sunkShipId = cell.ship;
       player.kills++;
       cell.highlight = false;
-      player.ships.delete(cell.ship);
+      player.ships.delete(sunkShipId);
+      disableCellsAroundSunkShip(player.field, sunkShipId);
       message = 'Убил';
       if (player.ships.size === 0) {
         message = 'Игра окончена';
@@ -63,6 +65,38 @@ export function ply(cell: Cell, player: PlayerInfo, currentGameState: string): P
     player,
     winner,
   };
+}
+
+const SURROUNDING_OFFSETS: ReadonlyArray<readonly [number, number]> = [
+  [-1, -1],
+  [-1, 0],
+  [-1, 1],
+  [0, -1],
+  [0, 1],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+];
+
+function disableCellsAroundSunkShip(field: Row[], shipId: number): void {
+  for (const row of field) {
+    for (const shipCell of row.cells) {
+      if (shipCell.ship !== shipId) continue;
+
+      for (const [dx, dy] of SURROUNDING_OFFSETS) {
+        const x = shipCell.x + dx;
+        const y = shipCell.y + dy;
+        if (x < 0 || x >= field.length || y < 0 || y >= field[x].cells.length) continue;
+
+        const neighbor = field[x].cells[y];
+        if (neighbor.ship !== -1) continue;
+        if (neighbor.state === CELL_STATE.EMPTY || neighbor.state === CELL_STATE.SHIP) {
+          neighbor.state = CELL_STATE.MISS;
+        }
+        neighbor.highlight = false;
+      }
+    }
+  }
 }
 
 export function highlightRiskCells(field: Row[], cell: Cell): void {

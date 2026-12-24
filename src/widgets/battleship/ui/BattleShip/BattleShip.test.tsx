@@ -3,6 +3,7 @@ import type { FC } from 'react';
 
 import {
   calculateCoordinate,
+  CELL_STATE,
   createField,
   createShips,
   GAME_MODE,
@@ -101,6 +102,36 @@ describe('BattleShip', () => {
     expect(plyMock).toHaveBeenCalledTimes(2);
     expect(plyMock.mock.calls[1][1].name).toBe('Bob');
     expect(plyMock.mock.calls[1][2]).toBe('Bob');
+  });
+
+  it('ignores clicks on cells that are no longer shootable', () => {
+    const enemyField = createField(2);
+    enemyField[0].cells[0].state = CELL_STATE.MISS;
+    const onShot = vi.fn();
+    const { container } = render(
+      <BattleShip
+        gameView={{
+          status: 'IN_PROGRESS',
+          currentTurnPlayerId: 'Alice',
+          winnerId: null,
+          players: [
+            { id: 'Alice', name: 'Alice', kills: 0, misses: 1 },
+            { id: 'Bob', name: 'Bob', kills: 0, misses: 0 },
+          ],
+          ownField: createField(2),
+          enemyField,
+        }}
+        onShot={onShot}
+        perspectivePlayerId="Alice"
+      />,
+    );
+    const enemyCells = container.querySelectorAll('.board-pair > section:nth-child(2) .cell');
+
+    fireEvent.click(enemyCells[0]);
+    expect(onShot).not.toHaveBeenCalled();
+
+    fireEvent.click(enemyCells[1]);
+    expect(onShot).toHaveBeenCalledWith(0, 1);
   });
 
   it('shows the game over screen when the game is finished', () => {

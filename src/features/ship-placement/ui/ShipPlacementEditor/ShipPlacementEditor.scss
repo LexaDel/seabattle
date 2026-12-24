@@ -6,6 +6,12 @@
   gap: var(--space-4);
 }
 
+@media (max-width: $breakpoint-mobile) {
+  .placement-screen__panel {
+    padding: var(--space-4);
+  }
+}
+
 .placement-screen__timer {
   display: flex;
   justify-content: center;

@@ -2,6 +2,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { makePlayerInfo } from '../../../../src/test/factories';
 import { CELL_STATE } from '../cell/cell';
+import { createField } from '../field/createField';
+import { ply } from '../game/game';
 import { Ship } from '../ship/ship';
 import { createAiState } from './ai';
 import { AI_DIFFICULTY, calculateCoordinate } from './ai';
@@ -189,6 +191,57 @@ describe('calculateCoordinate', () => {
       seen.add(key);
       player.field[x].cells[y].state = CELL_STATE.MISS;
     }
+  });
+
+  it('skips cells around a sunk ship on easy difficulty', () => {
+    const player = makePlayerInfo({ field: createField(10), ships: new Map([[0, new Ship(1)]]) });
+    player.field[5].cells[5].ship = 0;
+    ply(player.field[5].cells[5], player, 'Alice');
+
+    const aiState = createAiState(AI_DIFFICULTY.EASY);
+    const seen = new Set<string>();
+    let call = 0;
+    const rng = (max: number) => call++ % max;
+
+    for (let i = 0; i < 120; i++) {
+      const coordinate = calculateCoordinate(player, aiState, rng);
+      expect(Math.abs(coordinate.x - 5) <= 1 && Math.abs(coordinate.y - 5) <= 1).toBe(false);
+      seen.add(`${coordinate.x},${coordinate.y}`);
+    }
+
+    expect(seen.size).toBe(91);
+  });
+
+  it('skips cells around a sunk ship during medium search', () => {
+    const player = makePlayerInfo({ field: createField(10), ships: new Map([[0, new Ship(1)]]) });
+    player.field[5].cells[5].ship = 0;
+    ply(player.field[5].cells[5], player, 'Alice');
+
+    const aiState = createAiState(AI_DIFFICULTY.MEDIUM);
+    const randomSpy = vi
+      .spyOn(Math, 'random')
+      .mockReturnValueOnce(5 / 10)
+      .mockReturnValueOnce(4 / 10)
+      .mockReturnValueOnce(0)
+      .mockReturnValueOnce(0);
+
+    expect(calculateCoordinate(player, aiState)).toEqual({ x: 0, y: 0 });
+    expect(randomSpy).toHaveBeenCalledTimes(4);
+  });
+
+  it('discards queued steps that became disabled', () => {
+    const player = makePlayerInfo({ field: createField(10), ships: new Map([[0, new Ship(1)]]) });
+    player.field[5].cells[5].ship = 0;
+    ply(player.field[5].cells[5], player, 'Alice');
+
+    const aiState = createAiState(AI_DIFFICULTY.MEDIUM);
+    aiState.steps = [
+      { x: 0, y: 0 },
+      { x: 5, y: 4 },
+    ];
+
+    expect(calculateCoordinate(player, aiState)).toEqual({ x: 0, y: 0 });
+    expect(aiState.steps).toEqual([]);
   });
 
   it('ai states are isolated between games', () => {
