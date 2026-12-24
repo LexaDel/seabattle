@@ -46,6 +46,10 @@ const calculateCoordinateMock = vi.mocked(calculateCoordinate);
 const getEnemyCell = () => document.querySelector('.board-pair > section:nth-child(2) .cell') as HTMLElement;
 const getOwnCell = () => document.querySelector('.board-pair > section:nth-child(1) .cell') as HTMLElement;
 
+function createEmptyPlacement(): PreparedPlacement {
+  return { field: createField(SIZE_FIELD), ships: createShips(listOfShip) };
+}
+
 describe('BattleShip', () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -81,7 +85,13 @@ describe('BattleShip', () => {
   });
 
   it('applies a shot and passes the turn to the next player', () => {
-    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
+    render(
+      <LocalBattle
+        players={['Alice', 'Bob']}
+        gameMode={GAME_MODE.USER_VS_USER}
+        placements={{ player1: createEmptyPlacement(), player2: createEmptyPlacement() }}
+      />,
+    );
 
     fireEvent.click(getEnemyCell());
 
@@ -202,8 +212,6 @@ describe('BattleShip', () => {
   });
 
   it('lets the computer shoot after the turn passes to it', () => {
-    const emptyPlacement = { field: createField(SIZE_FIELD), ships: createShips(listOfShip) };
-
     calculateCoordinateMock.mockReturnValue({ x: 2, y: 3 });
     plyMock.mockImplementation((cell, player, currentGameState) => ({
       gameState: currentGameState === 'Alice' ? 'computer' : 'Alice',
@@ -215,7 +223,7 @@ describe('BattleShip', () => {
       <LocalBattle
         players={['Alice']}
         gameMode={GAME_MODE.USER_VS_PC}
-        placements={{ player1: emptyPlacement, player2: emptyPlacement }}
+        placements={{ player1: createEmptyPlacement(), player2: createEmptyPlacement() }}
       />,
     );
 
