@@ -44,6 +44,10 @@ export function createLocalGameView(
     winnerId: state.winner === undefined || state.winner === '' ? null : state.winner,
     players: getPlayerNames(playersProp).map((name) => {
       const player = state[name] as PlayerInfo;
+      // In the local game model PlayerInfo stores the target field and the
+      // remaining ships of that field, so the player's own fleet lives on the
+      // opponent's PlayerInfo entry.
+      const ownFleetSource = name === player1Name ? player2 : player1;
       const targetField = name === player1Name ? player2ShipsField : player1ShipsField;
       const hits = countFieldHits(targetField);
       const misses = player.misses;
@@ -53,7 +57,7 @@ export function createLocalGameView(
       return {
         ...player,
         id: name,
-        fleet: toFleetView(player),
+        fleet: toFleetView(ownFleetSource),
         hits,
         accuracy,
       };
