@@ -3,7 +3,7 @@ import type { FC, ReactNode } from 'react';
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { IntlProvider } from 'react-intl';
 
-import { DEFAULT_LOCALE, isLocale, type Locale, type LocalePreference } from '../config';
+import { APP_TITLES, DEFAULT_LOCALE, isLocale, type Locale, type LocalePreference } from '../config';
 import { detectSystemLocale } from '../lib/detectLocale';
 import { loadLocalePreference, saveLocalePreference } from '../lib/storage';
 import enMessages from '../locales/en.json';
@@ -33,9 +33,12 @@ function resolveLocale(preference: LocalePreference): Locale {
 }
 
 function applyDocumentLocale(locale: Locale): void {
-  if (typeof document !== 'undefined') {
-    document.documentElement.lang = locale;
+  if (typeof document === 'undefined') {
+    return;
   }
+
+  document.documentElement.lang = locale;
+  document.title = APP_TITLES[locale];
 }
 
 interface I18nProviderProps {

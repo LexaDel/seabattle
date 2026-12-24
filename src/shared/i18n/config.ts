@@ -13,6 +13,11 @@ export const LOCALE_LABELS: Record<Locale, string> = {
   en: 'English',
 };
 
+export const APP_TITLES: Record<Locale, string> = {
+  ru: 'Морской бой',
+  en: 'Battleship',
+};
+
 export function isLocale(value: unknown): value is Locale {
   return value === 'ru' || value === 'en';
 }

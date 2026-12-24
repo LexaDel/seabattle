@@ -1,6 +1,14 @@
 export { I18nProvider, useI18n } from './ui/I18nProvider';
 export type { I18nContextValue } from './ui/I18nProvider';
-export { DEFAULT_LOCALE, LOCALE_LABELS, LOCALE_STORAGE_KEY, LOCALES, isLocale, isLocalePreference } from './config';
+export {
+  APP_TITLES,
+  DEFAULT_LOCALE,
+  LOCALE_LABELS,
+  LOCALE_STORAGE_KEY,
+  LOCALES,
+  isLocale,
+  isLocalePreference,
+} from './config';
 export type { Locale, LocalePreference } from './config';
 export { detectSystemLocale } from './lib/detectLocale';
 export { clearLocalePreference, loadLocalePreference, saveLocalePreference } from './lib/storage';
