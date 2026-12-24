@@ -1,13 +1,20 @@
+import type { AuthUser } from '@/features/auth';
 import type { BattleShipGameView } from '@/widgets/battleship';
 
 import { APP_PATHS } from '@/app/router';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LOCAL_GAME_MODE } from '../../model';
 import { MainScreen } from './MainScreen';
+
+const authState = vi.hoisted(() => ({ user: null as AuthUser | null }));
+
+vi.mock('../../../../features/auth/model/useAuth', () => ({
+  useAuth: () => ({ user: authState.user }),
+}));
 
 vi.mock('@/widgets/battleship', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/widgets/battleship')>();
@@ -39,6 +46,10 @@ function renderScreen(initialMode?: string, onBack = vi.fn()) {
 }
 
 describe('MainScreen', () => {
+  beforeEach(() => {
+    authState.user = null;
+  });
+
   it('redirects to home when no mode is provided', () => {
     renderScreen();
 
@@ -99,5 +110,62 @@ describe('MainScreen', () => {
     await user.click(screen.getByRole('button', { name: 'В меню' }));
 
     expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefills the player name from the profile when playing against the computer', async () => {
+    authState.user = {
+      id: 'user-1',
+      email: 'alice@example.com',
+      displayName: ' Alice ',
+      emailVerified: true,
+    };
+    const user = userEvent.setup();
+    renderScreen(LOCAL_GAME_MODE.VS_COMPUTER);
+
+    await user.click(screen.getByRole('button', { name: /Средне/ }));
+
+    expect((screen.getByLabelText('Имя игрока') as HTMLInputElement).value).toBe('Alice');
+  });
+
+  it('prefills the first player name from the profile for hot-seat games', () => {
+    authState.user = {
+      id: 'user-1',
+      email: 'alice@example.com',
+      displayName: 'Alice',
+      emailVerified: true,
+    };
+    renderScreen(LOCAL_GAME_MODE.HOT_SEAT);
+
+    expect((screen.getByLabelText('Имя игрока') as HTMLInputElement).value).toBe('Alice');
+  });
+
+  it('falls back to Player 1 when the profile name is blank', () => {
+    authState.user = {
+      id: 'user-1',
+      email: 'alice@example.com',
+      displayName: '   ',
+      emailVerified: true,
+    };
+    renderScreen(LOCAL_GAME_MODE.HOT_SEAT);
+
+    expect((screen.getByLabelText('Имя игрока') as HTMLInputElement).value).toBe('Player 1');
+  });
+
+  it('falls back to Player 1 when the player name field is cleared', async () => {
+    authState.user = {
+      id: 'user-1',
+      email: 'alice@example.com',
+      displayName: 'Alice',
+      emailVerified: true,
+    };
+    const user = userEvent.setup();
+    renderScreen(LOCAL_GAME_MODE.VS_COMPUTER);
+
+    await user.click(screen.getByRole('button', { name: /Средне/ }));
+    await user.clear(screen.getByLabelText('Имя игрока'));
+    await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
+    await user.click(screen.getByRole('button', { name: 'Начать бой' }));
+
+    expect(screen.getByTestId('battle-ship').textContent).toBe('Player 1,computer');
   });
 });

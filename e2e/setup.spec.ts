@@ -10,6 +10,7 @@ import {
   seedRandom,
   selectDifficulty,
 } from './helpers';
+import { ONLINE_HOST, seedOnlineUser } from './onlineLobbyServer';
 
 test.beforeEach(async ({ page }) => {
   await seedRandom(page);
@@ -43,6 +44,21 @@ test('starts vs computer flow: mode -> difficulty -> placement -> battle', async
   await expect(getPlayerPanel(page, 'Captain')).toBeVisible();
   await expect(getPlayerPanel(page, 'computer')).toBeVisible();
   await expect(getActivePlayerName(page)).toHaveText('Captain');
+});
+
+test('prefills the player name from the profile when playing against the computer', async ({ page }) => {
+  await seedOnlineUser(page, ONLINE_HOST);
+  await openVsComputerSetup(page);
+  await selectDifficulty(page);
+
+  await expect(page.getByLabel('Имя игрока')).toHaveValue(ONLINE_HOST.displayName);
+});
+
+test('prefills the first player name from the profile for hot-seat games', async ({ page }) => {
+  await seedOnlineUser(page, ONLINE_HOST);
+  await openHotSeatSetup(page);
+
+  await expect(page.getByLabel('Имя игрока')).toHaveValue(ONLINE_HOST.displayName);
 });
 
 test('starts hot-seat flow: mode -> placement -> battle', async ({ page }) => {

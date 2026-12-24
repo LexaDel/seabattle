@@ -43,23 +43,52 @@ describe('createLocalGameView', () => {
     ply(multiCell, alice, 'Alice');
 
     let view = createLocalGameView(state, ['Alice', 'Bob']);
-    let fleet = view.players[0].fleet!;
+    let aliceFleet = view.players[0].fleet!;
+    let bobFleet = view.players[1].fleet!;
 
-    expect(fleet.remaining).toBe(10);
-    expect(fleet.ships.find((ship) => ship.id === multiCell.ship)?.sunk).toBe(false);
+    expect(aliceFleet.remaining).toBe(10);
+    expect(aliceFleet.ships.find((ship) => ship.id === multiCell.ship)?.sunk).toBe(false);
+    expect(bobFleet.remaining).toBe(10);
+    expect(bobFleet.ships.find((ship) => ship.id === multiCell.ship)?.sunk).toBe(false);
 
     ply(singleCell, alice, 'Alice');
 
     view = createLocalGameView(state, ['Alice', 'Bob']);
-    fleet = view.players[0].fleet!;
+    aliceFleet = view.players[0].fleet!;
+    bobFleet = view.players[1].fleet!;
 
-    expect(fleet.total).toBe(10);
-    expect(fleet.remaining).toBe(9);
-    expect(fleet.ships.find((ship) => ship.id === singleCell.ship)).toEqual({
+    expect(aliceFleet.total).toBe(10);
+    expect(aliceFleet.remaining).toBe(10);
+    expect(aliceFleet.ships.find((ship) => ship.id === singleCell.ship)?.sunk).toBe(false);
+    expect(bobFleet.total).toBe(10);
+    expect(bobFleet.remaining).toBe(9);
+    expect(bobFleet.ships.find((ship) => ship.id === singleCell.ship)).toEqual({
       id: singleCell.ship,
       size: 1,
       sunk: true,
     });
-    expect(fleet.ships.find((ship) => ship.id === multiCell.ship)?.sunk).toBe(false);
+    expect(bobFleet.ships.find((ship) => ship.id === multiCell.ship)?.sunk).toBe(false);
+  });
+
+  it('shows each player own fleet after the opponent shoots back', () => {
+    const state = createInitialState(['Alice', 'Bob']);
+    const bob = state.Bob as PlayerInfo;
+    const cells = bob.field.flatMap((row) => row.cells);
+    const singleCell = cells.find((cell) => cell.ship >= 0 && bob.ships.get(cell.ship)?.getSize() === 1)!;
+
+    ply(singleCell, bob, 'Bob');
+
+    const view = createLocalGameView(state, ['Alice', 'Bob']);
+    const aliceFleet = view.players[0].fleet!;
+    const bobFleet = view.players[1].fleet!;
+
+    expect(aliceFleet.remaining).toBe(9);
+    expect(aliceFleet.ships.find((ship) => ship.id === singleCell.ship)).toEqual({
+      id: singleCell.ship,
+      size: 1,
+      sunk: true,
+    });
+    expect(bobFleet.remaining).toBe(10);
+    expect(bobFleet.ships.find((ship) => ship.id === singleCell.ship)?.sunk).toBe(false);
   });
 });

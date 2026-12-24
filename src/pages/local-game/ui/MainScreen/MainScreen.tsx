@@ -2,6 +2,7 @@
 import type { FC } from 'react';
 
 import { APP_PATHS } from '@/app/router';
+import { useAuth } from '@/features/auth';
 import { PageHeader } from '@/shared/ui';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
@@ -30,6 +31,17 @@ function getDefaultPlayers(mode: LocalGameMode): string[] {
   return mode === LOCAL_GAME_MODE.HOT_SEAT ? ['Player 1', 'Player 2'] : ['Player 1'];
 }
 
+function getInitialPlayers(mode: LocalGameMode, displayName?: string | null): string[] {
+  const defaults = getDefaultPlayers(mode);
+  const profileName = displayName?.trim();
+
+  if (!profileName) {
+    return defaults;
+  }
+
+  return [profileName, ...defaults.slice(1)];
+}
+
 function normalizePlayers(players: string[], mode: LocalGameMode): string[] {
   const defaults = getDefaultPlayers(mode);
 
@@ -42,9 +54,12 @@ function normalizePlayers(players: string[], mode: LocalGameMode): string[] {
 export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { user } = useAuth();
   const state = (location.state as LocalGameLocationState | undefined) ?? {};
   const [battleConfig, setBattleConfig] = useState<BattleConfig | null>(null);
-  const [players, setPlayers] = useState<string[]>(() => (state.mode ? getDefaultPlayers(state.mode) : []));
+  const [players, setPlayers] = useState<string[]>(() =>
+    state.mode ? getInitialPlayers(state.mode, user?.displayName) : [],
+  );
 
   useEffect(() => {
     if (state.mode === undefined) {

@@ -225,6 +225,7 @@ test('keeps the compact player bar stable on a 320px viewport when the turn chan
   await expect(ownBoard).toBeVisible();
 
   const initialPlayersBarHeight = Math.round((await playersBar.boundingBox())!.height);
+  const initialOwnBoardY = Math.round((await ownBoard.boundingBox())!.y);
   const initialEnemyBoardY = Math.round((await enemyBoard.boundingBox())!.y);
   const readNameBoxes = () =>
     playersBar.locator('.battle-players-bar__name').evaluateAll((elements) =>
@@ -238,7 +239,7 @@ test('keeps the compact player bar stable on a 320px viewport when the turn chan
 
   const enemyBox = (await enemyBoard.boundingBox())!;
   const ownBox = (await ownBoard.boundingBox())!;
-  expect(enemyBox.y).toBeLessThan(ownBox.y);
+  expect(ownBox.y).toBeLessThan(enemyBox.y);
   expect(enemyBox.x).toBeGreaterThanOrEqual(0);
   expect(enemyBox.x + enemyBox.width).toBeLessThanOrEqual(320);
   expect(ownBox.x).toBeGreaterThanOrEqual(0);
@@ -250,6 +251,7 @@ test('keeps the compact player bar stable on a 320px viewport when the turn chan
   await expect(activeName).toHaveText('computer');
 
   expect(Math.round((await playersBar.boundingBox())!.height)).toBe(initialPlayersBarHeight);
+  expect(Math.round((await ownBoard.boundingBox())!.y)).toBe(initialOwnBoardY);
   expect(Math.round((await enemyBoard.boundingBox())!.y)).toBe(initialEnemyBoardY);
   expect(await readNameBoxes()).toEqual(initialNameBoxes);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);

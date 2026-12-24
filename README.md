@@ -10,7 +10,7 @@ It's project for fun and improve skills
 - `yarn test:coverage` — run unit tests with a coverage report.
 - `yarn test:e2e` — build the app and run Playwright end-to-end tests.
 - `yarn test:visual` — build the app and run Playwright visual regression tests.
-- `yarn test:visual:update` — update Playwright screenshots for the current OS.
+- `yarn test:visual:update` — update Playwright Linux screenshots.
 - `yarn lint`, `yarn typecheck`, `yarn format:check` — run quality checks.
 
 ## Development Setup
@@ -71,13 +71,13 @@ Tests seed `Math.random` and control time with `page.clock`, so ship placement, 
 
 Visual regression tests live in `e2e/visual` and use Playwright.
 
-- `yarn test:visual` — build the app and run tests for the current OS.
-- `yarn test:visual:update` — update screenshots for the current OS.
+- `yarn test:visual` — build the app and run Playwright visual regression tests against Linux snapshots.
+- `yarn test:visual:update` — update Playwright Linux screenshots.
 - `yarn test:visual:report` — open the last HTML report.
 
-Snapshots are stored per platform next to the tests in `e2e/visual/app.visual.spec.ts-snapshots`, so a Windows run uses `*-win32.png`, and a Linux run uses `*-linux.png`.
+Snapshots are stored only for Linux next to the tests in `e2e/visual/app.visual.spec.ts-snapshots` as `*-linux.png`. On non-Linux hosts the visual scripts run Playwright in the `mcr.microsoft.com/playwright:v1.66.0-noble` Docker container so they always use the Linux baseline.
 
-CI runs visual tests in `mcr.microsoft.com/playwright:v1.66.0-noble` and compares Linux snapshots. To update them from Windows, build the app and run the same container (PowerShell):
+CI runs visual tests in `mcr.microsoft.com/playwright:v1.66.0-noble` and compares Linux snapshots. To update them manually from Windows, build the app and run the same container (PowerShell):
 
 ```powershell
 yarn build
