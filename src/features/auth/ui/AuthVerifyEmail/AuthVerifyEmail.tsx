@@ -1,5 +1,6 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui';
 import { useEffect, useState } from 'react';
 
@@ -15,11 +16,12 @@ interface AuthVerifyEmailProps {
 type VerifyStatus = 'loading' | 'success' | 'error';
 
 export const AuthVerifyEmail: FC<AuthVerifyEmailProps> = ({ token, onLogin }) => {
+  const t = useTranslation();
   const { refreshUser } = useAuth();
   const { mutateAsync: verify } = useVerifyEmailMutation();
   const hasToken = token.trim().length > 0;
   const [status, setStatus] = useState<VerifyStatus>(() => (hasToken ? 'loading' : 'error'));
-  const [error, setError] = useState<string | null>(() => (hasToken ? null : 'В ссылке нет токена подтверждения.'));
+  const [error, setError] = useState<string | null>(() => (hasToken ? null : t('auth.verify.errorNoToken')));
 
   useEffect(() => {
     if (!hasToken) {
@@ -44,7 +46,7 @@ export const AuthVerifyEmail: FC<AuthVerifyEmailProps> = ({ token, onLogin }) =>
       } catch (verifyError) {
         if (!cancelled) {
           setStatus('error');
-          setError(getAuthErrorMessage(verifyError));
+          setError(getAuthErrorMessage(verifyError, t));
         }
       }
     })();
@@ -55,20 +57,20 @@ export const AuthVerifyEmail: FC<AuthVerifyEmailProps> = ({ token, onLogin }) =>
   }, [hasToken, refreshUser, token, verify]);
 
   if (status === 'loading') {
-    return <AuthNotice title="Подтверждение email">Подтверждаем email…</AuthNotice>;
+    return <AuthNotice title={t('auth.verify.loadingTitle')}>{t('auth.verify.loadingText')}</AuthNotice>;
   }
 
   if (status === 'success') {
-    return <AuthNotice title="Email подтверждён">Теперь доступны сетевая игра, профиль и статистика.</AuthNotice>;
+    return <AuthNotice title={t('auth.verify.successTitle')}>{t('auth.verify.successText')}</AuthNotice>;
   }
 
   return (
     <AuthNotice
-      title="Не удалось подтвердить email"
+      title={t('auth.verify.errorTitle')}
       tone="error"
       actions={
         <Button primary onClick={onLogin}>
-          Войти
+          {t('auth.verify.login')}
         </Button>
       }
     >

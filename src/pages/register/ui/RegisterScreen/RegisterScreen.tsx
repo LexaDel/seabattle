@@ -1,8 +1,10 @@
-import type { FC } from 'react';
-
-import { AuthLayout, AuthNotice, AuthRegisterForm } from '@/features/auth';
-import { Button } from '@/shared/ui';
+﻿import type { FC } from 'react';
 import { useState } from 'react';
+
+import { useTranslation } from '@/shared/i18n';
+import { AuthLayout, AuthRegisterForm } from '@/features/auth';
+import { AuthNotice } from '@/features/auth/ui/AuthNotice';
+import { Button } from '@/shared/ui';
 
 interface RegisterScreenProps {
   onBack: () => void;
@@ -10,20 +12,21 @@ interface RegisterScreenProps {
 }
 
 export const RegisterScreen: FC<RegisterScreenProps> = ({ onBack, onLogin }) => {
+  const t = useTranslation();
   const [registered, setRegistered] = useState(false);
 
   return (
     <AuthLayout onBack={onBack}>
       {registered ? (
         <AuthNotice
-          title="Проверьте почту"
+          title={t('auth.register.checkEmailTitle')}
           actions={
             <Button primary onClick={onLogin}>
-              Ко входу
+              {t('auth.register.toLogin')}
             </Button>
           }
         >
-          Если регистрация возможна, мы отправили ссылку для подтверждения на указанный email.
+          {t('auth.register.checkEmailText')}
         </AuthNotice>
       ) : (
         <AuthRegisterForm onSuccess={() => setRegistered(true)} onLogin={onLogin} />

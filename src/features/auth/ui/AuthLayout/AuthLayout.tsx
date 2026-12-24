@@ -1,5 +1,6 @@
 import type { FC, ReactNode } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Button, Typography } from '@/shared/ui';
 
 import './AuthLayout.scss';
@@ -9,34 +10,38 @@ interface AuthLayoutProps {
   onBack: () => void;
 }
 
-export const AuthLayout: FC<AuthLayoutProps> = ({ children, onBack }) => (
-  <section className="auth-screen">
-    <div className="auth-screen__layout">
-      <aside className="auth-screen__aside" aria-hidden="true">
-        <div className="auth-screen__brand">
-          <span className="auth-screen__brand-icon">⚓</span>
-          <Typography as="p" variant="h2" className="auth-screen__brand-title">
-            Морской бой
-          </Typography>
-          <Typography variant="body" color="secondary" className="auth-screen__brand-text">
-            Входите в аккаунт, чтобы играть онлайн и сохранять статистику.
-          </Typography>
-        </div>
-      </aside>
+export const AuthLayout: FC<AuthLayoutProps> = ({ children, onBack }) => {
+  const t = useTranslation();
 
-      <div className="auth-screen__content">
-        <div className="auth-screen-card">
-          <div className="auth-screen-header">
-            <Typography variant="caption" color="muted">
-              Аккаунт
+  return (
+    <section className="auth-screen">
+      <div className="auth-screen__layout">
+        <aside className="auth-screen__aside" aria-hidden="true">
+          <div className="auth-screen__brand">
+            <span className="auth-screen__brand-icon">⚓</span>
+            <Typography as="p" variant="h2" className="auth-screen__brand-title">
+              {t('app.brand')}
             </Typography>
-            <Button size="small" onClick={onBack}>
-              ← На главную
-            </Button>
+            <Typography variant="body" color="secondary" className="auth-screen__brand-text">
+              {t('auth.layout.promo')}
+            </Typography>
           </div>
-          {children}
+        </aside>
+
+        <div className="auth-screen__content">
+          <div className="auth-screen-card">
+            <div className="auth-screen-header">
+              <Typography variant="caption" color="muted">
+                {t('auth.layout.account')}
+              </Typography>
+              <Button size="small" onClick={onBack}>
+                {t('common.backHome')}
+              </Button>
+            </div>
+            {children}
+          </div>
         </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};

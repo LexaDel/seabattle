@@ -1,5 +1,6 @@
-import type { FC, FormEvent } from 'react';
+﻿import type { FC, FormEvent } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Button, Input, PasswordInput, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -19,6 +20,7 @@ interface AuthRegisterFormProps {
 }
 
 export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin }) => {
+  const t = useTranslation();
   const { mutateAsync: registerAccount } = useRegisterMutation();
   const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
@@ -29,7 +31,8 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const validationError = validateDisplayName(displayName) ?? validateEmail(email) ?? validatePassword(password);
+    const validationError =
+      validateDisplayName(displayName, t) ?? validateEmail(email, t) ?? validatePassword(password, t);
 
     if (validationError !== null) {
       setError(validationError);
@@ -37,7 +40,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
     }
 
     if (password !== confirmPassword) {
-      setError('Пароли не совпадают');
+      setError(t('auth.validation.passwordMismatch'));
       return;
     }
 
@@ -52,7 +55,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
       });
       onSuccess();
     } catch (submitError) {
-      setError(getAuthErrorMessage(submitError));
+      setError(getAuthErrorMessage(submitError, t));
     } finally {
       setSubmitting(false);
     }
@@ -60,21 +63,21 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
 
   return (
     <AuthForm
-      title="Регистрация"
-      subtitle="Создайте аккаунт, чтобы играть по сети и видеть статистику."
+      title={t('auth.register.title')}
+      subtitle={t('auth.register.subtitle')}
       onSubmit={handleSubmit}
       error={error}
       submitting={submitting}
-      submitLabel="Зарегистрироваться"
-      submittingLabel="Регистрируем…"
+      submitLabel={t('auth.register.submit')}
+      submittingLabel={t('auth.register.submitting')}
       links={
         <Button variant="link" onClick={onLogin}>
-          Уже есть аккаунт? Войти
+          {t('auth.register.haveAccount')}
         </Button>
       }
     >
       <Input
-        label="Имя игрока"
+        label={t('auth.field.displayName')}
         type="text"
         name="displayName"
         autoComplete="nickname"
@@ -84,7 +87,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
       />
 
       <Input
-        label="Email"
+        label={t('auth.field.email')}
         type="email"
         name="email"
         autoComplete="email"
@@ -93,7 +96,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
       />
 
       <PasswordInput
-        label="Пароль"
+        label={t('auth.field.password')}
         name="password"
         autoComplete="new-password"
         value={password}
@@ -101,16 +104,14 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
       />
 
       <PasswordInput
-        label="Повторите пароль"
+        label={t('auth.field.passwordConfirm')}
         name="confirmPassword"
         autoComplete="new-password"
         value={confirmPassword}
         onChange={(event) => setConfirmPassword(event.target.value)}
       />
 
-      <Typography variant="caption">
-        Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.
-      </Typography>
+      <Typography variant="caption">{t('auth.hint.password')}</Typography>
     </AuthForm>
   );
 };

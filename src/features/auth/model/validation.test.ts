@@ -1,69 +1,69 @@
-import { describe, expect, it } from 'vitest';
+﻿import { describe, expect, it } from 'vitest';
 
 import { normalizeDisplayName, validateDisplayName, validateEmail, validatePassword } from './validation';
 
-describe('auth validation', () => {
+const t = (id: string) => id;
+
+describe('validation', () => {
   describe('validateEmail', () => {
-    it('requires an email', () => {
-      expect(validateEmail('   ')).toBe('Введите email');
+    it('requires a value', () => {
+      expect(validateEmail('   ', t)).toBe('auth.validation.emailRequired');
     });
 
-    it('rejects malformed emails', () => {
-      expect(validateEmail('not-an-email')).toBe('Введите корректный email');
+    it('requires a valid format', () => {
+      expect(validateEmail('not-an-email', t)).toBe('auth.validation.emailInvalid');
     });
 
-    it('accepts valid emails with surrounding spaces', () => {
-      expect(validateEmail(' alice@example.com ')).toBeNull();
+    it('accepts a trimmed email', () => {
+      expect(validateEmail(' alice@example.com ', t)).toBeNull();
     });
   });
 
   describe('validatePassword', () => {
-    it('requires a password', () => {
-      expect(validatePassword('')).toBe('Введите пароль');
+    it('requires a value', () => {
+      expect(validatePassword('', t)).toBe('auth.validation.passwordRequired');
     });
 
-    it('rejects short passwords', () => {
-      expect(validatePassword('Ab1!')).toBe('Пароль должен быть не короче 8 символов');
+    it('requires minimum length', () => {
+      expect(validatePassword('Ab1!', t)).toBe('auth.validation.passwordMin');
     });
 
-    it('rejects long passwords', () => {
-      expect(validatePassword(`Aa1!${'x'.repeat(125)}`)).toBe('Пароль должен быть не длиннее 128 символов');
+    it('requires maximum length', () => {
+      expect(validatePassword(`Aa1!${'x'.repeat(125)}`, t)).toBe('auth.validation.passwordMax');
     });
 
-    it('requires all character classes', () => {
-      expect(validatePassword('password')).toBe(
-        'Пароль должен содержать заглавную и строчную буквы, цифру и специальный символ',
-      );
+    it('requires complexity', () => {
+      expect(validatePassword('password', t)).toBe('auth.validation.passwordComplexity');
     });
 
     it('accepts a strong password', () => {
-      expect(validatePassword('Password1!')).toBeNull();
+      expect(validatePassword('Password1!', t)).toBeNull();
     });
   });
 
   describe('display name', () => {
-    it('normalizes whitespace and trims the name', () => {
+    it('normalizes spaces', () => {
       expect(normalizeDisplayName('  Alice   Smith  ')).toBe('Alice Smith');
     });
 
-    it('requires a name', () => {
-      expect(validateDisplayName('   ')).toBe('Введите имя игрока');
+    it('requires a value', () => {
+      expect(validateDisplayName('   ', t)).toBe('auth.validation.displayNameRequired');
     });
 
-    it('rejects short names', () => {
-      expect(validateDisplayName('Al')).toBe('Имя должно быть не короче 3 символов');
+    it('requires minimum length', () => {
+      expect(validateDisplayName('Al', t)).toBe('auth.validation.displayNameMin');
     });
 
-    it('rejects long names', () => {
-      expect(validateDisplayName('A'.repeat(31))).toBe('Имя должно быть не длиннее 30 символов');
+    it('requires maximum length', () => {
+      expect(validateDisplayName('A'.repeat(31), t)).toBe('auth.validation.displayNameMax');
     });
 
-    it('rejects unsupported separators', () => {
-      expect(validateDisplayName('-Alice')).toBe('Имя может содержать буквы, цифры, пробелы, дефисы и подчёркивания');
+    it('rejects unsupported characters', () => {
+      expect(validateDisplayName('-Alice', t)).toBe('auth.validation.displayNameFormat');
     });
 
-    it('accepts a valid normalized name', () => {
-      expect(validateDisplayName('  Alice_1   Smith-2 ')).toBeNull();
+    it('accepts a valid name', () => {
+      expect(validateDisplayName('  Alice_1   Smith-2 ', t)).toBeNull();
     });
   });
 });

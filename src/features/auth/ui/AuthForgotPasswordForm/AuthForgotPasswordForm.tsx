@@ -1,5 +1,6 @@
-import type { FC, FormEvent } from 'react';
+﻿import type { FC, FormEvent } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Button, Input } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -13,6 +14,7 @@ interface AuthForgotPasswordFormProps {
 }
 
 export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSuccess, onLogin }) => {
+  const t = useTranslation();
   const { mutateAsync: sendResetLink } = useForgotPasswordMutation();
   const [email, setEmail] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -20,7 +22,7 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const emailError = validateEmail(email);
+    const emailError = validateEmail(email, t);
 
     if (emailError !== null) {
       setError(emailError);
@@ -34,7 +36,7 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
       await sendResetLink(email.trim());
       onSuccess();
     } catch (submitError) {
-      setError(getAuthErrorMessage(submitError));
+      setError(getAuthErrorMessage(submitError, t));
     } finally {
       setSubmitting(false);
     }
@@ -42,21 +44,21 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
 
   return (
     <AuthForm
-      title="Восстановление пароля"
-      subtitle="Пришлём ссылку для сброса пароля на вашу почту."
+      title={t('auth.forgot.title')}
+      subtitle={t('auth.forgot.subtitle')}
       onSubmit={handleSubmit}
       error={error}
       submitting={submitting}
-      submitLabel="Отправить ссылку"
-      submittingLabel="Отправляем…"
+      submitLabel={t('auth.forgot.submit')}
+      submittingLabel={t('auth.forgot.submitting')}
       links={
         <Button variant="link" onClick={onLogin}>
-          Ко входу
+          {t('auth.forgot.backToLogin')}
         </Button>
       }
     >
       <Input
-        label="Email"
+        label={t('auth.field.email')}
         type="email"
         name="email"
         autoComplete="email"

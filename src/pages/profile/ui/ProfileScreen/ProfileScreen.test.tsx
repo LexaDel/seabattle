@@ -1,8 +1,9 @@
-import { TEST_USER } from '@/test/authTestUtils';
+﻿import type { ReactNode } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { I18nTestProvider, TEST_USER } from '@/test/authTestUtils';
 import { ProfileScreen } from './ProfileScreen';
 
 const profileQuery = vi.hoisted(() => ({
@@ -15,6 +16,8 @@ const profileQuery = vi.hoisted(() => ({
 vi.mock('../../../../features/profile/api/useProfileQuery', () => ({ useProfileQuery: () => profileQuery }));
 vi.mock('../../../../features/auth/model/useAuth', () => ({ useAuth: () => ({ user: TEST_USER }) }));
 
+const renderScreen = (ui: ReactNode) => render(<I18nTestProvider>{ui}</I18nTestProvider>);
+
 describe('ProfileScreen', () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -26,7 +29,7 @@ describe('ProfileScreen', () => {
   });
 
   it('shows the display name and statistics', () => {
-    render(<ProfileScreen onBack={vi.fn()} />);
+    renderScreen(<ProfileScreen onBack={vi.fn()} />);
 
     expect(screen.getByText('Alice')).toBeTruthy();
     expect(screen.getByText('7')).toBeTruthy();
@@ -36,7 +39,7 @@ describe('ProfileScreen', () => {
 
   it('shows no win rate without games', () => {
     profileQuery.data = { wins: 0, losses: 0 };
-    render(<ProfileScreen onBack={vi.fn()} />);
+    renderScreen(<ProfileScreen onBack={vi.fn()} />);
 
     expect(screen.getByText('Сыгранных матчей пока нет.')).toBeTruthy();
     expect(screen.getByText('—')).toBeTruthy();
@@ -46,9 +49,9 @@ describe('ProfileScreen', () => {
     const user = userEvent.setup();
     profileQuery.data = undefined;
     profileQuery.error = new Error('Network down');
-    render(<ProfileScreen onBack={vi.fn()} />);
+    renderScreen(<ProfileScreen onBack={vi.fn()} />);
 
-    expect(screen.getByRole('alert').textContent).toContain('Network down');
+    expect(screen.getByRole('alert').textContent).toContain('Произошла ошибка. Попробуйте ещё раз.');
 
     await user.click(screen.getByRole('button', { name: 'Повторить' }));
 

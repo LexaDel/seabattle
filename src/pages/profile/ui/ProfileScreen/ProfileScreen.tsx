@@ -1,4 +1,5 @@
-import type { FC } from 'react';
+﻿import type { FC } from 'react';
+import { useTranslation } from '@/shared/i18n';
 
 import { StatCard } from '@/entities/player';
 import { getAuthErrorMessage, useAuth } from '@/features/auth';
@@ -12,6 +13,7 @@ interface ProfileScreenProps {
 }
 
 export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
+  const t = useTranslation();
   const { user } = useAuth();
   const { data, error, isLoading, refetch } = useProfileQuery();
   const winRate = data === undefined ? null : getWinRate(data.wins, data.losses);
@@ -50,7 +52,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
         {error !== null && (
           <Alert variant="error" className="profile-screen-error">
             <Typography as="span" color="inherit">
-              {getAuthErrorMessage(error)}
+              {getAuthErrorMessage(error, t)}
             </Typography>
             <Button
               size="small"

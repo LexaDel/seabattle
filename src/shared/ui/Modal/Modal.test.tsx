@@ -1,4 +1,7 @@
-import { render, screen } from '@testing-library/react';
+﻿import { render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+import { I18nTestProvider } from '@/test/authTestUtils';
+const renderModal = (ui: ReactNode) => render(ui, { wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider> });
 import userEvent from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -19,7 +22,7 @@ const InitialFocusTarget = () => {
 
 describe('Modal', () => {
   it('renders a dialog with aria attributes', () => {
-    render(
+    renderModal(
       <Modal ariaLabel="Тестовое окно">
         <p>Содержимое</p>
       </Modal>,
@@ -33,7 +36,7 @@ describe('Modal', () => {
   });
 
   it('renders a dialog labelled by an external element', () => {
-    render(
+    renderModal(
       <Modal ariaLabelledBy="title-id" ariaDescribedBy="desc-id">
         <h2 id="title-id">Заголовок</h2>
         <p id="desc-id">Описание</p>
@@ -50,7 +53,7 @@ describe('Modal', () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
 
-    render(
+    renderModal(
       <Modal ariaLabel="Тест" showCloseButton onClose={onClose}>
         <p>Содержимое</p>
       </Modal>,
@@ -65,7 +68,7 @@ describe('Modal', () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
 
-    render(
+    renderModal(
       <Modal ariaLabel="Тест" onClose={onClose}>
         <p>Содержимое</p>
       </Modal>,
@@ -80,7 +83,7 @@ describe('Modal', () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
 
-    render(
+    renderModal(
       <Modal ariaLabel="Тест" onClose={onClose} closeOnEscape={false}>
         <p>Содержимое</p>
       </Modal>,
@@ -95,7 +98,7 @@ describe('Modal', () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
 
-    render(
+    renderModal(
       <Modal ariaLabel="Тест" onClose={onClose}>
         <p>Содержимое</p>
       </Modal>,
@@ -112,7 +115,7 @@ describe('Modal', () => {
     const user = userEvent.setup();
     const onClose = vi.fn();
 
-    render(
+    renderModal(
       <Modal ariaLabel="Тест" onClose={onClose} closeOnBackdropClick={false}>
         <p>Содержимое</p>
       </Modal>,
@@ -128,7 +131,7 @@ describe('Modal', () => {
   it('traps Tab focus inside the dialog', async () => {
     const user = userEvent.setup();
 
-    render(
+    renderModal(
       <Modal ariaLabel="Тест">
         <button type="button">Первый</button>
         <button type="button">Второй</button>
@@ -150,7 +153,7 @@ describe('Modal', () => {
   });
 
   it('returns focus to the previously focused element on unmount', () => {
-    const { rerender } = render(<button type="button">Открыть</button>);
+    const { rerender } = renderModal(<button type="button">Открыть</button>);
     const trigger = screen.getByRole('button', { name: 'Открыть' });
 
     trigger.focus();
@@ -170,13 +173,13 @@ describe('Modal', () => {
   });
 
   it('focuses the initial focus ref on open', () => {
-    render(<InitialFocusTarget />);
+    renderModal(<InitialFocusTarget />);
 
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Целевая' }));
   });
 
   it('sets inert on the app container while open and restores it on unmount', () => {
-    const { rerender } = render(
+    const { rerender } = renderModal(
       <>
         <div id="container">App</div>
         <Modal ariaLabel="Тест">

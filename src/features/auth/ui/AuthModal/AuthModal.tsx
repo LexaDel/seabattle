@@ -1,5 +1,6 @@
-import type { FC, ReactNode } from 'react';
+﻿import type { FC, ReactNode } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Modal } from '@/shared/ui';
 import { useRef } from 'react';
 
@@ -12,6 +13,7 @@ interface AuthModalProps {
 }
 
 export const AuthModal: FC<AuthModalProps> = ({ children, label, onClose }) => {
+  const t = useTranslation();
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
@@ -21,7 +23,7 @@ export const AuthModal: FC<AuthModalProps> = ({ children, label, onClose }) => {
       ariaLabel={label}
       onClose={onClose}
       showCloseButton
-      closeButtonLabel="Закрыть"
+      closeButtonLabel={t('common.close')}
       initialFocusRef={closeButtonRef}
     >
       {children}

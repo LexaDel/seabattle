@@ -1,4 +1,4 @@
-import type { FC, ReactNode } from 'react';
+﻿import type { FC, ReactNode } from 'react';
 
 import type { AuthStatus } from './types';
 
@@ -7,6 +7,7 @@ import { useLogoutMutation } from '../api/useLogoutMutation';
 import { useMeQuery } from '../api/useMeQuery';
 import { useRefreshUserMutation } from '../api/useRefreshUserMutation';
 import { useResendVerificationMutation } from '../api/useResendVerificationMutation';
+import { useTranslation } from '@/shared/i18n';
 import { AuthContext } from './AuthContext';
 import { loadTokens } from './authStorage';
 import { getAuthErrorMessage } from './errors';
@@ -18,6 +19,7 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
+  const t = useTranslation();
   const { tokens, setTokens } = useAuthTokens();
   const meQuery = useMeQuery();
   const { mutateAsync: login } = useLoginMutation();
@@ -37,7 +39,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
           : 'loading';
   const restoreError =
     tokens !== null && user === null && !meQuery.isFetching && meQuery.error !== null
-      ? getAuthErrorMessage(meQuery.error)
+      ? getAuthErrorMessage(meQuery.error, t)
       : null;
 
   const retryRestore = async (): Promise<void> => {

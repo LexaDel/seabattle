@@ -1,4 +1,5 @@
-import type { FC, ReactNode } from 'react';
+﻿import type { FC, ReactNode } from 'react';
+import { useTranslation } from '@/shared/i18n';
 
 import { getAuthErrorMessage } from '@/features/auth';
 import { Alert, Button, ModeCard, PageHeader, Typography } from '@/shared/ui';
@@ -26,6 +27,7 @@ interface HomeScreenProps {
 type ResendState = 'idle' | 'sending' | 'sent' | 'error';
 
 export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVerification }) => {
+  const t = useTranslation();
   const [resendState, setResendState] = useState<ResendState>('idle');
   const [resendMessage, setResendMessage] = useState<string | null>(null);
   const modeOptions = useGameModeOptions();
@@ -42,7 +44,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVe
       setResendMessage('Письмо отправлено. Проверьте почту.');
     } catch (error) {
       setResendState('error');
-      setResendMessage(getAuthErrorMessage(error));
+      setResendMessage(getAuthErrorMessage(error, t));
     }
   };
 

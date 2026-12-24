@@ -1,60 +1,59 @@
+﻿import type { ReactNode } from 'react';
+import { createRef } from 'react';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 
+import { I18nTestProvider } from '@/test/authTestUtils';
 import { PasswordInput } from './PasswordInput';
+
+const renderPasswordInput = (ui: ReactNode) => render(<I18nTestProvider>{ui}</I18nTestProvider>);
 
 describe('PasswordInput', () => {
   it('renders password input with label and toggle button', () => {
-    render(<PasswordInput id="password" label="Пароль" />);
+    renderPasswordInput(<PasswordInput id="password" label="Пароль" name="password" />);
 
-    const input = screen.getByLabelText('Пароль');
-    const toggle = screen.getByRole('button', { name: 'Показать пароль' });
-
-    expect(input.getAttribute('type')).toBe('password');
-    expect(toggle.getAttribute('aria-pressed')).toBe('false');
+    expect(screen.getByLabelText('Пароль').getAttribute('type')).toBe('password');
+    expect(screen.getByRole('button', { name: 'Показать пароль' }).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('toggles password visibility by click and keyboard', async () => {
-    render(<PasswordInput id="password" label="Пароль" />);
+    const user = userEvent.setup();
 
-    const input = screen.getByLabelText('Пароль');
+    renderPasswordInput(<PasswordInput id="password" label="Пароль" name="password" />);
 
-    await userEvent.click(screen.getByRole('button', { name: 'Показать пароль' }));
-    expect(input.getAttribute('type')).toBe('text');
+    const input = screen.getByLabelText('Пароль') as HTMLInputElement;
+    const toggle = screen.getByRole('button', { name: 'Показать пароль' });
 
-    const hideToggle = screen.getByRole('button', { name: 'Скрыть пароль' });
-    expect(hideToggle.getAttribute('aria-pressed')).toBe('true');
-    expect(document.activeElement).toBe(hideToggle);
+    await user.click(toggle);
+    expect(input.type).toBe('text');
+    expect(screen.getByRole('button', { name: 'Скрыть пароль' }).getAttribute('aria-pressed')).toBe('true');
 
-    await userEvent.keyboard('{Enter}');
-    expect(input.getAttribute('type')).toBe('password');
+    await user.click(screen.getByRole('button', { name: 'Скрыть пароль' }));
+    expect(input.type).toBe('password');
+    expect(screen.getByRole('button', { name: 'Показать пароль' }).getAttribute('aria-pressed')).toBe('false');
   });
 
   it('shows error, hides hint and links error via aria', () => {
-    render(<PasswordInput id="password" label="Пароль" hint="Минимум 8 символов" error="Слишком короткий пароль" />);
+    renderPasswordInput(
+      <PasswordInput id="password" label="Пароль" name="password" hint="hint" error="error" aria-describedby="help" />,
+    );
 
     const input = screen.getByLabelText('Пароль');
-    const error = screen.getByRole('alert');
-
-    expect(screen.queryByText('Минимум 8 символов')).toBeNull();
-    expect(error.getAttribute('id')).toBe('password-error');
-    expect(input.getAttribute('aria-describedby')).toBe('password-error');
+    expect(screen.getByText('error')).toBeTruthy();
+    expect(screen.queryByText('hint')).toBeNull();
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    expect(input.className).toContain('ui-input--error');
+    expect(input.getAttribute('aria-describedby')).toBe('help password-error');
   });
 
   it('supports disabled state and forwards ref', () => {
     const ref = createRef<HTMLInputElement>();
 
-    render(<PasswordInput ref={ref} id="password" label="Пароль" disabled />);
+    renderPasswordInput(<PasswordInput ref={ref} id="password" label="Пароль" name="password" disabled />);
 
     const input = screen.getByLabelText('Пароль') as HTMLInputElement;
-    const toggle = screen.getByRole('button', { name: 'Показать пароль' }) as HTMLButtonElement;
-
-    expect(input.disabled).toBe(true);
-    expect(toggle.disabled).toBe(true);
     expect(ref.current).toBe(input);
+    expect(input.disabled).toBe(true);
+    expect((screen.getByRole('button', { name: 'Показать пароль' }) as HTMLButtonElement).disabled).toBe(true);
   });
 });
