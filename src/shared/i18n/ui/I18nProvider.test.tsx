@@ -1,4 +1,5 @@
 ﻿import type { FC } from 'react';
+
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
@@ -52,10 +53,10 @@ describe('I18nProvider', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByTestId('locale').textContent).toBe('en');
+      expect(screen.getByTestId('brand').textContent).toBe('Battleship');
     });
+    expect(screen.getByTestId('locale').textContent).toBe('en');
     expect(screen.getByTestId('preference').textContent).toBe('system');
-    expect(screen.getByTestId('brand').textContent).toBe('Battleship');
     expect(document.documentElement.lang).toBe('en');
   });
 
@@ -90,9 +91,9 @@ describe('I18nProvider', () => {
     await user.click(screen.getByRole('button', { name: 'en' }));
 
     await waitFor(() => {
-      expect(screen.getByTestId('locale').textContent).toBe('en');
+      expect(screen.getByTestId('brand').textContent).toBe('Battleship');
     });
-    expect(screen.getByTestId('brand').textContent).toBe('Battleship');
+    expect(screen.getByTestId('locale').textContent).toBe('en');
     expect(screen.getByTestId('clicks').textContent).toBe('1');
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
 
