@@ -1,6 +1,8 @@
 ﻿import { ApiError } from '@/shared/api';
 
 const ERROR_KEYS: Record<string, string> = {
+  'Could not connect to the server': 'auth.error.network',
+  'Не удалось подключиться к серверу': 'auth.error.network',
   'Email is already verified': 'auth.error.emailAlreadyVerified',
   'Invalid email or password': 'auth.error.invalidCredentials',
   'Invalid or expired password reset token': 'auth.error.invalidResetToken',
@@ -19,6 +21,10 @@ export function getAuthErrorMessage(error: unknown, t: (id: string) => string): 
     const key = ERROR_KEYS[error.message];
     if (key !== undefined) {
       return t(key);
+    }
+
+    if (error.status === 0) {
+      return t('auth.error.network');
     }
 
     if (error.status >= 500) {

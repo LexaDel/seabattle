@@ -31,9 +31,9 @@ describe('PlayerInfoForm', () => {
     expect(screen.getByText('Alice')).toBeTruthy();
     expect(container.querySelector('.player-name__turn .ui-turn-indicator')).toBeTruthy();
     expect(screen.getByLabelText('Статистика игрока Alice')).toBeTruthy();
-    expect(screen.getByText('Попаданий')).toBeTruthy();
+    expect(screen.getByText('Попадания')).toBeTruthy();
     expect(screen.getByText('12')).toBeTruthy();
-    expect(screen.getByText('Промахов')).toBeTruthy();
+    expect(screen.getByText('Промахи')).toBeTruthy();
     expect(screen.getByText('5')).toBeTruthy();
     expect(screen.getByText('Точность')).toBeTruthy();
     expect(screen.getByText('60%')).toBeTruthy();

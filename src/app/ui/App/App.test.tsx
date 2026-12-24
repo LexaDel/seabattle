@@ -63,6 +63,7 @@ describe('App', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     window.localStorage.clear();
+    window.localStorage.setItem('seabattle.locale', 'ru');
     window.history.replaceState({}, '', '/');
   });
 
