@@ -16,7 +16,7 @@ import {
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useLocalBattleShip } from '../../../../pages/local-game/model/useLocalBattleShip';
+import { useLocalBattleShip } from '@/pages/local-game/model/useLocalBattleShip';
 import { BattleShip } from './BattleShip';
 
 const LocalBattle: FC<{
