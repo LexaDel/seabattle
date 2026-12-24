@@ -1,7 +1,7 @@
 ﻿import type { FC, ReactNode } from 'react';
-import { useTranslation } from '@/shared/i18n';
 
 import { getAuthErrorMessage } from '@/features/auth';
+import { useTranslation } from '@/shared/i18n';
 import { Alert, Button, ModeCard, PageHeader, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -41,7 +41,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVe
     try {
       await onResendVerification();
       setResendState('sent');
-      setResendMessage('Письмо отправлено. Проверьте почту.');
+      setResendMessage(t('home.banner.sent'));
     } catch (error) {
       setResendState('error');
       setResendMessage(getAuthErrorMessage(error, t));
@@ -54,7 +54,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVe
         {user !== null && !user.emailVerified && (
           <Alert variant="warning" className="home-banner">
             <Typography as="span" color="inherit">
-              Подтвердите email, чтобы открыть сетевую игру и профиль.
+              {t('home.banner.verifyEmail')}
             </Typography>
             <Button
               size="small"
@@ -63,7 +63,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVe
                 void handleResendVerification();
               }}
             >
-              {resendState === 'sending' ? 'Отправляем…' : 'Отправить письмо ещё раз'}
+              {resendState === 'sending' ? t('home.banner.sending') : t('home.banner.resend')}
             </Button>
             {resendMessage !== null && (
               <Typography
@@ -79,15 +79,15 @@ export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVe
             )}
           </Alert>
         )}
-        <PageHeader title="Играть" subtitle="Выберите режим и расставьте корабли." />
+        <PageHeader title={t('home.title')} subtitle={t('home.subtitle')} />
 
-        <nav className="home-menu" aria-label="Главное меню">
+        <nav className="home-menu" aria-label={t('home.nav.label')}>
           {modeOptions.map(({ mode, title, description, badge, onlineOnly, icon }) => {
             const disabled = onlineOnly && !onlineAvailable;
             const hint = disabled
               ? user === null
-                ? 'Доступно после входа в аккаунт'
-                : 'Подтвердите email для онлайн-игры'
+                ? t('home.mode.hint.loginRequired')
+                : t('home.mode.hint.verificationRequired')
               : undefined;
 
             return (

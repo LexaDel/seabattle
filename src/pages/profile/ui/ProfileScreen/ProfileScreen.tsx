@@ -1,9 +1,9 @@
 ﻿import type { FC } from 'react';
-import { useTranslation } from '@/shared/i18n';
 
 import { StatCard } from '@/entities/player';
 import { getAuthErrorMessage, useAuth } from '@/features/auth';
 import { getWinRate, useProfileQuery } from '@/features/profile';
+import { useTranslation } from '@/shared/i18n';
 import { Alert, Avatar, Button, PageHeader, Panel, Typography } from '@/shared/ui';
 
 import './ProfileScreen.scss';
@@ -23,11 +23,11 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
   return (
     <section className="profile-screen">
       <PageHeader
-        title="Профиль"
-        subtitle="Аккаунт"
+        title={t('profile.title')}
+        subtitle={t('profile.subtitle')}
         actions={
           <Button size="small" onClick={onBack}>
-            ← На главную
+            {t('common.backHome')}
           </Button>
         }
       />
@@ -39,7 +39,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
           </Avatar>
           <dl className="profile-screen-name">
             <Typography as="dt" variant="caption" color="muted">
-              Имя игрока
+              {t('profile.playerName')}
             </Typography>
             <Typography as="dd" variant="body" weight="bold">
               {user?.displayName}
@@ -47,7 +47,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
           </dl>
         </div>
 
-        {isLoading && <Typography role="status">Загрузка статистики…</Typography>}
+        {isLoading && <Typography role="status">{t('profile.loading')}</Typography>}
 
         {error !== null && (
           <Alert variant="error" className="profile-screen-error">
@@ -60,7 +60,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
                 void refetch();
               }}
             >
-              Повторить
+              {t('profile.retry')}
             </Button>
           </Alert>
         )}
@@ -69,13 +69,13 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
           <>
             {hasNoGames && (
               <Typography variant="body" color="secondary">
-                Сыгранных матчей пока нет.
+                {t('profile.empty')}
               </Typography>
             )}
             <div className="profile-screen-stats">
-              <StatCard label="Победы" value={data.wins} />
-              <StatCard label="Поражения" value={data.losses} />
-              <StatCard label="Процент побед" value={winRate === null ? '—' : `${winRate}%`} />
+              <StatCard label={t('profile.wins')} value={data.wins} />
+              <StatCard label={t('profile.losses')} value={data.losses} />
+              <StatCard label={t('profile.winRate')} value={winRate === null ? '—' : `${winRate}%`} />
             </div>
           </>
         )}

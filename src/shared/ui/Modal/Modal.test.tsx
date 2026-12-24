@@ -1,7 +1,9 @@
-﻿import { render, screen } from '@testing-library/react';
-import type { ReactNode } from 'react';
+﻿import type { ReactNode } from 'react';
+
 import { I18nTestProvider } from '@/test/authTestUtils';
-const renderModal = (ui: ReactNode) => render(ui, { wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider> });
+import { render, screen } from '@testing-library/react';
+const renderModal = (ui: ReactNode) =>
+  render(ui, { wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider> });
 import userEvent from '@testing-library/user-event';
 import { useRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';

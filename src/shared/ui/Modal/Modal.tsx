@@ -1,7 +1,7 @@
 ﻿import type { FC, MouseEvent, ReactNode, RefObject } from 'react';
 
-import { useEscapeKey, useFocusTrap, useLockAppContainer, useModalFocus } from '@/shared/lib';
 import { useTranslation } from '@/shared/i18n';
+import { useEscapeKey, useFocusTrap, useLockAppContainer, useModalFocus } from '@/shared/lib';
 import clsx from 'clsx';
 import { useRef } from 'react';
 import { createPortal } from 'react-dom';
@@ -70,7 +70,12 @@ export const Modal: FC<ModalProps> = ({
         tabIndex={-1}
       >
         {showCloseButton && (
-          <button type="button" className="modal__close" aria-label={closeButtonLabel ?? t('common.close')} onClick={onClose}>
+          <button
+            type="button"
+            className="modal__close"
+            aria-label={closeButtonLabel ?? t('common.close')}
+            onClick={onClose}
+          >
             ×
           </button>
         )}

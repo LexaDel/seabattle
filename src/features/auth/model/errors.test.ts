@@ -1,13 +1,15 @@
-﻿import { describe, expect, it } from 'vitest';
+﻿import { ApiError } from '@/shared/api';
+import { describe, expect, it } from 'vitest';
 
-import { ApiError } from '@/shared/api';
 import { getAuthErrorMessage } from './errors';
 
 const t = (id: string) => id;
 
 describe('getAuthErrorMessage', () => {
   it('maps known API error messages', () => {
-    expect(getAuthErrorMessage(new ApiError('Invalid email or password', 401), t)).toBe('auth.error.invalidCredentials');
+    expect(getAuthErrorMessage(new ApiError('Invalid email or password', 401), t)).toBe(
+      'auth.error.invalidCredentials',
+    );
   });
 
   it('returns generic message for unknown server errors', () => {

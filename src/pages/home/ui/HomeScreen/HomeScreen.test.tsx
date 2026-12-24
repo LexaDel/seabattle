@@ -27,13 +27,13 @@ describe('HomeScreen', () => {
   it('shows mode cards and locks online for a guest', () => {
     renderHome();
 
-    expect(screen.getByRole('heading', { name: 'Играть' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Меню' })).toBeTruthy();
 
     expect(screen.getByRole('button', { name: /Против компьютера/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Два игрока/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /На одном устройстве/ })).toBeTruthy();
     expect(screen.getByText(/Доступно после входа в аккаунт/)).toBeTruthy();
 
-    const onlineButton = screen.getByRole('button', { name: /Онлайн/ }) as HTMLButtonElement;
+    const onlineButton = screen.getByRole('button', { name: /Онлайн-игра/ }) as HTMLButtonElement;
     expect(onlineButton.disabled).toBe(true);
   });
 
@@ -52,7 +52,7 @@ describe('HomeScreen', () => {
     expect(screen.getAllByText(/Подтвердите email/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeTruthy();
 
-    const onlineButton = screen.getByRole('button', { name: /Онлайн/ }) as HTMLButtonElement;
+    const onlineButton = screen.getByRole('button', { name: /Онлайн-игра/ }) as HTMLButtonElement;
     expect(onlineButton.disabled).toBe(true);
   });
 
@@ -62,7 +62,7 @@ describe('HomeScreen', () => {
 
     expect(screen.queryByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeNull();
 
-    const onlineButton = screen.getByRole('button', { name: /Онлайн/ }) as HTMLButtonElement;
+    const onlineButton = screen.getByRole('button', { name: /Онлайн-игра/ }) as HTMLButtonElement;
     expect(onlineButton.disabled).toBe(false);
     await user.click(onlineButton);
 

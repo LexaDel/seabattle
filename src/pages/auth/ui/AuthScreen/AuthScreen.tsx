@@ -1,6 +1,5 @@
 ﻿import type { FC } from 'react';
 
-import { useTranslation } from '@/shared/i18n';
 import {
   AuthForgotPasswordForm,
   AuthLayout,
@@ -10,6 +9,7 @@ import {
   AuthResetPasswordForm,
   AuthVerifyEmail,
 } from '@/features/auth';
+import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui';
 import { useState } from 'react';
 

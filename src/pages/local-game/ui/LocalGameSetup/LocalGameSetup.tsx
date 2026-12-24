@@ -1,6 +1,7 @@
-import type { PreparedPlacement } from '@seabattle/game-core';
+﻿import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { HandoffScreen } from '@/widgets/handoff';
 import { useState } from 'react';
 
@@ -23,6 +24,7 @@ interface LocalGameSetupProps {
 }
 
 export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, onPlayersChange, onStartBattle }) => {
+  const t = useTranslation();
   const setup = useLocalGameSetup({
     initialMode,
     onOnlineLobby: () => {},
@@ -64,25 +66,25 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
   if (setup.step === LOCAL_GAME_SETUP_STEP.PLACEMENT) {
     const isHotSeat = initialMode === LOCAL_GAME_MODE.HOT_SEAT;
     const activePlayerName = isHotSeat
-      ? (players[placingPlayerIndex] ?? `Player ${placingPlayerIndex + 1}`)
-      : (players[0] ?? 'Player 1');
-    const nextPlayerName = players[1] ?? 'Player 2';
+      ? (players[placingPlayerIndex] ?? t('game.placement.playerN', { n: placingPlayerIndex + 1 }))
+      : (players[0] ?? t('game.placement.playerN', { n: 1 }));
+    const nextPlayerName = players[1] ?? t('game.placement.playerN', { n: 2 });
 
     if (isHotSeat && showHandoff) {
       return (
         <HandoffScreen
-          title="Передайте устройство"
+          title={t('game.setup.handoff.title')}
           description={
             <>
-              <strong>{activePlayerName}</strong> расставил корабли. Передайте устройство игроку{' '}
+              <strong>{activePlayerName}</strong> {t('game.setup.handoff.placedShips')}{' '}
               <strong>{nextPlayerName}</strong>.
             </>
           }
           progressItems={[
-            { label: `${activePlayerName} — флот готов`, done: true },
-            { label: `${nextPlayerName} — расстановка кораблей`, done: false },
+            { label: `${activePlayerName} - ${t('game.setup.handoff.progress.ready')}`, done: true },
+            { label: `${nextPlayerName} - ${t('game.setup.handoff.progress.placing')}`, done: false },
           ]}
-          confirmLabel={`Я ${nextPlayerName}, начать расстановку`}
+          confirmLabel={t('game.setup.handoff.confirm', { name: nextPlayerName })}
           onConfirm={() => {
             setShowHandoff(false);
             setPlacingPlayerIndex(1);

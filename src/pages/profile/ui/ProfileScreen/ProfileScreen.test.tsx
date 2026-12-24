@@ -1,9 +1,10 @@
 ﻿import type { ReactNode } from 'react';
+
+import { I18nTestProvider, TEST_USER } from '@/test/authTestUtils';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { I18nTestProvider, TEST_USER } from '@/test/authTestUtils';
 import { ProfileScreen } from './ProfileScreen';
 
 const profileQuery = vi.hoisted(() => ({

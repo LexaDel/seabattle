@@ -1,0 +1,20 @@
+{
+  "home.banner.verifyEmail": "Подтвердите email, чтобы открыть сетевую игру и профиль.",
+  "home.banner.resend": "Отправить письмо ещё раз",
+  "home.banner.sending": "Отправляем…",
+  "home.banner.sent": "Письмо отправлено. Проверьте почту.",
+  "home.title": "Меню",
+  "home.subtitle": "Выберите режим и начните корабли.",
+  "home.nav.label": "Режимы игры",
+  "home.mode.vsComputer.title": "Против компьютера",
+  "home.mode.vsComputer.description": "Тренировка с ботом и AI. Три уровня сложности.",
+  "home.mode.vsComputer.badge": "Офлайн",
+  "home.mode.hotSeat.title": "На одном устройстве",
+  "home.mode.hotSeat.description": "Два игрока по очереди на одном устройстве.",
+  "home.mode.hotSeat.badge": "Hot-seat",
+  "home.mode.online.title": "Онлайн-игра",
+  "home.mode.online.description": "Случайный соперник или игра с другом по ссылке.",
+  "home.mode.online.badge": "Скоро",
+  "home.mode.hint.loginRequired": "Доступно после входа в аккаунт",
+  "home.mode.hint.verificationRequired": "Подтвердите email для онлайн-игры"
+}

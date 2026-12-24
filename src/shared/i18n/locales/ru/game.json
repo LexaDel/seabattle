@@ -1,0 +1,23 @@
+{
+  "game.difficulty.title": "Против компьютера",
+  "game.difficulty.subtitle": "Выберите уровень сложности",
+  "game.difficulty.aria": "Выбор уровня сложности",
+  "game.difficulty.inDevelopment": "В разработке",
+  "game.difficulty.easy.title": "Легко",
+  "game.difficulty.easy.description": "ИИ стреляет случайно. Идея для тренировки.",
+  "game.difficulty.easy.badge": "Новичок",
+  "game.difficulty.medium.title": "Средне",
+  "game.difficulty.medium.description": "ИИ использует тактику. Серьёзный бой.",
+  "game.difficulty.medium.badge": "Опытный",
+  "game.difficulty.hard.title": "Сложно",
+  "game.difficulty.hard.description": "ИИ играет как чемпион и запоминает.",
+  "game.difficulty.hard.badge": "Адмирал",
+  "game.setup.handoff.title": "Передача устройства",
+  "game.setup.handoff.placedShips": "расставил корабли. Передайте устройство игроку",
+  "game.setup.handoff.progress.ready": "флот готов",
+  "game.setup.handoff.progress.placing": "расстановка кораблей",
+  "game.setup.handoff.confirm": "Я {name}, начать расстановку",
+  "game.placement.playerName": "Имя игрока",
+  "game.placement.playerN": "Игрок {n}",
+  "game.handoff.progressAria": "Прогресс подготовки"
+}

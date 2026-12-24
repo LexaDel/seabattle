@@ -1,0 +1,23 @@
+{
+  "game.difficulty.title": "Vs computer",
+  "game.difficulty.subtitle": "Choose difficulty level",
+  "game.difficulty.aria": "Difficulty selection",
+  "game.difficulty.inDevelopment": "In development",
+  "game.difficulty.easy.title": "Easy",
+  "game.difficulty.easy.description": "AI shoots randomly. Great for practice.",
+  "game.difficulty.easy.badge": "Rookie",
+  "game.difficulty.medium.title": "Medium",
+  "game.difficulty.medium.description": "AI uses tactics. A serious fight.",
+  "game.difficulty.medium.badge": "Veteran",
+  "game.difficulty.hard.title": "Hard",
+  "game.difficulty.hard.description": "AI plays like a champion and remembers.",
+  "game.difficulty.hard.badge": "Admiral",
+  "game.setup.handoff.title": "Pass the device",
+  "game.setup.handoff.placedShips": "has placed ships. Pass the device to",
+  "game.setup.handoff.progress.ready": "fleet ready",
+  "game.setup.handoff.progress.placing": "ship placement",
+  "game.setup.handoff.confirm": "I am {name}, start placement",
+  "game.placement.playerName": "Player name",
+  "game.placement.playerN": "Player {n}",
+  "game.handoff.progressAria": "Setup progress"
+}

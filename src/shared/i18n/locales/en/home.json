@@ -1,0 +1,20 @@
+{
+  "home.banner.verifyEmail": "Verify your email to unlock online play and profile.",
+  "home.banner.resend": "Resend email",
+  "home.banner.sending": "Sending…",
+  "home.banner.sent": "Email sent. Check your inbox.",
+  "home.title": "Menu",
+  "home.subtitle": "Choose a mode and start the battle.",
+  "home.nav.label": "Game modes",
+  "home.mode.vsComputer.title": "Vs computer",
+  "home.mode.vsComputer.description": "Practice against a bot and AI. Three difficulty levels.",
+  "home.mode.vsComputer.badge": "Offline",
+  "home.mode.hotSeat.title": "On one device",
+  "home.mode.hotSeat.description": "Two players take turns on one device.",
+  "home.mode.hotSeat.badge": "Hot-seat",
+  "home.mode.online.title": "Online game",
+  "home.mode.online.description": "Random opponent or play with a friend via link.",
+  "home.mode.online.badge": "Coming soon",
+  "home.mode.hint.loginRequired": "Available after signing in",
+  "home.mode.hint.verificationRequired": "Verify your email for online play"
+}
