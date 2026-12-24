@@ -13,11 +13,11 @@
   "game.difficulty.hard.description": "AI plays like a champion and remembers.",
   "game.difficulty.hard.badge": "Admiral",
   "game.setup.handoff.title": "Pass the device",
-  "game.setup.handoff.placedShips": "has placed ships. Pass the device to",
   "game.setup.handoff.progress.ready": "fleet ready",
   "game.setup.handoff.progress.placing": "ship placement",
   "game.setup.handoff.confirm": "I am {name}, start placement",
   "game.placement.playerName": "Player name",
   "game.placement.playerN": "Player {n}",
-  "game.handoff.progressAria": "Setup progress"
+  "game.handoff.progressAria": "Setup progress",
+  "game.setup.handoff.description": "<active>{activeName}</active> has placed ships. Pass the device to <next>{nextName}</next>."
 }

@@ -1,7 +1,7 @@
 ﻿import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
-import { useTranslation } from '@/shared/i18n';
+import { useRichTranslation, useTranslation } from '@/shared/i18n';
 import { HandoffScreen } from '@/widgets/handoff';
 import { useState } from 'react';
 
@@ -25,6 +25,7 @@ interface LocalGameSetupProps {
 
 export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, onPlayersChange, onStartBattle }) => {
   const t = useTranslation();
+  const rich = useRichTranslation();
   const setup = useLocalGameSetup({
     initialMode,
     onOnlineLobby: () => {},
@@ -74,12 +75,12 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
       return (
         <HandoffScreen
           title={t('game.setup.handoff.title')}
-          description={
-            <>
-              <strong>{activePlayerName}</strong> {t('game.setup.handoff.placedShips')}{' '}
-              <strong>{nextPlayerName}</strong>.
-            </>
-          }
+          description={rich('game.setup.handoff.description', {
+            activeName: activePlayerName,
+            nextName: nextPlayerName,
+            active: (chunks) => <strong>{chunks}</strong>,
+            next: (chunks) => <strong>{chunks}</strong>,
+          })}
           progressItems={[
             { label: `${activePlayerName} - ${t('game.setup.handoff.progress.ready')}`, done: true },
             { label: `${nextPlayerName} - ${t('game.setup.handoff.progress.placing')}`, done: false },
