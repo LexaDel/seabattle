@@ -1,6 +1,7 @@
 import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
+import { useLocalBattleShip } from '@/pages/local-game/model/useLocalBattleShip';
 import {
   calculateCoordinate,
   CELL_STATE,
@@ -16,7 +17,6 @@ import {
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useLocalBattleShip } from '@/pages/local-game/model/useLocalBattleShip';
 import { BattleShip } from './BattleShip';
 
 const LocalBattle: FC<{
