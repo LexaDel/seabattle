@@ -1,4 +1,4 @@
-﻿import type { FC } from 'react';
+import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui';
@@ -21,7 +21,7 @@ export const AuthVerifyEmail: FC<AuthVerifyEmailProps> = ({ token, onLogin }) =>
   const { mutateAsync: verify } = useVerifyEmailMutation();
   const hasToken = token.trim().length > 0;
   const [status, setStatus] = useState<VerifyStatus>(() => (hasToken ? 'loading' : 'error'));
-  const [error, setError] = useState<string | null>(() => (hasToken ? null : t('auth.verify.errorNoToken')));
+  const [rawError, setRawError] = useState<unknown>(() => (hasToken ? null : new Error('missing-token')));
 
   useEffect(() => {
     if (!hasToken) {
@@ -46,7 +46,7 @@ export const AuthVerifyEmail: FC<AuthVerifyEmailProps> = ({ token, onLogin }) =>
       } catch (verifyError) {
         if (!cancelled) {
           setStatus('error');
-          setError(getAuthErrorMessage(verifyError, t));
+          setRawError(verifyError);
         }
       }
     })();
@@ -64,6 +64,11 @@ export const AuthVerifyEmail: FC<AuthVerifyEmailProps> = ({ token, onLogin }) =>
     return <AuthNotice title={t('auth.verify.successTitle')}>{t('auth.verify.successText')}</AuthNotice>;
   }
 
+  const errorMessage =
+    rawError instanceof Error && rawError.message === 'missing-token'
+      ? t('auth.verify.errorNoToken')
+      : getAuthErrorMessage(rawError, t);
+
   return (
     <AuthNotice
       title={t('auth.verify.errorTitle')}
@@ -74,7 +79,7 @@ export const AuthVerifyEmail: FC<AuthVerifyEmailProps> = ({ token, onLogin }) =>
         </Button>
       }
     >
-      {error}
+      {errorMessage}
     </AuthNotice>
   );
 };

@@ -1,4 +1,4 @@
-﻿import { useContext } from 'react';
+﻿import { useCallback, useContext } from 'react';
 import { createIntl, createIntlCache, IntlContext } from 'react-intl';
 
 import { DEFAULT_LOCALE } from '../config';
@@ -19,8 +19,11 @@ const fallbackIntl = createIntl(
 export function useTranslation(): (id: string, values?: MessageValues) => string {
   const intl = useContext(IntlContext) ?? fallbackIntl;
 
-  return (id, values) => {
-    const result = intl.formatMessage({ id }, values as never);
-    return typeof result === 'string' ? result : String(result);
-  };
+  return useCallback(
+    (id: string, values?: MessageValues) => {
+      const result = intl.formatMessage({ id }, values as never);
+      return typeof result === 'string' ? result : String(result);
+    },
+    [intl],
+  );
 }

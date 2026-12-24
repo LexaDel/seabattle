@@ -79,7 +79,7 @@ export const ShipTray: FC<ShipTrayProps> = ({ fleet, className, ariaLabel }) => 
   const hiddenCount = Math.max(0, fleet.total - knownCount);
   const isEmpty = knownCount === 0 && hiddenCount === 0;
 
-  const getShipDisplayName = (size: number): string => {
+  const getShipName = (size: number): string => {
     const key = `game.ships.name${size}`;
     if (size >= 1 && size <= 4) {
       return t(key);
@@ -90,7 +90,7 @@ export const ShipTray: FC<ShipTrayProps> = ({ fleet, className, ariaLabel }) => 
   const statusLabel = (status: ShipStatus): string => t(status === 'alive' ? 'game.ships.alive' : 'game.ships.sunk');
 
   const getGroupAriaLabel = (group: ShipGroup): string => {
-    const name = getShipDisplayName(group.size);
+    const name = getShipName(group.size);
     const total = group.ships.length;
     const countWord = t('game.ships.countWord', { count: total });
     const statuses = STATUS_ORDER.filter((status) => group.counts[status] > 0);
@@ -139,7 +139,7 @@ export const ShipTray: FC<ShipTrayProps> = ({ fleet, className, ariaLabel }) => 
           {groups.map((group) => {
             const status = getGroupStatus(group);
             const parts = getStatusParts(group);
-            const name = getShipDisplayName(group.size);
+            const name = getShipName(group.size);
 
             return (
               <li

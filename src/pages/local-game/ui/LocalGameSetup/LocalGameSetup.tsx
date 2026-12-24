@@ -1,5 +1,5 @@
 ﻿import type { PreparedPlacement } from '@seabattle/game-core';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useRichTranslation, useTranslation } from '@/shared/i18n';
 import { HandoffScreen } from '@/widgets/handoff';
@@ -12,6 +12,11 @@ import { LOCAL_GAME_MODE, LOCAL_GAME_SETUP_STEP } from '../../model';
 import { useLocalGameSetup } from '../../model/useLocalGameSetup';
 import { DifficultySelect } from '../DifficultySelect';
 import { PlacementScreen } from '../PlacementScreen';
+
+const richTags = {
+  active: (chunks: ReactNode) => <strong>{chunks}</strong>,
+  next: (chunks: ReactNode) => <strong>{chunks}</strong>,
+};
 
 interface LocalGameSetupProps {
   initialMode: LocalGameMode;
@@ -78,8 +83,7 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
           description={rich('game.setup.handoff.description', {
             activeName: activePlayerName,
             nextName: nextPlayerName,
-            active: (chunks) => <strong>{chunks}</strong>,
-            next: (chunks) => <strong>{chunks}</strong>,
+            ...richTags,
           })}
           progressItems={[
             { label: `${activePlayerName} - ${t('game.setup.handoff.progress.ready')}`, done: true },
