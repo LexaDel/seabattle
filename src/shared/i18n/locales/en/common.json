@@ -33,5 +33,6 @@
   "userMenu.logout": "Log out",
   "userMenu.login": "Sign in",
   "loading.restoreSession": "Restoring session…",
-  "loading.screen": "Loading screen…"
+  "loading.screen": "Loading screen…",
+  "common.pagination": "Pagination"
 }

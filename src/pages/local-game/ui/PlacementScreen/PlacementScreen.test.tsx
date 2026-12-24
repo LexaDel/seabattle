@@ -2,7 +2,10 @@ import type { ReactNode } from 'react';
 
 import { I18nTestProvider } from '@/test/authTestUtils';
 import { fireEvent, render as rtlRender, screen } from '@testing-library/react';
-const render = (ui: ReactNode) => rtlRender(<I18nTestProvider>{ui}</I18nTestProvider>);
+const render = (ui: ReactNode) =>
+  rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider>,
+  });
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';

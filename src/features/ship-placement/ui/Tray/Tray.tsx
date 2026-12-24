@@ -1,7 +1,8 @@
 ﻿import type { IShip } from '@seabattle/game-core';
 import type { FC, PointerEvent as ReactPointerEvent } from 'react';
 
-import { getShipDisplayName, ShipRow } from '@/entities/ship';
+import { ShipRow } from '@/entities/ship';
+import { useTranslation } from '@/shared/i18n';
 
 import { STANDARD_PLACEMENT_FLEET, usePlacementCounts } from '../../model';
 
@@ -20,6 +21,7 @@ export const Tray: FC<PlacementTrayProps> = ({
   onSelectShip,
   onShipPointerDown,
 }) => {
+  const t = useTranslation();
   const placedCountBySize = usePlacementCounts(ships, placedShipIds);
 
   return (
@@ -34,11 +36,15 @@ export const Tray: FC<PlacementTrayProps> = ({
         const isSelected =
           selectedShipId !== null && selectedShip?.getSize() === group.size && !placedShipIds.has(selectedShipId);
         const shipId = isSelected ? selectedShipId : availableShip?.[0];
+        const name =
+          group.size >= 1 && group.size <= 4
+            ? t(`game.ships.name${group.size}`)
+            : t('game.ships.nameN', { size: group.size });
 
         return (
           <ShipRow
             key={group.size}
-            name={getShipDisplayName(group.size)}
+            name={name}
             size={group.size}
             count={remaining}
             placed={remaining === 0}

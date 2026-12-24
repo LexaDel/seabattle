@@ -1,6 +1,8 @@
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { FC } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
+
 import type { ShipOrientation, ShipSegment } from '../../model';
 
 import { getCellLabel } from '../../lib';
@@ -40,6 +42,7 @@ export const Cell: FC<CellProps> = ({
   preview,
   showShips = false,
 }) => {
+  const t = useTranslation();
   const { x, y, state, highlight } = cell;
   const isHiddenShip = !showShips && state === 'ship';
   const displayState = isHiddenShip ? 'empty' : state;
@@ -95,7 +98,7 @@ export const Cell: FC<CellProps> = ({
       data-cell-x={x}
       data-cell-y={y}
       aria-label={getCellLabel(x, y)}
-      aria-description={hasShip ? 'Часть корабля' : undefined}
+      aria-description={hasShip ? t('game.cell.shipPart') : undefined}
       disabled={disabled}
       onClick={handleClick}
       onMouseEnter={handleHover}

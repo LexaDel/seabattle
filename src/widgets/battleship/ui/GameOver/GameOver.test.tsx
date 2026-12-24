@@ -1,4 +1,12 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import type { ReactNode } from 'react';
+
+import { I18nTestProvider } from '@/test/authTestUtils';
+import { fireEvent, screen, within } from '@testing-library/react';
+import { render as rtlRender } from '@testing-library/react';
+const render = (ui: ReactNode) =>
+  rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider>,
+  });
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 

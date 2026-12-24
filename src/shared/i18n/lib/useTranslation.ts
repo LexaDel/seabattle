@@ -1,13 +1,26 @@
-import { useIntl } from 'react-intl';
+﻿import { useContext } from 'react';
+import { createIntl, createIntlCache, IntlContext } from 'react-intl';
 
-type IntlFormatMessage = ReturnType<typeof useIntl>['formatMessage'];
-type MessageValues = Parameters<IntlFormatMessage>[1];
+import { DEFAULT_LOCALE } from '../config';
+import { getFallbackMessages } from '../lib/messages';
+
+type MessageValues = Record<string, string | number | boolean | Date | null | undefined>;
+
+const cache = createIntlCache();
+const fallbackIntl = createIntl(
+  {
+    locale: DEFAULT_LOCALE,
+    defaultLocale: DEFAULT_LOCALE,
+    messages: getFallbackMessages(),
+  },
+  cache,
+);
 
 export function useTranslation(): (id: string, values?: MessageValues) => string {
-  const intl = useIntl();
+  const intl = useContext(IntlContext) ?? fallbackIntl;
 
   return (id, values) => {
-    const result = intl.formatMessage({ id }, values);
+    const result = intl.formatMessage({ id }, values as never);
     return typeof result === 'string' ? result : String(result);
   };
 }

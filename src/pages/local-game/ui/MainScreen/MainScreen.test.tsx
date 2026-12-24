@@ -1,8 +1,15 @@
 import type { AuthUser } from '@/features/auth';
 import type { BattleShipGameView } from '@/widgets/battleship';
+import type { ReactNode } from 'react';
 
 import { APP_PATHS } from '@/app/router';
-import { render, screen } from '@testing-library/react';
+import { I18nTestProvider } from '@/test/authTestUtils';
+import { screen } from '@testing-library/react';
+import { render as rtlRender } from '@testing-library/react';
+const render = (ui: ReactNode) =>
+  rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider>,
+  });
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -83,9 +90,9 @@ describe('MainScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
-    expect(screen.getByRole('heading', { name: 'Передайте устройство' })).toBeTruthy();
-    expect(screen.getByText('Player 1 — флот готов')).toBeTruthy();
-    expect(screen.getByText('Player 2 — расстановка кораблей')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Передача устройства' })).toBeTruthy();
+    expect(screen.getByText('Player 1 - флот готов')).toBeTruthy();
+    expect(screen.getByText('Player 2 - расстановка кораблей')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Я Player 2, начать расстановку' }));
 
     expect(screen.getByText('Расстановка кораблей')).toBeTruthy();

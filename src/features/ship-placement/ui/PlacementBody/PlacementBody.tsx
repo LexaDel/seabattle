@@ -4,6 +4,7 @@ import type { FocusEvent as ReactFocusEvent } from 'react';
 import type { FC, KeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 import { Field } from '@/entities/field';
+import { useTranslation } from '@/shared/i18n';
 
 import type { PlacementPreview } from '../../model';
 
@@ -53,6 +54,8 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
   onCellPointerDown,
   onShipPointerDown,
 }) => {
+  const t = useTranslation();
+
   const handleSkipToTray = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     onSkipLink();
@@ -66,13 +69,13 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
         onClick={handleSkipToTray}
         onKeyDown={onSkipLinkKeyDown}
       >
-        Перейти к расстановке кораблей
+        {t('game.placement.skipToTray')}
       </a>
       <div
         className="board placement-screen__board"
         ref={boardRef}
         role="application"
-        aria-label="Поле для расстановки кораблей"
+        aria-label={t('game.placement.boardAria')}
         aria-describedby="placement-hint"
         onBlur={onBoardBlur}
         onKeyDown={onBoardKeyDown}
@@ -92,7 +95,7 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
         id="placement-tray"
         ref={trayRef}
         tabIndex={-1}
-        aria-label="Корабли для расстановки"
+        aria-label={t('game.placement.trayAria')}
         onKeyDown={onTrayKeyDown}
       >
         <Instruction />

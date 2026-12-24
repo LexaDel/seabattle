@@ -33,5 +33,6 @@
   "userMenu.logout": "Выйти",
   "userMenu.login": "Войти",
   "loading.restoreSession": "Восстанавливаем сессию…",
-  "loading.screen": "Загружаем экран…"
+  "loading.screen": "Загружаем экран…",
+  "common.pagination": "Пагинация"
 }
