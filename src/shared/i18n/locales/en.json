@@ -1,4 +1,4 @@
-{
+﻿{
   "common.backHome": "← Back to home",
   "common.close": "Close",
   "app.brand": "Battleship",
@@ -12,6 +12,7 @@
   "menu.section.settings": "Settings",
   "menu.section.profile": "Profile",
   "menu.section.theme": "Theme",
+  "menu.section.language": "Language",
   "menu.profile.open": "Open profile",
   "menu.play": "Play",
   "menu.login": "Sign in",
@@ -22,6 +23,10 @@
   "theme.toggle.toDark": "Switch to dark theme",
   "theme.label.light": "Light theme",
   "theme.label.dark": "Dark theme",
+  "language.system": "System",
+  "language.ru": "Русский",
+  "language.en": "English",
+  "language.label": "Interface language",
   "server.unavailable": "Server unavailable",
   "userMenu.label": "User menu",
   "userMenu.profile": "Profile",

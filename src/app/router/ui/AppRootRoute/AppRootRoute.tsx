@@ -1,8 +1,8 @@
 ﻿import type { FC } from 'react';
 
 import { useAuth } from '@/features/auth';
-import { Suspense } from 'react';
 import { useTranslation } from '@/shared/i18n';
+import { Suspense } from 'react';
 
 import { Layout } from '../../../ui/Layout';
 import { AppLoading } from '../AppLoading';

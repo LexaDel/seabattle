@@ -1,4 +1,4 @@
-{
+﻿{
   "common.backHome": "← На главную",
   "common.close": "Закрыть",
   "app.brand": "Морской бой",
@@ -12,6 +12,7 @@
   "menu.section.settings": "Настройки",
   "menu.section.profile": "Профиль",
   "menu.section.theme": "Тема",
+  "menu.section.language": "Язык",
   "menu.profile.open": "Открыть профиль",
   "menu.play": "Играть",
   "menu.login": "Войти",
@@ -22,6 +23,10 @@
   "theme.toggle.toDark": "Переключить на тёмную тему",
   "theme.label.light": "Светлая тема",
   "theme.label.dark": "Тёмная тема",
+  "language.system": "Системный",
+  "language.ru": "Русский",
+  "language.en": "English",
+  "language.label": "Язык интерфейса",
   "server.unavailable": "Сервер недоступен",
   "userMenu.label": "Меню пользователя",
   "userMenu.profile": "Профиль",

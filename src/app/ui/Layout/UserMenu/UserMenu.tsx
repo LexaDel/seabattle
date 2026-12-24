@@ -1,9 +1,9 @@
 ﻿import type { FC, KeyboardEvent } from 'react';
 
 import { useAuth } from '@/features/auth';
+import { useI18n, useTranslation } from '@/shared/i18n';
 import { Avatar, Button, Typography } from '@/shared/ui';
 import { useEffect, useRef, useState } from 'react';
-import { useTranslation } from '@/shared/i18n';
 import { useLocation, useNavigate } from 'react-router';
 
 import { APP_PATHS } from '../../../router';
@@ -13,6 +13,7 @@ import './UserMenu.scss';
 
 export const UserMenu: FC = () => {
   const t = useTranslation();
+  const { preference, setPreference } = useI18n();
   const { user, restoreError, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,7 +43,7 @@ export const UserMenu: FC = () => {
 
   useEffect(() => {
     if (!isOpen) return;
-    const firstItem = menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]');
+    const firstItem = menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"], [role="menuitemradio"]');
     firstItem?.focus();
   }, [isOpen]);
 
@@ -55,7 +56,7 @@ export const UserMenu: FC = () => {
 
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
 
-    const items = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]');
+    const items = menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"], [role="menuitemradio"]');
     if (!items || items.length === 0) return;
 
     event.preventDefault();
@@ -129,6 +130,27 @@ export const UserMenu: FC = () => {
             aria-label={t('userMenu.label')}
             onKeyDown={handleMenuKeyDown}
           >
+            <div className="layout-user__menu-group" aria-label={t('language.label')}>
+              <Typography as="span" variant="caption" color="muted" className="layout-user__menu-group-label">
+                {t('menu.section.language')}
+              </Typography>
+              <div className="layout-user__lang-options">
+                {(['system', 'ru', 'en'] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className={`layout-user__menu-item layout-user__menu-item--option${preference === value ? ' is-active' : ''}`}
+                    role="menuitemradio"
+                    aria-checked={preference === value}
+                    onClick={() => setPreference(value)}
+                  >
+                    <Typography as="span" variant="caption" color="inherit">
+                      {t(`language.${value}`)}
+                    </Typography>
+                  </button>
+                ))}
+              </div>
+            </div>
             <button type="button" className="layout-user__menu-item" role="menuitem" onClick={handleProfileClick}>
               <Typography as="span" variant="caption" color="inherit">
                 {t('userMenu.profile')}

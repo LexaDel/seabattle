@@ -1,7 +1,7 @@
 ﻿import type { FC } from 'react';
 
-import { Typography } from '@/shared/ui';
 import { useTranslation } from '@/shared/i18n';
+import { Typography } from '@/shared/ui';
 
 import { useTheme } from '../../lib';
 

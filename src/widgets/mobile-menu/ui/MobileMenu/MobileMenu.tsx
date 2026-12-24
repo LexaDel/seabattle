@@ -1,8 +1,8 @@
 ﻿import type { FC } from 'react';
 
+import { useI18n, useTranslation } from '@/shared/i18n';
 import { Avatar, Typography } from '@/shared/ui';
 import { useEffect, useState } from 'react';
-import { useTranslation } from '@/shared/i18n';
 import { NavLink } from 'react-router';
 
 import './MobileMenu.scss';
@@ -27,7 +27,7 @@ export interface MobileMenuProps {
   onNavigate: (path: string) => void;
 }
 
-type SectionKey = 'play' | 'settings' | 'profile' | 'theme';
+type SectionKey = 'play' | 'settings' | 'profile' | 'theme' | 'language';
 
 export const MobileMenu: FC<MobileMenuProps> = ({
   isOpen,
@@ -44,11 +44,13 @@ export const MobileMenu: FC<MobileMenuProps> = ({
   onNavigate,
 }) => {
   const t = useTranslation();
+  const { preference, setPreference } = useI18n();
   const [openSections, setOpenSections] = useState<Record<SectionKey, boolean>>({
     play: true,
     settings: true,
     profile: true,
     theme: true,
+    language: true,
   });
 
   useEffect(() => {
@@ -85,7 +87,13 @@ export const MobileMenu: FC<MobileMenuProps> = ({
   return (
     <div className="mobile-menu mobile-menu--open">
       <div className="mobile-menu__overlay" onClick={onClose} aria-hidden="true" />
-      <aside className="mobile-menu__panel" id="mobile-menu" role="dialog" aria-modal="true" aria-label={t('menu.title')}>
+      <aside
+        className="mobile-menu__panel"
+        id="mobile-menu"
+        role="dialog"
+        aria-modal="true"
+        aria-label={t('menu.title')}
+      >
         <header className="mobile-menu__header">
           <div className="mobile-menu__brand">
             <span className="mobile-menu__anchor" aria-hidden="true">
@@ -200,6 +208,43 @@ export const MobileMenu: FC<MobileMenuProps> = ({
                       onClick={() => onThemeChange('light')}
                     >
                       {t('theme.light')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className={`mm-section ${openSections.language ? 'mm-section--open' : ''}`}>
+                <button type="button" className="mm-section__header" onClick={() => toggleSection('language')}>
+                  <span className="mm-section__icon" aria-hidden="true">
+                    🌐
+                  </span>
+                  <span className="mm-section__label">{t('menu.section.language')}</span>
+                  <span className="mm-section__chevron" aria-hidden="true">
+                    ▾
+                  </span>
+                </button>
+                <div className="mm-section__children">
+                  <div className="mm-theme-switcher" aria-label={t('language.label')}>
+                    <button
+                      type="button"
+                      className={preference === 'system' ? 'is-active' : undefined}
+                      onClick={() => setPreference('system')}
+                    >
+                      {t('language.system')}
+                    </button>
+                    <button
+                      type="button"
+                      className={preference === 'ru' ? 'is-active' : undefined}
+                      onClick={() => setPreference('ru')}
+                    >
+                      {t('language.ru')}
+                    </button>
+                    <button
+                      type="button"
+                      className={preference === 'en' ? 'is-active' : undefined}
+                      onClick={() => setPreference('en')}
+                    >
+                      {t('language.en')}
                     </button>
                   </div>
                 </div>

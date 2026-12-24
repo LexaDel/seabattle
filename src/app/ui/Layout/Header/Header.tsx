@@ -1,10 +1,10 @@
 ﻿import type { FC } from 'react';
 
 import { useAuth } from '@/features/auth';
+import { useTranslation } from '@/shared/i18n';
 import { Typography } from '@/shared/ui';
 import { MobileMenu } from '@/widgets/mobile-menu';
 import { useState } from 'react';
-import { useTranslation } from '@/shared/i18n';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 
 import { useServerHealth, useTheme } from '../../../lib';
