@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.6](https://github.com/LexaDel/seabattle/compare/v0.7.5...v0.7.6) (2026-12-24)
+
+
+### Bug Fixes
+
+* **client:** фикс расположения поля боля на смартфоне и списка потопленых кораблей ([#90](https://github.com/LexaDel/seabattle/issues/90)) ([9ab0db7](https://github.com/LexaDel/seabattle/commit/9ab0db778618118a9cd78cfbfa81bc14abb669f7))
+
 ## [0.7.5](https://github.com/LexaDel/seabattle/compare/v0.7.4...v0.7.5) (2026-12-24)
 
 
