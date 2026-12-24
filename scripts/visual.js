@@ -1,7 +1,7 @@
 ﻿const { spawnSync } = require('child_process');
 
 const args = process.argv.slice(2);
-const linux = args.includes('--linux');
+const useLinuxContainer = args.includes('--linux') || process.platform !== 'linux';
 const updateArg = args.find(
   (arg) => arg === '--update' || arg.startsWith('--update=') || arg.startsWith('--update-snapshots='),
 );
@@ -12,7 +12,7 @@ if (updateSnapshots) {
   playwrightArgs.push(`--update-snapshots=${updateSnapshots}`);
 }
 
-if (linux) {
+if (useLinuxContainer) {
   const root = process.cwd().replace(/\\/g, '/');
   const image = 'mcr.microsoft.com/playwright:v1.66.0-noble';
   const command = `yarn install --frozen-lockfile && yarn build && yarn ${playwrightArgs.join(' ')}`;
