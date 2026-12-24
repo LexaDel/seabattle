@@ -1,4 +1,5 @@
 import type { FC, ReactNode } from 'react';
+
 import { createContext, useCallback, useContext, useMemo, useState } from 'react';
 import { IntlProvider } from 'react-intl';
 
@@ -43,7 +44,9 @@ interface I18nProviderProps {
 }
 
 export const I18nProvider: FC<I18nProviderProps> = ({ children, initialPreference }) => {
-  const [preference, setPreferenceState] = useState<LocalePreference>(() => initialPreference ?? loadLocalePreference());
+  const [preference, setPreferenceState] = useState<LocalePreference>(
+    () => initialPreference ?? loadLocalePreference(),
+  );
   const [locale, setLocale] = useState<Locale>(() => {
     const nextLocale = resolveLocale(initialPreference ?? loadLocalePreference());
     applyDocumentLocale(nextLocale);
@@ -58,7 +61,10 @@ export const I18nProvider: FC<I18nProviderProps> = ({ children, initialPreferenc
     setLocale(nextLocale);
   }, []);
 
-  const value = useMemo<I18nContextValue>(() => ({ locale, preference, setPreference }), [locale, preference, setPreference]);
+  const value = useMemo<I18nContextValue>(
+    () => ({ locale, preference, setPreference }),
+    [locale, preference, setPreference],
+  );
 
   return (
     <I18nContext.Provider value={value}>

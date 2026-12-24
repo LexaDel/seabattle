@@ -19,7 +19,9 @@ export function detectSystemLocale(languages?: readonly string[] | null): Locale
     languages && languages.length > 0
       ? languages
       : typeof navigator !== 'undefined'
-        ? (navigator.languages.length > 0 ? navigator.languages : [navigator.language])
+        ? navigator.languages.length > 0
+          ? navigator.languages
+          : [navigator.language]
         : [];
 
   for (const candidate of candidates) {

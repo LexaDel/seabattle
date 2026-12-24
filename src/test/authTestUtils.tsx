@@ -3,6 +3,7 @@ import type { FC, ReactNode } from 'react';
 import { createQueryClient } from '@/app/lib';
 import { AuthProvider, type AuthTokens } from '@/features/auth';
 import { useAuthStore } from '@/features/auth/model/authStore';
+import { I18nProvider, type Locale } from '@/shared/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { useState } from 'react';
@@ -19,6 +20,10 @@ interface TestProviderProps {
   children: ReactNode;
 }
 
+interface I18nTestProviderProps extends TestProviderProps {
+  locale?: Locale;
+}
+
 export const TEST_USER = AUTH_USER_FIXTURE;
 
 export const TEST_USER_UNVERIFIED = AUTH_USER_UNVERIFIED_FIXTURE;
@@ -29,6 +34,10 @@ export const TEST_NEW_TOKENS = AUTH_NEW_TOKENS_FIXTURE;
 
 export const STORAGE_KEY = AUTH_STORAGE_KEY;
 
+export const I18nTestProvider: FC<I18nTestProviderProps> = ({ children, locale = 'ru' }) => (
+  <I18nProvider initialPreference={locale}>{children}</I18nProvider>
+);
+
 export const QueryTestProvider: FC<TestProviderProps> = ({ children }) => {
   const [queryClient] = useState(createQueryClient);
 
@@ -36,13 +45,23 @@ export const QueryTestProvider: FC<TestProviderProps> = ({ children }) => {
 };
 
 export const AuthTestProvider: FC<TestProviderProps> = ({ children }) => (
-  <QueryTestProvider>
-    <AuthProvider>{children}</AuthProvider>
-  </QueryTestProvider>
+  <I18nTestProvider>
+    <QueryTestProvider>
+      <AuthProvider>{children}</AuthProvider>
+    </QueryTestProvider>
+  </I18nTestProvider>
 );
 
+export function renderWithI18n(ui: ReactNode, locale: Locale = 'ru') {
+  return render(<I18nTestProvider locale={locale}>{ui}</I18nTestProvider>);
+}
+
 export function renderWithQuery(ui: ReactNode) {
-  return render(<QueryTestProvider>{ui}</QueryTestProvider>);
+  return render(
+    <I18nTestProvider>
+      <QueryTestProvider>{ui}</QueryTestProvider>
+    </I18nTestProvider>,
+  );
 }
 
 export function renderWithAuth(ui: ReactNode) {
