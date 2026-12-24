@@ -90,9 +90,9 @@ describe('MainScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
-    expect(screen.getByRole('heading', { name: 'Передача устройства' })).toBeTruthy();
-    expect(screen.getByText('Player 1 - флот готов')).toBeTruthy();
-    expect(screen.getByText('Player 2 - расстановка кораблей')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Передайте устройство' })).toBeTruthy();
+    expect(screen.getByText('Player 1 — флот готов')).toBeTruthy();
+    expect(screen.getByText('Player 2 — расстановка кораблей')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Я Player 2, начать расстановку' }));
 
     expect(screen.getByText('Расстановка кораблей')).toBeTruthy();

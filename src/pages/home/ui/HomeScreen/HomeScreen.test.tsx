@@ -27,7 +27,7 @@ describe('HomeScreen', () => {
   it('shows mode cards and locks online for a guest', () => {
     renderHome();
 
-    expect(screen.getByRole('heading', { name: 'Меню' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Играть' })).toBeTruthy();
 
     expect(screen.getByRole('button', { name: /Против компьютера/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /На одном устройстве/ })).toBeTruthy();

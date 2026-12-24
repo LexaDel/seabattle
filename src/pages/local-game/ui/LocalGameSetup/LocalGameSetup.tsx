@@ -86,8 +86,8 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
             ...richTags,
           })}
           progressItems={[
-            { label: `${activePlayerName} - ${t('game.setup.handoff.progress.ready')}`, done: true },
-            { label: `${nextPlayerName} - ${t('game.setup.handoff.progress.placing')}`, done: false },
+            { label: `${activePlayerName} — ${t('game.setup.handoff.progress.ready')}`, done: true },
+            { label: `${nextPlayerName} — ${t('game.setup.handoff.progress.placing')}`, done: false },
           ]}
           confirmLabel={t('game.setup.handoff.confirm', { name: nextPlayerName })}
           onConfirm={() => {

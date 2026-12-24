@@ -85,8 +85,8 @@ describe('BattleShip', () => {
     expect(document.querySelector('.board-status')).toBeNull();
 
     const playerCard = document.querySelector('.player-info-container') as HTMLElement;
-    expect(playerCard.textContent).toContain('Попадания');
-    expect(playerCard.textContent).toContain('Промахи');
+    expect(playerCard.textContent).toContain('Попаданий');
+    expect(playerCard.textContent).toContain('Промахов');
     expect(playerCard.textContent).toContain('Точность');
     expect(document.querySelector('.battle-status-bar')).toBeNull();
   });
@@ -202,11 +202,11 @@ describe('BattleShip', () => {
     expect(dialog.querySelectorAll('.player-info-container')).toHaveLength(1);
     expect(dialog.querySelector('.player-info-container')?.textContent).toContain('Alice');
     expect(dialog.querySelector('.player-info-container')?.textContent).not.toContain('Bob');
-    expect(dialog.textContent).toContain('Промахи');
+    expect(dialog.textContent).toContain('Промахов');
     expect(dialog.textContent).toContain('На плаву: 10 из 10');
     expect(dialog.querySelectorAll('.ship-tray__item')).toHaveLength(4);
     expect(dialog.textContent).not.toContain('Повреждён');
-    expect(dialog.textContent).toContain('Попадания');
+    expect(dialog.textContent).toContain('Попаданий');
     expect(dialog.textContent).toContain('Точность');
 
     fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
