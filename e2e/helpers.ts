@@ -161,27 +161,37 @@ async function getShootableEmptyCell(page: Page): Promise<Locator> {
     .first();
 }
 
-async function waitForTurnChangeOrGameOver(page: Page, previousPlayerName: string): Promise<void> {
-  const gameOver = page.locator('.game-over');
-  const activePlayer = getActivePlayerName(page);
+export async function shootEnemyUntilMiss(page: Page, playerName: string): Promise<Locator> {
   const handoffHeading = page.getByRole('heading', { name: 'Передайте устройство' });
+  const panel = getPlayerPanel(page, playerName);
 
-  await expect
-    .poll(async () => {
-      if (await gameOver.isVisible().catch(() => false)) {
-        return true;
-      }
-      if (await handoffHeading.isVisible().catch(() => false)) {
-        return true;
-      }
-      const name = await activePlayer.innerText({ timeout: 500 }).catch(() => '');
-      return name.trim() !== '' && name.trim() !== previousPlayerName;
-    })
-    .toBe(true);
+  for (let index = 0; index < 100; index += 1) {
+    const cell = getEnemyFieldCell(page, index);
+    const className = await cell.getAttribute('class');
 
-  if (await handoffHeading.isVisible().catch(() => false)) {
-    await confirmHandoffIfVisible(page);
+    if (className && /(?:\b|^)(hit|miss|sunk|killed)(?:\b|$)/.test(className)) {
+      continue;
+    }
+
+    const countsBefore = await readShotCounts(panel);
+
+    await cell.click();
+    await page.clock.fastForward(STEP_TIME);
+    // Allow React to flush the state update that runs inside the timer callback.
+    await page.waitForTimeout(100);
+
+    if (await handoffHeading.isVisible().catch(() => false)) {
+      return cell;
+    }
+
+    const countsAfter = await readShotCounts(panel);
+
+    if (countsAfter.misses > countsBefore.misses) {
+      return cell;
+    }
   }
+
+  throw new Error('Could not find a miss cell on the enemy field');
 }
 
 export async function playUntilSunkShip(page: Page): Promise<Locator> {
@@ -194,18 +204,15 @@ export async function playUntilSunkShip(page: Page): Promise<Locator> {
     }
 
     await confirmHandoffIfVisible(page);
-    const activePlayerName = (await getActivePlayerName(page).innerText()).trim();
     const unshotBefore = await unshotCells.count();
 
     await (await getShootableEmptyCell(page)).click();
+    await page.clock.fastForward(STEP_TIME);
     await expect.poll(() => unshotCells.count()).toBeLessThan(unshotBefore);
 
     if ((await sunkShip.count()) > 0) {
       break;
     }
-
-    await page.clock.fastForward(STEP_TIME);
-    await waitForTurnChangeOrGameOver(page, activePlayerName);
   }
 
   await confirmHandoffIfVisible(page);
@@ -224,14 +231,11 @@ export async function playUntilGameOver(page: Page): Promise<Locator> {
     }
 
     await confirmHandoffIfVisible(page);
-    const activePlayerName = (await getActivePlayerName(page).innerText()).trim();
     const unshotBefore = await unshotCells.count();
 
     await (await getShootableEmptyCell(page)).click();
-    await expect.poll(() => unshotCells.count()).toBeLessThan(unshotBefore);
-
     await page.clock.fastForward(STEP_TIME);
-    await waitForTurnChangeOrGameOver(page, activePlayerName);
+    await expect.poll(() => unshotCells.count()).toBeLessThan(unshotBefore);
   }
 
   await confirmHandoffIfVisible(page);

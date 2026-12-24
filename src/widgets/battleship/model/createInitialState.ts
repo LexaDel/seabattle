@@ -1,6 +1,7 @@
-import type { History, PlayerInfo, PreparedPlacement, RandomFn } from '@seabattle/game-core';
+import type { History, PlayerInfo, PreparedPlacement, RandomFn, Row } from '@seabattle/game-core';
 
 import {
+  CELL_STATE,
   COMPUTER_NAME,
   createField,
   createShips,
@@ -32,8 +33,18 @@ export function getPlayerNames(players: string[]): string[] {
   return names;
 }
 
+function normalizeFieldState(field: Row[]): void {
+  for (const row of field) {
+    for (const cell of row.cells) {
+      cell.state = CELL_STATE.EMPTY;
+      cell.highlight = false;
+    }
+  }
+}
+
 function resolvePlacement(prepared: PreparedPlacement | undefined, rng?: RandomFn): PreparedPlacement {
   if (prepared) {
+    normalizeFieldState(prepared.field);
     return prepared;
   }
 

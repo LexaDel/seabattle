@@ -1,18 +1,30 @@
+import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
-import { calculateCoordinate, GAME_MODE, GAME_OVER, ply, STEP_TIME } from '@seabattle/game-core';
+import {
+  calculateCoordinate,
+  createField,
+  createShips,
+  GAME_MODE,
+  GAME_OVER,
+  listOfShip,
+  ply,
+  SIZE_FIELD,
+  STEP_TIME,
+} from '@seabattle/game-core';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useLocalBattleShip } from '../../../../pages/local-game/model/useLocalBattleShip';
 import { BattleShip } from './BattleShip';
 
-const LocalBattle: FC<{ players: string[]; gameMode: string; onBack?: () => void }> = ({
-  players,
-  gameMode,
-  onBack,
-}) => {
-  const { gameView, onShot } = useLocalBattleShip(players, gameMode);
+const LocalBattle: FC<{
+  players: string[];
+  gameMode: string;
+  placements?: { player1?: PreparedPlacement; player2?: PreparedPlacement };
+  onBack?: () => void;
+}> = ({ players, gameMode, placements, onBack }) => {
+  const { gameView, onShot } = useLocalBattleShip(players, gameMode, undefined, placements);
 
   return <BattleShip gameView={gameView} onShot={onShot} onBack={onBack} />;
 };
@@ -159,14 +171,22 @@ describe('BattleShip', () => {
   });
 
   it('lets the computer shoot after the turn passes to it', () => {
+    const emptyPlacement = { field: createField(SIZE_FIELD), ships: createShips(listOfShip) };
+
     calculateCoordinateMock.mockReturnValue({ x: 2, y: 3 });
     plyMock.mockImplementation((cell, player, currentGameState) => ({
       gameState: currentGameState === 'Alice' ? 'computer' : 'Alice',
-      message: 'Попал',
+      message: 'Промахал',
       player,
       winner: '',
     }));
-    render(<LocalBattle players={['Alice']} gameMode={GAME_MODE.USER_VS_PC} />);
+    render(
+      <LocalBattle
+        players={['Alice']}
+        gameMode={GAME_MODE.USER_VS_PC}
+        placements={{ player1: emptyPlacement, player2: emptyPlacement }}
+      />,
+    );
 
     fireEvent.click(getEnemyCell());
     expect(plyMock).toHaveBeenCalledTimes(1);
