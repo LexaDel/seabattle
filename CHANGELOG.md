@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.5](https://github.com/LexaDel/seabattle/compare/v0.7.4...v0.7.5) (2026-12-24)
+
+
+### Bug Fixes
+
+* **ai:** блокировка стрельбы вокруг корабля когда тот убит ([#88](https://github.com/LexaDel/seabattle/issues/88)) ([fd3c370](https://github.com/LexaDel/seabattle/commit/fd3c37008919621de4d6f5dd5fbf806887ff0f55))
+
 ## [0.7.4](https://github.com/LexaDel/seabattle/compare/v0.7.3...v0.7.4) (2026-12-24)
 
 
