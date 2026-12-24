@@ -1,20 +1,12 @@
 import type { FC, ReactNode } from 'react';
 
-import { createContext, useCallback, useContext, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { IntlProvider } from 'react-intl';
 
 import { APP_TITLES, DEFAULT_LOCALE, isLocale, type Locale, type LocalePreference } from '../config';
 import { detectSystemLocale } from '../lib/detectLocale';
+import { getFallbackMessages, loadMessages, type Messages } from '../lib/messages';
 import { loadLocalePreference, saveLocalePreference } from '../lib/storage';
-import enMessages from '../locales/en.json';
-import ruMessages from '../locales/ru.json';
-
-type Messages = Record<string, string>;
-
-const MESSAGES: Record<Locale, Messages> = {
-  ru: ruMessages,
-  en: enMessages,
-};
 
 export interface I18nContextValue {
   locale: Locale;
@@ -55,6 +47,28 @@ export const I18nProvider: FC<I18nProviderProps> = ({ children, initialPreferenc
     applyDocumentLocale(nextLocale);
     return nextLocale;
   });
+  const [messages, setMessages] = useState<Messages>(() => getFallbackMessages());
+
+  useEffect(() => {
+    let active = true;
+
+    void loadMessages(locale)
+      .then((nextMessages) => {
+        if (active) {
+          setMessages(nextMessages);
+        }
+      })
+      .catch((error) => {
+        console.error('[i18n] Failed to apply messages', { locale, error });
+        if (active) {
+          setMessages(getFallbackMessages());
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [locale]);
 
   const setPreference = useCallback((nextPreference: LocalePreference) => {
     const nextLocale = resolveLocale(nextPreference);
@@ -74,7 +88,7 @@ export const I18nProvider: FC<I18nProviderProps> = ({ children, initialPreferenc
       <IntlProvider
         locale={locale}
         defaultLocale={DEFAULT_LOCALE}
-        messages={MESSAGES[locale]}
+        messages={messages}
         onError={(error) => {
           if (process.env.NODE_ENV !== 'production') {
             // Missing translations are expected during incremental migration.
