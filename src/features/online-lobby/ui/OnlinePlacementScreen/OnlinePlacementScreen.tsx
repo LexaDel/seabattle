@@ -3,6 +3,7 @@ import type { RoomPlayerView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
 
 import { ShipPlacementEditor } from '@/features/ship-placement';
+import { useTranslation } from '@/shared/i18n';
 import { useCountdown } from '@/shared/lib';
 import { CountdownTimer, Typography } from '@/shared/ui';
 
@@ -27,12 +28,13 @@ export const OnlinePlacementScreen: FC<OnlinePlacementScreenProps> = ({
   placementDeadline = null,
   onReady,
 }) => {
-  const offlineReason = isOnline ? null : 'Нет соединения с сервером.';
+  const t = useTranslation();
+  const offlineReason = isOnline ? null : t('online.placement.offline');
   const remainingSeconds = useCountdown(placementDeadline);
   const timerStatus = isSubmitting
-    ? 'Ожидаем ответ сервера.'
+    ? t('online.placement.waitingServer')
     : placementDeadline && remainingSeconds === 0
-      ? 'Время вышло. Ожидаем ответ сервера.'
+      ? t('online.placement.timeout')
       : null;
 
   return (
@@ -42,7 +44,7 @@ export const OnlinePlacementScreen: FC<OnlinePlacementScreenProps> = ({
           {players.map((player) => (
             <div key={player.id} className="online-placement-screen__player">
               <Typography color="secondary" variant="small">
-                {player.id === currentUserId ? 'Вы' : 'Соперник'}
+                {player.id === currentUserId ? t('online.player.you') : t('online.player.opponent')}
               </Typography>
               <Typography weight="medium">{player.displayName}</Typography>
             </div>
@@ -52,13 +54,13 @@ export const OnlinePlacementScreen: FC<OnlinePlacementScreenProps> = ({
       timer={
         placementDeadline ? (
           <CountdownTimer
-            label="Осталось времени на расстановку"
+            label={t('online.placement.timerLabel')}
             remainingSeconds={remainingSeconds}
             status={timerStatus}
           />
         ) : undefined
       }
-      confirmLabel="Готово"
+      confirmLabel={t('online.placement.confirm')}
       confirmDisabled={!isOnline}
       confirmDisabledReason={offlineReason}
       confirmError={error}

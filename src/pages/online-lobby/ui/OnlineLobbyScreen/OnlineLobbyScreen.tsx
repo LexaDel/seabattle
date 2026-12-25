@@ -2,6 +2,7 @@ import type { FC } from 'react';
 
 import { OnlineGame } from '@/features/online-game';
 import { OnlineLobbyView, OnlinePlacementScreen, useOnlineLobby } from '@/features/online-lobby';
+import { useTranslation } from '@/shared/i18n';
 import { useCountdown } from '@/shared/lib';
 import { Button, CountdownTimer } from '@/shared/ui';
 import { HandoffScreen } from '@/widgets/handoff';
@@ -12,6 +13,7 @@ interface OnlineLobbyScreenProps {
 }
 
 export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
+  const t = useTranslation();
   const {
     connectionStatus,
     room,
@@ -83,25 +85,25 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
 
       return (
         <HandoffScreen
-          title="Флот готов"
-          description="Ожидаем, пока соперник расставит корабли"
+          title={t('online.placement.readyTitle')}
+          description={t('online.placement.readyDescription')}
           progressItems={[
-            { label: 'Вы — флот готов', done: true },
+            { label: t('online.placement.youReady'), done: true },
             {
-              label: isOpponentReady ? 'Соперник — флот готов' : 'Соперник — расставляет корабли',
+              label: isOpponentReady ? t('online.placement.opponentReady') : t('online.placement.opponentPlacing'),
               done: isOpponentReady,
             },
           ]}
           timer={
             <CountdownTimer
-              label="Осталось времени на расстановку"
+              label={t('online.placement.timerLabel')}
               remainingSeconds={placementRemainingSeconds}
-              status={placementRemainingSeconds === 0 ? 'Время вышло. Ожидаем ответ сервера.' : null}
+              status={placementRemainingSeconds === 0 ? t('online.placement.timeout') : null}
             />
           }
           secondaryAction={
             <Button variant="secondary" onClick={() => void handleLeave()}>
-              Покинуть комнату
+              {t('online.room.leave')}
             </Button>
           }
         />

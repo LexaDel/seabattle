@@ -6,7 +6,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import { useLocalBattleShip } from '../../model/useLocalBattleShip';
 import { LocalBattleGame } from './LocalBattleGame';
 
 const gameView: BattleShipGameView = {
