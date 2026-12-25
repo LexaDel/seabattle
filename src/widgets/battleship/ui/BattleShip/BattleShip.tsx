@@ -3,6 +3,7 @@ import type { FC } from 'react';
 
 import { type TurnIndicatorOwner } from '@/entities/game';
 import { PlayerInfoForm } from '@/entities/player';
+import { useTranslation } from '@/shared/i18n';
 import { Checkbox } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -29,11 +30,12 @@ interface BattleShipProps {
 }
 
 export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectivePlayerId, onBack, backPending }) => {
+  const t = useTranslation();
   const [infoPlayerId, setInfoPlayerId] = useState<string | null>(null);
   const [showOwnShips, setShowOwnShips] = useState(true);
 
   if (gameView.status !== 'IN_PROGRESS') {
-    const summary = getGameOverSummary(gameView, perspectivePlayerId);
+    const summary = getGameOverSummary(gameView, perspectivePlayerId, t);
 
     return (
       <GameOver
@@ -89,7 +91,7 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
           <div className="board-pair-wrap">
             <div className="board-pair">
               <BoardSection
-                title="Ваше поле"
+                title={t('game.battle.yourField')}
                 playerID="own"
                 field={ownField}
                 showShips={showOwnShips}
@@ -97,14 +99,14 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
                 headerRight={
                   <Checkbox
                     className="board-show-ships"
-                    label="Показать корабли"
+                    label={t('game.battle.showShips')}
                     checked={showOwnShips}
                     onChange={(e) => setShowOwnShips(e.target.checked)}
                   />
                 }
               />
               <BoardSection
-                title="Поле соперника"
+                title={t('game.battle.enemyField')}
                 playerID="enemy"
                 field={enemyField}
                 showShips={false}

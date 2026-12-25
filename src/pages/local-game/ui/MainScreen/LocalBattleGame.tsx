@@ -1,9 +1,9 @@
 import type { AiDifficulty, PreparedPlacement } from '@seabattle/game-core';
 import type { FC, ReactNode } from 'react';
 
+import { useRichTranslation, useTranslation } from '@/shared/i18n';
 import { BattleShip } from '@/widgets/battleship';
 import { HandoffScreen } from '@/widgets/handoff';
-import { useRichTranslation, useTranslation } from '@/shared/i18n';
 import { GAME_MODE } from '@seabattle/game-core';
 import { useState } from 'react';
 

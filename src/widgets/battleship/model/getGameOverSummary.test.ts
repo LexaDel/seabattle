@@ -6,6 +6,15 @@ import type { BattleShipGameView, BattleShipPlayerView } from './types';
 
 import { getGameOverSummary } from './getGameOverSummary';
 
+const messages: Record<string, string> = {
+  'game.gameOver.stat.hits': 'Попаданий',
+  'game.gameOver.stat.misses': 'Промахов',
+  'game.gameOver.stat.accuracy': 'Точность',
+  'game.gameOver.stat.sunk': 'Потоплено',
+};
+
+const t = (key: string) => messages[key] ?? key;
+
 const emptyField = (): RowView[] =>
   Array.from({ length: 10 }, (_row, x) => ({
     x,
@@ -67,7 +76,7 @@ const makeLocalView = (
 
 describe('getGameOverSummary', () => {
   it('shows victory relative to the online current user with real stats', () => {
-    const summary = getGameOverSummary(makeOnlineView(), 'user-1');
+    const summary = getGameOverSummary(makeOnlineView(), 'user-1', t);
 
     expect(summary).toEqual({
       outcome: 'win',
@@ -83,7 +92,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('shows defeat relative to the online current user', () => {
-    const summary = getGameOverSummary(makeOnlineView({ status: 'FORFEITED', winnerId: 'user-2' }), 'user-1');
+    const summary = getGameOverSummary(makeOnlineView({ status: 'FORFEITED', winnerId: 'user-2' }), 'user-1', t);
 
     expect(summary.outcome).toBe('loss');
     expect(summary.hasWinner).toBe(true);
@@ -108,6 +117,7 @@ describe('getGameOverSummary', () => {
         ],
       }),
       'user-1',
+      t,
     );
 
     expect(summary).toEqual({
@@ -123,7 +133,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('shows neutral result and winner name for an unknown online perspective', () => {
-    const summary = getGameOverSummary(makeOnlineView({ winnerId: 'user-2' }), 'user-9');
+    const summary = getGameOverSummary(makeOnlineView({ winnerId: 'user-2' }), 'user-9', t);
 
     expect(summary).toEqual({
       outcome: 'neutral',
@@ -134,7 +144,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('shows neutral result when online perspective is missing', () => {
-    const summary = getGameOverSummary(makeOnlineView({ winnerId: 'user-2' }));
+    const summary = getGameOverSummary(makeOnlineView({ winnerId: 'user-2' }), undefined, t);
 
     expect(summary.outcome).toBe('neutral');
     expect(summary.winnerName).toBe('Bob');
@@ -157,6 +167,8 @@ describe('getGameOverSummary', () => {
         emptyField(),
         fieldWithStates(['hit', 'hit', 'miss']),
       ),
+      undefined,
+      t,
     );
 
     expect(summary).toEqual({
@@ -188,6 +200,8 @@ describe('getGameOverSummary', () => {
         emptyField(),
         fieldWithStates(['miss']),
       ),
+      undefined,
+      t,
     );
 
     expect(summary.outcome).toBe('loss');
@@ -209,6 +223,8 @@ describe('getGameOverSummary', () => {
         ],
         'Bob',
       ),
+      undefined,
+      t,
     );
 
     expect(summary).toEqual({
@@ -228,6 +244,8 @@ describe('getGameOverSummary', () => {
         ],
         'computer',
       ),
+      undefined,
+      t,
     );
 
     expect(summary).toEqual({
@@ -247,6 +265,7 @@ describe('getGameOverSummary', () => {
         ],
       }),
       'user-1',
+      t,
     );
 
     expect(summary).toEqual({
@@ -265,6 +284,8 @@ describe('getGameOverSummary', () => {
         ],
         'Alice',
       ),
+      undefined,
+      t,
     );
 
     expect(summary.stats).toEqual([
@@ -282,6 +303,7 @@ describe('getGameOverSummary', () => {
         enemyField: emptyField(),
       }),
       'user-1',
+      t,
     );
 
     expect(summary.stats).toEqual([

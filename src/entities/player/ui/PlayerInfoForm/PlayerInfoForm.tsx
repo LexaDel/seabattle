@@ -3,6 +3,7 @@ import type { FC } from 'react';
 
 import { TurnIndicator } from '@/entities/game';
 import { ShipTray } from '@/entities/ship';
+import { useTranslation } from '@/shared/i18n';
 import { Typography } from '@/shared/ui';
 import clsx from 'clsx';
 
@@ -27,6 +28,7 @@ interface PlayerInfoProps {
 }
 
 export const PlayerInfoForm: FC<PlayerInfoProps> = ({ active, player, position }) => {
+  const t = useTranslation();
   const className = clsx('player-info-container', active && 'active', position);
   const playerNameCls = clsx('player-name', player.isPC && 'computer');
 
@@ -44,7 +46,11 @@ export const PlayerInfoForm: FC<PlayerInfoProps> = ({ active, player, position }
         <PlayerStatsTable name={player.name} hits={player.hits} misses={player.misses} accuracy={player.accuracy} />
       )}
       {player.fleet !== undefined && (
-        <ShipTray fleet={player.fleet} className="player-ships" ariaLabel={`Корабли игрока ${player.name}`} />
+        <ShipTray
+          fleet={player.fleet}
+          className="player-ships"
+          ariaLabel={t('game.battle.playerShipsAria', { name: player.name })}
+        />
       )}
     </div>
   );

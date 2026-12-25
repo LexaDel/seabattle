@@ -2,6 +2,8 @@ import type { BattleShipGameView, BattleShipPlayerView } from './types';
 
 import { getBattleStatusStats } from './getBattleStatusStats';
 
+type Translate = (key: string, values?: Record<string, string | number>) => string;
+
 export type GameOverOutcome = 'win' | 'loss' | 'neutral';
 
 export interface GameOverStat {
@@ -63,23 +65,31 @@ const getOutcome = (
   return gameView.winnerId === perspectivePlayer.id ? 'win' : 'loss';
 };
 
-const getStats = (gameView: BattleShipGameView, perspectivePlayer: BattleShipPlayerView): GameOverStat[] => {
+const getStats = (
+  gameView: BattleShipGameView,
+  perspectivePlayer: BattleShipPlayerView,
+  t: Translate,
+): GameOverStat[] => {
   const statusStats = getBattleStatusStats(gameView, perspectivePlayer.id);
   const stats: GameOverStat[] = [
-    { label: 'Попаданий', value: statusStats.hits },
-    { label: 'Промахов', value: statusStats.misses },
+    { label: t('game.gameOver.stat.hits'), value: statusStats.hits },
+    { label: t('game.gameOver.stat.misses'), value: statusStats.misses },
   ];
 
   if (statusStats.accuracy !== null) {
-    stats.push({ label: 'Точность', value: `${statusStats.accuracy}%` });
+    stats.push({ label: t('game.gameOver.stat.accuracy'), value: `${statusStats.accuracy}%` });
   }
 
-  stats.push({ label: 'Потоплено', value: perspectivePlayer.kills });
+  stats.push({ label: t('game.gameOver.stat.sunk'), value: perspectivePlayer.kills });
 
   return stats;
 };
 
-export function getGameOverSummary(gameView: BattleShipGameView, perspectivePlayerId?: string): GameOverSummary {
+export function getGameOverSummary(
+  gameView: BattleShipGameView,
+  perspectivePlayerId: string | undefined,
+  t: Translate,
+): GameOverSummary {
   const hasAmbiguousIds = hasDuplicateIds(gameView.players);
   const perspectivePlayer = resolvePerspective(gameView, perspectivePlayerId);
   const winner = findUniquePlayer(gameView.players, gameView.winnerId);
@@ -89,7 +99,7 @@ export function getGameOverSummary(gameView: BattleShipGameView, perspectivePlay
   let stats: GameOverStat[] = [];
 
   if (perspectivePlayer !== undefined && !hasAmbiguousIds) {
-    stats = getStats(gameView, perspectivePlayer);
+    stats = getStats(gameView, perspectivePlayer, t);
   }
 
   return {
