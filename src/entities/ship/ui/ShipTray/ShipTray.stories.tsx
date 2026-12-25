@@ -10,7 +10,10 @@ const someSunkShips = STANDARD_FLEET_SHIPS.map((ship) => ({
   sunk: [9, 4, 3, 1].includes(ship.id),
 }));
 
-const allSunkShips = STANDARD_FLEET_SHIPS.map((ship) => ({ ...ship, sunk: true }));
+const allSunkShips = STANDARD_FLEET_SHIPS.map((ship) => ({
+  ...ship,
+  sunk: true,
+}));
 
 const meta = {
   title: 'Entities/Ship/ShipTray',
@@ -46,7 +49,7 @@ export const SomeSunk: Story = {
   play: async () => {
     await expect(screen.getByText('На плаву: 6 из 10')).toBeVisible();
     await expect(screen.getAllByRole('listitem')).toHaveLength(4);
-    await expect(screen.getAllByText(/Потоплен/)).toHaveLength(3);
+    await expect(screen.getAllByText(/потоплен/i)).toHaveLength(3);
   },
 };
 
