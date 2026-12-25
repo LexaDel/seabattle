@@ -22,7 +22,7 @@ export const Guest: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.getByRole('link', { name: 'На главную' })).toBeInTheDocument();
+    await expect(canvas.getByRole('link', { name: 'Морской бой - на главную' })).toBeInTheDocument();
     await expect(canvas.getByRole('navigation', { name: 'Основная навигация' })).toBeInTheDocument();
     await expect(canvas.getByRole('button', { name: 'Войти' })).toBeInTheDocument();
   },
