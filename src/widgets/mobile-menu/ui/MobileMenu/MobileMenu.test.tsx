@@ -75,7 +75,7 @@ describe('MobileMenu', () => {
     await user.click(screen.getByRole('button', { name: 'Светлая' }));
     expect(props.onThemeChange).toHaveBeenCalledWith('light');
 
-    await user.click(screen.getByRole('button', { name: /Player One/ }));
+    await user.click(screen.getByRole('button', { name: /Alice/ }));
     expect(props.onNavigate).toHaveBeenCalledWith('/profile');
     expect(props.onClose).toHaveBeenCalled();
 
