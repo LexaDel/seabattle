@@ -1,3 +1,4 @@
+import type { MessageKey } from '@/shared/i18n';
 import type { PlayerGameView, RoomView } from '@seabattle/game-protocol';
 
 import { create } from 'zustand';
@@ -19,13 +20,13 @@ interface OnlineLobbyState {
   room: RoomView | null;
   gameView: PlayerGameView | null;
   restoreCode: string | null;
-  error: string | null;
+  error: MessageKey | null;
   pendingAction: LobbyPendingAction;
   setConnectionStatus: (status: LobbyConnectionStatus) => void;
   setRoom: (room: RoomView | null) => void;
   setGameView: (gameView: PlayerGameView | null) => void;
   setRestoreCode: (roomCode: string | null) => void;
-  setError: (error: string | null) => void;
+  setError: (error: MessageKey | null) => void;
   setPendingAction: (action: LobbyPendingAction) => void;
   reset: () => void;
 }

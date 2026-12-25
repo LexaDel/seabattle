@@ -1,14 +1,47 @@
 import { parse } from '@formatjs/icu-messageformat-parser';
 import fs from 'node:fs';
 import path from 'node:path';
+import { parseSync } from 'oxc-parser';
 import { describe, expect, it } from 'vitest';
 
 const ROOT = process.cwd();
 const LOCALES_DIR = path.join(ROOT, 'src/shared/i18n/locales');
 const LOCALES = ['ru', 'en'] as const;
-const NAMESPACES = ['common', 'auth', 'home', 'profile', 'game'] as const;
+const LOCALE_NAMESPACES = ['ru', 'en'] as const;
 
 type Messages = Record<string, string>;
+
+interface AstNode {
+  type?: string;
+  start?: number;
+  value?: unknown;
+  name?: unknown;
+  [key: string]: unknown;
+}
+
+interface ValuesInfo {
+  provided: Set<string>;
+  hasSpread: boolean;
+  isObject: boolean;
+}
+
+interface TranslationCall {
+  file: string;
+  line: number;
+  keys: string[];
+  templatePrefixes: string[];
+  values: unknown;
+}
+
+function listNamespaces(locale: string): string[] {
+  return fs
+    .readdirSync(path.join(LOCALES_DIR, locale))
+    .filter((name) => name.endsWith('.json'))
+    .map((name) => name.slice(0, -'.json'.length))
+    .toSorted();
+}
+
+const NAMESPACES = listNamespaces('ru');
 
 function readMessages(locale: string, namespace: string): Messages {
   const file = path.join(LOCALES_DIR, locale, `${namespace}.json`);
@@ -33,35 +66,138 @@ function collectFiles(dir: string, exts: string[]): string[] {
   return out;
 }
 
-function extractUsedKeys(): Set<string> {
-  const srcDir = path.join(ROOT, 'src');
-  const files = collectFiles(srcDir, ['.ts', '.tsx']).filter(
-    (f) =>
-      !f.endsWith('.test.ts') && !f.endsWith('.test.tsx') && !f.endsWith('.stories.tsx') && !f.endsWith('.stories.ts'),
-  );
-
-  const keys = new Set<string>();
-  const staticRe = /\b(?:t|rich)\(\s*(['"])([a-zA-Z0-9_.-]+)\1/g;
-  const keyLiteralRe =
-    /(['"])((?:app|common|auth|home|profile|game|online|menu|theme|loading|userMenu)\.[a-zA-Z0-9_.-]+)\1/g;
-  const shipNameDynamic = /\b(?:t|rich)\(\s*`game\.ships\.name\$\{/g;
-
-  for (const file of files) {
-    const source = fs.readFileSync(file, 'utf8');
-    for (const m of source.matchAll(staticRe)) {
-      keys.add(m[2]);
+function walkAst(value: unknown, visit: (node: AstNode) => void): void {
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      walkAst(item, visit);
     }
-    for (const m of source.matchAll(keyLiteralRe)) {
-      keys.add(m[2]);
-    }
-    if (shipNameDynamic.test(source)) {
-      for (let size = 1; size <= 4; size++) {
-        keys.add(`game.ships.name${size}`);
+    return;
+  }
+
+  if (typeof value !== 'object' || value === null) {
+    return;
+  }
+
+  const node = value as AstNode;
+  if (typeof node.type === 'string') {
+    visit(node);
+  }
+
+  for (const [key, child] of Object.entries(node)) {
+    if (key === 'parent') continue;
+    walkAst(child, visit);
+  }
+}
+
+function getTemplateValue(node: unknown): string | null {
+  if (typeof node !== 'object' || node === null) {
+    return null;
+  }
+
+  const quasis = (node as AstNode).quasis;
+  if (!Array.isArray(quasis) || quasis.length !== 1) {
+    return null;
+  }
+
+  const value = (quasis[0] as AstNode | undefined)?.value as { cooked?: string; raw?: string } | undefined;
+  return value?.cooked ?? value?.raw ?? null;
+}
+
+function collectKeyCandidates(node: unknown, literalKeys: string[], templatePrefixes: string[]): void {
+  if (typeof node !== 'object' || node === null) {
+    return;
+  }
+
+  const record = node as AstNode;
+  switch (record.type) {
+    case 'Literal':
+      if (typeof record.value === 'string') {
+        literalKeys.push(record.value);
       }
+      return;
+    case 'TemplateLiteral': {
+      const staticValue = getTemplateValue(record);
+      if (staticValue !== null) {
+        literalKeys.push(staticValue);
+        return;
+      }
+
+      const quasis = record.quasis;
+      if (Array.isArray(quasis) && quasis.length > 0) {
+        const first = quasis[0] as AstNode | undefined;
+        const value = first?.value as { cooked?: string; raw?: string } | undefined;
+        const prefix = value?.cooked ?? value?.raw;
+        if (prefix) {
+          templatePrefixes.push(prefix);
+        }
+      }
+      return;
+    }
+    case 'ConditionalExpression':
+      collectKeyCandidates(record.consequent, literalKeys, templatePrefixes);
+      collectKeyCandidates(record.alternate, literalKeys, templatePrefixes);
+      return;
+    case 'LogicalExpression':
+      collectKeyCandidates(record.left, literalKeys, templatePrefixes);
+      collectKeyCandidates(record.right, literalKeys, templatePrefixes);
+      return;
+    case 'ParenthesizedExpression':
+    case 'TSAsExpression':
+    case 'TSNonNullExpression':
+    case 'TSSatisfiesExpression':
+      collectKeyCandidates(record.expression, literalKeys, templatePrefixes);
+      return;
+    default:
+      return;
+  }
+}
+
+function getValuesInfo(node: unknown): ValuesInfo | null {
+  if (node === undefined) {
+    return null;
+  }
+
+  if (typeof node !== 'object' || node === null) {
+    return { provided: new Set(), hasSpread: true, isObject: false };
+  }
+
+  const record = node as AstNode;
+  if (record.type !== 'ObjectExpression') {
+    return { provided: new Set(), hasSpread: true, isObject: false };
+  }
+
+  const provided = new Set<string>();
+  let hasSpread = false;
+  const properties = Array.isArray(record.properties) ? record.properties : [];
+
+  for (const property of properties) {
+    if (typeof property !== 'object' || property === null) {
+      hasSpread = true;
+      continue;
+    }
+
+    const prop = property as AstNode;
+    if (prop.type === 'SpreadElement') {
+      hasSpread = true;
+      continue;
+    }
+
+    if (prop.type !== 'Property' || prop.computed === true) {
+      hasSpread = true;
+      continue;
+    }
+
+    const key = prop.key as AstNode | undefined;
+    if (key?.type === 'Identifier' && typeof key.name === 'string') {
+      provided.add(key.name);
+    } else if (key?.type === 'Literal' && typeof key.value === 'string') {
+      provided.add(key.value);
+    } else {
+      hasSpread = true;
     }
   }
 
-  return keys;
+  return { provided, hasSpread, isObject: true };
 }
 
 function extractParams(message: string): string[] {
@@ -90,14 +226,152 @@ function extractParams(message: string): string[] {
     }
   };
   walk(parse(message, { captureLocation: false }));
-  return Array.from(params).sort();
+  return Array.from(params).toSorted();
+}
+
+function getLineNumber(source: string, offset: number): number {
+  return source.slice(0, offset).split(/\r?\n/).length;
+}
+
+function extractUsage(definedKeys: Messages): { usedKeys: Set<string>; errors: string[] } {
+  const prefixes = new Set(Object.keys(definedKeys).map((key) => key.split('.')[0]));
+  const keyLikePattern = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+$/;
+  const srcDir = path.join(ROOT, 'src');
+  const files = collectFiles(srcDir, ['.ts', '.tsx']).filter(
+    (file) =>
+      !file.endsWith('.test.ts') &&
+      !file.endsWith('.test.tsx') &&
+      !file.endsWith('.stories.tsx') &&
+      !file.endsWith('.stories.ts') &&
+      !file.endsWith('.visual.test.tsx'),
+  );
+
+  const usedKeys = new Set<string>();
+  const errors: string[] = [];
+  const calls: TranslationCall[] = [];
+
+  for (const file of files) {
+    const source = fs.readFileSync(file, 'utf8');
+    const parsed = parseSync(file, source);
+    const rel = path.relative(ROOT, file).replaceAll('\\', '/');
+
+    if (parsed.errors.length > 0) {
+      errors.push(`${rel}: failed to parse (${parsed.errors.map((error) => error.message).join('; ')})`);
+      continue;
+    }
+
+    walkAst(parsed.program, (node) => {
+      if (node.type === 'Literal' && typeof node.value === 'string') {
+        const value = node.value;
+        if (keyLikePattern.test(value)) {
+          const prefix = value.slice(0, value.indexOf('.'));
+          if (prefixes.has(prefix)) {
+            usedKeys.add(value);
+          }
+        }
+        return;
+      }
+
+      if (node.type === 'CallExpression') {
+        const callee = node.callee as AstNode | undefined;
+        if (callee?.type === 'Identifier' && (callee.name === 't' || callee.name === 'rich')) {
+          const args = Array.isArray(node.arguments) ? node.arguments : [];
+          const literalKeys: string[] = [];
+          const templatePrefixes: string[] = [];
+          collectKeyCandidates(args[0], literalKeys, templatePrefixes);
+
+          for (const prefix of templatePrefixes) {
+            const matchingKeys = Object.keys(definedKeys).filter((key) => key.startsWith(prefix));
+            if (matchingKeys.length === 0) {
+              errors.push(`${rel}: unknown dynamic key prefix ${JSON.stringify(prefix)}`);
+            }
+            for (const key of matchingKeys) {
+              usedKeys.add(key);
+            }
+          }
+
+          calls.push({
+            file: rel,
+            line: getLineNumber(source, typeof node.start === 'number' ? node.start : 0),
+            keys: literalKeys,
+            templatePrefixes,
+            values: args[1],
+          });
+        }
+      }
+    });
+  }
+
+  for (const call of calls) {
+    const expandedKeys = call.templatePrefixes.flatMap((prefix) =>
+      Object.keys(definedKeys).filter((key) => key.startsWith(prefix)),
+    );
+
+    for (const key of [...call.keys, ...expandedKeys]) {
+      if (!(key in definedKeys)) {
+        errors.push(`${call.file}:${call.line}: unknown message key ${JSON.stringify(key)}`);
+        continue;
+      }
+
+      const params = extractParams(definedKeys[key]);
+      const valuesInfo = getValuesInfo(call.values);
+
+      if (params.length === 0) {
+        if (valuesInfo?.isObject && !valuesInfo.hasSpread) {
+          for (const provided of valuesInfo.provided) {
+            errors.push(
+              `${call.file}:${call.line}: ${JSON.stringify(key)} does not accept parameter ${JSON.stringify(provided)}`,
+            );
+          }
+        }
+        continue;
+      }
+
+      if (valuesInfo === null) {
+        errors.push(
+          `${call.file}:${call.line}: ${JSON.stringify(key)} requires parameters ${params.join(', ')}, but none were passed`,
+        );
+        continue;
+      }
+
+      if (!valuesInfo.isObject) {
+        continue;
+      }
+
+      for (const provided of valuesInfo.provided) {
+        if (!params.includes(provided)) {
+          errors.push(
+            `${call.file}:${call.line}: ${JSON.stringify(key)} does not accept parameter ${JSON.stringify(provided)}`,
+          );
+        }
+      }
+
+      if (!valuesInfo.hasSpread) {
+        for (const param of params) {
+          if (!valuesInfo.provided.has(param)) {
+            errors.push(
+              `${call.file}:${call.line}: missing call argument ${JSON.stringify(param)} for ${JSON.stringify(key)}`,
+            );
+          }
+        }
+      }
+    }
+  }
+
+  return { usedKeys, errors };
 }
 
 describe('i18n locales completeness', () => {
   const ru = flattenLocale('ru');
   const en = flattenLocale('en');
-  const ruKeys = Object.keys(ru).sort();
-  const enKeys = Object.keys(en).sort();
+  const ruKeys = Object.keys(ru).toSorted();
+  const enKeys = Object.keys(en).toSorted();
+
+  it('has the same namespaces in ru and en', () => {
+    for (const locale of LOCALE_NAMESPACES) {
+      expect(listNamespaces(locale), locale).toEqual(NAMESPACES);
+    }
+  });
 
   it('has the same keys in ru and en', () => {
     expect(enKeys).toEqual(ruKeys);
@@ -130,16 +404,16 @@ describe('i18n locales completeness', () => {
     }
   });
 
-  it('has no unused or missing message keys in source', () => {
-    const used = extractUsedKeys();
-    const defined = new Set(ruKeys);
+  it('has no missing keys and passes matching parameters at t/rich call sites', () => {
+    const { usedKeys, errors } = extractUsage(ru);
 
-    const missing = Array.from(used)
-      .filter((key) => !defined.has(key))
-      .sort();
-    const unused = ruKeys.filter((key) => !used.has(key)).sort();
+    const missing = Array.from(usedKeys)
+      .filter((key) => !(key in ru))
+      .toSorted();
+    const unused = ruKeys.filter((key) => !usedKeys.has(key));
 
     expect(missing, 'used in source but missing in locales').toEqual([]);
+    expect(errors, 'invalid t/rich key or parameter usage').toEqual([]);
     expect(unused, 'defined in locales but not used in source').toEqual([]);
   });
 });

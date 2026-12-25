@@ -1,6 +1,6 @@
-﻿import type { FC } from 'react';
+import type { FC } from 'react';
 
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -41,6 +41,7 @@ describe('I18nProvider', () => {
     window.localStorage.clear();
     vi.restoreAllMocks();
     document.documentElement.lang = 'ru';
+    document.title = '';
   });
 
   it('selects system locale from browser language', async () => {
@@ -52,11 +53,33 @@ describe('I18nProvider', () => {
       </I18nProvider>,
     );
 
+    expect(screen.getByTestId('i18n-loading')).toBeTruthy();
+    expect(screen.queryByTestId('brand')).toBeNull();
+
     await waitFor(() => {
       expect(screen.getByTestId('brand').textContent).toBe('Battleship');
     });
     expect(screen.getByTestId('locale').textContent).toBe('en');
     expect(screen.getByTestId('preference').textContent).toBe('system');
+    expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('shows loading state for initial en instead of flashing ru messages', async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+
+    render(
+      <I18nProvider>
+        <Probe />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByTestId('i18n-loading')).toBeTruthy();
+    expect(screen.queryByText('Морской бой')).toBeNull();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('brand').textContent).toBe('Battleship');
+    });
+    expect(screen.getByTestId('locale').textContent).toBe('en');
     expect(document.documentElement.lang).toBe('en');
   });
 
@@ -100,5 +123,53 @@ describe('I18nProvider', () => {
     await user.click(screen.getByRole('button', { name: 'system' }));
     expect(screen.getByTestId('preference').textContent).toBe('system');
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('system');
+  });
+
+  it('updates locale and messages atomically after switching', async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'ru');
+
+    render(
+      <I18nProvider>
+        <Probe />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByTestId('locale').textContent).toBe('ru');
+    expect(screen.getByTestId('brand').textContent).toBe('Морской бой');
+
+    fireEvent.click(screen.getByRole('button', { name: 'en' }));
+
+    // Preference is saved immediately, but locale/messages switch together once en is loaded.
+    expect(screen.getByTestId('preference').textContent).toBe('en');
+    expect(screen.getByTestId('locale').textContent).toBe('ru');
+    expect(screen.getByTestId('brand').textContent).toBe('Морской бой');
+    expect(document.documentElement.lang).toBe('ru');
+
+    await waitFor(() => {
+      expect(screen.getByTestId('brand').textContent).toBe('Battleship');
+    });
+    expect(screen.getByTestId('locale').textContent).toBe('en');
+    expect(document.documentElement.lang).toBe('en');
+  });
+
+  it('ignores stale locale loads when the preference changes again', async () => {
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'ru');
+
+    render(
+      <I18nProvider>
+        <Probe />
+      </I18nProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'en' }));
+    fireEvent.click(screen.getByRole('button', { name: 'ru' }));
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(screen.getByTestId('locale').textContent).toBe('ru');
+    expect(screen.getByTestId('brand').textContent).toBe('Морской бой');
+    expect(screen.getByTestId('preference').textContent).toBe('ru');
   });
 });

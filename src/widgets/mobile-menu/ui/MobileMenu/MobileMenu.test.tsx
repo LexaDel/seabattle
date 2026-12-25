@@ -1,4 +1,4 @@
-﻿import type { ComponentProps } from 'react';
+import type { ComponentProps } from 'react';
 
 import { I18nTestProvider } from '@/test/authTestUtils';
 import { render, screen } from '@testing-library/react';

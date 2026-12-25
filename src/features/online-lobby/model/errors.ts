@@ -1,6 +1,11 @@
-type Translate = (key: string, values?: Record<string, string | number>) => string;
+import type { MessageKey } from '@/shared/i18n';
 
-const KNOWN_ERROR_KEYS: Record<string, string> = {
+import { API_NETWORK_ERROR_MESSAGE, SOCKET_DEFAULT_ERROR_MESSAGE, SOCKET_TIMEOUT_MESSAGE } from '@/shared/api';
+
+const KNOWN_ERROR_KEYS: Record<string, MessageKey> = {
+  [API_NETWORK_ERROR_MESSAGE]: 'online.error.connection',
+  [SOCKET_TIMEOUT_MESSAGE]: 'online.error.connection',
+  [SOCKET_DEFAULT_ERROR_MESSAGE]: 'online.error.generic',
   Unauthorized: 'online.error.unauthorized',
   'websocket error': 'online.error.connection',
   'xhr poll error': 'online.error.connection',
@@ -31,7 +36,7 @@ const KNOWN_ERROR_KEYS: Record<string, string> = {
   'Ship id must be an integer from 0 to 9': 'online.error.unknownShip',
 };
 
-const MESSAGE_PATTERNS: { pattern: RegExp; key: string }[] = [
+const MESSAGE_PATTERNS: { pattern: RegExp; key: MessageKey }[] = [
   { pattern: /^Unknown ship id: \d+$/, key: 'online.error.unknownShip' },
   { pattern: /^Duplicate ship id: \d+$/, key: 'online.error.duplicateShip' },
   {
@@ -43,9 +48,9 @@ const MESSAGE_PATTERNS: { pattern: RegExp; key: string }[] = [
   { pattern: /^Invalid placement/, key: 'online.error.invalidPlacement' },
 ];
 
-function getErrorKey(message: string): string | null {
+function getErrorKey(message: string): MessageKey | null {
   const known = KNOWN_ERROR_KEYS[message];
-  if (known) {
+  if (known !== undefined) {
     return known;
   }
 
@@ -58,13 +63,13 @@ function getErrorKey(message: string): string | null {
   return null;
 }
 
-export function getOnlineLobbyErrorMessage(error: unknown, t: Translate): string {
+export function getOnlineLobbyErrorMessage(error: unknown): MessageKey {
   if (error instanceof Error) {
     const key = getErrorKey(error.message);
-    if (key) {
-      return t(key);
+    if (key !== null) {
+      return key;
     }
   }
 
-  return t('online.error.generic');
+  return 'online.error.generic';
 }

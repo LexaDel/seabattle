@@ -1,4 +1,4 @@
-﻿import type { FC } from 'react';
+import type { FC } from 'react';
 
 import { AuthLayout, AuthRegisterForm } from '@/features/auth';
 import { AuthNotice } from '@/features/auth/ui/AuthNotice';

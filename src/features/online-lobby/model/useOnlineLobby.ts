@@ -11,7 +11,6 @@ import type { Socket } from 'socket.io-client';
 
 import { getAuthTokens, useAuth } from '@/features/auth';
 import { createSocket, emitWithAck } from '@/shared/api';
-import { useTranslation } from '@/shared/i18n';
 import { GAME_EVENTS, ROOM_EVENTS, roomCodeSchema, toPlacementPayload } from '@seabattle/game-protocol';
 import { useEffect, useRef } from 'react';
 
@@ -24,13 +23,8 @@ import { useOnlineLobbyState } from './useOnlineLobbyState';
 
 export function useOnlineLobby() {
   const { user } = useAuth();
-  const t = useTranslation();
-  const tRef = useRef(t);
   const socketRef = useRef<Socket | null>(null);
 
-  useEffect(() => {
-    tRef.current = t;
-  });
   const { connectionStatus, room, gameView, restoreCode, error, pendingAction } = useOnlineLobbyState();
   const {
     getConnectionStatus,
@@ -53,7 +47,7 @@ export function useOnlineLobby() {
 
     if (tokens === null) {
       setConnectionStatus('error');
-      setError(tRef.current('online.error.loginRequired'));
+      setError('online.error.loginRequired');
       return;
     }
 
@@ -79,7 +73,7 @@ export function useOnlineLobby() {
           })
           .catch((reconnectError: unknown) => {
             if (active) {
-              setError(getOnlineLobbyErrorMessage(reconnectError, tRef.current));
+              setError(getOnlineLobbyErrorMessage(reconnectError));
               setRoom(null);
               setGameView(null);
               setRestoreCode(null);
@@ -96,7 +90,7 @@ export function useOnlineLobby() {
     const handleConnectError = (connectError: Error) => {
       if (active) {
         setConnectionStatus('error');
-        setError(getOnlineLobbyErrorMessage(connectError, tRef.current));
+        setError(getOnlineLobbyErrorMessage(connectError));
       }
     };
     const handleRoomState = (view: RoomView) => {
@@ -116,12 +110,12 @@ export function useOnlineLobby() {
         setGameView(null);
         setRestoreCode(null);
         clearRoomCode();
-        setError(getOnlineLobbyErrorMessage(new Error(event.reason), tRef.current));
+        setError(getOnlineLobbyErrorMessage(new Error(event.reason)));
       }
     };
     const handleRoomError = (event: RoomErrorEvent) => {
       if (active) {
-        setError(getOnlineLobbyErrorMessage(new Error(event.message), tRef.current));
+        setError(getOnlineLobbyErrorMessage(new Error(event.message)));
       }
     };
     const handleGameState = (view: PlayerGameView) => {
@@ -168,7 +162,7 @@ export function useOnlineLobby() {
       onSuccess(result);
       return true;
     } catch (actionError) {
-      setError(getOnlineLobbyErrorMessage(actionError, tRef.current));
+      setError(getOnlineLobbyErrorMessage(actionError));
       return false;
     } finally {
       setPendingAction(null);
@@ -186,7 +180,7 @@ export function useOnlineLobby() {
     const parsed = roomCodeSchema.safeParse(roomCode);
 
     if (!parsed.success) {
-      setError(tRef.current('online.error.invalidRoomCode'));
+      setError('online.error.invalidRoomCode');
       return Promise.resolve(false);
     }
 
@@ -308,7 +302,7 @@ export function useOnlineLobby() {
       saveRoomCode(view.roomCode);
       return true;
     } catch (actionError) {
-      setError(getOnlineLobbyErrorMessage(actionError, tRef.current));
+      setError(getOnlineLobbyErrorMessage(actionError));
       setRestoreCode(null);
       clearRoomCode();
       return false;

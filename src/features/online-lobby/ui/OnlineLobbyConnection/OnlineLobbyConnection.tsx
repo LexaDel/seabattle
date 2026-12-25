@@ -1,3 +1,4 @@
+import type { MessageKey } from '@/shared/i18n';
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
@@ -9,7 +10,7 @@ import './OnlineLobbyConnection.scss';
 
 interface OnlineLobbyConnectionProps {
   connectionStatus: LobbyConnectionStatus;
-  error: string | null;
+  error: MessageKey | null;
   onRetry: () => void;
 }
 
@@ -30,7 +31,7 @@ export const OnlineLobbyConnection: FC<OnlineLobbyConnectionProps> = ({ connecti
 
       {error !== null && (
         <Alert variant="error" className="online-lobby-error">
-          {error}
+          {t(error)}
         </Alert>
       )}
 

@@ -1,6 +1,6 @@
 import { ApiError } from '@/shared/api';
-import { renderWithAuth } from '@/test/authTestUtils';
-import { screen } from '@testing-library/react';
+import { LocaleSwitchButton, renderWithAuth } from '@/test/authTestUtils';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -104,5 +104,26 @@ describe('AuthRegisterForm', () => {
     await user.click(screen.getByRole('button', { name: 'Уже есть аккаунт? Войти' }));
 
     expect(onLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-renders a visible error in the new locale after switching language', { timeout: 15000 }, async () => {
+    const user = userEvent.setup();
+    api.register.mockRejectedValue(new ApiError('Too many requests', 429));
+    renderWithAuth(
+      <>
+        <LocaleSwitchButton locale="en" />
+        <AuthRegisterForm onSuccess={vi.fn()} onLogin={vi.fn()} />
+      </>,
+    );
+
+    await fillValidForm(user);
+    await user.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
+    expect(screen.getByRole('alert').textContent).toBe('Слишком много запросов. Попробуйте позже.');
+
+    await user.click(screen.getByRole('button', { name: 'switch-en' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Too many requests. Please try later.');
+    });
   });
 });

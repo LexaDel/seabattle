@@ -3,6 +3,8 @@ export { getPlacedShipInfo } from './getPlacedShipInfo';
 export { getPlacementPreview } from './getPlacementPreview';
 export { movePlacedShip } from './movePlacedShip';
 export { STANDARD_PLACEMENT_FLEET } from './placementFleet';
+export { createPlacementStatusMessage, getOrientationLabel, getOrientationStatus } from './placementBoardUtils';
+export type { PlacementStatusMessage, SetPlacementStatusMessage } from './placementBoardUtils';
 export { removePlacedShip } from './removePlacedShip';
 export { rotatePlacedShip } from './rotatePlacedShip';
 export { useDragClickSuppression } from './useDragClickSuppression';

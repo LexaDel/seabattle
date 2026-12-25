@@ -1,5 +1,5 @@
 import { ApiError } from '@/shared/api';
-import { createDeferred, renderWithQuery } from '@/test/authTestUtils';
+import { createDeferred, LocaleSwitchButton, renderWithQuery } from '@/test/authTestUtils';
 import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -95,5 +95,28 @@ describe('AuthVerifyEmail', () => {
     });
 
     expect(api.verifyEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-renders a visible error in the new locale after switching language', async () => {
+    const user = userEvent.setup();
+    api.verifyEmail.mockRejectedValue(new ApiError('Invalid or expired verification token', 400));
+    renderWithQuery(
+      <>
+        <LocaleSwitchButton locale="en" />
+        <AuthVerifyEmail token="bad-token" onLogin={vi.fn()} />
+      </>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Не удалось подтвердить email' })).toBeTruthy();
+    });
+    expect(screen.getByRole('alert').textContent).toBe('Ссылка подтверждения недействительна или истекла.');
+
+    await user.click(screen.getByRole('button', { name: 'switch-en' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Could not verify email' })).toBeTruthy();
+    });
+    expect(screen.getByRole('alert').textContent).toBe('Verification link is invalid or expired.');
   });
 });

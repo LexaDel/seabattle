@@ -1,4 +1,4 @@
-﻿import type { FC, MouseEvent, ReactNode, RefObject } from 'react';
+import type { FC, MouseEvent, ReactNode, RefObject } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { useEscapeKey, useFocusTrap, useLockAppContainer, useModalFocus } from '@/shared/lib';

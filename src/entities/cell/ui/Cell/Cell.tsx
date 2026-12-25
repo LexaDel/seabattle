@@ -5,7 +5,7 @@ import { useTranslation } from '@/shared/i18n';
 
 import type { ShipOrientation, ShipSegment } from '../../model';
 
-import { getCellLabel } from '../../lib';
+import { getCellCoordinate } from '../../lib';
 
 import './Cell.scss';
 
@@ -97,7 +97,7 @@ export const Cell: FC<CellProps> = ({
       className={className}
       data-cell-x={x}
       data-cell-y={y}
-      aria-label={getCellLabel(x, y, t)}
+      aria-label={t('game.cell.label', { coord: getCellCoordinate(x, y) })}
       aria-description={hasShip ? t('game.cell.shipPart') : undefined}
       disabled={disabled}
       onClick={handleClick}

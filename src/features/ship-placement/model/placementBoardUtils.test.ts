@@ -11,19 +11,6 @@ import {
 } from './placementBoardUtils';
 import { toGameOrientation } from './toGameOrientation';
 
-const messages: Record<string, string> = {
-  'game.placement.orientation.horizontal': 'горизонтально',
-  'game.placement.orientation.vertical': 'вертикально',
-  'game.placement.orientation.status': 'Ориентация: {label}',
-  'game.placement.orientation.statusSize': 'Ориентация {size}-палубного корабля: {label}',
-};
-
-const t = (key: string, values?: Record<string, string | number>) => {
-  const template = messages[key] ?? key;
-  if (!values) return template;
-  return template.replace(/\{(\w+)\}/g, (_, name: string) => String(values[name] ?? ''));
-};
-
 describe('placementBoardUtils', () => {
   describe('cloneField', () => {
     it('returns a deep clone of the field', () => {
@@ -63,19 +50,25 @@ describe('placementBoardUtils', () => {
   });
 
   describe('getOrientationLabel', () => {
-    it('returns localized labels', () => {
-      expect(getOrientationLabel(ORIENTATION.HORIZONTAL, t)).toBe('горизонтально');
-      expect(getOrientationLabel(ORIENTATION.VERTICAL, t)).toBe('вертикально');
+    it('returns localized label keys', () => {
+      expect(getOrientationLabel(ORIENTATION.HORIZONTAL)).toBe('game.placement.orientation.horizontal');
+      expect(getOrientationLabel(ORIENTATION.VERTICAL)).toBe('game.placement.orientation.vertical');
     });
   });
 
   describe('getOrientationStatus', () => {
-    it('returns generic status without size', () => {
-      expect(getOrientationStatus(ORIENTATION.HORIZONTAL, t)).toBe('Ориентация: горизонтально');
+    it('returns generic status message without size', () => {
+      expect(getOrientationStatus(ORIENTATION.HORIZONTAL)).toEqual({
+        key: 'game.placement.orientation.status',
+        values: { orientation: ORIENTATION.HORIZONTAL },
+      });
     });
 
-    it('returns status with ship size', () => {
-      expect(getOrientationStatus(ORIENTATION.VERTICAL, t, 4)).toBe('Ориентация 4-палубного корабля: вертикально');
+    it('returns status message with ship size', () => {
+      expect(getOrientationStatus(ORIENTATION.VERTICAL, 4)).toEqual({
+        key: 'game.placement.orientation.statusSize',
+        values: { size: 4, orientation: ORIENTATION.VERTICAL },
+      });
     });
   });
 

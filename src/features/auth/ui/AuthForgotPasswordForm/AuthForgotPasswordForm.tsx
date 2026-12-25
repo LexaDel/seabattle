@@ -1,6 +1,6 @@
-﻿import type { FC, FormEvent } from 'react';
+import type { FC, FormEvent } from 'react';
 
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Button, Input } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -17,12 +17,12 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
   const t = useTranslation();
   const { mutateAsync: sendResetLink } = useForgotPasswordMutation();
   const [email, setEmail] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const emailError = validateEmail(email, t);
+    const emailError = validateEmail(email);
 
     if (emailError !== null) {
       setError(emailError);
@@ -36,7 +36,7 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
       await sendResetLink(email.trim());
       onSuccess();
     } catch (submitError) {
-      setError(getAuthErrorMessage(submitError, t));
+      setError(getAuthErrorMessage(submitError));
     } finally {
       setSubmitting(false);
     }
@@ -47,7 +47,7 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
       title={t('auth.forgot.title')}
       subtitle={t('auth.forgot.subtitle')}
       onSubmit={handleSubmit}
-      error={error}
+      error={error === null ? null : t(error)}
       submitting={submitting}
       submitLabel={t('auth.forgot.submit')}
       submittingLabel={t('auth.forgot.submitting')}

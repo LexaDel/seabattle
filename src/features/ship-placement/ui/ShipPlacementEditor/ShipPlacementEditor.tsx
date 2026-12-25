@@ -1,3 +1,4 @@
+import type { MessageKey } from '@/shared/i18n';
 import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC, ReactNode } from 'react';
 
@@ -17,8 +18,8 @@ interface ShipPlacementEditorProps {
   confirmLabel?: string;
   confirmPendingLabel?: string;
   confirmDisabled?: boolean;
-  confirmDisabledReason?: string | null;
-  confirmError?: string | null;
+  confirmDisabledReason?: MessageKey | null;
+  confirmError?: MessageKey | null;
   confirmPending?: boolean;
   onReady: (placement: PreparedPlacement) => void;
 }
@@ -55,7 +56,9 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
   const resolvedConfirmPendingLabel = confirmPendingLabel ?? t('game.placement.confirmPending');
   const confirmDisabledTitle = isFleetIncomplete
     ? t('game.placement.confirmDisabledFleet')
-    : (confirmDisabledReason ?? undefined);
+    : confirmDisabledReason === null || confirmDisabledReason === undefined
+      ? undefined
+      : t(confirmDisabledReason);
 
   return (
     <div
@@ -93,7 +96,7 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
         />
         {confirmDisabledReason ? (
           <Typography variant="small" color="secondary" role="status">
-            {confirmDisabledReason}
+            {t(confirmDisabledReason)}
           </Typography>
         ) : null}
         <PlacementActions
@@ -108,7 +111,7 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
         />
         {confirmError ? (
           <Alert variant="error" className="placement-screen__error">
-            {confirmError}
+            {t(confirmError)}
           </Alert>
         ) : null}
       </Card>

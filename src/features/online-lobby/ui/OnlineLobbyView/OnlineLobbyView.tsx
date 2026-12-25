@@ -1,3 +1,4 @@
+import type { MessageKey } from '@/shared/i18n';
 import type { RoomView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
 
@@ -17,7 +18,7 @@ export interface OnlineLobbyViewProps {
   connectionStatus: LobbyConnectionStatus;
   room: RoomView | null;
   restoreCode: string | null;
-  error: string | null;
+  error: MessageKey | null;
   pendingAction: LobbyPendingAction;
   currentUserId: string;
   roomCode: string;

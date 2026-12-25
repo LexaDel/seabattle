@@ -1,3 +1,4 @@
+import type { MessageKey } from '@/shared/i18n';
 import type { PreparedPlacement } from '@seabattle/game-core';
 import type { RoomPlayerView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
@@ -14,7 +15,7 @@ export interface OnlinePlacementScreenProps {
   currentUserId: string;
   isOnline: boolean;
   isSubmitting?: boolean;
-  error?: string | null;
+  error?: MessageKey | null;
   placementDeadline?: string | null;
   onReady: (placement: PreparedPlacement) => void;
 }
@@ -29,7 +30,7 @@ export const OnlinePlacementScreen: FC<OnlinePlacementScreenProps> = ({
   onReady,
 }) => {
   const t = useTranslation();
-  const offlineReason = isOnline ? null : t('online.placement.offline');
+  const offlineReason: MessageKey | null = isOnline ? null : 'online.placement.offline';
   const remainingSeconds = useCountdown(placementDeadline);
   const timerStatus = isSubmitting
     ? t('online.placement.waitingServer')

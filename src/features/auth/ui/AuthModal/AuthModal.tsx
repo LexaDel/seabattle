@@ -1,4 +1,4 @@
-﻿import type { FC, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { Modal } from '@/shared/ui';

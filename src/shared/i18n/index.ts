@@ -13,5 +13,7 @@ export type { Locale, LocalePreference } from './config';
 export { detectSystemLocale } from './lib/detectLocale';
 export { clearLocalePreference, loadLocalePreference, saveLocalePreference } from './lib/storage';
 export { formatDate, formatNumber, formatPercent } from './lib/formatters';
+export type { LocalizedMessage, MessageKey, Messages, MessageValues, Translate } from './lib/messages';
 export { useTranslation } from './lib/useTranslation';
 export { useRichTranslation } from './lib/useRichTranslation';
+export type { RichTranslate, RichValues } from './lib/useRichTranslation';

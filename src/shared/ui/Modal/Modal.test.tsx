@@ -1,4 +1,4 @@
-﻿import type { ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 import { I18nTestProvider } from '@/test/authTestUtils';
 import { render, screen } from '@testing-library/react';

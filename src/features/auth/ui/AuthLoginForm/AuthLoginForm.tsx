@@ -1,6 +1,6 @@
-﻿import type { FC, FormEvent } from 'react';
+import type { FC, FormEvent } from 'react';
 
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Button, Checkbox, Input, PasswordInput } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -19,12 +19,12 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const emailError = validateEmail(email, t);
+    const emailError = validateEmail(email);
 
     if (emailError !== null) {
       setError(emailError);
@@ -32,7 +32,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
     }
 
     if (password.length === 0) {
-      setError(t('auth.validation.passwordRequired'));
+      setError('auth.validation.passwordRequired');
       return;
     }
 
@@ -43,7 +43,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
       await login({ email: email.trim(), password, rememberMe });
       onSuccess();
     } catch (submitError) {
-      setError(getAuthErrorMessage(submitError, t));
+      setError(getAuthErrorMessage(submitError));
     } finally {
       setSubmitting(false);
     }
@@ -54,7 +54,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
       title={t('auth.login.title')}
       subtitle={t('auth.login.subtitle')}
       onSubmit={handleSubmit}
-      error={error}
+      error={error === null ? null : t(error)}
       submitting={submitting}
       submitLabel={t('auth.login.submit')}
       submittingLabel={t('auth.login.submitting')}

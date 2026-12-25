@@ -1,17 +1,14 @@
-import { DEFAULT_LOCALE, isLocale, type Locale } from '../config';
+import { DEFAULT_LOCALE, type Locale } from '../config';
 
 function normalizeLocaleTag(tag: string): Locale | null {
   const normalized = tag.trim().toLowerCase();
+  const match = /^(ru|en)(?:-|$)/.exec(normalized);
 
-  if (normalized.startsWith('ru')) {
-    return 'ru';
+  if (match === null) {
+    return null;
   }
 
-  if (normalized.startsWith('en')) {
-    return 'en';
-  }
-
-  return null;
+  return match[1] === 'ru' ? 'ru' : 'en';
 }
 
 export function detectSystemLocale(languages?: readonly string[] | null): Locale {
@@ -19,9 +16,15 @@ export function detectSystemLocale(languages?: readonly string[] | null): Locale
     languages && languages.length > 0
       ? languages
       : typeof navigator !== 'undefined'
-        ? navigator.languages.length > 0
-          ? navigator.languages
-          : [navigator.language]
+        ? (() => {
+            const browserLanguages = navigator.languages ?? [];
+
+            if (browserLanguages.length > 0) {
+              return browserLanguages;
+            }
+
+            return navigator.language ? [navigator.language] : [];
+          })()
         : [];
 
   for (const candidate of candidates) {
@@ -31,7 +34,7 @@ export function detectSystemLocale(languages?: readonly string[] | null): Locale
 
     const locale = normalizeLocaleTag(candidate);
 
-    if (locale !== null && isLocale(locale)) {
+    if (locale !== null) {
       return locale;
     }
   }

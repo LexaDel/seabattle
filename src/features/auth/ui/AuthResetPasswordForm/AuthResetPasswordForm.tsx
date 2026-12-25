@@ -1,6 +1,6 @@
-﻿import type { FC, FormEvent } from 'react';
+import type { FC, FormEvent } from 'react';
 
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Button, PasswordInput, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -20,12 +20,12 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
   const { mutateAsync: savePassword } = useResetPasswordMutation(token);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const passwordError = validatePassword(password, t);
+    const passwordError = validatePassword(password);
 
     if (passwordError !== null) {
       setError(passwordError);
@@ -33,7 +33,7 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
     }
 
     if (password !== confirmPassword) {
-      setError(t('auth.validation.passwordMismatch'));
+      setError('auth.validation.passwordMismatch');
       return;
     }
 
@@ -45,7 +45,7 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
       clearSession();
       onSuccess();
     } catch (submitError) {
-      setError(getAuthErrorMessage(submitError, t));
+      setError(getAuthErrorMessage(submitError));
     } finally {
       setSubmitting(false);
     }
@@ -56,7 +56,7 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
       title={t('auth.reset.title')}
       subtitle={t('auth.reset.subtitle')}
       onSubmit={handleSubmit}
-      error={error}
+      error={error === null ? null : t(error)}
       submitting={submitting}
       submitLabel={t('auth.reset.submit')}
       submittingLabel={t('auth.reset.submitting')}

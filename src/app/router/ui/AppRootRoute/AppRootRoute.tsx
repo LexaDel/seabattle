@@ -1,4 +1,4 @@
-﻿import type { FC } from 'react';
+import type { FC } from 'react';
 
 import { useAuth } from '@/features/auth';
 import { useTranslation } from '@/shared/i18n';

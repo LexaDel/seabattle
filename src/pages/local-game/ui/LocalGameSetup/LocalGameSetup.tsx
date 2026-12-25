@@ -1,4 +1,4 @@
-﻿import type { PreparedPlacement } from '@seabattle/game-core';
+import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC, ReactNode } from 'react';
 
 import { useRichTranslation, useTranslation } from '@/shared/i18n';
@@ -86,8 +86,8 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
             ...richTags,
           })}
           progressItems={[
-            { label: `${activePlayerName} — ${t('game.setup.handoff.progress.ready')}`, done: true },
-            { label: `${nextPlayerName} — ${t('game.setup.handoff.progress.placing')}`, done: false },
+            { label: t('game.setup.handoff.progress.ready', { name: activePlayerName }), done: true },
+            { label: t('game.setup.handoff.progress.placing', { name: nextPlayerName }), done: false },
           ]}
           confirmLabel={t('game.setup.handoff.confirm', { name: nextPlayerName })}
           onConfirm={() => {

@@ -1,4 +1,4 @@
-﻿import type { FC } from 'react';
+import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { Typography } from '@/shared/ui';

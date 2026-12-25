@@ -1,4 +1,4 @@
-﻿import type { FC } from 'react';
+import type { FC } from 'react';
 
 import { StatCard } from '@/entities/player';
 import { getAuthErrorMessage, useAuth } from '@/features/auth';
@@ -52,7 +52,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
         {error !== null && (
           <Alert variant="error" className="profile-screen-error">
             <Typography as="span" color="inherit">
-              {getAuthErrorMessage(error, t)}
+              {t(getAuthErrorMessage(error))}
             </Typography>
             <Button
               size="small"

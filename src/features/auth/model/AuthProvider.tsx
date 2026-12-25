@@ -1,6 +1,4 @@
-﻿import type { FC, ReactNode } from 'react';
-
-import { useTranslation } from '@/shared/i18n';
+import type { FC, ReactNode } from 'react';
 
 import type { AuthStatus } from './types';
 
@@ -20,7 +18,6 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
-  const t = useTranslation();
   const { tokens, setTokens } = useAuthTokens();
   const meQuery = useMeQuery();
   const { mutateAsync: login } = useLoginMutation();
@@ -40,7 +37,7 @@ export const AuthProvider: FC<AuthProviderProps> = ({ children }) => {
           : 'loading';
   const restoreError =
     tokens !== null && user === null && !meQuery.isFetching && meQuery.error !== null
-      ? getAuthErrorMessage(meQuery.error, t)
+      ? getAuthErrorMessage(meQuery.error)
       : null;
 
   const retryRestore = async (): Promise<void> => {

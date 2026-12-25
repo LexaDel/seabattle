@@ -7,6 +7,7 @@ import { Field } from '@/entities/field';
 import { useTranslation } from '@/shared/i18n';
 
 import type { PlacementPreview } from '../../model';
+import type { PlacementStatusMessage } from '../../model/placementBoardUtils';
 
 import { Instruction } from '../Instruction';
 import { Tray } from '../Tray';
@@ -19,7 +20,7 @@ type PlacementBodyProps = {
   placedShipIds: Set<number>;
   selectedShipId: number | null;
   preview?: PlacementPreview;
-  statusMessage: string;
+  statusMessage: PlacementStatusMessage | null;
   boardRef: RefObject<HTMLDivElement | null>;
   trayRef: RefObject<HTMLDivElement | null>;
   onBoardBlur: (event: ReactFocusEvent<HTMLDivElement>) => void;
@@ -108,7 +109,9 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
         />
       </div>
       <p className="placement-screen__sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {statusMessage}
+        {statusMessage === null
+          ? null
+          : `${t(statusMessage.key, statusMessage.values)}${statusMessage.repeated === true ? '\u00A0' : ''}`}
       </p>
     </div>
   );

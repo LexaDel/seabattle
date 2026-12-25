@@ -1,7 +1,7 @@
-﻿import type { FC, ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { getAuthErrorMessage } from '@/features/auth';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Alert, Button, ModeCard, PageHeader, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -18,7 +18,7 @@ export interface HomeUser {
 
 interface HomeScreenProps {
   user: HomeUser | null;
-  restoreError?: string | null;
+  restoreError?: MessageKey | null;
   onModeSelect: (mode: LocalGameMode) => void;
   onResendVerification: () => Promise<void>;
   onRetryRestore: () => Promise<void>;
@@ -29,7 +29,7 @@ type ResendState = 'idle' | 'sending' | 'sent' | 'error';
 export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVerification }) => {
   const t = useTranslation();
   const [resendState, setResendState] = useState<ResendState>('idle');
-  const [resendMessage, setResendMessage] = useState<string | null>(null);
+  const [resendMessage, setResendMessage] = useState<MessageKey | null>(null);
   const modeOptions = useGameModeOptions();
 
   const onlineAvailable = user?.emailVerified === true;
@@ -41,10 +41,10 @@ export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVe
     try {
       await onResendVerification();
       setResendState('sent');
-      setResendMessage(t('home.banner.sent'));
+      setResendMessage('home.banner.sent');
     } catch (error) {
       setResendState('error');
-      setResendMessage(getAuthErrorMessage(error, t));
+      setResendMessage(getAuthErrorMessage(error));
     }
   };
 
@@ -74,7 +74,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVe
                 className={resendState === 'error' ? 'home-banner-error-text' : 'home-banner-success-text'}
                 role={resendState === 'error' ? 'alert' : 'status'}
               >
-                {resendMessage}
+                {t(resendMessage)}
               </Typography>
             )}
           </Alert>

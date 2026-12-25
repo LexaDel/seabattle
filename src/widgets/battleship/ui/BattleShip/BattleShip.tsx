@@ -9,7 +9,7 @@ import { useState } from 'react';
 
 import type { BattleShipGameView } from '../../model';
 
-import { getGameOverSummary } from '../../model';
+import { useGameOverSummary } from '../../model';
 import { GameOver } from '../GameOver';
 import { BoardSection } from './BoardSection';
 import { InfoPlayerModal } from './InfoPlayerModal';
@@ -33,10 +33,9 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
   const t = useTranslation();
   const [infoPlayerId, setInfoPlayerId] = useState<string | null>(null);
   const [showOwnShips, setShowOwnShips] = useState(true);
+  const summary = useGameOverSummary(gameView, perspectivePlayerId);
 
   if (gameView.status !== 'IN_PROGRESS') {
-    const summary = getGameOverSummary(gameView, perspectivePlayerId, t);
-
     return (
       <GameOver
         outcome={summary.outcome}

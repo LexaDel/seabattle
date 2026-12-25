@@ -2,7 +2,7 @@
 import type { FC, PointerEvent as ReactPointerEvent } from 'react';
 
 import { ShipRow } from '@/entities/ship';
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, type MessageKey } from '@/shared/i18n';
 
 import { STANDARD_PLACEMENT_FLEET, usePlacementCounts } from '../../model';
 
@@ -12,6 +12,13 @@ type PlacementTrayProps = {
   selectedShipId: number | null;
   onSelectShip: (shipId: number) => void;
   onShipPointerDown: (event: ReactPointerEvent<HTMLElement>, shipId: number) => void;
+};
+
+const SHIP_NAME_KEYS: Record<number, MessageKey> = {
+  1: 'game.ships.name1',
+  2: 'game.ships.name2',
+  3: 'game.ships.name3',
+  4: 'game.ships.name4',
 };
 
 export const Tray: FC<PlacementTrayProps> = ({
@@ -36,10 +43,8 @@ export const Tray: FC<PlacementTrayProps> = ({
         const isSelected =
           selectedShipId !== null && selectedShip?.getSize() === group.size && !placedShipIds.has(selectedShipId);
         const shipId = isSelected ? selectedShipId : availableShip?.[0];
-        const name =
-          group.size >= 1 && group.size <= 4
-            ? t(`game.ships.name${group.size}`)
-            : t('game.ships.nameN', { size: group.size });
+        const nameKey = SHIP_NAME_KEYS[group.size];
+        const name = nameKey === undefined ? t('game.ships.nameN', { size: group.size }) : t(nameKey);
 
         return (
           <ShipRow

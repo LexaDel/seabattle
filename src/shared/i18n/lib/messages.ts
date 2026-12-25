@@ -8,6 +8,22 @@ import ruProfile from '../locales/ru/profile.json';
 
 export type Messages = Record<string, string>;
 
+export type MessageKey =
+  | keyof typeof ruCommon
+  | keyof typeof ruAuth
+  | keyof typeof ruGame
+  | keyof typeof ruHome
+  | keyof typeof ruProfile;
+
+export type MessageValues = Record<string, string | number | boolean | Date | null | undefined>;
+
+export type Translate = (key: MessageKey, values?: MessageValues) => string;
+
+export interface LocalizedMessage {
+  key: MessageKey;
+  values?: MessageValues;
+}
+
 const ruMessages: Messages = { ...ruCommon, ...ruAuth, ...ruGame, ...ruHome, ...ruProfile };
 
 const loaders: Record<Locale, () => Promise<Messages>> = {
@@ -32,12 +48,7 @@ const loaders: Record<Locale, () => Promise<Messages>> = {
 };
 
 export async function loadMessages(locale: Locale): Promise<Messages> {
-  try {
-    return await loaders[locale]();
-  } catch (error) {
-    console.error('[i18n] Failed to load messages', { locale, error });
-    return ruMessages;
-  }
+  return loaders[locale]();
 }
 
 export function getFallbackMessages(): Messages {

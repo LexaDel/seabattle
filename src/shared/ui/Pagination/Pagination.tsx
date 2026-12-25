@@ -1,4 +1,4 @@
-﻿import type { FC, HTMLAttributes, ReactNode } from 'react';
+import type { FC, HTMLAttributes, ReactNode } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import clsx from 'clsx';

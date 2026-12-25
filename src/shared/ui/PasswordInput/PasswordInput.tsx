@@ -1,4 +1,4 @@
-﻿import { useTranslation } from '@/shared/i18n';
+import { useTranslation } from '@/shared/i18n';
 import clsx from 'clsx';
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 

@@ -67,7 +67,7 @@ export const AuthVerifyEmail: FC<AuthVerifyEmailProps> = ({ token, onLogin }) =>
   const errorMessage =
     rawError instanceof Error && rawError.message === 'missing-token'
       ? t('auth.verify.errorNoToken')
-      : getAuthErrorMessage(rawError, t);
+      : t(getAuthErrorMessage(rawError));
 
   return (
     <AuthNotice

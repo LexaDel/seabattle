@@ -1,6 +1,6 @@
-﻿import type { FC, FormEvent } from 'react';
+import type { FC, FormEvent } from 'react';
 
-import { useTranslation } from '@/shared/i18n';
+import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Button, Input, PasswordInput, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -26,13 +26,12 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const validationError =
-      validateDisplayName(displayName, t) ?? validateEmail(email, t) ?? validatePassword(password, t);
+    const validationError = validateDisplayName(displayName) ?? validateEmail(email) ?? validatePassword(password);
 
     if (validationError !== null) {
       setError(validationError);
@@ -40,7 +39,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
     }
 
     if (password !== confirmPassword) {
-      setError(t('auth.validation.passwordMismatch'));
+      setError('auth.validation.passwordMismatch');
       return;
     }
 
@@ -55,7 +54,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
       });
       onSuccess();
     } catch (submitError) {
-      setError(getAuthErrorMessage(submitError, t));
+      setError(getAuthErrorMessage(submitError));
     } finally {
       setSubmitting(false);
     }
@@ -66,7 +65,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
       title={t('auth.register.title')}
       subtitle={t('auth.register.subtitle')}
       onSubmit={handleSubmit}
-      error={error}
+      error={error === null ? null : t(error)}
       submitting={submitting}
       submitLabel={t('auth.register.submit')}
       submittingLabel={t('auth.register.submitting')}

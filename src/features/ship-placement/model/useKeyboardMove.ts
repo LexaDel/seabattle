@@ -1,16 +1,17 @@
+import type { LocalizedMessage } from '@/shared/i18n';
 import type { Coordinate, Row } from '@seabattle/game-core';
 import type { Dispatch, SetStateAction } from 'react';
 
 import { getCellCoordinate } from '@/entities/cell';
-import { useTranslation } from '@/shared/i18n';
 import { useState } from 'react';
 
 import type { PlacedShipInfo } from './getPlacedShipInfo';
 import type { PlacementPreview } from './getPlacementPreview';
+import type { SetPlacementStatusMessage } from './placementBoardUtils';
 
 import { getPlacedShipInfo } from './getPlacedShipInfo';
 import { movePlacedShip } from './movePlacedShip';
-import { clampCell } from './placementBoardUtils';
+import { clampCell, createPlacementStatusMessage } from './placementBoardUtils';
 
 interface KeyboardMoveState {
   info: PlacedShipInfo;
@@ -23,7 +24,7 @@ interface UseKeyboardMoveParams {
   setField: Dispatch<SetStateAction<Row[]>>;
   setSelectedShipId: Dispatch<SetStateAction<number | null>>;
   setPreviewCell: Dispatch<SetStateAction<Coordinate | null>>;
-  setStatusMessage: Dispatch<SetStateAction<string>>;
+  setStatusMessage: SetPlacementStatusMessage;
   isDragging: () => boolean;
   dragPreview: PlacementPreview | null;
 }
@@ -37,8 +38,10 @@ export function useKeyboardMove({
   isDragging,
   dragPreview,
 }: UseKeyboardMoveParams) {
-  const t = useTranslation();
   const [keyboardMove, setKeyboardMove] = useState<KeyboardMoveState | null>(null);
+  const setStatus = (next: LocalizedMessage) => {
+    setStatusMessage((prev) => createPlacementStatusMessage(prev, next));
+  };
 
   const keyboardPreview = keyboardMove
     ? movePlacedShip(field, keyboardMove.info, keyboardMove.target, keyboardMove.info.orientation).preview
@@ -58,7 +61,7 @@ export function useKeyboardMove({
     setKeyboardMove({ info, origin: { x, y }, target });
     setSelectedShipId(null);
     setPreviewCell(null);
-    setStatusMessage(t('game.placement.status.keyboardMoveStarted'));
+    setStatus({ key: 'game.placement.status.keyboardMoveStarted' });
     return target;
   };
 
@@ -85,14 +88,13 @@ export function useKeyboardMove({
     const cellLabel = getCellCoordinate(target.x, target.y);
 
     if (!result.field) {
-      const message = t('game.placement.status.cannotMoveTo', { cell: cellLabel });
-      setStatusMessage((prev) => (prev === message ? `${message}\u00A0` : message));
+      setStatus({ key: 'game.placement.status.cannotMoveTo', values: { cell: cellLabel } });
       return;
     }
 
     setField(result.field);
     setKeyboardMove(null);
-    setStatusMessage(t('game.placement.status.movedTo', { cell: cellLabel }));
+    setStatus({ key: 'game.placement.status.movedTo', values: { cell: cellLabel } });
   };
 
   const clearKeyboardMove = () => {
@@ -106,7 +108,7 @@ export function useKeyboardMove({
 
     const { origin } = keyboardMove;
     clearKeyboardMove();
-    setStatusMessage(t('game.placement.status.moveCancelled'));
+    setStatus({ key: 'game.placement.status.moveCancelled' });
     return origin;
   };
 

@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { IntlProvider } from 'react-intl';
 
 import { APP_TITLES, DEFAULT_LOCALE, isLocale, type Locale, type LocalePreference } from '../config';
@@ -12,6 +12,11 @@ export interface I18nContextValue {
   locale: Locale;
   preference: LocalePreference;
   setPreference: (preference: LocalePreference) => void;
+}
+
+interface I18nState {
+  locale: Locale;
+  messages: Messages;
 }
 
 const I18nContext = createContext<I18nContextValue | null>(null);
@@ -38,61 +43,96 @@ interface I18nProviderProps {
   initialPreference?: LocalePreference;
 }
 
-export const I18nProvider: FC<I18nProviderProps> = ({ children, initialPreference }) => {
-  const [preference, setPreferenceState] = useState<LocalePreference>(
-    () => initialPreference ?? loadLocalePreference(),
-  );
-  const [locale, setLocale] = useState<Locale>(() => {
-    const nextLocale = resolveLocale(initialPreference ?? loadLocalePreference());
-    applyDocumentLocale(nextLocale);
-    return nextLocale;
+export const I18nProvider: FC<I18nProviderProps> = ({ children, initialPreference: initialPreferenceProp }) => {
+  const [initialPreference] = useState<LocalePreference>(() => initialPreferenceProp ?? loadLocalePreference());
+  const [preference, setPreferenceState] = useState<LocalePreference>(initialPreference);
+  const initialLocale = resolveLocale(initialPreference);
+  const [state, setState] = useState<I18nState | null>(() => {
+    if (initialLocale === DEFAULT_LOCALE) {
+      applyDocumentLocale(initialLocale);
+      return { locale: initialLocale, messages: getFallbackMessages() };
+    }
+
+    return null;
   });
-  const [messages, setMessages] = useState<Messages>(() => getFallbackMessages());
+  const stateRef = useRef(state);
+  const requestRef = useRef(0);
 
-  useEffect(() => {
-    let active = true;
+  const loadLocale = useCallback((targetLocale: Locale) => {
+    const requestId = ++requestRef.current;
 
-    void loadMessages(locale)
+    void loadMessages(targetLocale)
       .then((nextMessages) => {
-        if (active) {
-          setMessages(nextMessages);
+        if (requestId !== requestRef.current) {
+          return;
         }
+
+        const nextState: I18nState = { locale: targetLocale, messages: nextMessages };
+        stateRef.current = nextState;
+        applyDocumentLocale(targetLocale);
+        setState(nextState);
       })
-      .catch((error) => {
-        console.error('[i18n] Failed to apply messages', { locale, error });
-        if (active) {
-          setMessages(getFallbackMessages());
+      .catch((error: unknown) => {
+        console.error('[i18n] Failed to apply messages', { locale: targetLocale, error });
+
+        if (requestId !== requestRef.current) {
+          return;
         }
+
+        const fallbackState: I18nState = { locale: DEFAULT_LOCALE, messages: getFallbackMessages() };
+        stateRef.current = fallbackState;
+        applyDocumentLocale(DEFAULT_LOCALE);
+        setState(fallbackState);
       });
-
-    return () => {
-      active = false;
-    };
-  }, [locale]);
-
-  const setPreference = useCallback((nextPreference: LocalePreference) => {
-    const nextLocale = resolveLocale(nextPreference);
-    saveLocalePreference(nextPreference);
-    applyDocumentLocale(nextLocale);
-    setPreferenceState(nextPreference);
-    setLocale(nextLocale);
   }, []);
 
-  const value = useMemo<I18nContextValue>(
-    () => ({ locale, preference, setPreference }),
-    [locale, preference, setPreference],
+  useEffect(() => {
+    if (stateRef.current !== null) {
+      return;
+    }
+
+    loadLocale(initialLocale);
+  }, [initialLocale, loadLocale]);
+
+  useEffect(
+    () => () => {
+      requestRef.current += 1;
+    },
+    [],
   );
 
+  const setPreference = useCallback(
+    (nextPreference: LocalePreference) => {
+      saveLocalePreference(nextPreference);
+      setPreferenceState(nextPreference);
+
+      const nextLocale = resolveLocale(nextPreference);
+
+      if (stateRef.current?.locale === nextLocale) {
+        requestRef.current += 1;
+        return;
+      }
+
+      loadLocale(nextLocale);
+    },
+    [loadLocale],
+  );
+
+  if (state === null) {
+    return <div className="i18n-loading" role="status" aria-busy="true" data-testid="i18n-loading" />;
+  }
+
+  const contextValue: I18nContextValue = { locale: state.locale, preference, setPreference };
+
   return (
-    <I18nContext.Provider value={value}>
+    <I18nContext.Provider value={contextValue}>
       <IntlProvider
-        locale={locale}
+        locale={state.locale}
         defaultLocale={DEFAULT_LOCALE}
-        messages={messages}
+        messages={state.messages}
         onError={(error) => {
           if (process.env.NODE_ENV !== 'production') {
             // Missing translations are expected during incremental migration.
-            // eslint-disable-next-line no-console
             console.warn(error.message);
           }
         }}

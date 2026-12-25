@@ -9,4 +9,4 @@ export type {
   PreparedPlacements,
   State,
 } from './model';
-export { createInitialState, getGameOverSummary, getPlayerNames } from './model';
+export { createInitialState, getPlayerNames, useGameOverSummary } from './model';

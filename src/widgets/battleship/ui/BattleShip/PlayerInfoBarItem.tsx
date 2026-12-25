@@ -1,4 +1,4 @@
-﻿import type { FC } from 'react';
+import type { FC } from 'react';
 
 import { type TurnIndicatorOwner, TurnIndicator } from '@/entities/game';
 import { useTranslation } from '@/shared/i18n';

@@ -1,8 +1,10 @@
-﻿import { ApiError } from '@/shared/api';
+import type { MessageKey } from '@/shared/i18n';
 
-const ERROR_KEYS: Record<string, string> = {
+import { API_NETWORK_ERROR_MESSAGE, ApiError } from '@/shared/api';
+
+const ERROR_KEYS: Record<string, MessageKey> = {
+  [API_NETWORK_ERROR_MESSAGE]: 'auth.error.network',
   'Could not connect to the server': 'auth.error.network',
-  'Не удалось подключиться к серверу': 'auth.error.network',
   'Email is already verified': 'auth.error.emailAlreadyVerified',
   'Invalid email or password': 'auth.error.invalidCredentials',
   'Invalid or expired password reset token': 'auth.error.invalidResetToken',
@@ -16,23 +18,23 @@ const ERROR_KEYS: Record<string, string> = {
   'Email verification is required for online play and statistics': 'auth.error.verificationRequired',
 };
 
-export function getAuthErrorMessage(error: unknown, t: (id: string) => string): string {
+export function getAuthErrorMessage(error: unknown): MessageKey {
   if (error instanceof ApiError) {
     const key = ERROR_KEYS[error.message];
     if (key !== undefined) {
-      return t(key);
+      return key;
     }
 
     if (error.status === 0) {
-      return t('auth.error.network');
+      return 'auth.error.network';
     }
 
     if (error.status >= 500) {
-      return t('auth.error.serverUnavailable');
+      return 'auth.error.serverUnavailable';
     }
 
-    return t('auth.error.generic');
+    return 'auth.error.generic';
   }
 
-  return t('auth.error.generic');
+  return 'auth.error.generic';
 }

@@ -20,5 +20,7 @@ export type {
   PlacementDragAction,
   PlacementFleetGroup,
   PlacementPreview,
+  PlacementStatusMessage,
+  SetPlacementStatusMessage,
 } from './model';
 export { Instruction, PlacementActions, PlacementBody, ShipPlacementEditor, Tray } from './ui';

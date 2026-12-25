@@ -1,5 +1,7 @@
+import type { MessageKey } from '@/shared/i18n';
 import type { PlayerGameView, RoomView } from '@seabattle/game-protocol';
 
+import { I18nTestProvider, LocaleSwitchButton } from '@/test/authTestUtils';
 import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '@/test/onlineLobbyTestUtils';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -12,7 +14,7 @@ interface LobbyMock {
   room: RoomView | null;
   gameView: PlayerGameView | null;
   restoreCode: string | null;
-  error: string | null;
+  error: MessageKey | null;
   pendingAction: 'create' | 'join' | 'ready' | 'start' | 'leave' | 'shot' | 'reconnect' | 'placement' | null;
   currentUserId: string;
   createRoom: ReturnType<typeof vi.fn>;
@@ -147,7 +149,7 @@ describe('OnlineLobbyScreen', () => {
   it('hides the start button from a guest and shows errors', () => {
     lobby.currentUserId = 'user-2';
     lobby.room = createRoomView({ players: [LOBBY_HOST, LOBBY_GUEST] });
-    lobby.error = 'Комната не найдена. Проверьте код.';
+    lobby.error = 'online.error.roomNotFound';
     render(<OnlineLobbyScreen onBack={vi.fn()} />);
 
     expect(screen.queryByRole('button', { name: 'Начать игру' })).toBeNull();
@@ -367,5 +369,51 @@ describe('OnlineLobbyScreen', () => {
     expect(screen.getByRole('heading', { name: 'Расстановка кораблей' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Отправляем…' })).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Флот готов' })).toBeNull();
+  });
+
+  it('re-renders a visible lobby error in the new locale after switching language', async () => {
+    const user = userEvent.setup();
+    lobby.error = 'online.error.invalidRoomCode';
+
+    render(
+      <I18nTestProvider>
+        <LocaleSwitchButton locale="en" />
+        <OnlineLobbyScreen onBack={vi.fn()} />
+      </I18nTestProvider>,
+    );
+
+    expect(screen.getByRole('alert').textContent).toBe('Введите код комнаты: 8 букв или цифр.');
+
+    await user.click(screen.getByRole('button', { name: 'switch-en' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Enter room code: 8 letters or digits.');
+    });
+    expect(screen.getByRole('heading', { name: 'Online game' })).toBeTruthy();
+  });
+
+  it('re-renders a visible placement error in the new locale after switching language', async () => {
+    const user = userEvent.setup();
+    lobby.room = createRoomView({
+      players: [LOBBY_HOST, LOBBY_GUEST],
+      placement: { deadline: '2099-01-01T12:02:00.000Z', readyPlayerIds: [] },
+    });
+    lobby.error = 'online.error.placementAlreadySubmitted';
+
+    render(
+      <I18nTestProvider>
+        <LocaleSwitchButton locale="en" />
+        <OnlineLobbyScreen onBack={vi.fn()} />
+      </I18nTestProvider>,
+    );
+
+    expect(screen.getByRole('alert').textContent).toBe('Флот уже подтверждён.');
+
+    await user.click(screen.getByRole('button', { name: 'switch-en' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Fleet is already confirmed.');
+    });
+    expect(screen.getByRole('heading', { name: 'Ship placement' })).toBeTruthy();
   });
 });

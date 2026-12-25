@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-import { ApiError } from '@/shared/api';
+import { API_NETWORK_ERROR_MESSAGE, ApiError } from '@/shared/api';
 import {
   AuthTestProvider,
   createDeferred,
@@ -177,9 +177,7 @@ describe('AuthProvider', () => {
 
   it('keeps tokens and exposes an error when session restore fails over the network', async () => {
     storeTokens();
-    api.getMe
-      .mockRejectedValueOnce(new ApiError('Не удалось подключиться к серверу', 0))
-      .mockResolvedValueOnce(TEST_USER);
+    api.getMe.mockRejectedValueOnce(new ApiError(API_NETWORK_ERROR_MESSAGE, 0)).mockResolvedValueOnce(TEST_USER);
 
     const { result } = renderHook(() => useAuth(), { wrapper });
 
@@ -187,7 +185,7 @@ describe('AuthProvider', () => {
       expect(result.current.status).toBe('guest');
     });
 
-    expect(result.current.restoreError).toBe('Не удалось подключиться к серверу');
+    expect(result.current.restoreError).toBe('auth.error.network');
     expect(storedTokens()).toBe(JSON.stringify(TEST_TOKENS));
 
     await act(async () => {
@@ -212,7 +210,7 @@ describe('AuthProvider', () => {
       expect(result.current.status).toBe('guest');
     });
 
-    expect(result.current.restoreError).toBe('Сервис временно недоступен. Попробуйте позже.');
+    expect(result.current.restoreError).toBe('auth.error.serverUnavailable');
     expect(storedTokens()).toBe(JSON.stringify(TEST_TOKENS));
   });
 

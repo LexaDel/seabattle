@@ -1,4 +1,5 @@
-﻿import type { PlayerFleetView, PlayerShipView } from '@seabattle/game-protocol';
+import type { MessageKey } from '@/shared/i18n';
+import type { PlayerFleetView, PlayerShipView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
@@ -11,10 +12,12 @@ export type ShipStatus = 'alive' | 'sunk';
 
 const STATUS_ORDER: ShipStatus[] = ['alive', 'sunk'];
 
-export function getShipDisplayName(size: number): string {
-  const names: Record<number, string> = { 1: '1-deck', 2: '2-deck', 3: '3-deck', 4: '4-deck' };
-  return names[size] ?? `${size}-deck`;
-}
+const SHIP_NAME_KEYS: Record<number, MessageKey> = {
+  1: 'game.ships.name1',
+  2: 'game.ships.name2',
+  3: 'game.ships.name3',
+  4: 'game.ships.name4',
+};
 
 export function getShipStatus(ship: PlayerShipView): ShipStatus {
   return ship.sunk ? 'sunk' : 'alive';
@@ -80,8 +83,8 @@ export const ShipTray: FC<ShipTrayProps> = ({ fleet, className, ariaLabel }) => 
   const isEmpty = knownCount === 0 && hiddenCount === 0;
 
   const getShipName = (size: number): string => {
-    const key = `game.ships.name${size}`;
-    if (size >= 1 && size <= 4) {
+    const key = SHIP_NAME_KEYS[size];
+    if (key !== undefined) {
       return t(key);
     }
     return t('game.ships.nameN', { size });
@@ -89,28 +92,31 @@ export const ShipTray: FC<ShipTrayProps> = ({ fleet, className, ariaLabel }) => 
 
   const statusLabel = (status: ShipStatus): string => t(status === 'alive' ? 'game.ships.alive' : 'game.ships.sunk');
 
+  const getStatusDetail = (status: ShipStatus, count: number): string =>
+    t(status === 'alive' ? 'game.ships.statusDetail.alive' : 'game.ships.statusDetail.sunk', { count });
+
   const getGroupAriaLabel = (group: ShipGroup): string => {
     const name = getShipName(group.size);
     const total = group.ships.length;
     const countWord = t('game.ships.countWord', { count: total });
     const statuses = STATUS_ORDER.filter((status) => group.counts[status] > 0);
 
-    if (statuses.length === 1) {
+    if (statuses.length === 1 && statuses[0] !== undefined) {
       return t('game.ships.groupAria', {
         name,
         count: total,
         countWord,
-        status: statusLabel(statuses[0]).toLowerCase(),
+        status: statuses[0],
       });
     }
 
-    const details = STATUS_ORDER.filter((status) => group.counts[status] > 0)
-      .map((status) =>
-        t('game.ships.statusDetail', { status: statusLabel(status).toLowerCase(), count: group.counts[status] }),
-      )
-      .join(', ');
-
-    return t('game.ships.groupAriaMixed', { name, count: total, countWord, details });
+    return t('game.ships.groupAriaMixed', {
+      name,
+      count: total,
+      countWord,
+      alive: group.counts.alive,
+      sunk: group.counts.sunk,
+    });
   };
 
   const getStatusParts = (group: ShipGroup): Array<{ status: ShipStatus; label: string }> => {
@@ -159,7 +165,7 @@ export const ShipTray: FC<ShipTrayProps> = ({ fleet, className, ariaLabel }) => 
                       <span key={part.status} className="ship-tray__status-part">
                         {index > 0 && <span className="ship-tray__separator">·</span>}
                         <span className={`ship-tray__status-text ship-tray__status-text--${part.status}`}>
-                          {parts.length === 1 ? part.label : `${part.label}: ${group.counts[part.status]}`}
+                          {parts.length === 1 ? part.label : getStatusDetail(part.status, group.counts[part.status])}
                         </span>
                       </span>
                     ))}

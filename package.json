@@ -57,6 +57,7 @@
     "playwright-core": "1.66.0"
   },
   "devDependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@playwright/test": "^1.66.0",
     "@storybook/addon-a11y": "^11.0.7",
     "@storybook/addon-essentials": "^8.6.14",
@@ -83,6 +84,7 @@
     "normalize.css": "^8.0.1",
     "oxfmt": "^0.83.0",
     "oxlint": "^1.98.0",
+    "oxc-parser": "^0.155.0",
     "postcss": "^8.5.0",
     "railway": "^3.26.0",
     "sass": "^1.109.0",

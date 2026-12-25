@@ -1,6 +1,6 @@
 import { ApiError } from '@/shared/api';
-import { renderWithAuth } from '@/test/authTestUtils';
-import { screen } from '@testing-library/react';
+import { LocaleSwitchButton, renderWithAuth } from '@/test/authTestUtils';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -91,5 +91,27 @@ describe('AuthResetPasswordForm', () => {
     await user.click(screen.getByRole('button', { name: 'Ко входу' }));
 
     expect(onLogin).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-renders a visible error in the new locale after switching language', async () => {
+    const user = userEvent.setup();
+    api.resetPassword.mockRejectedValue(new ApiError('Invalid or expired password reset token', 400));
+    renderWithAuth(
+      <>
+        <LocaleSwitchButton locale="en" />
+        <AuthResetPasswordForm token="reset-token" onSuccess={vi.fn()} onLogin={vi.fn()} />
+      </>,
+    );
+
+    await user.type(screen.getByLabelText('Новый пароль'), 'NewPassword1!');
+    await user.type(screen.getByLabelText('Повторите пароль'), 'NewPassword1!');
+    await user.click(screen.getByRole('button', { name: 'Сохранить пароль' }));
+    expect(screen.getByRole('alert').textContent).toBe('Ссылка для сброса пароля недействительна или истекла.');
+
+    await user.click(screen.getByRole('button', { name: 'switch-en' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Reset link is invalid or expired.');
+    });
   });
 });

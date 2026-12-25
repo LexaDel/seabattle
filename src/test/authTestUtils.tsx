@@ -3,7 +3,7 @@ import type { FC, ReactNode } from 'react';
 import { createQueryClient } from '@/app/lib';
 import { AuthProvider, type AuthTokens } from '@/features/auth';
 import { useAuthStore } from '@/features/auth/model/authStore';
-import { I18nProvider, type Locale } from '@/shared/i18n';
+import { I18nProvider, type Locale, useI18n } from '@/shared/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render } from '@testing-library/react';
 import { useState } from 'react';
@@ -37,6 +37,16 @@ export const STORAGE_KEY = AUTH_STORAGE_KEY;
 export const I18nTestProvider: FC<I18nTestProviderProps> = ({ children, locale = 'ru' }) => (
   <I18nProvider initialPreference={locale}>{children}</I18nProvider>
 );
+
+export const LocaleSwitchButton: FC<{ locale: Locale; label?: string }> = ({ locale, label }) => {
+  const { setPreference } = useI18n();
+
+  return (
+    <button type="button" onClick={() => setPreference(locale)}>
+      {label ?? `switch-${locale}`}
+    </button>
+  );
+};
 
 export const QueryTestProvider: FC<TestProviderProps> = ({ children }) => {
   const [queryClient] = useState(createQueryClient);
