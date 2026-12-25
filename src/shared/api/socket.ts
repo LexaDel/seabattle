@@ -24,7 +24,7 @@ export function emitWithAck<T>(socket: Socket, event: string, payload?: unknown)
   return new Promise((resolve, reject) => {
     socket.timeout(ACK_TIMEOUT_MS).emit(event, payload, (timeoutError: Error | null, response?: SocketAck<T>) => {
       if (timeoutError !== null) {
-        reject(new Error('Сервер не отвечает. Попробуйте ещё раз.'));
+        reject(new Error('Server did not respond. Please try again.'));
         return;
       }
 
@@ -33,7 +33,7 @@ export function emitWithAck<T>(socket: Socket, event: string, payload?: unknown)
         return;
       }
 
-      reject(new Error(response?.message ?? 'Не удалось выполнить действие.'));
+      reject(new Error(response?.message ?? 'Action failed.'));
     });
   });
 }

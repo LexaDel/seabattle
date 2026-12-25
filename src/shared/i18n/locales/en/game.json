@@ -187,5 +187,12 @@
   "online.error.loginRequired": "Sign in to play online.",
   "online.error.invalidRoomCode": "Enter room code: 8 letters or digits.",
   "online.restore.foundPrefix": "Found room",
-  "online.restore.foundSuffix": ". Restore the game?"
+  "online.restore.foundSuffix": ". Restore the game?",
+  "game.local.selectPlayersCount": "Select number of players",
+  "game.local.playerNamePrompt": "Enter player {n} name",
+  "game.local.startGame": "Start game",
+  "game.local.onePlayer": "1 player",
+  "game.local.onePlayerDescription": "Play against the computer",
+  "game.local.twoPlayers": "2 players",
+  "game.local.twoPlayersDescription": "Play on the same device"
 }

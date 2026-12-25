@@ -187,5 +187,12 @@
   "online.error.loginRequired": "Войдите в аккаунт, чтобы играть по сети.",
   "online.error.invalidRoomCode": "Введите код комнаты: 8 букв или цифр.",
   "online.restore.foundPrefix": "Найдена комната",
-  "online.restore.foundSuffix": ". Восстановить игру?"
+  "online.restore.foundSuffix": ". Восстановить игру?",
+  "game.local.selectPlayersCount": "Выберите количество игроков",
+  "game.local.playerNamePrompt": "Введите имя игрока {n}",
+  "game.local.startGame": "Начать игру",
+  "game.local.onePlayer": "1 игрок",
+  "game.local.onePlayerDescription": "Игра против компьютера",
+  "game.local.twoPlayers": "2 игрока",
+  "game.local.twoPlayersDescription": "Игра на одном устройстве"
 }

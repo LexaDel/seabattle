@@ -50,7 +50,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
-    throw new ApiError('Не удалось подключиться к серверу. Проверьте соединение.', 0);
+    throw new ApiError('Could not connect to the server. Check your connection.', 0);
   }
 
   let payload: ApiSuccess<T> | ApiFailure | null = null;
@@ -68,7 +68,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const message =
     payload !== null && !payload.success && typeof payload.message === 'string' && payload.message.length > 0
       ? payload.message
-      : `Ошибка сервера (${response.status})`;
+      : `Server error (${response.status})`;
 
   throw new ApiError(message, response.status);
 }
