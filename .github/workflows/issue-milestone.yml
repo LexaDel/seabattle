@@ -1,0 +1,90 @@
+name: Auto-assign milestone to issues
+
+on:
+  issues:
+    types:
+      - opened
+      - labeled
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  assign-milestone:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout release manifest
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            .release-please-manifest.json
+          sparse-checkout-cone-mode: false
+
+      - name: Assign milestone
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+
+            const manifest = JSON.parse(fs.readFileSync('.release-please-manifest.json', 'utf8'));
+            const current = manifest['.'];
+            const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(current);
+
+            if (!match) {
+              core.warning(`Unsupported version format: ${current}`);
+              return;
+            }
+
+            const major = Number(match[1]);
+            const minor = Number(match[2]);
+            const patch = Number(match[3]);
+            const nextMinor = `v${major}.${minor + 1}.0`;
+            const nextPatch = `v${major}.${minor}.${patch + 1}`;
+
+            const labels = (context.payload.issue.labels || []).map((label) => label.name);
+            const isBug = labels.includes('bug');
+            const desiredTitle = isBug ? nextPatch : nextMinor;
+
+            const { data: milestones } = await github.rest.issues.listMilestones({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              per_page: 100,
+            });
+
+            let milestone = milestones.find((item) => item.title === desiredTitle);
+
+            if (!milestone) {
+              const { data: created } = await github.rest.issues.createMilestone({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: desiredTitle,
+                state: 'open',
+                description: isBug
+                  ? 'Планируемый патч-релиз (авто-назначение для bug).'
+                  : 'Планируемый минорный релиз (авто-назначение по умолчанию).',
+              });
+              milestone = created;
+            }
+
+            const currentMilestone = context.payload.issue.milestone;
+            const autoTitles = new Set([nextMinor, nextPatch]);
+
+            // Не перезаписывать milestone, выбранный вручную (не авто-версия).
+            if (currentMilestone && !autoTitles.has(currentMilestone.title)) {
+              return;
+            }
+
+            if (currentMilestone && currentMilestone.number === milestone.number) {
+              return;
+            }
+
+            await github.rest.issues.update({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              milestone: milestone.number,
+            });
+
+            core.info(`Assigned milestone ${desiredTitle} to issue #${context.issue.number}`);
