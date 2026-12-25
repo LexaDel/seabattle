@@ -1,4 +1,11 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import type { ReactNode } from 'react';
+
+import { I18nTestProvider, LocaleSwitchButton } from '@/test/authTestUtils';
+import { fireEvent, render as rtlRender, screen, waitFor } from '@testing-library/react';
+const render = (ui: ReactNode) =>
+  rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider>,
+  });
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
@@ -70,12 +77,12 @@ describe('PlacementScreen', () => {
 
     render(<StatefulPlacementScreen />);
 
-    const firstName = screen.getByLabelText('Игрок 1') as HTMLInputElement;
+    const firstName = screen.getByLabelText('Player 1') as HTMLInputElement;
     await user.clear(firstName);
     await user.type(firstName, 'Alice');
 
-    expect((screen.getByLabelText('Игрок 1') as HTMLInputElement).value).toBe('Alice');
-    expect((screen.getByLabelText('Игрок 2') as HTMLInputElement).value).toBe('Player 2');
+    expect((screen.getByLabelText('Player 1') as HTMLInputElement).value).toBe('Alice');
+    expect((screen.getByLabelText('Player 2') as HTMLInputElement).value).toBe('Player 2');
   });
 
   it('toggles ship orientation on repeated click and announces it with direction', async () => {
@@ -815,5 +822,27 @@ describe('PlacementScreen', () => {
 
     expect(screen.getByRole('button', { name: 'Клетка Д4' }).className).toContain('ship');
     expect(screen.getByRole('status').textContent).toContain('Корабль поставлен');
+  });
+
+  it('re-renders the visible placement status in the new locale after switching language', async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <LocaleSwitchButton locale="en" />
+        <PlacementScreen players={['Player 1']} onPlayersChange={vi.fn()} onReady={vi.fn()} />
+      </>,
+    );
+
+    const shipRow = screen.getByRole('button', { name: /4-палубный/ });
+    await user.click(shipRow);
+    await user.click(shipRow);
+    expect(screen.getByRole('status').textContent).toBe('Ориентация 4-палубного корабля: вертикально');
+
+    await user.click(screen.getByRole('button', { name: 'switch-en' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe('4-deck ship orientation: vertically');
+    });
+    expect(screen.getByRole('heading', { name: 'Ship placement' })).toBeTruthy();
   });
 });

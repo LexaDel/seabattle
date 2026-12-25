@@ -1,5 +1,6 @@
 import type { FC, ReactNode } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Button, Card, Typography } from '@/shared/ui';
 
 import type { HandoffProgressItem } from '../HandoffProgressItemRow';
@@ -33,6 +34,7 @@ export const HandoffScreen: FC<HandoffScreenProps> = ({
   confirmDisabled = false,
   secondaryAction,
 }) => {
+  const t = useTranslation();
   const hasConfirm = confirmLabel !== undefined && onConfirm !== undefined;
 
   return (
@@ -49,7 +51,7 @@ export const HandoffScreen: FC<HandoffScreenProps> = ({
         </Typography>
         {timer !== undefined && <div className="handoff__timer">{timer}</div>}
         {progressItems && progressItems.length > 0 ? (
-          <div className="handoff__progress" aria-label="Прогресс подготовки">
+          <div className="handoff__progress" aria-label={t('game.handoff.progressAria')}>
             {progressItems.map((item) => (
               <HandoffProgressItemRow key={item.label} item={item} />
             ))}

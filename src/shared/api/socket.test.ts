@@ -2,7 +2,7 @@ import type { Socket } from 'socket.io-client';
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createSocket, emitWithAck } from './socket';
+import { createSocket, emitWithAck, SOCKET_DEFAULT_ERROR_MESSAGE, SOCKET_TIMEOUT_MESSAGE } from './socket';
 
 const io = vi.hoisted(() => vi.fn());
 
@@ -50,7 +50,7 @@ describe('socket API', () => {
       callback(null, { success: false });
     });
 
-    await expect(emitWithAck(socket, 'room:join')).rejects.toThrow('Не удалось выполнить действие.');
+    await expect(emitWithAck(socket, 'room:join')).rejects.toThrow(SOCKET_DEFAULT_ERROR_MESSAGE);
   });
 
   it('rejects an acknowledgement timeout', async () => {
@@ -59,7 +59,7 @@ describe('socket API', () => {
       callback(new Error('timeout'));
     });
 
-    await expect(emitWithAck(socket, 'room:create')).rejects.toThrow('Сервер не отвечает. Попробуйте ещё раз.');
+    await expect(emitWithAck(socket, 'room:create')).rejects.toThrow(SOCKET_TIMEOUT_MESSAGE);
   });
 });
 

@@ -1,6 +1,7 @@
 import type { RoomView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Button, Panel, Typography } from '@/shared/ui';
 
 import type { LobbyPendingAction } from '../../model';
@@ -28,6 +29,7 @@ export const OnlineLobbyRoom: FC<OnlineLobbyRoomProps> = ({
   onStartRoom,
   onLeaveRoom,
 }) => {
+  const t = useTranslation();
   const isBusy = pendingAction !== null;
   const disabled = !isOnline || isBusy;
   const isHost = room.players[0]?.id === currentUserId;
@@ -39,16 +41,16 @@ export const OnlineLobbyRoom: FC<OnlineLobbyRoomProps> = ({
 
   const waitingText =
     room.players.length < 2
-      ? 'Ожидаем соперника…'
+      ? t('online.room.waitingOpponent')
       : allPlayersReady
-        ? 'Оба игрока готовы.'
-        : 'Соперник в комнате. Подтвердите готовность.';
+        ? t('online.room.allReady')
+        : t('online.room.confirmReady');
 
   return (
-    <Panel className="online-lobby-room" title="Комната">
+    <Panel className="online-lobby-room" title={t('online.room.title')}>
       <div className="online-lobby-room__info">
         <Typography color="secondary">
-          Код комнаты:{' '}
+          {t('online.room.code')}{' '}
           <Typography as="strong" variant="code">
             {room.roomCode}
           </Typography>
@@ -68,17 +70,21 @@ export const OnlineLobbyRoom: FC<OnlineLobbyRoomProps> = ({
             aria-busy={isReadyPending}
             onClick={() => onReadyToggle(currentPlayer?.ready !== true)}
           >
-            {isReadyPending ? 'Сохраняем…' : currentPlayer?.ready === true ? 'Отменить готовность' : 'Я готов'}
+            {isReadyPending
+              ? t('online.room.readyPending')
+              : currentPlayer?.ready === true
+                ? t('online.room.unready')
+                : t('online.room.ready')}
           </Button>
           {isHost && (
             <Button primary disabled={disabled || !allPlayersReady} aria-busy={isStartPending} onClick={onStartRoom}>
-              {isStartPending ? 'Начинаем…' : 'Начать игру'}
+              {isStartPending ? t('online.room.startPending') : t('online.room.start')}
             </Button>
           )}
         </div>
       ) : (
         <Typography color="secondary" role="status">
-          Партия началась. Игровой экран появится в следующем шаге.
+          {t('online.room.started')}
         </Typography>
       )}
 
@@ -89,7 +95,7 @@ export const OnlineLobbyRoom: FC<OnlineLobbyRoomProps> = ({
         aria-busy={isLeavePending}
         onClick={onLeaveRoom}
       >
-        {isLeavePending ? 'Выходим…' : 'Покинуть комнату'}
+        {isLeavePending ? t('online.room.leavePending') : t('online.room.leave')}
       </Button>
     </Panel>
   );

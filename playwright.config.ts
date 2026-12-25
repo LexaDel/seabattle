@@ -12,6 +12,7 @@ export default defineConfig({
     baseURL: 'http://127.0.0.1:4173',
     colorScheme: 'light',
     deviceScaleFactor: 1,
+    locale: 'ru-RU',
     screenshot: 'only-on-failure',
     serviceWorkers: 'block',
     trace: 'on-first-retry',

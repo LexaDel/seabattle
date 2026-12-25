@@ -1,6 +1,29 @@
+import type { LocalizedMessage, MessageKey } from '@/shared/i18n';
 import type { Coordinate, Row } from '@seabattle/game-core';
+import type { Dispatch, SetStateAction } from 'react';
 
 import { CELL_STATE, ORIENTATION } from '@seabattle/game-core';
+
+export interface PlacementStatusMessage extends LocalizedMessage {
+  repeated?: boolean;
+}
+
+export type SetPlacementStatusMessage = Dispatch<SetStateAction<PlacementStatusMessage | null>>;
+
+export function createPlacementStatusMessage(
+  prev: PlacementStatusMessage | null,
+  next: LocalizedMessage,
+): PlacementStatusMessage {
+  const isSame =
+    prev !== null &&
+    prev.key === next.key &&
+    JSON.stringify(prev.values ?? null) === JSON.stringify(next.values ?? null);
+
+  return {
+    ...next,
+    repeated: isSame ? !prev.repeated : false,
+  };
+}
 
 export function cloneField(field: Row[]): Row[] {
   return field.map((row) => ({
@@ -24,13 +47,16 @@ export function toggleOrientationValue(orientation: ORIENTATION): ORIENTATION {
   return orientation === ORIENTATION.HORIZONTAL ? ORIENTATION.VERTICAL : ORIENTATION.HORIZONTAL;
 }
 
-export function getOrientationLabel(orientation: ORIENTATION): string {
-  return orientation === ORIENTATION.HORIZONTAL ? 'горизонтально' : 'вертикально';
+export function getOrientationLabel(orientation: ORIENTATION): MessageKey {
+  return orientation === ORIENTATION.HORIZONTAL
+    ? 'game.placement.orientation.horizontal'
+    : 'game.placement.orientation.vertical';
 }
 
-export function getOrientationStatus(orientation: ORIENTATION, size?: number): string {
-  const label = getOrientationLabel(orientation);
-  return size === undefined ? `Ориентация: ${label}` : `Ориентация ${size}-палубного корабля: ${label}`;
+export function getOrientationStatus(orientation: ORIENTATION, size?: number): LocalizedMessage {
+  return size === undefined
+    ? { key: 'game.placement.orientation.status', values: { orientation } }
+    : { key: 'game.placement.orientation.statusSize', values: { size, orientation } };
 }
 
 export function clampCell(field: Row[], coordinate: Coordinate): Coordinate {

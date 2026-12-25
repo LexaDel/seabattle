@@ -1,36 +1,34 @@
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const DISPLAY_NAME_REGEX = /^[a-zA-Z0-9]+(?:[ _-][a-zA-Z0-9]+)*$/;
-const PASSWORD_COMPLEXITY_REGEX = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,128}$/;
+import type { MessageKey } from '@/shared/i18n';
 
-export function validateEmail(value: string): string | null {
+export function validateEmail(value: string): MessageKey | null {
   const email = value.trim();
 
   if (email.length === 0) {
-    return 'Введите email';
+    return 'auth.validation.emailRequired';
   }
 
-  if (!EMAIL_REGEX.test(email)) {
-    return 'Введите корректный email';
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return 'auth.validation.emailInvalid';
   }
 
   return null;
 }
 
-export function validatePassword(value: string): string | null {
+export function validatePassword(value: string): MessageKey | null {
   if (value.length === 0) {
-    return 'Введите пароль';
+    return 'auth.validation.passwordRequired';
   }
 
   if (value.length < 8) {
-    return 'Пароль должен быть не короче 8 символов';
+    return 'auth.validation.passwordMin';
   }
 
   if (value.length > 128) {
-    return 'Пароль должен быть не длиннее 128 символов';
+    return 'auth.validation.passwordMax';
   }
 
-  if (!PASSWORD_COMPLEXITY_REGEX.test(value)) {
-    return 'Пароль должен содержать заглавную и строчную буквы, цифру и специальный символ';
+  if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};'":\\|,.<>/?]).{8,128}$/.test(value)) {
+    return 'auth.validation.passwordComplexity';
   }
 
   return null;
@@ -40,23 +38,23 @@ export function normalizeDisplayName(value: string): string {
   return value.trim().replace(/\s+/g, ' ');
 }
 
-export function validateDisplayName(value: string): string | null {
+export function validateDisplayName(value: string): MessageKey | null {
   const displayName = normalizeDisplayName(value);
 
   if (displayName.length === 0) {
-    return 'Введите имя игрока';
+    return 'auth.validation.displayNameRequired';
   }
 
   if (displayName.length < 3) {
-    return 'Имя должно быть не короче 3 символов';
+    return 'auth.validation.displayNameMin';
   }
 
   if (displayName.length > 30) {
-    return 'Имя должно быть не длиннее 30 символов';
+    return 'auth.validation.displayNameMax';
   }
 
-  if (!DISPLAY_NAME_REGEX.test(displayName)) {
-    return 'Имя может содержать буквы, цифры, пробелы, дефисы и подчёркивания';
+  if (!/^[a-zA-Z0-9]+(?:[ _-][a-zA-Z0-9]+)*$/.test(displayName)) {
+    return 'auth.validation.displayNameFormat';
   }
 
   return null;

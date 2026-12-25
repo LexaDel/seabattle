@@ -1,11 +1,11 @@
 import type { Preview } from '@storybook/react-webpack5';
 
-import { withAuth, withQueryClient, withRouter, withTheme } from './decorators';
+import { withAuth, withI18n, withQueryClient, withRouter, withTheme } from './decorators';
 
 import '../src/app/styles/global.scss';
 
 const preview: Preview = {
-  decorators: [withTheme, withRouter, withAuth, withQueryClient],
+  decorators: [withTheme, withI18n, withRouter, withAuth, withQueryClient],
   globalTypes: {
     theme: {
       description: 'Тема интерфейса',
@@ -19,9 +19,22 @@ const preview: Preview = {
         dynamicTitle: true,
       },
     },
+    locale: {
+      description: 'Язык интерфейса',
+      toolbar: {
+        title: 'Локаль',
+        icon: 'globe',
+        items: [
+          { value: 'ru', title: 'Русский' },
+          { value: 'en', title: 'English' },
+        ],
+        dynamicTitle: true,
+      },
+    },
   },
   initialGlobals: {
     theme: 'dark',
+    locale: 'ru',
   },
   parameters: {
     controls: {

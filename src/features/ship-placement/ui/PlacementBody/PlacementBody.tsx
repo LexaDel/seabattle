@@ -4,8 +4,10 @@ import type { FocusEvent as ReactFocusEvent } from 'react';
 import type { FC, KeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } from 'react';
 
 import { Field } from '@/entities/field';
+import { useTranslation } from '@/shared/i18n';
 
 import type { PlacementPreview } from '../../model';
+import type { PlacementStatusMessage } from '../../model/placementBoardUtils';
 
 import { Instruction } from '../Instruction';
 import { Tray } from '../Tray';
@@ -18,7 +20,7 @@ type PlacementBodyProps = {
   placedShipIds: Set<number>;
   selectedShipId: number | null;
   preview?: PlacementPreview;
-  statusMessage: string;
+  statusMessage: PlacementStatusMessage | null;
   boardRef: RefObject<HTMLDivElement | null>;
   trayRef: RefObject<HTMLDivElement | null>;
   onBoardBlur: (event: ReactFocusEvent<HTMLDivElement>) => void;
@@ -53,6 +55,8 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
   onCellPointerDown,
   onShipPointerDown,
 }) => {
+  const t = useTranslation();
+
   const handleSkipToTray = (event: ReactMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     onSkipLink();
@@ -66,13 +70,13 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
         onClick={handleSkipToTray}
         onKeyDown={onSkipLinkKeyDown}
       >
-        Перейти к расстановке кораблей
+        {t('game.placement.skipToTray')}
       </a>
       <div
         className="board placement-screen__board"
         ref={boardRef}
         role="application"
-        aria-label="Поле для расстановки кораблей"
+        aria-label={t('game.placement.boardAria')}
         aria-describedby="placement-hint"
         onBlur={onBoardBlur}
         onKeyDown={onBoardKeyDown}
@@ -92,7 +96,7 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
         id="placement-tray"
         ref={trayRef}
         tabIndex={-1}
-        aria-label="Корабли для расстановки"
+        aria-label={t('game.placement.trayAria')}
         onKeyDown={onTrayKeyDown}
       >
         <Instruction />
@@ -105,7 +109,9 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
         />
       </div>
       <p className="placement-screen__sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {statusMessage}
+        {statusMessage === null
+          ? null
+          : `${t(statusMessage.key, statusMessage.values)}${statusMessage.repeated === true ? '\u00A0' : ''}`}
       </p>
     </div>
   );

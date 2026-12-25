@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Button, Modal, Typography } from '@/shared/ui';
 import clsx from 'clsx';
 import { useId, useRef } from 'react';
@@ -10,7 +11,7 @@ import './GameOver.scss';
 
 const MEDALS: Record<GameOverOutcome, string> = {
   win: '🏆',
-  loss: '⚓',
+  loss: '💥',
   neutral: '⚓',
 };
 
@@ -31,13 +32,23 @@ export const GameOver: FC<GameOverProps> = ({
   onBack,
   backPending = false,
 }) => {
+  const t = useTranslation();
   const backButtonRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const subtitleId = useId();
 
-  const title = outcome === 'win' ? 'Победа!' : outcome === 'loss' ? 'Поражение' : 'Игра окончена';
+  const title =
+    outcome === 'win'
+      ? t('game.gameOver.win')
+      : outcome === 'loss'
+        ? t('game.gameOver.loss')
+        : t('game.gameOver.finished');
   const subtitle =
-    winner !== undefined ? `Победил ${winner}` : hasWinner ? 'Победитель неизвестен' : 'Завершён без победителя';
+    winner !== undefined
+      ? t('game.gameOver.winner', { name: winner })
+      : hasWinner
+        ? t('game.gameOver.winnerUnknown')
+        : t('game.gameOver.noWinner');
 
   return (
     <Modal
@@ -81,7 +92,7 @@ export const GameOver: FC<GameOverProps> = ({
           aria-busy={backPending || undefined}
           onClick={onBack}
         >
-          {backPending ? 'Выходим…' : 'В меню'}
+          {backPending ? t('game.gameOver.backPending') : t('game.gameOver.back')}
         </Button>
       </div>
     </Modal>

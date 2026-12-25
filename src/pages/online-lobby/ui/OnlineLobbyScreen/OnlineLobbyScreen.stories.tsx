@@ -76,7 +76,7 @@ export const Connecting: Story = {
 export const ConnectionError: Story = {
   args: {
     connectionStatus: 'error',
-    error: 'Не удалось подключиться к серверу. Проверьте соединение.',
+    error: 'online.error.connection',
   },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
@@ -102,7 +102,7 @@ export const JoinPending: Story = {
 export const JoinError: Story = {
   args: {
     roomCode: 'ZZZZ9999',
-    error: 'Комната не найдена. Проверьте код.',
+    error: 'online.error.roomNotFound',
   },
 };
 
@@ -185,6 +185,6 @@ export const PlayerOffline: Story = {
 
 export const RoomClosed: Story = {
   args: {
-    error: 'Комната закрыта.',
+    error: 'online.error.roomClosed',
   },
 };

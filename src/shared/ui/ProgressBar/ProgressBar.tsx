@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import clsx from 'clsx';
 
 import { Typography } from '../Typography';
@@ -25,10 +26,11 @@ export const ProgressBar: FC<ProgressBarProps> = ({
   className,
   ...props
 }) => {
+  const t = useTranslation();
   const safeMax = max > 0 ? max : 100;
   const clampedValue = Math.min(safeMax, Math.max(0, value));
   const percent = (clampedValue / safeMax) * 100;
-  const text = valueText ?? `${clampedValue} из ${safeMax}`;
+  const text = valueText ?? t('common.progress.value', { value: clampedValue, max: safeMax });
 
   return (
     <div

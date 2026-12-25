@@ -121,3 +121,32 @@
     color: var(--text-primary);
   }
 }
+
+.layout-user__menu-group {
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 4px;
+  padding: 8px 8px 10px;
+}
+
+.layout-user__menu-group-label {
+  padding: 0 4px;
+}
+
+.layout-user__lang-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.layout-user__menu-item--option {
+  padding: 6px 10px;
+  width: auto;
+}
+
+.layout-user__menu-item--option.is-active {
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}

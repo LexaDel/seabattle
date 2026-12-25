@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes, ReactNode } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import clsx from 'clsx';
 
 import { Typography } from '../Typography';
@@ -22,6 +23,7 @@ const RADIUS = 56;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export const WinRateRing: FC<WinRateRingProps> = ({ percent, label, valueLabel, legend, className, ...props }) => {
+  const t = useTranslation();
   const safePercent = Math.min(100, Math.max(0, percent));
   const dashOffset = CIRCUMFERENCE * (1 - safePercent / 100);
   const displayValue = valueLabel ?? `${safePercent}%`;
@@ -81,7 +83,7 @@ export const WinRateRing: FC<WinRateRingProps> = ({ percent, label, valueLabel, 
           <tr>
             <th>
               <Typography as="span" variant="small" color="secondary">
-                Значение
+                {t('common.chart.value')}
               </Typography>
             </th>
             <td>
@@ -94,7 +96,7 @@ export const WinRateRing: FC<WinRateRingProps> = ({ percent, label, valueLabel, 
             <tr key={index}>
               <th>
                 <Typography as="span" variant="small" color="secondary">
-                  Показатель {index + 1}
+                  {t('common.chart.metric', { index: index + 1 })}
                 </Typography>
               </th>
               <td>

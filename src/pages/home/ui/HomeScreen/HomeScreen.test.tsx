@@ -1,5 +1,7 @@
-﻿import { ApiError } from '@/shared/api';
-import { createDeferred, renderWithAuth } from '@/test/authTestUtils';
+﻿import type { MessageKey } from '@/shared/i18n';
+
+import { ApiError } from '@/shared/api';
+import { createDeferred, LocaleSwitchButton, renderWithAuth } from '@/test/authTestUtils';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,7 +12,7 @@ import { HomeScreen } from './HomeScreen';
 
 const defaultProps = {
   user: null as HomeUser | null,
-  restoreError: null as string | null,
+  restoreError: null as MessageKey | null,
   onModeSelect: vi.fn(),
   onResendVerification: vi.fn(async () => {}),
   onRetryRestore: vi.fn(async () => {}),
@@ -30,10 +32,10 @@ describe('HomeScreen', () => {
     expect(screen.getByRole('heading', { name: 'Играть' })).toBeTruthy();
 
     expect(screen.getByRole('button', { name: /Против компьютера/ })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Два игрока/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /На одном устройстве/ })).toBeTruthy();
     expect(screen.getByText(/Доступно после входа в аккаунт/)).toBeTruthy();
 
-    const onlineButton = screen.getByRole('button', { name: /Онлайн/ }) as HTMLButtonElement;
+    const onlineButton = screen.getByRole('button', { name: /Онлайн-игра/ }) as HTMLButtonElement;
     expect(onlineButton.disabled).toBe(true);
   });
 
@@ -52,7 +54,7 @@ describe('HomeScreen', () => {
     expect(screen.getAllByText(/Подтвердите email/).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeTruthy();
 
-    const onlineButton = screen.getByRole('button', { name: /Онлайн/ }) as HTMLButtonElement;
+    const onlineButton = screen.getByRole('button', { name: /Онлайн-игра/ }) as HTMLButtonElement;
     expect(onlineButton.disabled).toBe(true);
   });
 
@@ -62,7 +64,7 @@ describe('HomeScreen', () => {
 
     expect(screen.queryByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeNull();
 
-    const onlineButton = screen.getByRole('button', { name: /Онлайн/ }) as HTMLButtonElement;
+    const onlineButton = screen.getByRole('button', { name: /Онлайн-игра/ }) as HTMLButtonElement;
     expect(onlineButton.disabled).toBe(false);
     await user.click(onlineButton);
 
@@ -104,5 +106,26 @@ describe('HomeScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Отправить письмо ещё раз' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe('Слишком много запросов. Попробуйте позже.');
+  });
+
+  it('re-renders the resend result in the new locale after switching language', async () => {
+    const user = userEvent.setup();
+    renderWithAuth(
+      <>
+        <LocaleSwitchButton locale="en" />
+        <HomeScreen {...defaultProps} user={{ displayName: 'Alice', emailVerified: false }} />
+      </>,
+    );
+
+    await user.click(screen.getByRole('button', { name: 'Отправить письмо ещё раз' }));
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe('Письмо отправлено. Проверьте почту.');
+    });
+
+    await user.click(screen.getByRole('button', { name: 'switch-en' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('status').textContent).toBe('Email sent. Check your inbox.');
+    });
   });
 });

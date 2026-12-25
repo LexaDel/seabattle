@@ -1,3 +1,4 @@
+import { useTranslation } from '@/shared/i18n';
 import clsx from 'clsx';
 import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 
@@ -18,6 +19,7 @@ export interface PasswordInputProps extends Omit<InputHTMLAttributes<HTMLInputEl
 
 export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
   ({ className, label, error, hint, id, valid = false, disabled, ...props }, ref) => {
+    const t = useTranslation();
     const [visible, setVisible] = useState(false);
     const generatedId = useId();
     const controlId = id ?? generatedId;
@@ -47,7 +49,7 @@ export const PasswordInput = forwardRef<HTMLInputElement, PasswordInputProps>(
             type="button"
             className="ui-input-wrap__toggle"
             onClick={handleToggleVisibility}
-            aria-label={visible ? 'Скрыть пароль' : 'Показать пароль'}
+            aria-label={visible ? t('auth.password.hide') : t('auth.password.show')}
             aria-pressed={visible}
             disabled={disabled}
           >

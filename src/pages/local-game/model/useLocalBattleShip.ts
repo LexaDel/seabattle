@@ -101,7 +101,7 @@ export function useLocalBattleShip(
         applyState((previous) => ({
           ...previous,
           gameState: nextGameState,
-          message: `Ходит ${nextGameState}`,
+          message: `Turn: ${nextGameState}`,
           status: STATUS.ATTACK,
         }));
 

@@ -1,5 +1,6 @@
 import type { FC, MouseEvent, ReactNode, RefObject } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { useEscapeKey, useFocusTrap, useLockAppContainer, useModalFocus } from '@/shared/lib';
 import clsx from 'clsx';
 import { useRef } from 'react';
@@ -33,9 +34,10 @@ export const Modal: FC<ModalProps> = ({
   closeOnEscape = true,
   closeOnBackdropClick = true,
   showCloseButton = false,
-  closeButtonLabel = 'Закрыть',
+  closeButtonLabel,
   initialFocusRef,
 }) => {
+  const t = useTranslation();
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useModalFocus(dialogRef, initialFocusRef);
@@ -68,7 +70,12 @@ export const Modal: FC<ModalProps> = ({
         tabIndex={-1}
       >
         {showCloseButton && (
-          <button type="button" className="modal__close" aria-label={closeButtonLabel} onClick={onClose}>
+          <button
+            type="button"
+            className="modal__close"
+            aria-label={closeButtonLabel ?? t('common.close')}
+            onClick={onClose}
+          >
             ×
           </button>
         )}

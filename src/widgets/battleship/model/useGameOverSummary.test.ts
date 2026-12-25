@@ -1,10 +1,14 @@
 import type { RowView } from '@/entities/field';
 
+import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import type { BattleShipGameView, BattleShipPlayerView } from './types';
 
-import { getGameOverSummary } from './getGameOverSummary';
+import { useGameOverSummary } from './useGameOverSummary';
+
+const getSummary = (gameView: BattleShipGameView, perspectivePlayerId?: string) =>
+  renderHook(() => useGameOverSummary(gameView, perspectivePlayerId)).result.current;
 
 const emptyField = (): RowView[] =>
   Array.from({ length: 10 }, (_row, x) => ({
@@ -65,9 +69,9 @@ const makeLocalView = (
   enemyField,
 });
 
-describe('getGameOverSummary', () => {
+describe('useGameOverSummary', () => {
   it('shows victory relative to the online current user with real stats', () => {
-    const summary = getGameOverSummary(makeOnlineView(), 'user-1');
+    const summary = getSummary(makeOnlineView(), 'user-1');
 
     expect(summary).toEqual({
       outcome: 'win',
@@ -83,7 +87,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('shows defeat relative to the online current user', () => {
-    const summary = getGameOverSummary(makeOnlineView({ status: 'FORFEITED', winnerId: 'user-2' }), 'user-1');
+    const summary = getSummary(makeOnlineView({ status: 'FORFEITED', winnerId: 'user-2' }), 'user-1');
 
     expect(summary.outcome).toBe('loss');
     expect(summary.hasWinner).toBe(true);
@@ -97,7 +101,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('treats a terminal game without a winner as neutral, not a loss', () => {
-    const summary = getGameOverSummary(
+    const summary = getSummary(
       makeOnlineView({
         winnerId: null,
         ownField: fieldWithStates(['hit']),
@@ -123,7 +127,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('shows neutral result and winner name for an unknown online perspective', () => {
-    const summary = getGameOverSummary(makeOnlineView({ winnerId: 'user-2' }), 'user-9');
+    const summary = getSummary(makeOnlineView({ winnerId: 'user-2' }), 'user-9');
 
     expect(summary).toEqual({
       outcome: 'neutral',
@@ -134,7 +138,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('shows neutral result when online perspective is missing', () => {
-    const summary = getGameOverSummary(makeOnlineView({ winnerId: 'user-2' }));
+    const summary = getSummary(makeOnlineView({ winnerId: 'user-2' }), undefined);
 
     expect(summary.outcome).toBe('neutral');
     expect(summary.winnerName).toBe('Bob');
@@ -142,7 +146,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('uses the human player perspective for local user versus computer victory', () => {
-    const summary = getGameOverSummary(
+    const summary = getSummary(
       makeLocalView(
         [
           player({
@@ -157,6 +161,7 @@ describe('getGameOverSummary', () => {
         emptyField(),
         fieldWithStates(['hit', 'hit', 'miss']),
       ),
+      undefined,
     );
 
     expect(summary).toEqual({
@@ -173,7 +178,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('uses the human player perspective for local user versus computer defeat', () => {
-    const summary = getGameOverSummary(
+    const summary = getSummary(
       makeLocalView(
         [
           player({
@@ -188,6 +193,7 @@ describe('getGameOverSummary', () => {
         emptyField(),
         fieldWithStates(['miss']),
       ),
+      undefined,
     );
 
     expect(summary.outcome).toBe('loss');
@@ -201,7 +207,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('shows neutral result with the winner name for local user versus user', () => {
-    const summary = getGameOverSummary(
+    const summary = getSummary(
       makeLocalView(
         [
           player({ id: 'Alice', name: 'Alice', kills: 0, misses: 0 }),
@@ -209,6 +215,7 @@ describe('getGameOverSummary', () => {
         ],
         'Bob',
       ),
+      undefined,
     );
 
     expect(summary).toEqual({
@@ -220,7 +227,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('does not guess a win, loss, winner name or stats when player ids are ambiguous', () => {
-    const summary = getGameOverSummary(
+    const summary = getSummary(
       makeLocalView(
         [
           player({ id: 'computer', name: 'computer', kills: 1 }),
@@ -228,6 +235,7 @@ describe('getGameOverSummary', () => {
         ],
         'computer',
       ),
+      undefined,
     );
 
     expect(summary).toEqual({
@@ -238,7 +246,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('does not guess online outcome or stats when perspective id is duplicated', () => {
-    const summary = getGameOverSummary(
+    const summary = getSummary(
       makeOnlineView({
         winnerId: 'user-1',
         players: [
@@ -257,7 +265,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('shows zero accuracy when there were misses but no hits for local user versus computer', () => {
-    const summary = getGameOverSummary(
+    const summary = getSummary(
       makeLocalView(
         [
           player({ id: 'Alice', name: 'Alice', kills: 1, misses: 4 }),
@@ -265,6 +273,7 @@ describe('getGameOverSummary', () => {
         ],
         'Alice',
       ),
+      undefined,
     );
 
     expect(summary.stats).toEqual([
@@ -276,7 +285,7 @@ describe('getGameOverSummary', () => {
   });
 
   it('hides accuracy when there were no shots', () => {
-    const summary = getGameOverSummary(
+    const summary = getSummary(
       makeOnlineView({
         players: [player({ id: 'user-1', name: 'Alice' }), player({ id: 'user-2', name: 'Bob' })],
         enemyField: emptyField(),

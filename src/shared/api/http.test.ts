@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { ApiError, apiRequest } from './http';
+import { ApiError, API_NETWORK_ERROR_MESSAGE, apiRequest, formatServerErrorMessage } from './http';
 
 const originalApiUrl = process.env.API_URL;
 
@@ -101,7 +101,7 @@ describe('apiRequest', () => {
     } as unknown as Response);
 
     await expect(apiRequest('/broken')).rejects.toMatchObject({
-      message: 'Ошибка сервера (500)',
+      message: formatServerErrorMessage(500),
       status: 500,
     });
   });
@@ -110,7 +110,7 @@ describe('apiRequest', () => {
     fetchMock.mockResolvedValue(jsonResponse({ success: false, message: '' }, false, 400));
 
     await expect(apiRequest('/auth/register')).rejects.toMatchObject({
-      message: 'Ошибка сервера (400)',
+      message: formatServerErrorMessage(400),
       status: 400,
     });
   });
@@ -122,7 +122,7 @@ describe('apiRequest', () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error).toMatchObject({
-      message: 'Не удалось подключиться к серверу. Проверьте соединение.',
+      message: API_NETWORK_ERROR_MESSAGE,
       status: 0,
     });
   });

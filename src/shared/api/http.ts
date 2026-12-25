@@ -25,6 +25,12 @@ export class ApiError extends Error {
   }
 }
 
+export const API_NETWORK_ERROR_MESSAGE = 'Could not connect to the server. Check your connection.';
+
+export function formatServerErrorMessage(status: number): string {
+  return `Server error (${status})`;
+}
+
 const serverUrl = (process.env.API_URL ?? 'http://localhost:3001').replace(/\/$/, '');
 const apiBaseUrl = `${serverUrl}/api/v1`;
 
@@ -50,7 +56,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
-    throw new ApiError('Не удалось подключиться к серверу. Проверьте соединение.', 0);
+    throw new ApiError(API_NETWORK_ERROR_MESSAGE, 0);
   }
 
   let payload: ApiSuccess<T> | ApiFailure | null = null;
@@ -68,7 +74,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const message =
     payload !== null && !payload.success && typeof payload.message === 'string' && payload.message.length > 0
       ? payload.message
-      : `Ошибка сервера (${response.status})`;
+      : formatServerErrorMessage(response.status);
 
   throw new ApiError(message, response.status);
 }

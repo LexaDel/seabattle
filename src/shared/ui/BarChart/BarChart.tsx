@@ -1,5 +1,6 @@
 import type { FC, HTMLAttributes } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import clsx from 'clsx';
 
 import { Typography } from '../Typography';
@@ -20,6 +21,7 @@ export interface BarChartProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
 }
 
 export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, className, ...props }) => {
+  const t = useTranslation();
   const computedMax = max ?? Math.max(1, ...items.map((item) => item.value));
 
   return (
@@ -52,12 +54,12 @@ export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, className, 
           <tr>
             <th>
               <Typography as="span" variant="small" color="secondary">
-                Метка
+                {t('common.chart.label')}
               </Typography>
             </th>
             <th>
               <Typography as="span" variant="small" color="secondary">
-                Значение
+                {t('common.chart.value')}
               </Typography>
             </th>
           </tr>

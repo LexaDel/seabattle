@@ -2,5 +2,5 @@ export { collectPlayerFleetShips, createShips, listOfShip, Ship } from '@seabatt
 export type { FleetShipInfo, IShip } from '@seabattle/game-core';
 export type { PlayerFleetView, PlayerShipView } from '@seabattle/game-protocol';
 
-export { ShipRow, ShipTray, getShipDisplayName } from './ui';
+export { ShipRow, ShipTray } from './ui';
 export type { ShipRowProps, ShipStatus } from './ui';

@@ -1,6 +1,7 @@
 import type { FC } from 'react';
 
 import { AuthProvider } from '@/features/auth';
+import { I18nProvider } from '@/shared/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 
@@ -12,9 +13,11 @@ export const App: FC = () => {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <AuthProvider>
-        <AppRouter />
-      </AuthProvider>
+      <I18nProvider>
+        <AuthProvider>
+          <AppRouter />
+        </AuthProvider>
+      </I18nProvider>
     </QueryClientProvider>
   );
 };

@@ -1,0 +1,11 @@
+{
+  "profile.title": "Профиль",
+  "profile.subtitle": "Статистика",
+  "profile.playerName": "Имя игрока",
+  "profile.loading": "Загрузка статистики…",
+  "profile.retry": "Повторить",
+  "profile.empty": "Сыгранных матчей пока нет.",
+  "profile.wins": "Победы",
+  "profile.losses": "Поражения",
+  "profile.winRate": "Процент побед"
+}

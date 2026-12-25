@@ -1,6 +1,7 @@
 ﻿import type { FC } from 'react';
 
 import { useAuth } from '@/features/auth';
+import { useTranslation } from '@/shared/i18n';
 import { Typography } from '@/shared/ui';
 import { MobileMenu } from '@/widgets/mobile-menu';
 import { useState } from 'react';
@@ -15,6 +16,7 @@ import { ServerStatusIndicator } from './ServerStatusIndicator';
 import './Header.scss';
 
 export const Header: FC = () => {
+  const t = useTranslation();
   const location = useLocation();
   const navigate = useNavigate();
   const { user, restoreError, logout } = useAuth();
@@ -41,26 +43,26 @@ export const Header: FC = () => {
         <NavLink
           to={APP_PATHS.home}
           className="layout-header__brand"
-          aria-label="Морской бой - на главную"
+          aria-label={t('app.brandAria')}
           onClick={closeMenu}
         >
           <span className="layout-header__brand-anchor" aria-hidden="true">
             ⚓
           </span>
           <Typography as="span" variant="h3" weight="bold" className="layout-header__brand-text">
-            Морской бой
+            {t('app.brand')}
           </Typography>
         </NavLink>
 
         <div className="layout-header__menu">
-          <nav className="layout-header__nav" aria-label="Основная навигация">
+          <nav className="layout-header__nav" aria-label={t('nav.main')}>
             <NavLink
               to={APP_PATHS.home}
               end
               className={({ isActive }) => `layout-header__nav-link${isActive ? ' is-active' : ''}`}
             >
               <Typography as="span" variant="small" weight="medium" color="inherit">
-                Играть
+                {t('nav.play')}
               </Typography>
             </NavLink>
           </nav>
@@ -77,7 +79,7 @@ export const Header: FC = () => {
           <button
             type="button"
             className="layout-header__menu-toggle"
-            aria-label={isMenuOpen ? 'Закрыть меню' : 'Открыть меню'}
+            aria-label={t(isMenuOpen ? 'menu.close' : 'menu.open')}
             aria-expanded={isMenuOpen}
             aria-controls="mobile-menu"
             onClick={toggleMenu}

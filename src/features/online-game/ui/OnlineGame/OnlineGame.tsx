@@ -1,6 +1,7 @@
 import type { PlayerGameView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Button, Typography } from '@/shared/ui';
 import { BattleShip } from '@/widgets/battleship';
 
@@ -17,6 +18,7 @@ interface OnlineGameProps {
 }
 
 export const OnlineGame: FC<OnlineGameProps> = ({ view, currentUserId, onShot, onBack, backPending = false }) => {
+  const t = useTranslation();
   const gameView = useOnlineGameView(view, currentUserId);
   const currentPlayer = view.game.players.find((player) => player.id === currentUserId);
   const isMyTurn = view.game.currentTurnUserId === currentUserId;
@@ -25,14 +27,14 @@ export const OnlineGame: FC<OnlineGameProps> = ({ view, currentUserId, onShot, o
     <div className="online-game">
       <div className="online-game-header">
         <Button size="small" disabled={backPending} aria-busy={backPending} onClick={onBack}>
-          {backPending ? 'Выходим…' : '← На главную'}
+          {backPending ? t('online.game.backPending') : t('online.game.back')}
         </Button>
         <div className="online-game-session">
           <Typography as="span" variant="small" weight="bold" color="inherit">
-            Вы: {currentPlayer?.displayName}
+            {t('online.game.you', { name: currentPlayer?.displayName ?? '' })}
           </Typography>
           <Typography as="span" variant="small" weight="bold" color="inherit" role="status">
-            {isMyTurn ? 'Ваш ход' : 'Ход соперника'}
+            {isMyTurn ? t('online.game.yourTurn') : t('online.game.opponentTurn')}
           </Typography>
         </div>
       </div>

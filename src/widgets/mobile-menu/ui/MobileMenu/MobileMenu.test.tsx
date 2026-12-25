@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
 
+import { I18nTestProvider } from '@/test/authTestUtils';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
@@ -25,7 +26,9 @@ function renderMenu(overrides: Partial<ComponentProps<typeof MobileMenu>> = {}) 
 
   render(
     <MemoryRouter>
-      <MobileMenu {...props} />
+      <I18nTestProvider>
+        <MobileMenu {...props} />
+      </I18nTestProvider>
     </MemoryRouter>,
   );
 

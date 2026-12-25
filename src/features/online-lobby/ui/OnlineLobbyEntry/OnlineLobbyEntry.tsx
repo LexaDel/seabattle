@@ -1,5 +1,6 @@
 import type { FC, FormEvent } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Button, Input, Panel, Typography } from '@/shared/ui';
 
 import type { LobbyPendingAction } from '../../model';
@@ -23,6 +24,7 @@ export const OnlineLobbyEntry: FC<OnlineLobbyEntryProps> = ({
   onCreateRoom,
   onJoinRoom,
 }) => {
+  const t = useTranslation();
   const isBusy = pendingAction !== null;
   const disabled = !isOnline || isBusy;
   const isCreating = pendingAction === 'create';
@@ -35,20 +37,20 @@ export const OnlineLobbyEntry: FC<OnlineLobbyEntryProps> = ({
 
   return (
     <div className="online-lobby-entry">
-      <Panel title="Создать комнату" className="online-lobby-panel">
+      <Panel title={t('online.create.title')} className="online-lobby-panel">
         <Typography className="online-lobby-panel__text" color="secondary">
-          Получите код и отправьте его сопернику.
+          {t('online.create.description')}
         </Typography>
         <Button primary block disabled={disabled} aria-busy={isCreating} onClick={onCreateRoom}>
-          {isCreating ? 'Создаём…' : 'Создать комнату'}
+          {isCreating ? t('online.create.pending') : t('online.create.action')}
         </Button>
       </Panel>
 
-      <Panel title="Войти по коду" className="online-lobby-panel">
+      <Panel title={t('online.join.title')} className="online-lobby-panel">
         <form className="online-lobby-join-form" onSubmit={handleSubmit}>
           <Input
             variant="code"
-            label="Код комнаты"
+            label={t('online.join.codeLabel')}
             value={roomCode}
             maxLength={8}
             autoCapitalize="characters"
@@ -56,7 +58,7 @@ export const OnlineLobbyEntry: FC<OnlineLobbyEntryProps> = ({
             onChange={(event) => onRoomCodeChange(event.target.value)}
           />
           <Button primary block type="submit" disabled={disabled} aria-busy={isJoining}>
-            {isJoining ? 'Входим…' : 'Войти по коду'}
+            {isJoining ? t('online.join.pending') : t('online.join.action')}
           </Button>
         </form>
       </Panel>

@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Button, Panel, Typography } from '@/shared/ui';
 
 import type { LobbyPendingAction } from '../../model';
@@ -21,24 +22,25 @@ export const OnlineLobbyRestorePanel: FC<OnlineLobbyRestorePanelProps> = ({
   onReconnect,
   onDismiss,
 }) => {
+  const t = useTranslation();
   const isBusy = pendingAction !== null;
   const isReconnecting = pendingAction === 'reconnect';
 
   return (
-    <Panel className="online-lobby-restore" title="Восстановление комнаты">
+    <Panel className="online-lobby-restore" title={t('online.restore.title')}>
       <Typography role="status">
-        Найдена комната{' '}
+        {t('online.restore.foundPrefix')}{' '}
         <Typography as="strong" variant="mono" weight="bold">
           {restoreCode}
         </Typography>
-        . Восстановить игру?
+        {t('online.restore.foundSuffix')}
       </Typography>
       <div className="online-lobby-restore-actions">
         <Button primary disabled={!isOnline || isBusy} aria-busy={isReconnecting} onClick={onReconnect}>
-          {isReconnecting ? 'Восстанавливаем…' : 'Восстановить игру'}
+          {isReconnecting ? t('online.restore.pending') : t('online.restore.action')}
         </Button>
         <Button size="small" disabled={isBusy} onClick={onDismiss}>
-          Не сейчас
+          {t('online.restore.dismiss')}
         </Button>
       </div>
     </Panel>

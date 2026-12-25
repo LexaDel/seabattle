@@ -1,6 +1,8 @@
+import type { MessageKey } from '@/shared/i18n';
 import type { RoomView } from '@seabattle/game-protocol';
 import type { FC } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { PageHeader } from '@/shared/ui';
 
 import type { LobbyConnectionStatus, LobbyPendingAction } from '../../model';
@@ -16,7 +18,7 @@ export interface OnlineLobbyViewProps {
   connectionStatus: LobbyConnectionStatus;
   room: RoomView | null;
   restoreCode: string | null;
-  error: string | null;
+  error: MessageKey | null;
   pendingAction: LobbyPendingAction;
   currentUserId: string;
   roomCode: string;
@@ -49,11 +51,12 @@ export const OnlineLobbyView: FC<OnlineLobbyViewProps> = ({
   onDismissRestore,
   onRetryConnection,
 }) => {
+  const t = useTranslation();
   const isOnline = connectionStatus === 'online';
 
   return (
     <div className="online-lobby">
-      <PageHeader title="Сетевая игра" subtitle="Онлайн" />
+      <PageHeader title={t('online.title')} subtitle={t('online.subtitle')} />
 
       <OnlineLobbyConnection connectionStatus={connectionStatus} error={error} onRetry={onRetryConnection} />
 

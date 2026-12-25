@@ -24,6 +24,7 @@ import { useOnlineLobbyState } from './useOnlineLobbyState';
 export function useOnlineLobby() {
   const { user } = useAuth();
   const socketRef = useRef<Socket | null>(null);
+
   const { connectionStatus, room, gameView, restoreCode, error, pendingAction } = useOnlineLobbyState();
   const {
     getConnectionStatus,
@@ -46,7 +47,7 @@ export function useOnlineLobby() {
 
     if (tokens === null) {
       setConnectionStatus('error');
-      setError('Войдите в аккаунт, чтобы играть по сети.');
+      setError('online.error.loginRequired');
       return;
     }
 
@@ -179,7 +180,7 @@ export function useOnlineLobby() {
     const parsed = roomCodeSchema.safeParse(roomCode);
 
     if (!parsed.success) {
-      setError('Введите код комнаты: 8 букв или цифр.');
+      setError('online.error.invalidRoomCode');
       return Promise.resolve(false);
     }
 

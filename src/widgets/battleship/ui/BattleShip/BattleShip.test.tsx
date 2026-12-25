@@ -1,7 +1,9 @@
 import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
+import type { ReactNode } from 'react';
 
 import { useLocalBattleShip } from '@/pages/local-game/model/useLocalBattleShip';
+import { I18nTestProvider } from '@/test/authTestUtils';
 import {
   calculateCoordinate,
   CELL_STATE,
@@ -14,7 +16,12 @@ import {
   SIZE_FIELD,
   STEP_TIME,
 } from '@seabattle/game-core';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, screen } from '@testing-library/react';
+import { render as rtlRender } from '@testing-library/react';
+const render = (ui: ReactNode) =>
+  rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider>,
+  });
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { BattleShip } from './BattleShip';

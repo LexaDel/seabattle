@@ -92,12 +92,12 @@ describe('OnlinePlacementScreen', () => {
         players={PLAYERS}
         currentUserId="user-1"
         isOnline
-        error="Не удалось подтвердить флот."
+        error="online.error.placementAlreadySubmitted"
         onReady={vi.fn()}
       />,
     );
 
-    expect(screen.getByRole('alert').textContent).toBe('Не удалось подтвердить флот.');
+    expect(screen.getByRole('alert').textContent).toBe('Флот уже подтверждён.');
     expect(screen.getByRole('heading', { name: 'Расстановка кораблей' })).toBeTruthy();
     expect((screen.getByRole('button', { name: 'Готово' }) as HTMLButtonElement).disabled).toBe(false);
     expect(container.querySelectorAll('.cell[class*="ship-"]')).toHaveLength(20);

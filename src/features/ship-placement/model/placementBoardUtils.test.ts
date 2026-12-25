@@ -50,19 +50,25 @@ describe('placementBoardUtils', () => {
   });
 
   describe('getOrientationLabel', () => {
-    it('returns Russian labels', () => {
-      expect(getOrientationLabel(ORIENTATION.HORIZONTAL)).toBe('горизонтально');
-      expect(getOrientationLabel(ORIENTATION.VERTICAL)).toBe('вертикально');
+    it('returns localized label keys', () => {
+      expect(getOrientationLabel(ORIENTATION.HORIZONTAL)).toBe('game.placement.orientation.horizontal');
+      expect(getOrientationLabel(ORIENTATION.VERTICAL)).toBe('game.placement.orientation.vertical');
     });
   });
 
   describe('getOrientationStatus', () => {
-    it('returns generic status without size', () => {
-      expect(getOrientationStatus(ORIENTATION.HORIZONTAL)).toBe('Ориентация: горизонтально');
+    it('returns generic status message without size', () => {
+      expect(getOrientationStatus(ORIENTATION.HORIZONTAL)).toEqual({
+        key: 'game.placement.orientation.status',
+        values: { orientation: ORIENTATION.HORIZONTAL },
+      });
     });
 
-    it('returns status with ship size', () => {
-      expect(getOrientationStatus(ORIENTATION.VERTICAL, 4)).toBe('Ориентация 4-палубного корабля: вертикально');
+    it('returns status message with ship size', () => {
+      expect(getOrientationStatus(ORIENTATION.VERTICAL, 4)).toEqual({
+        key: 'game.placement.orientation.statusSize',
+        values: { size: 4, orientation: ORIENTATION.VERTICAL },
+      });
     });
   });
 

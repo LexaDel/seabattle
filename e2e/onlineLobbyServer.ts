@@ -121,6 +121,7 @@ export async function startOnlineLobbyServer(placementTimeoutMs = 60_000): Promi
       io.to(view.roomCode).emit('room:state', view);
     });
 
+    // oxlint-disable-next-line unicorn/consistent-function-scoping -- captures socket-scope state
     function startBattle(): void {
       if (placementTimeout !== null) {
         clearTimeout(placementTimeout);

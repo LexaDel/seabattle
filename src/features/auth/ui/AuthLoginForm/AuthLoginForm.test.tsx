@@ -1,5 +1,5 @@
 import { ApiError } from '@/shared/api';
-import { createDeferred, renderWithAuth, TEST_TOKENS, TEST_USER } from '@/test/authTestUtils';
+import { createDeferred, LocaleSwitchButton, renderWithAuth, TEST_TOKENS, TEST_USER } from '@/test/authTestUtils';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -144,5 +144,28 @@ describe('AuthLoginForm', () => {
 
     expect(onRegister).toHaveBeenCalledTimes(1);
     expect(onForgotPassword).toHaveBeenCalledTimes(1);
+  });
+
+  it('re-renders a visible error in the new locale after switching language', async () => {
+    const user = userEvent.setup();
+    api.login.mockRejectedValue(new ApiError('Invalid email or password', 401));
+    renderWithAuth(
+      <>
+        <LocaleSwitchButton locale="en" />
+        <AuthLoginForm onSuccess={vi.fn()} onRegister={vi.fn()} onForgotPassword={vi.fn()} />
+      </>,
+    );
+
+    await user.type(screen.getByLabelText('Email'), 'alice@example.com');
+    await user.type(screen.getByLabelText('Пароль'), 'wrong');
+    await user.click(screen.getByRole('button', { name: 'Войти' }));
+    expect(screen.getByRole('alert').textContent).toBe('Неверный email или пароль');
+
+    await user.click(screen.getByRole('button', { name: 'switch-en' }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe('Invalid email or password');
+    });
+    expect(screen.getByRole('button', { name: 'Sign in' })).toBeTruthy();
   });
 });

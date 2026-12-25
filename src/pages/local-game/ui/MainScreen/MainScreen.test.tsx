@@ -1,8 +1,15 @@
 import type { AuthUser } from '@/features/auth';
 import type { BattleShipGameView } from '@/widgets/battleship';
+import type { ReactNode } from 'react';
 
 import { APP_PATHS } from '@/app/router';
-import { render, screen } from '@testing-library/react';
+import { I18nTestProvider } from '@/test/authTestUtils';
+import { screen } from '@testing-library/react';
+import { render as rtlRender } from '@testing-library/react';
+const render = (ui: ReactNode) =>
+  rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider>,
+  });
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

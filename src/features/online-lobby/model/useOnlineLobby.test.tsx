@@ -63,7 +63,7 @@ describe('useOnlineLobby', () => {
     const { result } = renderLobby();
 
     expect(result.current.connectionStatus).toBe('error');
-    expect(result.current.error).toBe('Войдите в аккаунт, чтобы играть по сети.');
+    expect(result.current.error).toBe('online.error.loginRequired');
     expect(socketApi.createSocket).not.toHaveBeenCalled();
     expect(await result.current.createRoom()).toBe(false);
   });
@@ -82,7 +82,7 @@ describe('useOnlineLobby', () => {
       socket.fire(ROOM_EVENTS.ERROR, { message: 'Room is full' });
     });
 
-    expect(result.current.error).toBe('В комнате уже два игрока.');
+    expect(result.current.error).toBe('online.error.roomFull');
   });
 
   it('tracks a pending action and ignores a duplicate request', async () => {
@@ -145,7 +145,7 @@ describe('useOnlineLobby', () => {
 
     expect(result.current.restoreCode).toBeNull();
     expect(loadRoomCode()).toBeNull();
-    expect(result.current.error).toBe('Комната не найдена. Проверьте код.');
+    expect(result.current.error).toBe('online.error.roomNotFound');
   });
 
   it('connects and creates a room', async () => {
@@ -171,7 +171,7 @@ describe('useOnlineLobby', () => {
       expect(await result.current.joinRoom('bad')).toBe(false);
     });
 
-    expect(result.current.error).toBe('Введите код комнаты: 8 букв или цифр.');
+    expect(result.current.error).toBe('online.error.invalidRoomCode');
     expect(socketApi.emitWithAck).not.toHaveBeenCalled();
 
     const view = createRoomView({ players: [LOBBY_HOST, LOBBY_GUEST] });
@@ -216,7 +216,7 @@ describe('useOnlineLobby', () => {
       expect(await result.current.joinRoom('ABC23456')).toBe(false);
     });
 
-    expect(result.current.error).toBe('Комната не найдена. Проверьте код.');
+    expect(result.current.error).toBe('online.error.roomNotFound');
 
     act(() => {
       useOnlineLobbyStore.getState().setRoom(createRoomView());
@@ -224,7 +224,7 @@ describe('useOnlineLobby', () => {
     });
 
     expect(result.current.room).toBeNull();
-    expect(result.current.error).toBe('Создатель покинул комнату.');
+    expect(result.current.error).toBe('online.error.hostLeft');
   });
 
   it('reconnects to the current room', async () => {
@@ -255,7 +255,7 @@ describe('useOnlineLobby', () => {
     });
 
     expect(result.current.connectionStatus).toBe('error');
-    expect(result.current.error).toBe('Сессия истекла. Войдите снова.');
+    expect(result.current.error).toBe('online.error.unauthorized');
 
     act(() => {
       result.current.retryConnection();

@@ -1,5 +1,6 @@
 import type { FC, FormEvent } from 'react';
 
+import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Button, PasswordInput, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -14,11 +15,12 @@ interface AuthResetPasswordFormProps {
 }
 
 export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, onSuccess, onLogin }) => {
+  const t = useTranslation();
   const { clearSession } = useAuth();
   const { mutateAsync: savePassword } = useResetPasswordMutation(token);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -31,7 +33,7 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
     }
 
     if (password !== confirmPassword) {
-      setError('Пароли не совпадают');
+      setError('auth.validation.passwordMismatch');
       return;
     }
 
@@ -51,21 +53,21 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
 
   return (
     <AuthForm
-      title="Новый пароль"
-      subtitle="Придумайте новый пароль для входа в аккаунт."
+      title={t('auth.reset.title')}
+      subtitle={t('auth.reset.subtitle')}
       onSubmit={handleSubmit}
-      error={error}
+      error={error === null ? null : t(error)}
       submitting={submitting}
-      submitLabel="Сохранить пароль"
-      submittingLabel="Сохраняем…"
+      submitLabel={t('auth.reset.submit')}
+      submittingLabel={t('auth.reset.submitting')}
       links={
         <Button variant="link" onClick={onLogin}>
-          Ко входу
+          {t('auth.reset.backToLogin')}
         </Button>
       }
     >
       <PasswordInput
-        label="Новый пароль"
+        label={t('auth.field.passwordNew')}
         name="password"
         autoComplete="new-password"
         autoFocus
@@ -74,16 +76,14 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
       />
 
       <PasswordInput
-        label="Повторите пароль"
+        label={t('auth.field.passwordConfirm')}
         name="confirmPassword"
         autoComplete="new-password"
         value={confirmPassword}
         onChange={(event) => setConfirmPassword(event.target.value)}
       />
 
-      <Typography variant="caption">
-        Не короче 8 символов: заглавная и строчная буквы, цифра и специальный символ.
-      </Typography>
+      <Typography variant="caption">{t('auth.hint.password')}</Typography>
     </AuthForm>
   );
 };

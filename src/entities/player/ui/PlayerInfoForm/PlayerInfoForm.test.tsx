@@ -104,7 +104,7 @@ describe('PlayerInfoForm', () => {
     );
 
     expect(screen.getByText('На плаву: 8 из 10')).toBeTruthy();
-    expect(screen.getByLabelText('Неизвестные корабли соперника: 8 на плаву')).toBeTruthy();
+    expect(screen.getByLabelText('Неизвестных кораблей соперника: 8 на плаву')).toBeTruthy();
     expect(screen.getByText('Корабли соперника')).toBeTruthy();
     expect(screen.getByText('8 ×')).toBeTruthy();
     expect(screen.getByLabelText('4-палубный: 1 корабль, потоплен')).toBeTruthy();

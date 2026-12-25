@@ -255,13 +255,10 @@ describe('calculateCoordinate', () => {
     playerB.ships.set(0, new Ship(3));
     playerB.field[0].cells[0].ship = 0;
 
-    const rngA = () => 0;
-    const rngB = () => 0;
-
-    expect(calculateCoordinate(playerA, aiA, rngA)).toEqual({ x: 0, y: 0 });
+    expect(calculateCoordinate(playerA, aiA, () => 0)).toEqual({ x: 0, y: 0 });
     // B should not be affected by A's queued target steps
     expect(aiB.steps).toEqual([]);
     expect(aiB.hits).toEqual([]);
-    expect(calculateCoordinate(playerB, aiB, rngB)).toEqual({ x: 0, y: 0 });
+    expect(calculateCoordinate(playerB, aiB, () => 0)).toEqual({ x: 0, y: 0 });
   });
 });

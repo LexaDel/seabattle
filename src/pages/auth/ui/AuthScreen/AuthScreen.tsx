@@ -9,6 +9,7 @@ import {
   AuthResetPasswordForm,
   AuthVerifyEmail,
 } from '@/features/auth';
+import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -46,6 +47,7 @@ function createInitialView(mode: AuthScreenMode, token: string): AuthView {
 }
 
 export const AuthScreen: FC<AuthScreenProps> = ({ onBack, onRegister, initialMode = 'login', token = '' }) => {
+  const t = useTranslation();
   const [view, setView] = useState<AuthView>(() => createInitialView(initialMode, token));
 
   const goToLogin = () => {
@@ -56,42 +58,42 @@ export const AuthScreen: FC<AuthScreenProps> = ({ onBack, onRegister, initialMod
     switch (view.name) {
       case 'forgot-password':
         return (
-          <AuthModal label="Восстановление пароля" onClose={goToLogin}>
+          <AuthModal label={t('auth.forgot.title')} onClose={goToLogin}>
             <AuthForgotPasswordForm onSuccess={() => setView({ name: 'forgot-sent' })} onLogin={goToLogin} />
           </AuthModal>
         );
       case 'forgot-sent':
         return (
-          <AuthModal label="Письмо отправлено" onClose={goToLogin}>
+          <AuthModal label={t('auth.forgot.sentTitle')} onClose={goToLogin}>
             <AuthNotice
-              title="Письмо отправлено"
+              title={t('auth.forgot.sentTitle')}
               actions={
                 <Button primary onClick={goToLogin}>
-                  Ко входу
+                  {t('auth.forgot.backToLogin')}
                 </Button>
               }
             >
-              Если аккаунт с таким email существует, мы отправили ссылку для сброса пароля.
+              {t('auth.forgot.sentText')}
             </AuthNotice>
           </AuthModal>
         );
       case 'reset-password':
         return (
           <AuthModal
-            label={view.token.trim().length === 0 ? 'Не удалось сбросить пароль' : 'Новый пароль'}
+            label={view.token.trim().length === 0 ? t('auth.reset.invalidTitle') : t('auth.reset.title')}
             onClose={goToLogin}
           >
             {view.token.trim().length === 0 ? (
               <AuthNotice
-                title="Не удалось сбросить пароль"
+                title={t('auth.reset.invalidTitle')}
                 tone="error"
                 actions={
                   <Button primary onClick={goToLogin}>
-                    Ко входу
+                    {t('auth.reset.backToLogin')}
                   </Button>
                 }
               >
-                В ссылке нет токена для сброса пароля.
+                {t('auth.reset.invalidText')}
               </AuthNotice>
             ) : (
               <AuthResetPasswordForm
@@ -104,16 +106,16 @@ export const AuthScreen: FC<AuthScreenProps> = ({ onBack, onRegister, initialMod
         );
       case 'reset-done':
         return (
-          <AuthModal label="Пароль обновлён" onClose={goToLogin}>
+          <AuthModal label={t('auth.reset.doneTitle')} onClose={goToLogin}>
             <AuthNotice
-              title="Пароль обновлён"
+              title={t('auth.reset.doneTitle')}
               actions={
                 <Button primary onClick={goToLogin}>
-                  Войти
+                  {t('auth.verify.login')}
                 </Button>
               }
             >
-              Теперь войдите в аккаунт с новым паролем.
+              {t('auth.reset.doneText')}
             </AuthNotice>
           </AuthModal>
         );

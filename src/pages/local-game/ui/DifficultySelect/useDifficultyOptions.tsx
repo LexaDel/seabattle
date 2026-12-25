@@ -1,5 +1,7 @@
 ﻿import type { JSX } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
+
 import type { AiDifficulty } from '../../model';
 
 import { AI_DIFFICULTY, IMPLEMENTED_AI_DIFFICULTIES } from '../../model';
@@ -13,33 +15,33 @@ export interface DifficultyOption {
   isImplemented: boolean;
 }
 
-const DIFFICULTY_ITEMS: Omit<DifficultyOption, 'isImplemented'>[] = [
-  {
-    difficulty: AI_DIFFICULTY.EASY,
-    title: 'Легко',
-    description: 'ИИ стреляет случайно. Хорошо для тренировки.',
-    badge: 'Новичок',
-    icon: <span aria-hidden="true">🎯</span>,
-  },
-  {
-    difficulty: AI_DIFFICULTY.MEDIUM,
-    title: 'Средне',
-    description: 'ИИ использует вероятности. Интересный бой.',
-    badge: 'Опытный',
-    icon: <span aria-hidden="true">⚔️</span>,
-  },
-  {
-    difficulty: AI_DIFFICULTY.HARD,
-    title: 'Сложно',
-    description: 'ИИ помнит ваши ходы и адаптируется.',
-    badge: 'Адмирал',
-    icon: <span aria-hidden="true">🔥</span>,
-  },
-];
-
 export function useDifficultyOptions(): DifficultyOption[] {
-  return DIFFICULTY_ITEMS.map((item) => ({
-    ...item,
-    isImplemented: IMPLEMENTED_AI_DIFFICULTIES.includes(item.difficulty),
-  }));
+  const t = useTranslation();
+
+  return [
+    {
+      difficulty: AI_DIFFICULTY.EASY,
+      title: t('game.difficulty.easy.title'),
+      description: t('game.difficulty.easy.description'),
+      badge: t('game.difficulty.easy.badge'),
+      icon: <span aria-hidden="true">◎</span>,
+      isImplemented: IMPLEMENTED_AI_DIFFICULTIES.includes(AI_DIFFICULTY.EASY),
+    },
+    {
+      difficulty: AI_DIFFICULTY.MEDIUM,
+      title: t('game.difficulty.medium.title'),
+      description: t('game.difficulty.medium.description'),
+      badge: t('game.difficulty.medium.badge'),
+      icon: <span aria-hidden="true">◉</span>,
+      isImplemented: IMPLEMENTED_AI_DIFFICULTIES.includes(AI_DIFFICULTY.MEDIUM),
+    },
+    {
+      difficulty: AI_DIFFICULTY.HARD,
+      title: t('game.difficulty.hard.title'),
+      description: t('game.difficulty.hard.description'),
+      badge: t('game.difficulty.hard.badge'),
+      icon: <span aria-hidden="true">✹</span>,
+      isImplemented: IMPLEMENTED_AI_DIFFICULTIES.includes(AI_DIFFICULTY.HARD),
+    },
+  ];
 }

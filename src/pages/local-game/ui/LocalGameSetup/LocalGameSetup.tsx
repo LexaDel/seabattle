@@ -1,6 +1,7 @@
 import type { PreparedPlacement } from '@seabattle/game-core';
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
+import { useRichTranslation, useTranslation } from '@/shared/i18n';
 import { HandoffScreen } from '@/widgets/handoff';
 import { useState } from 'react';
 
@@ -11,6 +12,11 @@ import { LOCAL_GAME_MODE, LOCAL_GAME_SETUP_STEP } from '../../model';
 import { useLocalGameSetup } from '../../model/useLocalGameSetup';
 import { DifficultySelect } from '../DifficultySelect';
 import { PlacementScreen } from '../PlacementScreen';
+
+const richTags = {
+  active: (chunks: ReactNode) => <strong>{chunks}</strong>,
+  next: (chunks: ReactNode) => <strong>{chunks}</strong>,
+};
 
 interface LocalGameSetupProps {
   initialMode: LocalGameMode;
@@ -23,6 +29,8 @@ interface LocalGameSetupProps {
 }
 
 export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, onPlayersChange, onStartBattle }) => {
+  const t = useTranslation();
+  const rich = useRichTranslation();
   const setup = useLocalGameSetup({
     initialMode,
     onOnlineLobby: () => {},
@@ -64,25 +72,24 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
   if (setup.step === LOCAL_GAME_SETUP_STEP.PLACEMENT) {
     const isHotSeat = initialMode === LOCAL_GAME_MODE.HOT_SEAT;
     const activePlayerName = isHotSeat
-      ? (players[placingPlayerIndex] ?? `Player ${placingPlayerIndex + 1}`)
-      : (players[0] ?? 'Player 1');
-    const nextPlayerName = players[1] ?? 'Player 2';
+      ? (players[placingPlayerIndex] ?? t('game.placement.playerN', { n: placingPlayerIndex + 1 }))
+      : (players[0] ?? t('game.placement.playerN', { n: 1 }));
+    const nextPlayerName = players[1] ?? t('game.placement.playerN', { n: 2 });
 
     if (isHotSeat && showHandoff) {
       return (
         <HandoffScreen
-          title="Передайте устройство"
-          description={
-            <>
-              <strong>{activePlayerName}</strong> расставил корабли. Передайте устройство игроку{' '}
-              <strong>{nextPlayerName}</strong>.
-            </>
-          }
+          title={t('game.setup.handoff.title')}
+          description={rich('game.setup.handoff.description', {
+            activeName: activePlayerName,
+            nextName: nextPlayerName,
+            ...richTags,
+          })}
           progressItems={[
-            { label: `${activePlayerName} — флот готов`, done: true },
-            { label: `${nextPlayerName} — расстановка кораблей`, done: false },
+            { label: t('game.setup.handoff.progress.ready', { name: activePlayerName }), done: true },
+            { label: t('game.setup.handoff.progress.placing', { name: nextPlayerName }), done: false },
           ]}
-          confirmLabel={`Я ${nextPlayerName}, начать расстановку`}
+          confirmLabel={t('game.setup.handoff.confirm', { name: nextPlayerName })}
           onConfirm={() => {
             setShowHandoff(false);
             setPlacingPlayerIndex(1);

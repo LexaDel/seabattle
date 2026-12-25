@@ -1,13 +1,18 @@
-﻿import { render, screen } from '@testing-library/react';
+﻿import type { ReactNode } from 'react';
+
+import { I18nTestProvider } from '@/test/authTestUtils';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
 import { DifficultySelect } from './DifficultySelect';
 import * as optionsHook from './useDifficultyOptions';
 
+const renderSelect = (ui: ReactNode) => render(<I18nTestProvider>{ui}</I18nTestProvider>);
+
 describe('DifficultySelect', () => {
   it('renders all difficulty options', () => {
-    render(<DifficultySelect onSelect={vi.fn()} />);
+    renderSelect(<DifficultySelect onSelect={vi.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'Против компьютера' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Легко/ })).toBeTruthy();
@@ -19,7 +24,7 @@ describe('DifficultySelect', () => {
     const user = userEvent.setup();
     const onSelect = vi.fn();
 
-    render(<DifficultySelect onSelect={onSelect} />);
+    renderSelect(<DifficultySelect onSelect={onSelect} />);
 
     await user.click(screen.getByRole('button', { name: /Средне/ }));
 
@@ -31,14 +36,14 @@ describe('DifficultySelect', () => {
       {
         difficulty: 'easy',
         title: 'Легко',
-        description: 'Можно играть',
+        description: 'Лёгкий режим',
         badge: 'Новичок',
-        icon: <span aria-hidden="true">🎯</span>,
+        icon: <span aria-hidden="true">◎</span>,
         isImplemented: false,
       },
     ] as never);
 
-    render(<DifficultySelect onSelect={vi.fn()} />);
+    renderSelect(<DifficultySelect onSelect={vi.fn()} />);
 
     expect(screen.getByRole('button', { name: /В разработке/ })).toBeTruthy();
     spy.mockRestore();

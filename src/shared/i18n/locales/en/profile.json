@@ -1,0 +1,11 @@
+{
+  "profile.title": "Profile",
+  "profile.subtitle": "Statistics",
+  "profile.playerName": "Player name",
+  "profile.loading": "Loading statistics…",
+  "profile.retry": "Retry",
+  "profile.empty": "No matches played yet.",
+  "profile.wins": "Wins",
+  "profile.losses": "Losses",
+  "profile.winRate": "Win rate"
+}

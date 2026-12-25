@@ -1,57 +1,75 @@
-const ERROR_MESSAGES: Record<string, string> = {
-  Unauthorized: 'Сессия истекла. Войдите снова.',
-  'websocket error': 'Не удалось подключиться к серверу. Проверьте соединение.',
-  'xhr poll error': 'Не удалось подключиться к серверу. Проверьте соединение.',
-  'Email verification is required for online play and statistics': 'Подтвердите email, чтобы играть по сети.',
-  'Room not found': 'Комната не найдена. Проверьте код.',
-  'Room is full': 'В комнате уже два игрока.',
-  'Room is not accepting players': 'В эту комнату нельзя войти.',
-  'Room has expired': 'Срок действия комнаты истёк.',
-  'Room is closed': 'Комната закрыта.',
-  'Player already has an active game': 'У вас уже есть активная партия.',
-  'Only the room host can start the game': 'Только создатель комнаты может начать игру.',
-  'Both players must be ready': 'Оба игрока должны быть готовы.',
-  'Game needs two players': 'Дождитесь второго игрока.',
-  'Game has already started': 'Игра уже началась.',
-  'Use surrender to leave an active game': 'Во время партии выйти можно только через сдачу.',
-  'Player is not a participant of this room': 'Вы не участвуете в этой комнате.',
-  'Host left the room': 'Создатель покинул комнату.',
-  'Both players disconnected': 'Оба игрока отключились. Комната закрыта.',
-  'Reconnect window expired': 'Время на восстановление игры истекло. Комната закрыта.',
-  'Placement phase is not active': 'Сейчас нельзя подтвердить расстановку.',
-  'Placement has already been submitted': 'Флот уже подтверждён.',
-  'Fleet must contain exactly 10 ships': 'Нужно расставить весь флот из 10 кораблей.',
-  'Ships are required': 'Не удалось отправить расстановку: отсутствует список кораблей.',
-  'Ships must be an array': 'Не удалось отправить расстановку: неверный формат флота.',
-  'Ship ids must be unique': 'В расстановке есть повторяющиеся корабли.',
-  'Ship orientation must be horizontal or vertical': 'У корабля указано неверное направление.',
-  'Coordinates must be integers from 0 to 9': 'Корабль выходит за пределы поля.',
-  'Ship id must be an integer from 0 to 9': 'В расстановке указан неизвестный корабль.',
+import type { MessageKey } from '@/shared/i18n';
+
+import { API_NETWORK_ERROR_MESSAGE, SOCKET_DEFAULT_ERROR_MESSAGE, SOCKET_TIMEOUT_MESSAGE } from '@/shared/api';
+
+const KNOWN_ERROR_KEYS: Record<string, MessageKey> = {
+  [API_NETWORK_ERROR_MESSAGE]: 'online.error.connection',
+  [SOCKET_TIMEOUT_MESSAGE]: 'online.error.connection',
+  [SOCKET_DEFAULT_ERROR_MESSAGE]: 'online.error.generic',
+  Unauthorized: 'online.error.unauthorized',
+  'websocket error': 'online.error.connection',
+  'xhr poll error': 'online.error.connection',
+  'Email verification is required for online play and statistics': 'online.error.verificationRequired',
+  'Room not found': 'online.error.roomNotFound',
+  'Room is full': 'online.error.roomFull',
+  'Room is not accepting players': 'online.error.roomNotAccepting',
+  'Room has expired': 'online.error.roomExpired',
+  'Room is closed': 'online.error.roomClosed',
+  'Player already has an active game': 'online.error.activeGame',
+  'Only the room host can start the game': 'online.error.hostOnlyStart',
+  'Both players must be ready': 'online.error.bothReady',
+  'Game needs two players': 'online.error.needTwoPlayers',
+  'Game has already started': 'online.error.alreadyStarted',
+  'Use surrender to leave an active game': 'online.error.surrenderRequired',
+  'Player is not a participant of this room': 'online.error.notParticipant',
+  'Host left the room': 'online.error.hostLeft',
+  'Both players disconnected': 'online.error.bothDisconnected',
+  'Reconnect window expired': 'online.error.reconnectExpired',
+  'Placement phase is not active': 'online.error.placementNotActive',
+  'Placement has already been submitted': 'online.error.placementAlreadySubmitted',
+  'Fleet must contain exactly 10 ships': 'online.error.fleetSize',
+  'Ships are required': 'online.error.shipsRequired',
+  'Ships must be an array': 'online.error.shipsInvalid',
+  'Ship ids must be unique': 'online.error.duplicateShip',
+  'Ship orientation must be horizontal or vertical': 'online.error.invalidOrientation',
+  'Coordinates must be integers from 0 to 9': 'online.error.outOfBounds',
+  'Ship id must be an integer from 0 to 9': 'online.error.unknownShip',
 };
 
-const DYNAMIC_ERROR_MESSAGES: Array<{ pattern: RegExp; message: string }> = [
-  { pattern: /^Unknown ship id: \d+$/, message: 'В расстановке указан неизвестный корабль.' },
-  { pattern: /^Duplicate ship id: \d+$/, message: 'В расстановке есть повторяющиеся корабли.' },
+const MESSAGE_PATTERNS: { pattern: RegExp; key: MessageKey }[] = [
+  { pattern: /^Unknown ship id: \d+$/, key: 'online.error.unknownShip' },
+  { pattern: /^Duplicate ship id: \d+$/, key: 'online.error.duplicateShip' },
   {
-    pattern: /^Invalid placement for ship \d+$/,
-    message: 'Расстановка кораблей недопустима. Проверьте позиции и попробуйте снова.',
+    pattern: /^Ship \d+ must have \d+ cells? but has \d+$/,
+    key: 'online.error.invalidPlacement',
   },
+  { pattern: /^Ship \d+ \(\d+ cells\) is out of bounds at \(/, key: 'online.error.outOfBounds' },
+  { pattern: /^Ships? \d+.*(overlap|touch)/, key: 'online.error.invalidPlacement' },
+  { pattern: /^Invalid placement/, key: 'online.error.invalidPlacement' },
 ];
 
-export function getOnlineLobbyErrorMessage(error: unknown): string {
-  if (error instanceof Error && error.message.length > 0) {
-    const knownMessage = ERROR_MESSAGES[error.message];
-    if (knownMessage !== undefined) {
-      return knownMessage;
-    }
-
-    const dynamicMessage = DYNAMIC_ERROR_MESSAGES.find(({ pattern }) => pattern.test(error.message));
-    if (dynamicMessage !== undefined) {
-      return dynamicMessage.message;
-    }
-
-    return error.message;
+function getErrorKey(message: string): MessageKey | null {
+  const known = KNOWN_ERROR_KEYS[message];
+  if (known !== undefined) {
+    return known;
   }
 
-  return 'Не удалось выполнить действие. Попробуйте ещё раз.';
+  for (const { pattern, key } of MESSAGE_PATTERNS) {
+    if (pattern.test(message)) {
+      return key;
+    }
+  }
+
+  return null;
+}
+
+export function getOnlineLobbyErrorMessage(error: unknown): MessageKey {
+  if (error instanceof Error) {
+    const key = getErrorKey(error.message);
+    if (key !== null) {
+      return key;
+    }
+  }
+
+  return 'online.error.generic';
 }

@@ -1,9 +1,12 @@
 import type { Coordinate, Row } from '@seabattle/game-core';
 
+import { getCellCoordinate } from '@/entities/cell';
 import { createField, ORIENTATION, placeShip } from '@seabattle/game-core';
 import { renderHook } from '@testing-library/react';
 import { act, useState } from 'react';
 import { describe, expect, it } from 'vitest';
+
+import type { PlacementStatusMessage } from './placementBoardUtils';
 
 import { toGameOrientation } from './toGameOrientation';
 import { useKeyboardMove } from './useKeyboardMove';
@@ -19,7 +22,7 @@ function useTestKeyboardMove(initialField: Row[]) {
   const [field, setField] = useState(initialField);
   const [selectedShipId, setSelectedShipId] = useState<number | null>(null);
   const [previewCell, setPreviewCell] = useState<Coordinate | null>(null);
-  const [statusMessage, setStatusMessage] = useState('');
+  const [statusMessage, setStatusMessage] = useState<PlacementStatusMessage | null>(null);
 
   const move = useKeyboardMove({
     field,
@@ -50,7 +53,10 @@ describe('useKeyboardMove', () => {
     });
 
     expect(result.current.isKeyboardMoving).toBe(true);
-    expect(result.current.statusMessage).toContain('Корабль выбран для перемещения');
+    expect(result.current.statusMessage).toEqual({
+      key: 'game.placement.status.keyboardMoveStarted',
+      repeated: false,
+    });
     expect(result.current.keyboardPreview?.valid).toBe(true);
   });
 
@@ -84,7 +90,11 @@ describe('useKeyboardMove', () => {
     act(() => result.current.dropKeyboardMove());
 
     expect(result.current.isKeyboardMoving).toBe(false);
-    expect(result.current.statusMessage).toBe('Корабль перемещён в клетку В3');
+    expect(result.current.statusMessage).toEqual({
+      key: 'game.placement.status.movedTo',
+      values: { cell: getCellCoordinate(2, 2) },
+      repeated: false,
+    });
     expect(result.current.field[2].cells[1].ship).toBe(1);
     expect(result.current.field[1].cells[1].ship).toBe(-1);
   });
@@ -96,8 +106,26 @@ describe('useKeyboardMove', () => {
     act(() => result.current.dropKeyboardMove());
 
     expect(result.current.isKeyboardMoving).toBe(true);
-    expect(result.current.statusMessage).toContain('Нельзя переместить');
+    expect(result.current.statusMessage).toEqual({
+      key: 'game.placement.status.cannotMoveTo',
+      values: { cell: getCellCoordinate(0, 4) },
+      repeated: false,
+    });
     expect(result.current.field[1].cells[1].ship).toBe(1);
+  });
+
+  it('toggles the repeat flag when the same status is announced twice', () => {
+    const { result } = renderHook(() => useTestKeyboardMove(createFieldWithShip()));
+
+    act(() => result.current.startKeyboardMove(1, 2, -1, 2));
+    act(() => result.current.dropKeyboardMove());
+    act(() => result.current.dropKeyboardMove());
+
+    expect(result.current.statusMessage).toEqual({
+      key: 'game.placement.status.cannotMoveTo',
+      values: { cell: getCellCoordinate(0, 4) },
+      repeated: true,
+    });
   });
 
   it('cancels the move and returns the origin cell', () => {
@@ -111,7 +139,10 @@ describe('useKeyboardMove', () => {
 
     expect(origin).toEqual({ x: 1, y: 2 });
     expect(result.current.isKeyboardMoving).toBe(false);
-    expect(result.current.statusMessage).toBe('Перемещение корабля отменено');
+    expect(result.current.statusMessage).toEqual({
+      key: 'game.placement.status.moveCancelled',
+      repeated: false,
+    });
   });
 
   it('ignores move/drop when there is no active keyboard move', () => {
@@ -123,7 +154,7 @@ describe('useKeyboardMove', () => {
       expect(result.current.cancelKeyboardMove()).toBeNull();
     });
 
-    expect(result.current.statusMessage).toBe('');
+    expect(result.current.statusMessage).toBeNull();
   });
 
   it('does not start when dragging is active', () => {
@@ -132,7 +163,7 @@ describe('useKeyboardMove', () => {
       const [f, setF] = useState(field);
       const [, setSelectedShipId] = useState<number | null>(null);
       const [, setPreviewCell] = useState<Coordinate | null>(null);
-      const [statusMessage, setStatusMessage] = useState('');
+      const [statusMessage, setStatusMessage] = useState<PlacementStatusMessage | null>(null);
       const move = useKeyboardMove({
         field: f,
         setField: setF,

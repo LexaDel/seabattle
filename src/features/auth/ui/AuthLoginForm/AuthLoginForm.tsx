@@ -1,5 +1,6 @@
 import type { FC, FormEvent } from 'react';
 
+import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Button, Checkbox, Input, PasswordInput } from '@/shared/ui';
 import { useState } from 'react';
 
@@ -13,11 +14,12 @@ interface AuthLoginFormProps {
 }
 
 export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, onForgotPassword }) => {
+  const t = useTranslation();
   const { login } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<MessageKey | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
@@ -30,7 +32,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
     }
 
     if (password.length === 0) {
-      setError('Введите пароль');
+      setError('auth.validation.passwordRequired');
       return;
     }
 
@@ -49,26 +51,26 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
 
   return (
     <AuthForm
-      title="Вход"
-      subtitle="Войдите, чтобы играть по сети и видеть статистику."
+      title={t('auth.login.title')}
+      subtitle={t('auth.login.subtitle')}
       onSubmit={handleSubmit}
-      error={error}
+      error={error === null ? null : t(error)}
       submitting={submitting}
-      submitLabel="Войти"
-      submittingLabel="Входим…"
+      submitLabel={t('auth.login.submit')}
+      submittingLabel={t('auth.login.submitting')}
       links={
         <>
           <Button variant="link" onClick={onForgotPassword}>
-            Забыли пароль?
+            {t('auth.login.forgot')}
           </Button>
           <Button variant="link" onClick={onRegister}>
-            Зарегистрироваться
+            {t('auth.login.register')}
           </Button>
         </>
       }
     >
       <Input
-        label="Email"
+        label={t('auth.field.email')}
         type="email"
         name="email"
         autoComplete="email"
@@ -78,7 +80,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
       />
 
       <PasswordInput
-        label="Пароль"
+        label={t('auth.field.password')}
         name="password"
         autoComplete="current-password"
         value={password}
@@ -86,7 +88,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
       />
 
       <Checkbox
-        label="Запомнить меня"
+        label={t('auth.field.rememberMe')}
         name="rememberMe"
         checked={rememberMe}
         onChange={(event) => setRememberMe(event.target.checked)}

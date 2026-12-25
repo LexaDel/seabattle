@@ -1,3 +1,6 @@
+import { useTranslation } from '@/shared/i18n';
+import { useMemo } from 'react';
+
 import type { BattleShipGameView, BattleShipPlayerView } from './types';
 
 import { getBattleStatusStats } from './getBattleStatusStats';
@@ -63,39 +66,55 @@ const getOutcome = (
   return gameView.winnerId === perspectivePlayer.id ? 'win' : 'loss';
 };
 
-const getStats = (gameView: BattleShipGameView, perspectivePlayer: BattleShipPlayerView): GameOverStat[] => {
+const calculateStats = (
+  gameView: BattleShipGameView,
+  perspectivePlayer: BattleShipPlayerView,
+  labels: Record<'hits' | 'misses' | 'accuracy' | 'sunk', string>,
+): GameOverStat[] => {
   const statusStats = getBattleStatusStats(gameView, perspectivePlayer.id);
   const stats: GameOverStat[] = [
-    { label: 'Попаданий', value: statusStats.hits },
-    { label: 'Промахов', value: statusStats.misses },
+    { label: labels.hits, value: statusStats.hits },
+    { label: labels.misses, value: statusStats.misses },
   ];
 
   if (statusStats.accuracy !== null) {
-    stats.push({ label: 'Точность', value: `${statusStats.accuracy}%` });
+    stats.push({ label: labels.accuracy, value: `${statusStats.accuracy}%` });
   }
 
-  stats.push({ label: 'Потоплено', value: perspectivePlayer.kills });
+  stats.push({ label: labels.sunk, value: perspectivePlayer.kills });
 
   return stats;
 };
 
-export function getGameOverSummary(gameView: BattleShipGameView, perspectivePlayerId?: string): GameOverSummary {
-  const hasAmbiguousIds = hasDuplicateIds(gameView.players);
-  const perspectivePlayer = resolvePerspective(gameView, perspectivePlayerId);
-  const winner = findUniquePlayer(gameView.players, gameView.winnerId);
-  const outcome = getOutcome(gameView, perspectivePlayer, winner, hasAmbiguousIds);
-  const hasWinner = gameView.winnerId !== null;
+export function useGameOverSummary(
+  gameView: BattleShipGameView,
+  perspectivePlayerId: string | undefined,
+): GameOverSummary {
+  const t = useTranslation();
 
-  let stats: GameOverStat[] = [];
+  return useMemo<GameOverSummary>(() => {
+    const hasAmbiguousIds = hasDuplicateIds(gameView.players);
+    const perspectivePlayer = resolvePerspective(gameView, perspectivePlayerId);
+    const winner = findUniquePlayer(gameView.players, gameView.winnerId);
+    const outcome = getOutcome(gameView, perspectivePlayer, winner, hasAmbiguousIds);
+    const hasWinner = gameView.winnerId !== null;
 
-  if (perspectivePlayer !== undefined && !hasAmbiguousIds) {
-    stats = getStats(gameView, perspectivePlayer);
-  }
+    let stats: GameOverStat[] = [];
 
-  return {
-    outcome,
-    hasWinner,
-    ...(winner === undefined ? {} : { winnerName: winner.name }),
-    stats,
-  };
+    if (perspectivePlayer !== undefined && !hasAmbiguousIds) {
+      stats = calculateStats(gameView, perspectivePlayer, {
+        hits: t('game.gameOver.stat.hits'),
+        misses: t('game.gameOver.stat.misses'),
+        accuracy: t('game.gameOver.stat.accuracy'),
+        sunk: t('game.gameOver.stat.sunk'),
+      });
+    }
+
+    return {
+      outcome,
+      hasWinner,
+      ...(winner === undefined ? {} : { winnerName: winner.name }),
+      stats,
+    };
+  }, [gameView, perspectivePlayerId, t]);
 }

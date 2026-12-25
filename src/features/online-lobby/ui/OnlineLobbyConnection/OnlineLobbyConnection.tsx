@@ -1,5 +1,7 @@
+import type { MessageKey } from '@/shared/i18n';
 import type { FC } from 'react';
 
+import { useTranslation } from '@/shared/i18n';
 import { Alert, Badge, Button } from '@/shared/ui';
 
 import type { LobbyConnectionStatus } from '../../model';
@@ -8,18 +10,18 @@ import './OnlineLobbyConnection.scss';
 
 interface OnlineLobbyConnectionProps {
   connectionStatus: LobbyConnectionStatus;
-  error: string | null;
+  error: MessageKey | null;
   onRetry: () => void;
 }
 
-const STATUS_CONTENT: Record<LobbyConnectionStatus, { label: string; variant: 'win' | 'loss' | 'draw' }> = {
-  connecting: { label: 'Подключаемся к серверу…', variant: 'draw' },
-  online: { label: 'Сервер доступен', variant: 'win' },
-  error: { label: 'Нет соединения с сервером', variant: 'loss' },
-};
-
 export const OnlineLobbyConnection: FC<OnlineLobbyConnectionProps> = ({ connectionStatus, error, onRetry }) => {
-  const status = STATUS_CONTENT[connectionStatus];
+  const t = useTranslation();
+  const statusContent: Record<LobbyConnectionStatus, { label: string; variant: 'win' | 'loss' | 'draw' }> = {
+    connecting: { label: t('online.connection.connecting'), variant: 'draw' },
+    online: { label: t('online.connection.online'), variant: 'win' },
+    error: { label: t('online.connection.error'), variant: 'loss' },
+  };
+  const status = statusContent[connectionStatus];
 
   return (
     <div className="online-lobby-connection">
@@ -29,13 +31,13 @@ export const OnlineLobbyConnection: FC<OnlineLobbyConnectionProps> = ({ connecti
 
       {error !== null && (
         <Alert variant="error" className="online-lobby-error">
-          {error}
+          {t(error)}
         </Alert>
       )}
 
       {connectionStatus === 'error' && (
         <Button primary className="online-lobby-connection__retry" onClick={onRetry}>
-          Повторить подключение
+          {t('online.connection.retry')}
         </Button>
       )}
     </div>
