@@ -120,7 +120,7 @@
   }
 }
 
-@media (max-width: $breakpoint-mobile) {
+@media (width <= 1024px) {
   .layout-header__inner {
     gap: var(--space-3);
     padding: var(--space-3) var(--space-4);

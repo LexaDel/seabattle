@@ -4,6 +4,7 @@ import { useAuth } from '@/features/auth';
 import { useTranslation } from '@/shared/i18n';
 import { Typography } from '@/shared/ui';
 import { MobileMenu } from '@/widgets/mobile-menu';
+import { MainNav } from '@/widgets/navigation';
 import { useState } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 
@@ -92,7 +93,7 @@ export const Header: FC = () => {
       <MobileMenu
         isOpen={isMenuOpen}
         onClose={closeMenu}
-        homePath={APP_PATHS.home}
+        navigation={<MainNav variant="mobile" onNavigate={closeMenu} />}
         profilePath={APP_PATHS.profile}
         loginPath={APP_PATHS.login}
         isAuthPage={isAuthPage}
@@ -104,7 +105,7 @@ export const Header: FC = () => {
           void logout();
         }}
         onNavigate={(path) => {
-          navigate(path);
+          void navigate(path);
         }}
       />
     </header>

@@ -30,7 +30,7 @@ export const BottomSheet: FC<BottomSheetProps> = ({
   const titleId = useId();
 
   useModalFocus(panelRef);
-  useLockAppContainer();
+  useLockAppContainer(undefined, isOpen);
   useEscapeKey(onClose, isOpen);
   useFocusTrap(panelRef, isOpen);
 
