@@ -1,5 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
+import { expect, within } from 'storybook/test';
+
 import { Header } from './Header';
 
 const meta = {
@@ -18,6 +20,12 @@ export const Guest: Story = {
   parameters: {
     auth: { status: 'guest' },
   },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('link', { name: 'На главную' })).toBeInTheDocument();
+    await expect(canvas.getByRole('navigation', { name: 'Основная навигация' })).toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: 'Войти' })).toBeInTheDocument();
+  },
 };
 
 export const Authenticated: Story = {
@@ -30,6 +38,26 @@ export const Authenticated: Story = {
         displayName: 'Player One',
       },
     },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByRole('button', { name: 'Player One' })).toBeInTheDocument();
+  },
+};
+
+export const Light: Story = {
+  globals: {
+    theme: 'light',
+  },
+  parameters: {
+    auth: { status: 'guest' },
+  },
+};
+
+export const Mobile: Story = {
+  parameters: {
+    auth: { status: 'guest' },
+    viewport: { defaultViewport: 'mobile360' },
   },
 };
 
@@ -44,12 +72,5 @@ export const ServerUnavailable: Story = {
         },
       ],
     },
-  },
-};
-
-export const Mobile: Story = {
-  parameters: {
-    auth: { status: 'guest' },
-    viewport: { defaultViewport: 'mobile360' },
   },
 };
