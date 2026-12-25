@@ -77,12 +77,12 @@ describe('PlacementScreen', () => {
 
     render(<StatefulPlacementScreen />);
 
-    const firstName = screen.getByLabelText('Игрок 1') as HTMLInputElement;
+    const firstName = screen.getByLabelText('Player 1') as HTMLInputElement;
     await user.clear(firstName);
     await user.type(firstName, 'Alice');
 
-    expect((screen.getByLabelText('Игрок 1') as HTMLInputElement).value).toBe('Alice');
-    expect((screen.getByLabelText('Игрок 2') as HTMLInputElement).value).toBe('Player 2');
+    expect((screen.getByLabelText('Player 1') as HTMLInputElement).value).toBe('Alice');
+    expect((screen.getByLabelText('Player 2') as HTMLInputElement).value).toBe('Player 2');
   });
 
   it('toggles ship orientation on repeated click and announces it with direction', async () => {

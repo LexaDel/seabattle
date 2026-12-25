@@ -78,7 +78,7 @@ describe('MainScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
-    expect(screen.getByTestId('battle-ship').textContent).toBe('Игрок 1,computer');
+    expect(screen.getByTestId('battle-ship').textContent).toBe('Player 1,computer');
   });
 
   it('starts a two-player game', async () => {
@@ -91,18 +91,18 @@ describe('MainScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
     expect(screen.getByRole('heading', { name: 'Передайте устройство' })).toBeTruthy();
-    expect(screen.getByText('Игрок 1 — флот готов')).toBeTruthy();
-    expect(screen.getByText('Игрок 2 — расстановка кораблей')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Я Игрок 2, начать расстановку' }));
+    expect(screen.getByText('Player 1 — флот готов')).toBeTruthy();
+    expect(screen.getByText('Player 2 — расстановка кораблей')).toBeTruthy();
+    await user.click(screen.getByRole('button', { name: 'Я Player 2, начать расстановку' }));
 
     expect(screen.getByText('Расстановка кораблей')).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
     expect(screen.getByRole('heading', { name: 'Передайте устройство' })).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Я Игрок 1, мой ход' }));
+    await user.click(screen.getByRole('button', { name: 'Я Player 1, мой ход' }));
 
-    expect(screen.getByTestId('battle-ship').textContent).toBe('Игрок 1,Игрок 2');
+    expect(screen.getByTestId('battle-ship').textContent).toBe('Player 1,Player 2');
   });
 
   it('returns to the main menu from a local battle', async () => {
@@ -146,7 +146,7 @@ describe('MainScreen', () => {
     expect((screen.getByLabelText('Имя игрока') as HTMLInputElement).value).toBe('Alice');
   });
 
-  it('falls back to Игрок 1 when the profile name is blank', () => {
+  it('falls back to Player 1 when the profile name is blank', () => {
     authState.user = {
       id: 'user-1',
       email: 'alice@example.com',
@@ -155,10 +155,10 @@ describe('MainScreen', () => {
     };
     renderScreen(LOCAL_GAME_MODE.HOT_SEAT);
 
-    expect((screen.getByLabelText('Имя игрока') as HTMLInputElement).value).toBe('Игрок 1');
+    expect((screen.getByLabelText('Имя игрока') as HTMLInputElement).value).toBe('Player 1');
   });
 
-  it('falls back to Игрок 1 when the player name field is cleared', async () => {
+  it('falls back to Player 1 when the player name field is cleared', async () => {
     authState.user = {
       id: 'user-1',
       email: 'alice@example.com',
@@ -173,6 +173,6 @@ describe('MainScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
     await user.click(screen.getByRole('button', { name: 'Начать бой' }));
 
-    expect(screen.getByTestId('battle-ship').textContent).toBe('Игрок 1,computer');
+    expect(screen.getByTestId('battle-ship').textContent).toBe('Player 1,computer');
   });
 });

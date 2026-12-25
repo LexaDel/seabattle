@@ -17,7 +17,7 @@
   "game.setup.handoff.progress.placing": "{name} — расстановка кораблей",
   "game.setup.handoff.confirm": "Я {name}, начать расстановку",
   "game.placement.playerName": "Имя игрока",
-  "game.placement.playerN": "Игрок {n}",
+  "game.placement.playerN": "Player {n}",
   "game.handoff.progressAria": "Прогресс подготовки",
   "game.setup.handoff.description": "<active>{activeName}</active> расставил корабли. Передайте устройство игроку <next>{nextName}</next>.",
   "game.battle.turn": "ходит",
