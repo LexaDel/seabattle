@@ -100,5 +100,6 @@
   "game.gameOver.stat.hits": "Hits",
   "game.gameOver.stat.misses": "Misses",
   "game.gameOver.stat.accuracy": "Accuracy",
-  "game.gameOver.stat.sunk": "Sunk"
+  "game.gameOver.stat.sunk": "Sunk",
+  "game.cell.label": "Cell {coord}"
 }

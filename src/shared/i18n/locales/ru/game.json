@@ -100,5 +100,6 @@
   "game.gameOver.stat.hits": "Попаданий",
   "game.gameOver.stat.misses": "Промахов",
   "game.gameOver.stat.accuracy": "Точность",
-  "game.gameOver.stat.sunk": "Потоплено"
+  "game.gameOver.stat.sunk": "Потоплено",
+  "game.cell.label": "Клетка {coord}"
 }
