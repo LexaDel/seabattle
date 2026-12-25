@@ -81,3 +81,9 @@ export const AllIcons: Story = {
     </div>
   ),
 };
+
+export const Light: Story = {
+  globals: {
+    theme: 'light',
+  },
+};

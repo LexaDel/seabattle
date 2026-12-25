@@ -36,3 +36,10 @@ const DefaultExample = () => {
 export const Default: Story = {
   render: () => <DefaultExample />,
 };
+
+export const Light: Story = {
+  globals: {
+    theme: 'light',
+  },
+  render: () => <DefaultExample />,
+};

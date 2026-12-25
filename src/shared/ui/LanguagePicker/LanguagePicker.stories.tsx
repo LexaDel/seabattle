@@ -44,3 +44,10 @@ export const Popover: Story = {
 export const Sheet: Story = {
   render: () => <SheetExample />,
 };
+
+export const Light: Story = {
+  globals: {
+    theme: 'light',
+  },
+  render: () => <PopoverExample />,
+};

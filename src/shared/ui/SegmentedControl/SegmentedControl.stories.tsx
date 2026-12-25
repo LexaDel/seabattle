@@ -42,3 +42,10 @@ export const Default: Story = {
 export const Small: Story = {
   render: () => <SmallExample />,
 };
+
+export const Light: Story = {
+  globals: {
+    theme: 'light',
+  },
+  render: () => <DefaultExample />,
+};
