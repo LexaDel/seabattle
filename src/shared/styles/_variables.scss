@@ -7,9 +7,12 @@
 // 1. Theme-agnostic tokens
 // -----------------------------------------------------------------------------
 
-// Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 / 48 px
+// Spacing scale: 2 / 4 / 6 / 8 / 10 / 12 / 16 / 24 / 32 / 48 px
+$space-0-5: 2px;
 $space-1: 4px;
+$space-1-5: 6px;
 $space-2: 8px;
+$space-2-5: 10px;
 $space-3: 12px;
 $space-4: 16px;
 $space-5: 24px;
@@ -183,8 +186,11 @@ $ds-board-glow-light: rgb(13 148 136 / 8%);
 
 :root {
   // Spacing
+  --space-0-5: #{$space-0-5};
   --space-1: #{$space-1};
+  --space-1-5: #{$space-1-5};
   --space-2: #{$space-2};
+  --space-2-5: #{$space-2-5};
   --space-3: #{$space-3};
   --space-4: #{$space-4};
   --space-5: #{$space-5};

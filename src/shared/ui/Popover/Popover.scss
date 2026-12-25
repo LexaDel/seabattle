@@ -12,9 +12,9 @@
   cursor: pointer;
   display: inline-flex;
   font: var(--fw-medium) var(--fs-sm) / 1 var(--font-body);
-  gap: 6px;
+  gap: var(--space-1-5);
   height: 36px;
-  padding: 0 10px;
+  padding: 0 var(--space-2-5);
   transition:
     background-color var(--transition-base),
     border-color var(--transition-base),
@@ -38,9 +38,9 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-popover);
   min-width: 190px;
-  padding: 6px;
+  padding: var(--space-1-5);
   position: absolute;
-  top: calc(100% + 8px);
+  top: calc(100% + var(--space-2));
   z-index: 250;
 }
 

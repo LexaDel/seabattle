@@ -4,8 +4,8 @@
   border-radius: var(--radius-md);
   display: inline-flex;
   flex-shrink: 0;
-  gap: 2px;
-  padding: 2px;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
 }
 
 .ui-segmented-control__item {
@@ -15,7 +15,7 @@
   color: var(--text-secondary);
   cursor: pointer;
   font: var(--fw-medium) var(--fs-sm) / 1 var(--font-body);
-  padding: 6px 10px;
+  padding: var(--space-1-5) var(--space-2-5);
   transition:
     background-color var(--transition-base),
     border-color var(--transition-base),
@@ -45,10 +45,10 @@
 
 .ui-segmented-control--sm .ui-segmented-control__item {
   font-size: var(--fs-xs);
-  padding: 5px 8px;
+  padding: var(--space-1) var(--space-2);
 }
 
 .ui-segmented-control--md .ui-segmented-control__item {
   font-size: var(--fs-sm);
-  padding: 6px 10px;
+  padding: var(--space-1-5) var(--space-2-5);
 }
