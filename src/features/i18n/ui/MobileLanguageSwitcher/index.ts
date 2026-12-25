@@ -1,0 +1,1 @@
+export { MobileLanguageSwitcher } from './MobileLanguageSwitcher';
