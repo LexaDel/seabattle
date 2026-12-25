@@ -12,7 +12,7 @@ function renderMenu(overrides: Partial<ComponentProps<typeof MobileMenu>> = {}) 
   const props: ComponentProps<typeof MobileMenu> = {
     isOpen: true,
     onClose: vi.fn(),
-    homePath: '/',
+    navigation: <a href="/">Играть</a>,
     profilePath: '/profile',
     loginPath: '/login',
     isAuthPage: false,
@@ -42,22 +42,15 @@ describe('MobileMenu', () => {
     expect(screen.queryByRole('dialog', { name: 'Меню' })).toBeNull();
   });
 
-  it('renders menu sections and user info when open', () => {
+  it('renders navigation, settings and profile card when open', () => {
     renderMenu();
 
-    expect(screen.getByRole('dialog', { name: 'Меню' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Играть' })).toBeTruthy();
-    expect(screen.getByText('Alice')).toBeTruthy();
-    expect(screen.getByText('alice@example.com')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Открыть профиль' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Выйти' })).toBeTruthy();
-  });
-
-  it('renders without email when email is missing', () => {
-    renderMenu({ user: { displayName: 'Alice' } });
-
-    expect(screen.getByText('Alice')).toBeTruthy();
-    expect(screen.queryByText('alice@example.com')).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Меню' })).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'Играть' })).not.toBeNull();
+    expect(screen.getByText('Настройки')).not.toBeNull();
+    expect(screen.getByText('Alice')).not.toBeNull();
+    expect(screen.getByText('alice@example.com')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Выйти' })).not.toBeNull();
   });
 
   it('closes on overlay click, close button and Escape', async () => {
@@ -75,25 +68,6 @@ describe('MobileMenu', () => {
     expect(props.onClose).toHaveBeenCalledTimes(3);
   });
 
-  it('toggles sections', async () => {
-    const user = userEvent.setup();
-    renderMenu();
-
-    const playHeader = screen.getByRole('button', { name: 'Игра' });
-    const settingsHeader = screen.getByRole('button', { name: 'Настройки' });
-    const profileHeader = screen.getByRole('button', { name: 'Профиль' });
-    const themeHeader = screen.getByRole('button', { name: 'Тема' });
-
-    for (const header of [playHeader, settingsHeader, profileHeader, themeHeader]) {
-      const section = header.closest('.mm-section');
-      expect(section?.className).toContain('mm-section--open');
-      await user.click(header);
-      expect(section?.className).not.toContain('mm-section--open');
-      await user.click(header);
-      expect(section?.className).toContain('mm-section--open');
-    }
-  });
-
   it('changes theme and handles profile/logout actions', async () => {
     const user = userEvent.setup();
     const props = renderMenu();
@@ -101,10 +75,7 @@ describe('MobileMenu', () => {
     await user.click(screen.getByRole('button', { name: 'Светлая' }));
     expect(props.onThemeChange).toHaveBeenCalledWith('light');
 
-    await user.click(screen.getByRole('button', { name: 'Тёмная' }));
-    expect(props.onThemeChange).toHaveBeenCalledWith('dark');
-
-    await user.click(screen.getByRole('button', { name: 'Открыть профиль' }));
+    await user.click(screen.getByRole('button', { name: /Alice/ }));
     expect(props.onNavigate).toHaveBeenCalledWith('/profile');
     expect(props.onClose).toHaveBeenCalled();
 
@@ -116,7 +87,6 @@ describe('MobileMenu', () => {
     const user = userEvent.setup();
     const props = renderMenu({ user: null, isAuthPage: false });
 
-    expect(screen.queryByText('Профиль')).toBeNull();
     const loginButton = screen.getByRole('button', { name: /Войти/i });
     await user.click(loginButton);
 

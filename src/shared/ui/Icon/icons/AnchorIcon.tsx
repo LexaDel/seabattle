@@ -1,0 +1,11 @@
+import type { FC, SVGProps } from 'react';
+
+import { BaseIcon } from './BaseIcon';
+
+export const AnchorIcon: FC<SVGProps<SVGSVGElement>> = (props) => (
+  <BaseIcon {...props}>
+    <path d="M12 22V8" />
+    <path d="M5 12H2a10 10 0 0 0 20 0h-3" />
+    <circle cx="12" cy="5" r="3" />
+  </BaseIcon>
+);

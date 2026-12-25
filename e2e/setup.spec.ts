@@ -19,7 +19,7 @@ test.beforeEach(async ({ page }) => {
 test('shows game mode selection on home screen', async ({ page }) => {
   await openHome(page);
 
-  await expect(page.getByRole('heading', { name: 'Играть' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Меню' })).toBeVisible();
   await expect(page.getByRole('button', { name: /Против компьютера/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /На одном устройстве/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Онлайн/ })).toBeVisible();

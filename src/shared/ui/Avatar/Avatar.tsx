@@ -10,10 +10,13 @@ export type AvatarSize = 'sm' | 'base' | 'lg';
 
 export interface AvatarProps extends HTMLAttributes<HTMLSpanElement> {
   size?: AvatarSize;
-  children: ReactNode;
+  name?: string;
+  children?: ReactNode;
 }
 
-export const Avatar: FC<AvatarProps> = ({ size = 'base', className, children, color: _color, ...props }) => (
+export const getInitials = (name: string): string => name.trim().slice(0, 1).toUpperCase() || 'U';
+
+export const Avatar: FC<AvatarProps> = ({ size = 'base', name, className, children, color: _color, ...props }) => (
   <Typography
     as="span"
     {...props}
@@ -22,6 +25,6 @@ export const Avatar: FC<AvatarProps> = ({ size = 'base', className, children, co
     color="inherit"
     className={clsx('ui-avatar', size !== 'base' && `ui-avatar--${size}`, className)}
   >
-    {children}
+    {children ?? (name ? getInitials(name) : null)}
   </Typography>
 );

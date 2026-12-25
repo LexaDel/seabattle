@@ -14,7 +14,7 @@
   "home.mode.hotSeat.badge": "Hot-seat",
   "home.mode.online.title": "Online game",
   "home.mode.online.description": "Random opponent or play with a friend via link.",
-  "home.mode.online.badge": "Coming soon",
+  "home.mode.online.badge": "Online",
   "home.mode.hint.loginRequired": "Available after signing in",
   "home.mode.hint.verificationRequired": "Verify your email for online play"
 }

@@ -1,0 +1,11 @@
+.desktop-language-switcher__code {
+  font: var(--fw-medium) var(--fs-sm) / 1 var(--font-body);
+}
+
+.desktop-language-switcher__chevron {
+  transition: transform var(--transition-base);
+}
+
+.desktop-language-switcher__trigger[aria-expanded='true'] .desktop-language-switcher__chevron {
+  transform: rotate(180deg);
+}

@@ -1,0 +1,19 @@
+.main-nav {
+  display: flex;
+  gap: var(--space-0-5);
+}
+
+.main-nav--desktop {
+  align-items: center;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+.main-nav--mobile {
+  flex-direction: column;
+}

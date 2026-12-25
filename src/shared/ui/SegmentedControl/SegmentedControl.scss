@@ -1,0 +1,54 @@
+.ui-segmented-control {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  display: inline-flex;
+  flex-shrink: 0;
+  gap: var(--space-0-5);
+  padding: var(--space-0-5);
+}
+
+.ui-segmented-control__item {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: var(--fw-medium) var(--fs-sm) / 1 var(--font-body);
+  padding: var(--space-1-5) var(--space-2-5);
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base),
+    color var(--transition-base);
+  white-space: nowrap;
+
+  &:hover:not(:disabled) {
+    color: var(--text-primary);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-blue-fg);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+}
+
+.ui-segmented-control__item--active {
+  background: var(--tint-win);
+  border-color: var(--tint-win-b);
+  color: var(--text-primary);
+}
+
+.ui-segmented-control--sm .ui-segmented-control__item {
+  font-size: var(--fs-xs);
+  padding: var(--space-1) var(--space-2);
+}
+
+.ui-segmented-control--md .ui-segmented-control__item {
+  font-size: var(--fs-sm);
+  padding: var(--space-1-5) var(--space-2-5);
+}

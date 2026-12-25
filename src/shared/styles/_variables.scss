@@ -7,9 +7,12 @@
 // 1. Theme-agnostic tokens
 // -----------------------------------------------------------------------------
 
-// Spacing scale: 4 / 8 / 12 / 16 / 24 / 32 / 48 px
+// Spacing scale: 2 / 4 / 6 / 8 / 10 / 12 / 16 / 24 / 32 / 48 px
+$space-0-5: 2px;
 $space-1: 4px;
+$space-1-5: 6px;
 $space-2: 8px;
+$space-2-5: 10px;
 $space-3: 12px;
 $space-4: 16px;
 $space-5: 24px;
@@ -124,6 +127,8 @@ $ds-tint-loss-b: rgb(251 113 133 / 35%);
 $ds-shadow-focus: 0 0 0 4px rgb(45 212 191 / 15%);
 $ds-shadow-error: 0 0 0 4px rgb(251 113 133 / 15%);
 $ds-shadow-panel: none;
+$ds-shadow-drawer: -8px 0 32px rgb(0 0 0 / 45%);
+$ds-shadow-popover: 0 8px 24px rgb(0 0 0 / 35%);
 $ds-board-border: rgb(45 212 191 / 45%);
 $ds-board-glow: rgb(45 212 191 / 8%);
 
@@ -154,7 +159,7 @@ $ds-hit-glow-light: rgb(190 18 60 / 35%);
 $ds-miss-light: #6b7a8c;
 $ds-text-primary-light: #0a1628;
 $ds-text-secondary-light: #4a5a6e;
-$ds-text-muted-light: #6b7a8c;
+$ds-text-muted-light: #5f6e80;
 $ds-line-light: #d4dce8;
 $ds-line-hover-light: #9cb3cc;
 $ds-accent-cyan-fg-light: #0d9488;
@@ -170,6 +175,8 @@ $ds-shadow-focus-light: 0 0 0 4px rgb(20 184 166 / 20%);
 $ds-shadow-error-light: 0 0 0 4px rgb(190 18 60 / 15%);
 $ds-shadow-panel-light: 0 1px 2px rgb(10 22 40 / 4%),
   0 1px 3px rgb(10 22 40 / 6%);
+$ds-shadow-drawer-light: -8px 0 32px rgb(10 22 40 / 12%);
+$ds-shadow-popover-light: 0 8px 24px rgb(10 22 40 / 12%);
 $ds-board-border-light: rgb(13 148 136 / 45%);
 $ds-board-glow-light: rgb(13 148 136 / 8%);
 
@@ -179,8 +186,11 @@ $ds-board-glow-light: rgb(13 148 136 / 8%);
 
 :root {
   // Spacing
+  --space-0-5: #{$space-0-5};
   --space-1: #{$space-1};
+  --space-1-5: #{$space-1-5};
   --space-2: #{$space-2};
+  --space-2-5: #{$space-2-5};
   --space-3: #{$space-3};
   --space-4: #{$space-4};
   --space-5: #{$space-5};
@@ -273,6 +283,8 @@ $ds-board-glow-light: rgb(13 148 136 / 8%);
   --shadow-focus: #{$ds-shadow-focus};
   --shadow-error: #{$ds-shadow-error};
   --shadow-panel: #{$ds-shadow-panel};
+  --shadow-drawer: #{$ds-shadow-drawer};
+  --shadow-popover: #{$ds-shadow-popover};
   --board-border: #{$ds-board-border};
   --board-glow: #{$ds-board-glow};
 }
@@ -316,6 +328,8 @@ $ds-board-glow-light: rgb(13 148 136 / 8%);
   --shadow-focus: #{$ds-shadow-focus-light};
   --shadow-error: #{$ds-shadow-error-light};
   --shadow-panel: #{$ds-shadow-panel-light};
+  --shadow-drawer: #{$ds-shadow-drawer-light};
+  --shadow-popover: #{$ds-shadow-popover-light};
   --board-border: #{$ds-board-border-light};
   --board-glow: #{$ds-board-glow-light};
 }

@@ -10,7 +10,6 @@ test('shows the display name and profile statistics', async ({ page }) => {
   await openHome(page);
 
   await page.getByRole('button', { name: ONLINE_HOST.displayName }).click();
-  await page.getByRole('menuitem', { name: 'Профиль' }).click();
 
   await expect(page.getByRole('heading', { name: 'Профиль' })).toBeVisible();
   await expect(page.getByRole('main').getByText('Alice')).toBeVisible();
