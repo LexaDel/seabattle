@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.8.0](https://github.com/LexaDel/seabattle/compare/v0.7.6...v0.8.0) (2026-12-25)
+
+
+### Features
+
+* **i18n:** Интернационализация интерфейса и английский язык ([#99](https://github.com/LexaDel/seabattle/issues/99)) ([c7446c7](https://github.com/LexaDel/seabattle/commit/c7446c7a587190f7dfe991737b898c61cf63cf58))
+
 ## [0.7.6](https://github.com/LexaDel/seabattle/compare/v0.7.5...v0.7.6) (2026-12-24)
 
 
