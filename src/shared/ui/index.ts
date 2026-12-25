@@ -32,6 +32,8 @@ export { Pagination, PaginationItem } from './Pagination';
 export type { PaginationItemProps, PaginationProps } from './Pagination';
 export { Panel } from './Panel';
 export type { PanelProps } from './Panel';
+export { Popover } from './Popover';
+export type { PopoverAlign, PopoverProps } from './Popover';
 export { ProgressBar } from './ProgressBar';
 export type { ProgressBarColor, ProgressBarProps } from './ProgressBar';
 export { SegmentedControl } from './SegmentedControl';
