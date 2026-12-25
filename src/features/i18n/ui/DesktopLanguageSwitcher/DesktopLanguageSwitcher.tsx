@@ -1,18 +1,19 @@
 import type { LocalePreference } from '@/shared/i18n';
 import type { FC } from 'react';
 
-import { LOCALE_LABELS, LOCALES, useI18n } from '@/shared/i18n';
+import { LOCALE_LABELS, useI18n, useTranslation } from '@/shared/i18n';
 import { Icon, LanguagePicker, Popover } from '@/shared/ui';
 
 import './DesktopLanguageSwitcher.scss';
 
-const LANGUAGE_OPTIONS = LOCALES.map((code) => ({
-  code,
-  label: LOCALE_LABELS[code],
-}));
-
 export const DesktopLanguageSwitcher: FC = () => {
-  const { locale, setPreference } = useI18n();
+  const t = useTranslation();
+  const { locale, preference, setPreference } = useI18n();
+  const options = [
+    { code: 'system', label: t('language.system') },
+    { code: 'ru', label: LOCALE_LABELS.ru },
+    { code: 'en', label: LOCALE_LABELS.en },
+  ];
 
   return (
     <Popover
@@ -28,8 +29,8 @@ export const DesktopLanguageSwitcher: FC = () => {
       align="end"
     >
       <LanguagePicker
-        locales={LANGUAGE_OPTIONS}
-        activeLocale={locale}
+        locales={options}
+        activeLocale={preference}
         onSelect={(code) => {
           setPreference(code as LocalePreference);
         }}

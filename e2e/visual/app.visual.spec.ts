@@ -103,7 +103,6 @@ test('profile screen', async ({ page }) => {
   await mockProfileStats(page);
   await openHome(page);
   await page.getByRole('button', { name: ONLINE_HOST.displayName }).click();
-  await page.getByRole('menuitem', { name: 'Профиль' }).click();
   await expect(page.getByText('70%')).toBeVisible();
   await blurActiveElement(page);
 

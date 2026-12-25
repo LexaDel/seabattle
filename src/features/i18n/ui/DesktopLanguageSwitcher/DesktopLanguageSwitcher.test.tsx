@@ -14,6 +14,7 @@ vi.mock('@/shared/i18n', () => ({
     preference: 'ru',
     setPreference,
   }),
+  useTranslation: () => (key: string) => (key === 'language.system' ? 'Системный' : key),
 }));
 
 describe('DesktopLanguageSwitcher', () => {

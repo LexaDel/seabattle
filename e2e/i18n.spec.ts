@@ -72,7 +72,7 @@ async function loginAsAlice(page: Page): Promise<void> {
   await mockAuthApi(page);
   await page.goto('/');
 
-  await expect(page.getByText(USER.displayName)).toBeVisible();
+  await expect(page.getByRole('button', { name: USER.displayName })).toBeVisible();
 }
 
 test.describe('i18n acceptance', () => {
@@ -85,12 +85,11 @@ test.describe('i18n acceptance', () => {
     await expect(page.getByRole('button', { name: /Против компьютера/ })).toBeVisible();
   });
 
-  test('switches to English via desktop user menu and persists after reload', async ({ page }) => {
+  test('switches to English via desktop language switcher and persists after reload', async ({ page }) => {
     await loginAsAlice(page);
 
-    await page.getByRole('button', { name: USER.displayName }).click();
+    await page.getByRole('button', { name: 'RU' }).click();
     await page.getByRole('menuitemradio', { name: 'English' }).click();
-    await page.keyboard.press('Escape');
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
     await expect(page.getByRole('button', { name: /Vs computer/ })).toBeVisible();
@@ -114,9 +113,8 @@ test.describe('i18n acceptance', () => {
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-    await page.getByRole('button', { name: USER.displayName }).click();
+    await page.getByRole('button', { name: 'EN' }).click();
     await page.getByRole('menuitemradio', { name: 'System' }).click();
-    await page.keyboard.press('Escape');
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
     await expect(page.getByRole('button', { name: /Против компьютера/ })).toBeVisible();
@@ -141,8 +139,8 @@ test.describe('i18n acceptance', () => {
       await openHome(page);
 
       await page.locator('.layout-header__menu-toggle').click();
-      await page.getByRole('button', { name: 'English' }).click();
-      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: /Язык/ }).click();
+      await page.getByRole('radio', { name: 'English' }).click();
 
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page.getByRole('button', { name: /Vs computer/ })).toBeVisible();
@@ -159,8 +157,8 @@ test.describe('i18n acceptance', () => {
       await expect(page.getByRole('button', { name: 'Начать бой' })).toBeVisible();
 
       await page.locator('.layout-header__menu-toggle').click();
-      await page.getByRole('button', { name: 'English' }).click();
-      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: /Язык/ }).click();
+      await page.getByRole('radio', { name: 'English' }).click();
 
       await expect(page.locator('html')).toHaveAttribute('lang', 'en');
       await expect(page.getByRole('heading', { name: 'Ship placement' })).toBeVisible();

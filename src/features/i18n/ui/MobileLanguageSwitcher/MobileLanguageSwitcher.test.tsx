@@ -19,6 +19,7 @@ vi.mock('@/shared/i18n', () => ({
       'menu.section.language': 'Язык',
       'language.label': 'Язык интерфейса',
       'common.close': 'Закрыть',
+      'language.system': 'Системный',
     };
 
     return messages[key] ?? key;
