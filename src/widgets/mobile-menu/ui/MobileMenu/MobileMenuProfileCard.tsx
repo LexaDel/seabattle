@@ -10,8 +10,6 @@ interface MobileMenuProfileCardProps {
   onLogout: () => void;
 }
 
-const getInitials = (displayName: string): string => displayName.trim().slice(0, 1).toUpperCase() || 'U';
-
 export const MobileMenuProfileCard: FC<MobileMenuProfileCardProps> = ({
   displayName,
   email,
@@ -28,9 +26,7 @@ export const MobileMenuProfileCard: FC<MobileMenuProfileCardProps> = ({
         aria-label={t('menu.profile.open')}
         onClick={onOpenProfile}
       >
-        <Avatar size="lg" className="mobile-menu-profile__avatar" aria-hidden="true">
-          {getInitials(displayName)}
-        </Avatar>
+        <Avatar size="lg" className="mobile-menu-profile__avatar" aria-hidden="true" name={displayName} />
         <div className="mobile-menu-profile__info">
           <Typography as="div" variant="small" weight="medium" className="mobile-menu-profile__name">
             {displayName}

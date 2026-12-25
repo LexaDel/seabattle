@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Typography } from '@/shared/ui';
+import { Icon } from '@/shared/ui';
 
 import { useTheme } from '../../lib';
 
@@ -23,12 +23,7 @@ export const ThemeToggle: FC = () => {
       title={label}
       onClick={toggleTheme}
     >
-      <span className="theme-toggle__icon" aria-hidden="true">
-        {isDark ? '☀️' : '🌙'}
-      </span>
-      <Typography as="span" variant="small" color="inherit" className="theme-toggle__label">
-        {label}
-      </Typography>
+      <Icon name={isDark ? 'sun' : 'moon'} size="sm" />
     </button>
   );
 };

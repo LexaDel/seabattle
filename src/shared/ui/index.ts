@@ -1,6 +1,6 @@
 export { Alert } from './Alert';
 export type { AlertProps } from './Alert';
-export { Avatar } from './Avatar';
+export { Avatar, getInitials } from './Avatar';
 export type { AvatarProps, AvatarSize } from './Avatar';
 export { Badge } from './Badge';
 export type { BadgeProps, BadgeVariant } from './Badge';

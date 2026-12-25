@@ -1,8 +1,9 @@
 ﻿import type { FC } from 'react';
 
 import { useAuth } from '@/features/auth';
+import { DesktopLanguageSwitcher } from '@/features/i18n';
 import { useTranslation } from '@/shared/i18n';
-import { Typography } from '@/shared/ui';
+import { Avatar, Icon, Typography } from '@/shared/ui';
 import { MobileMenu } from '@/widgets/mobile-menu';
 import { MainNav } from '@/widgets/navigation';
 import { useState } from 'react';
@@ -11,7 +12,6 @@ import { NavLink, useLocation, useNavigate } from 'react-router';
 import { useServerHealth, useTheme } from '../../../lib';
 import { APP_PATHS } from '../../../router';
 import { ThemeToggle } from '../../ThemeToggle';
-import { UserMenu } from '../UserMenu';
 import { ServerStatusIndicator } from './ServerStatusIndicator';
 
 import './Header.scss';
@@ -37,6 +37,7 @@ export const Header: FC = () => {
     location.pathname === APP_PATHS.legacyRegister ||
     location.pathname === APP_PATHS.legacyForgotPassword;
   const isServerUnavailable = restoreError !== null || isHealthUnavailable;
+  const isLoginUnavailable = restoreError !== null;
 
   return (
     <header className="layout-header">
@@ -47,8 +48,8 @@ export const Header: FC = () => {
           aria-label={t('app.brandAria')}
           onClick={closeMenu}
         >
-          <span className="layout-header__brand-anchor" aria-hidden="true">
-            ⚓
+          <span className="layout-header__brand-icon" aria-hidden="true">
+            <Icon name="anchor" />
           </span>
           <Typography as="span" variant="h3" weight="bold" className="layout-header__brand-text">
             {t('app.brand')}
@@ -56,22 +57,38 @@ export const Header: FC = () => {
         </NavLink>
 
         <div className="layout-header__menu">
-          <nav className="layout-header__nav" aria-label={t('nav.main')}>
-            <NavLink
-              to={APP_PATHS.home}
-              end
-              className={({ isActive }) => `layout-header__nav-link${isActive ? ' is-active' : ''}`}
-            >
-              <Typography as="span" variant="small" weight="medium" color="inherit">
-                {t('nav.play')}
-              </Typography>
-            </NavLink>
-          </nav>
+          <MainNav className="layout-header__nav" />
 
           <div className="layout-header__actions">
             <ServerStatusIndicator isServerUnavailable={isServerUnavailable} />
+            <DesktopLanguageSwitcher />
             <ThemeToggle />
-            <UserMenu />
+            {user ? (
+              <button
+                type="button"
+                className="layout-header__avatar-button"
+                aria-label={user.displayName}
+                title={user.displayName}
+                onClick={() => {
+                  void navigate(APP_PATHS.profile);
+                }}
+              >
+                <Avatar size="sm" name={user.displayName} />
+                <span className="layout-header__avatar-name">{user.displayName}</span>
+              </button>
+            ) : !isAuthPage ? (
+              <button
+                type="button"
+                className="layout-header__login-button"
+                disabled={isLoginUnavailable}
+                title={isLoginUnavailable ? t('server.unavailable') : undefined}
+                onClick={() => {
+                  void navigate(APP_PATHS.login);
+                }}
+              >
+                {t('userMenu.login')}
+              </button>
+            ) : null}
           </div>
         </div>
 
@@ -85,7 +102,7 @@ export const Header: FC = () => {
             aria-controls="mobile-menu"
             onClick={toggleMenu}
           >
-            <span aria-hidden="true">{isMenuOpen ? '✕' : '☰'}</span>
+            <Icon name={isMenuOpen ? 'close' : 'burger'} />
           </button>
         </div>
       </div>

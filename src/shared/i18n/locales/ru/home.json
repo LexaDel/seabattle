@@ -14,7 +14,7 @@
   "home.mode.hotSeat.badge": "Hot-seat",
   "home.mode.online.title": "Онлайн-игра",
   "home.mode.online.description": "Случайный соперник или игра с другом по ссылке.",
-  "home.mode.online.badge": "Скоро",
+  "home.mode.online.badge": "??????",
   "home.mode.hint.loginRequired": "Доступно после входа в аккаунт",
   "home.mode.hint.verificationRequired": "Подтвердите email для онлайн-игры"
 }

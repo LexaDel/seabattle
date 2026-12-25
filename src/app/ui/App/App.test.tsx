@@ -142,7 +142,6 @@ describe('App', () => {
     expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: TEST_USER.displayName }));
-    await user.click(screen.getByRole('menuitem', { name: 'Профиль' }));
 
     expect(await screen.findByRole('heading', { name: 'Профиль' })).toBeTruthy();
     expect(window.location.pathname).toBe('/profile');
@@ -247,8 +246,8 @@ describe('App', () => {
 
     expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: TEST_USER.displayName }));
-    await user.click(screen.getByRole('menuitem', { name: 'Выйти' }));
+    await user.click(document.querySelector('.layout-header__menu-toggle') as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Выйти' }));
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Войти' })).toBeTruthy();
@@ -270,8 +269,8 @@ describe('App', () => {
     expect(await screen.findByText(TEST_USER.displayName)).toBeTruthy();
 
     api.logout.mockResolvedValue({ message: 'ok' });
-    await user.click(screen.getByRole('button', { name: TEST_USER.displayName }));
-    await user.click(screen.getByRole('menuitem', { name: 'Выйти' }));
+    await user.click(document.querySelector('.layout-header__menu-toggle') as HTMLElement);
+    await user.click(screen.getByRole('button', { name: 'Выйти' }));
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Войти' })).toBeTruthy();
     });
