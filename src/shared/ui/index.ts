@@ -6,6 +6,8 @@ export { Badge } from './Badge';
 export type { BadgeProps, BadgeVariant } from './Badge';
 export { BarChart } from './BarChart';
 export type { BarChartItem, BarChartProps } from './BarChart';
+export { BottomSheet } from './BottomSheet';
+export type { BottomSheetProps } from './BottomSheet';
 export { Button } from './Button';
 export type { ButtonProps } from './Button';
 export { IconButton } from './IconButton';
