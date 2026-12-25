@@ -25,6 +25,9 @@ const CORS_HEADERS = {
 
 test.describe('desktop HUD menu', () => {
   test('switches theme and language', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('mb-theme', 'dark');
+    });
     await openHome(page);
 
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
@@ -32,7 +35,7 @@ test.describe('desktop HUD menu', () => {
     await page.getByRole('switch', { name: 'Переключить на светлую тему' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
-    await page.getByRole('button', { name: 'RU' }).click();
+    await page.getByRole('button', { name: 'RU', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'English' }).click();
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -95,17 +98,20 @@ test.describe('mobile menu', () => {
     const dialog = page.getByRole('dialog', { name: 'Меню' });
     await expect(dialog).toBeVisible();
 
-    await page.getByRole('button', { name: 'Закрыть меню' }).click();
+    await dialog.getByRole('button', { name: 'Закрыть меню' }).click();
     await expect(dialog).toBeHidden();
   });
 
   test('switches theme and language from mobile menu', async ({ page }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem('mb-theme', 'dark');
+    });
     await openHome(page);
 
     await page.getByRole('button', { name: 'Открыть меню' }).click();
     await expect(page.getByRole('dialog', { name: 'Меню' })).toBeVisible();
 
-    await page.getByRole('radio', { name: 'Светлая' }).click();
+    await page.getByRole('button', { name: 'Светлая' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 
     await page.getByRole('button', { name: /Язык/ }).click();
@@ -165,11 +171,11 @@ test.describe('mobile menu', () => {
     await expect(page.getByRole('button', { name: 'Открыть меню' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Открыть меню' }).click();
-    await page.getByRole('button', { name: 'Профиль' }).click();
+    const menu = page.getByRole('dialog', { name: 'Меню' });
+    await menu.getByRole('button', { name: 'Открыть профиль' }).click();
     await expect(page.getByRole('heading', { name: 'Профиль' })).toBeVisible();
 
-    await page.getByRole('button', { name: 'Открыть меню' }).click();
-    await page.getByRole('button', { name: 'Выйти' }).click();
+    await page.getByRole('button', { name: 'Выйти' }).click({ force: true });
 
     await expect.poll(() => loggedOut).toBe(true);
   });

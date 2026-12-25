@@ -1,8 +1,7 @@
 import type { FC } from 'react';
 
-import clsx from 'clsx';
-
 import { useTranslation } from '@/shared/i18n';
+import clsx from 'clsx';
 
 import { NavItem } from '../NavItem';
 import { NAVIGATION_ITEMS } from './navigation.config';

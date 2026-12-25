@@ -127,7 +127,7 @@ test('logs in and logs out', async ({ page }) => {
   expect(loginRequest?.body).toEqual({ email: 'alice@example.com', password: 'Password1!' });
 
   await page.getByRole('button', { name: USER.displayName }).click();
-  await page.getByRole('button', { name: '?????' }).click();
+  await page.getByRole('button', { name: 'Выйти' }).click();
 
   await expect(page.getByRole('button', { name: 'Войти' }).first()).toBeVisible();
   await expect.poll(() => requests.some((request) => request.path === '/api/v1/auth/logout')).toBe(true);
@@ -212,8 +212,8 @@ test('restores a session, refreshes tokens and resends the verification email', 
 
   await openHome(page);
 
-  await expect(page.getByText('Alice')).toBeVisible();
-  await expect(page.getByText('Подтвердите email, чтобы открыть сетевую игру и профиль.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Alice' })).toBeVisible();
+  await expect(page.getByText('Подтвердите email, чтобы открыть онлайн-игру и профиль.')).toBeVisible();
   await expect(page.getByRole('button', { name: /Онлайн/ })).toBeDisabled();
 
   expect(requests.find((request) => request.path === '/api/v1/auth/refresh')?.body).toEqual({

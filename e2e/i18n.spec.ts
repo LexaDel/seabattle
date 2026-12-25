@@ -88,7 +88,7 @@ test.describe('i18n acceptance', () => {
   test('switches to English via desktop language switcher and persists after reload', async ({ page }) => {
     await loginAsAlice(page);
 
-    await page.getByRole('button', { name: 'RU' }).click();
+    await page.getByRole('button', { name: 'RU', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'English' }).click();
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -113,7 +113,7 @@ test.describe('i18n acceptance', () => {
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
 
-    await page.getByRole('button', { name: 'EN' }).click();
+    await page.getByRole('button', { name: 'EN', exact: true }).click();
     await page.getByRole('menuitemradio', { name: 'System' }).click();
 
     await expect(page.locator('html')).toHaveAttribute('lang', 'ru');
