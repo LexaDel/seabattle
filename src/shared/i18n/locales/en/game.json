@@ -109,7 +109,6 @@
   "online.connection.error": "No connection to server",
   "online.connection.retry": "Retry connection",
   "online.restore.title": "Restore room",
-  "online.restore.description": "Found room <code>{code}</code>. Restore the game?",
   "online.restore.action": "Restore game",
   "online.restore.pending": "Restoring…",
   "online.restore.dismiss": "Not now",

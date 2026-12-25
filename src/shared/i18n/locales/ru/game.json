@@ -109,7 +109,6 @@
   "online.connection.error": "Нет соединения с сервером",
   "online.connection.retry": "Повторить подключение",
   "online.restore.title": "Восстановление комнаты",
-  "online.restore.description": "Найдена комната <code>{code}</code>. Восстановить игру?",
   "online.restore.action": "Восстановить игру",
   "online.restore.pending": "Восстанавливаем…",
   "online.restore.dismiss": "Не сейчас",
