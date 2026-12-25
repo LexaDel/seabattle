@@ -34,5 +34,9 @@
   "userMenu.login": "Sign in",
   "loading.restoreSession": "Restoring session…",
   "loading.screen": "Loading screen…",
-  "common.pagination": "Pagination"
+  "common.pagination": "Pagination",
+  "common.progress.value": "{value} of {max}",
+  "common.chart.label": "Label",
+  "common.chart.value": "Value",
+  "common.chart.metric": "Metric {index}"
 }
