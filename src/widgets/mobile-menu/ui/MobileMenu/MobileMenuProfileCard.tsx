@@ -20,12 +20,7 @@ export const MobileMenuProfileCard: FC<MobileMenuProfileCardProps> = ({
 
   return (
     <div className="mobile-menu-profile">
-      <button
-        type="button"
-        className="mobile-menu-profile__main"
-        aria-label={t('menu.profile.open')}
-        onClick={onOpenProfile}
-      >
+      <button type="button" className="mobile-menu-profile__main" onClick={onOpenProfile}>
         <Avatar size="lg" className="mobile-menu-profile__avatar" aria-hidden="true" name={displayName} />
         <div className="mobile-menu-profile__info">
           <Typography as="div" variant="small" weight="medium" className="mobile-menu-profile__name">

@@ -172,7 +172,7 @@ test.describe('mobile menu', () => {
 
     await page.getByRole('button', { name: 'Открыть меню' }).click();
     const menu = page.getByRole('dialog', { name: 'Меню' });
-    await menu.getByRole('button', { name: 'Открыть профиль' }).click();
+    await menu.getByRole('button', { name: /Alice/ }).click();
     await expect(page.getByRole('heading', { name: 'Профиль' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Выйти' }).click({ force: true });

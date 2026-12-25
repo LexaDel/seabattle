@@ -2,8 +2,8 @@ import type { RefObject } from 'react';
 
 import { useEffect, useRef } from 'react';
 
-export function useModalFocus(
-  dialogRef: RefObject<HTMLElement | null>,
+export function useModalFocus<T extends HTMLElement = HTMLElement>(
+  dialogRef: RefObject<T | null>,
   initialFocusRef?: RefObject<HTMLElement | null>,
 ): void {
   const previouslyFocusedRef = useRef<HTMLElement | null>(null);

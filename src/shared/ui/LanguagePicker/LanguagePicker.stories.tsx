@@ -28,7 +28,11 @@ type Story = StoryObj<typeof meta>;
 const PopoverExample = () => {
   const [activeLocale, setActiveLocale] = useState('ru');
 
-  return <LanguagePicker locales={LOCALES} activeLocale={activeLocale} onSelect={setActiveLocale} variant="popover" />;
+  return (
+    <div role="menu" aria-label="Language">
+      <LanguagePicker locales={LOCALES} activeLocale={activeLocale} onSelect={setActiveLocale} variant="popover" />
+    </div>
+  );
 };
 
 const SheetExample = () => {

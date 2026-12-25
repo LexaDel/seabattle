@@ -4,12 +4,12 @@ import type { FC, ReactNode } from 'react';
 import { MobileLanguageSwitcher } from '@/features/i18n';
 import { ThemeSegmentedControl } from '@/features/theme';
 import { useTranslation } from '@/shared/i18n';
-import { useFocusTrap } from '@/shared/lib';
 import { Typography } from '@/shared/ui';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 
 import { MobileMenuHeader } from './MobileMenuHeader';
 import { MobileMenuProfileCard } from './MobileMenuProfileCard';
+import { useMobileMenuEffects } from './useMobileMenuEffects';
 
 import './MobileMenu.scss';
 
@@ -33,33 +33,6 @@ export interface MobileMenuProps {
   onNavigate: (path: string) => void;
 }
 
-const useMobileMenuEffects = (isOpen: boolean, onClose: () => void, panelRef: { current: HTMLElement | null }) => {
-  useFocusTrap(panelRef, isOpen);
-
-  useEffect(() => {
-    if (!isOpen) {
-      return undefined;
-    }
-
-    panelRef.current?.focus();
-
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        onClose();
-      }
-    };
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose, panelRef]);
-};
-
 export const MobileMenu: FC<MobileMenuProps> = ({
   isOpen,
   onClose,
@@ -75,7 +48,7 @@ export const MobileMenu: FC<MobileMenuProps> = ({
   onNavigate,
 }) => {
   const t = useTranslation();
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   useMobileMenuEffects(isOpen, onClose, panelRef);
 
@@ -101,7 +74,7 @@ export const MobileMenu: FC<MobileMenuProps> = ({
   return (
     <div className="mobile-menu mobile-menu--open">
       <div className="mobile-menu__overlay" onClick={onClose} aria-hidden="true" />
-      <aside
+      <div
         ref={panelRef}
         className="mobile-menu__panel"
         id="mobile-menu"
@@ -149,7 +122,7 @@ export const MobileMenu: FC<MobileMenuProps> = ({
             </button>
           ) : null}
         </footer>
-      </aside>
+      </div>
     </div>
   );
 };

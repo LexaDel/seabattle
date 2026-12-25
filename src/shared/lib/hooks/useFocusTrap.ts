@@ -11,7 +11,10 @@ const FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(', ');
 
-export function useFocusTrap(containerRef: RefObject<HTMLElement | null>, enabled: boolean = true): void {
+export function useFocusTrap<T extends HTMLElement = HTMLElement>(
+  containerRef: RefObject<T | null>,
+  enabled: boolean = true,
+): void {
   useEffect(() => {
     if (!enabled) {
       return undefined;
