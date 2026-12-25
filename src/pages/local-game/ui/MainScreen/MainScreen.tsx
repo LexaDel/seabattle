@@ -28,12 +28,21 @@ interface LocalGameLocationState {
   mode?: LocalGameMode;
 }
 
-function getDefaultPlayers(mode: LocalGameMode): string[] {
-  return mode === LOCAL_GAME_MODE.HOT_SEAT ? ['Player 1', 'Player 2'] : ['Player 1'];
+function getDefaultPlayers(
+  mode: LocalGameMode,
+  t: (key: string, values?: Record<string, string | number>) => string,
+): string[] {
+  return mode === LOCAL_GAME_MODE.HOT_SEAT
+    ? [t('game.placement.playerN', { n: 1 }), t('game.placement.playerN', { n: 2 })]
+    : [t('game.placement.playerN', { n: 1 })];
 }
 
-function getInitialPlayers(mode: LocalGameMode, displayName?: string | null): string[] {
-  const defaults = getDefaultPlayers(mode);
+function getInitialPlayers(
+  mode: LocalGameMode,
+  t: (key: string, values?: Record<string, string | number>) => string,
+  displayName?: string | null,
+): string[] {
+  const defaults = getDefaultPlayers(mode, t);
   const profileName = displayName?.trim();
 
   if (!profileName) {
@@ -43,8 +52,12 @@ function getInitialPlayers(mode: LocalGameMode, displayName?: string | null): st
   return [profileName, ...defaults.slice(1)];
 }
 
-function normalizePlayers(players: string[], mode: LocalGameMode): string[] {
-  const defaults = getDefaultPlayers(mode);
+function normalizePlayers(
+  players: string[],
+  mode: LocalGameMode,
+  t: (key: string, values?: Record<string, string | number>) => string,
+): string[] {
+  const defaults = getDefaultPlayers(mode, t);
 
   return defaults.map((fallback, index) => {
     const value = players[index]?.trim();
@@ -60,7 +73,7 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
   const state = (location.state as LocalGameLocationState | undefined) ?? {};
   const [battleConfig, setBattleConfig] = useState<BattleConfig | null>(null);
   const [players, setPlayers] = useState<string[]>(() =>
-    state.mode ? getInitialPlayers(state.mode, user?.displayName) : [],
+    state.mode ? getInitialPlayers(state.mode, t, user?.displayName) : [],
   );
 
   useEffect(() => {
@@ -93,7 +106,7 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
         players={players}
         onPlayersChange={setPlayers}
         onStartBattle={(difficulty, placements) =>
-          setBattleConfig({ players: normalizePlayers(players, state.mode!), difficulty, placements })
+          setBattleConfig({ players: normalizePlayers(players, state.mode!, t), difficulty, placements })
         }
       />
     </div>
