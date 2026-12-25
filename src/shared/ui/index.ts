@@ -24,6 +24,8 @@ export { FilterGroup, FilterGroupItem } from './FilterGroup';
 export type { FilterGroupItemProps, FilterGroupProps } from './FilterGroup';
 export { FormField } from './FormField';
 export type { FormFieldProps } from './FormField';
+export { LanguagePicker } from './LanguagePicker';
+export type { LanguagePickerOption, LanguagePickerProps, LanguagePickerVariant } from './LanguagePicker';
 export { Icon, ICON_NAMES } from './Icon';
 export type { IconName, IconProps } from './Icon';
 export { ModeCard } from './ModeCard';
