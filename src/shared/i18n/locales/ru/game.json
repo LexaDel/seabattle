@@ -30,7 +30,7 @@
   "game.ships.none": "Кораблей нет",
   "game.ships.aria": "Корабли игрока",
   "game.ships.hiddenLabel": "Корабли соперника",
-  "game.ships.hiddenAria": "Неизвестные корабли соперника: {count, plural, one {# на плаву} few {# на плаву} many {# на плаву} other {# на плаву}}",
+  "game.ships.hiddenAria": "{count, plural, one {Неизвестный корабль соперника: # на плаву} few {Неизвестных корабля соперника: # на плаву} many {Неизвестных кораблей соперника: # на плаву} other {Неизвестных кораблей соперника: # на плаву}}",
   "game.ships.alive": "На плаву",
   "game.ships.sunk": "Потоплен",
   "game.ships.name1": "1-палубный",

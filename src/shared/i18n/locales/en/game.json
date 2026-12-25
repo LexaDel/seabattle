@@ -30,7 +30,7 @@
   "game.ships.none": "No ships",
   "game.ships.aria": "Player ships",
   "game.ships.hiddenLabel": "Opponent ships",
-  "game.ships.hiddenAria": "Unknown opponent ships: {count, plural, one {# afloat} other {# afloat}}",
+  "game.ships.hiddenAria": "{count, plural, one {Unknown opponent ship: # afloat} other {Unknown opponent ships: # afloat}}",
   "game.ships.alive": "Afloat",
   "game.ships.sunk": "Sunk",
   "game.ships.name1": "1-deck",
