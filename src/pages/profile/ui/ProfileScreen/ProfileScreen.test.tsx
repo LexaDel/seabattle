@@ -14,8 +14,10 @@ const profileQuery = vi.hoisted(() => ({
   refetch: vi.fn(),
 }));
 
+const logout = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+
 vi.mock('../../../../features/profile/api/useProfileQuery', () => ({ useProfileQuery: () => profileQuery }));
-vi.mock('../../../../features/auth/model/useAuth', () => ({ useAuth: () => ({ user: TEST_USER }) }));
+vi.mock('../../../../features/auth/model/useAuth', () => ({ useAuth: () => ({ user: TEST_USER, logout }) }));
 
 const renderScreen = (ui: ReactNode) => render(<I18nTestProvider>{ui}</I18nTestProvider>);
 
@@ -57,5 +59,14 @@ describe('ProfileScreen', () => {
     await user.click(screen.getByRole('button', { name: 'Повторить' }));
 
     expect(profileQuery.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs out from the profile page', async () => {
+    const user = userEvent.setup();
+    renderScreen(<ProfileScreen onBack={vi.fn()} />);
+
+    await user.click(screen.getByRole('button', { name: 'Выйти' }));
+
+    expect(logout).toHaveBeenCalledTimes(1);
   });
 });

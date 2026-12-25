@@ -14,10 +14,9 @@ interface ProfileScreenProps {
 
 export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
   const t = useTranslation();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const { data, error, isLoading, refetch } = useProfileQuery();
   const winRate = data === undefined ? null : getWinRate(data.wins, data.losses);
-  const initials = user?.displayName.trim().slice(0, 1).toUpperCase() || 'U';
   const hasNoGames = data !== undefined && data.wins === 0 && data.losses === 0;
 
   return (
@@ -34,9 +33,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
 
       <Panel className="profile-screen__panel">
         <div className="profile-screen__identity">
-          <Avatar size="lg" aria-hidden="true">
-            {initials}
-          </Avatar>
+          <Avatar size="lg" aria-hidden="true" name={user?.displayName ?? ''} />
           <dl className="profile-screen-name">
             <Typography as="dt" variant="caption" color="muted">
               {t('profile.playerName')}
@@ -79,6 +76,17 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
             </div>
           </>
         )}
+
+        <div className="profile-screen__actions">
+          <Button
+            variant="danger"
+            onClick={() => {
+              void logout();
+            }}
+          >
+            {t('userMenu.logout')}
+          </Button>
+        </div>
       </Panel>
     </section>
   );
