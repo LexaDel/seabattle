@@ -1,6 +1,9 @@
 export { Alert } from './Alert';
 export type { AlertProps } from './Alert';
 export { Avatar } from './Avatar';
+export { Icon } from './Icon';
+export type { IconName, IconProps } from './Icon';
+export { ICON_NAMES } from './Icon';
 export type { AvatarProps, AvatarSize } from './Avatar';
 export { Badge } from './Badge';
 export type { BadgeProps, BadgeVariant } from './Badge';
@@ -22,6 +25,8 @@ export { FilterGroup, FilterGroupItem } from './FilterGroup';
 export type { FilterGroupItemProps, FilterGroupProps } from './FilterGroup';
 export { FormField } from './FormField';
 export type { FormFieldProps } from './FormField';
+export { Icon } from './Icon';
+export type { IconName, IconProps, IconSize } from './Icon';
 export { ModeCard } from './ModeCard';
 export type { ModeCardProps } from './ModeCard';
 export { PageHeader } from './PageHeader';
