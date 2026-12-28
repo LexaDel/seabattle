@@ -11,6 +11,8 @@ import { apiNotFoundMiddleware } from './middleware/apiNotFound.middleware.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { noStoreMiddleware } from './middleware/noStore.middleware.js';
 import { authRoutes } from './routes/auth.routes.js';
+import { matchRoutes } from './routes/match.routes.js';
+import { ratingRoutes } from './routes/rating.routes.js';
 import { RoomService } from './services/room/room.service.js';
 import { registerShutdownHandlers } from './shutdown.js';
 import { registerSocketHandlers } from './socket.js';
@@ -41,6 +43,8 @@ export function createServerInstance(): Server {
   app.get(`/api/${env.API_VERSION}/health`, healthHandler);
   app.get('/', healthHandler);
   app.use(`/api/${env.API_VERSION}/auth`, authRoutes);
+  app.use(`/api/${env.API_VERSION}/matches`, matchRoutes);
+  app.use(`/api/${env.API_VERSION}/rating`, ratingRoutes);
   app.use('/api', apiNotFoundMiddleware);
   app.use(errorHandler);
 

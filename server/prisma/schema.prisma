@@ -247,6 +247,7 @@ model RatingState {
   user User @relation(fields: [userId], references: [id], onDelete: Restrict)
 
   @@index([rating, userId])
+  @@index([rating(sort: Desc), userId(sort: Asc)], map: "rating_states_leaderboard_order_idx")
   @@map("rating_states")
 }
 

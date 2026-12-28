@@ -1,10 +1,14 @@
+import { PrismaPg } from '@prisma/adapter-pg';
+import { Pool } from 'pg';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { Prisma } from './generated/prisma/client.js';
 import type { BackfillStore, BackfillTransaction, LegacyGameBatchSource } from './services/backfill/index.js';
 import type { LiveMatchData } from './services/game/liveMatch.js';
 
+import { PrismaClient, type Prisma } from './generated/prisma/client.js';
 import { prisma } from './prisma.js';
+import { getExtendedStats } from './services/analytics/extendedStats/getExtendedStats.js';
+import { getMatchDetail, getMatchHistory } from './services/analytics/history/index.js';
 import {
   createPrismaBackfillStore,
   createPrismaReconciliationSource,
@@ -13,6 +17,7 @@ import {
   runBackfillReconciliation,
 } from './services/backfill/index.js';
 import { finishGame, surrenderGame } from './services/game/game.service.js';
+import { getRatingLeaderboard } from './services/rating/getRatingLeaderboard.js';
 
 function makeLiveMatchData(): LiveMatchData {
   const cells: Array<{ x: number; y: number; state: 'empty'; shipId: null }> = [];
@@ -57,6 +62,295 @@ function createGameDryRunSource(): LegacyGameBatchSource {
         },
       }),
   };
+}
+
+function makeRichBoardJson(): Prisma.InputJsonValue {
+  const cells: Array<{ x: number; y: number; state: string; shipId: number | null }> = [];
+
+  for (let y = 0; y < 10; y += 1) {
+    for (let x = 0; x < 10; x += 1) {
+      let state = 'empty';
+      let shipId: number | null = null;
+
+      if (y === 0 && x < 2) {
+        state = 'sunk';
+        shipId = 1;
+      } else if (y === 1 && x < 3) {
+        shipId = 2;
+        state = x === 0 ? 'hit' : 'empty';
+      } else if (x === 5 && y === 5) {
+        state = 'miss';
+      }
+
+      cells.push({ x, y, state, shipId });
+    }
+  }
+
+  return {
+    version: 1,
+    fieldSize: 10,
+    cells,
+    ships: [
+      {
+        id: 1,
+        size: 2,
+        sunk: true,
+        cells: [
+          { x: 0, y: 0 },
+          { x: 1, y: 0 },
+        ],
+      },
+      {
+        id: 2,
+        size: 3,
+        sunk: false,
+        cells: [
+          { x: 0, y: 1 },
+          { x: 1, y: 1 },
+          { x: 2, y: 1 },
+        ],
+      },
+    ],
+  } as unknown as Prisma.InputJsonValue;
+}
+
+async function seedStage3Match(input: {
+  id: string;
+  source: 'LIVE' | 'BACKFILL';
+  status: 'FINISHED' | 'FORFEITED';
+  p1: string;
+  p2: string;
+  winner: string;
+  startedAt: Date | null;
+  finishedAt: Date;
+  withLiveData: boolean;
+}): Promise<void> {
+  await prisma.game.create({
+    data: {
+      id: input.id,
+      roomCode: `RC-${input.id}`,
+      player1Id: input.p1,
+      player2Id: input.p2,
+      winnerId: input.winner,
+      status: input.status,
+      startedAt: input.startedAt,
+      finishedAt: input.finishedAt,
+    },
+  });
+
+  const durationSec = input.startedAt
+    ? Math.floor((input.finishedAt.getTime() - input.startedAt.getTime()) / 1000)
+    : null;
+
+  const makeParticipant = (
+    userId: string,
+    side: 'PLAYER1' | 'PLAYER2',
+  ): Prisma.MatchParticipantUncheckedCreateWithoutMatchInput => {
+    const won = userId === input.winner;
+    const counts = side === 'PLAYER1' ? [1, 2, 3, 4] : [0, 1, 0, 2];
+    const delta = won ? 16 : -16;
+
+    if (!input.withLiveData) {
+      return {
+        userId,
+        side,
+        result: won ? 'WIN' : 'LOSS',
+        shots: null,
+        hits: null,
+        misses: null,
+        ratingEligible: false,
+        ratingBefore: null,
+        ratingAfter: null,
+        ratingDelta: null,
+        finishedAt: input.finishedAt,
+        hasShots: false,
+        hasShipStats: false,
+        hasBoards: false,
+        hasRating: false,
+      };
+    }
+
+    const shots = side === 'PLAYER1' ? 20 : 12;
+    const hits = side === 'PLAYER1' ? 10 : 4;
+
+    return {
+      userId,
+      side,
+      result: won ? 'WIN' : 'LOSS',
+      shots,
+      hits,
+      misses: shots - hits,
+      ratingEligible: true,
+      ratingBefore: 1000,
+      ratingAfter: 1000 + delta,
+      ratingDelta: delta,
+      finishedAt: input.finishedAt,
+      hasShots: true,
+      hasShipStats: true,
+      hasBoards: true,
+      hasRating: true,
+      shipStats: {
+        create: counts.map((count, index) => ({ shipSize: index + 1, count })),
+      },
+      snapshot: {
+        create: {
+          fieldOwnerSide: side,
+          schemaVersion: 1,
+          board: makeRichBoardJson(),
+        },
+      },
+    };
+  };
+
+  await prisma.match.create({
+    data: {
+      id: input.id,
+      gameId: input.id,
+      mode: 'ONLINE',
+      status: input.status,
+      startedAt: input.startedAt,
+      finishedAt: input.finishedAt,
+      durationSec,
+      dataVersion: 1,
+      source: input.source,
+      participants: {
+        create: [makeParticipant(input.p1, 'PLAYER1'), makeParticipant(input.p2, 'PLAYER2')],
+      },
+    },
+  });
+}
+
+async function seedStage3CoreDataset() {
+  const u1 = 's3-aaa-alice';
+  const u2 = 's3-bbb-bob';
+  const u3 = 's3-ccc-carol';
+  const u4 = 's3-ddd-unranked';
+
+  await prisma.user.createMany({
+    data: [
+      {
+        id: u1,
+        email: 's3-alice@example.com',
+        passwordHash: 'hash',
+        displayName: 'Alice',
+        emailVerifiedAt: new Date(),
+        wins: 2,
+        losses: 2,
+      },
+      {
+        id: u2,
+        email: 's3-bob@example.com',
+        passwordHash: 'hash',
+        displayName: 'Bob',
+        emailVerifiedAt: new Date(),
+        wins: 3,
+        losses: 1,
+      },
+      {
+        id: u3,
+        email: 's3-carol@example.com',
+        passwordHash: 'hash',
+        displayName: 'Carol',
+        emailVerifiedAt: new Date(),
+        wins: 1,
+        losses: 0,
+      },
+      {
+        id: u4,
+        email: 's3-unranked@example.com',
+        passwordHash: 'hash',
+        displayName: 'NoRating',
+        emailVerifiedAt: new Date(),
+        wins: 5,
+        losses: 3,
+      },
+    ],
+  });
+
+  await seedStage3Match({
+    id: 's3-match-1',
+    source: 'BACKFILL',
+    status: 'FINISHED',
+    p1: u1,
+    p2: u2,
+    winner: u2,
+    startedAt: new Date('2026-11-05T09:55:00.000Z'),
+    finishedAt: new Date('2026-11-05T10:00:00.000Z'),
+    withLiveData: false,
+  });
+  await seedStage3Match({
+    id: 's3-match-2-a',
+    source: 'BACKFILL',
+    status: 'FORFEITED',
+    p1: u1,
+    p2: u3,
+    winner: u3,
+    startedAt: null,
+    finishedAt: new Date('2026-11-06T10:00:00.000Z'),
+    withLiveData: false,
+  });
+  await seedStage3Match({
+    id: 's3-match-2-b',
+    source: 'BACKFILL',
+    status: 'FINISHED',
+    p1: u1,
+    p2: u2,
+    winner: u1,
+    startedAt: new Date('2026-11-06T09:50:00.000Z'),
+    finishedAt: new Date('2026-11-06T10:00:00.000Z'),
+    withLiveData: false,
+  });
+  await seedStage3Match({
+    id: 's3-match-4-live',
+    source: 'LIVE',
+    status: 'FINISHED',
+    p1: u1,
+    p2: u2,
+    winner: u1,
+    startedAt: new Date('2026-11-10T11:55:00.000Z'),
+    finishedAt: new Date('2026-11-10T12:00:00.000Z'),
+    withLiveData: true,
+  });
+
+  await prisma.ratingState.createMany({
+    data: [
+      { userId: u3, rating: 1080 },
+      { userId: u1, rating: 1050 },
+      { userId: u2, rating: 1050 },
+    ],
+  });
+
+  return { u1, u2, u3, u4 };
+}
+
+function planContainsSeqScan(node: unknown, table: string): boolean {
+  if (!node || typeof node !== 'object') {
+    return false;
+  }
+
+  const record = node as Record<string, unknown>;
+
+  if (record['Node Type'] === 'Seq Scan' && record['Relation Name'] === table) {
+    return true;
+  }
+
+  return Object.values(record).some((value) =>
+    Array.isArray(value) ? value.some((item) => planContainsSeqScan(item, table)) : planContainsSeqScan(value, table),
+  );
+}
+
+async function captureRejection(promise: Promise<unknown>): Promise<Error> {
+  return promise.then(
+    () => {
+      throw new Error('Expected rejection');
+    },
+    (error: unknown) => error as Error,
+  );
+}
+
+function parsePrismaEventParams(raw: string): unknown[] {
+  const value: unknown = JSON.parse(raw);
+  return Array.isArray(value) ? value : [];
 }
 
 async function createUser(suffix: string, counters: { wins?: number; losses?: number } = {}) {
@@ -752,4 +1046,281 @@ describe('prisma', { timeout: 30_000 }, () => {
     expect(repeated.totals.reasons.existing_backfill_match).toBe(700);
     expect(await prisma.match.count()).toBe(720);
   });
+
+  it('serves history, detail, rating and extended stats with real SQL filters and privacy', async () => {
+    const { u1, u2, u3, u4 } = await seedStage3CoreDataset();
+
+    const history = await getMatchHistory(u1, { page: 1, limit: 10 });
+    expect(history.items.map((item) => item.id)).toEqual([
+      's3-match-4-live',
+      's3-match-2-b',
+      's3-match-2-a',
+      's3-match-1',
+    ]);
+    expect(history.pagination).toEqual({ page: 1, limit: 10, total: 4, totalPages: 1 });
+
+    const losses = await getMatchHistory(u1, { page: 1, limit: 10, result: 'loss' });
+    expect(losses.items.map((item) => item.id)).toEqual(['s3-match-2-a', 's3-match-1']);
+
+    const vsBob = await getMatchHistory(u1, { page: 1, limit: 10, opponent: 'bOb' });
+    expect(vsBob.items.map((item) => item.id)).toEqual(['s3-match-4-live', 's3-match-2-b', 's3-match-1']);
+
+    const halfOpen = await getMatchHistory(u1, {
+      page: 1,
+      limit: 10,
+      from: '2026-11-06T10:00:00.000Z',
+      to: '2026-11-10T12:00:00.000Z',
+    });
+    expect(halfOpen.items.map((item) => item.id)).toEqual(['s3-match-2-b', 's3-match-2-a']);
+
+    const page2 = await getMatchHistory(u1, { page: 2, limit: 2 });
+    expect(page2.items.map((item) => item.id)).toEqual(['s3-match-2-a', 's3-match-1']);
+    expect(page2.pagination).toEqual({ page: 2, limit: 2, total: 4, totalPages: 2 });
+
+    const liveDetail = await getMatchDetail(u1, 's3-match-4-live');
+    expect(liveDetail.you.userId).toBe(u1);
+    expect(liveDetail.opponent.userId).toBe(u2);
+    expect(liveDetail.you.shipStats).toEqual({ '1': 1, '2': 2, '3': 3, '4': 4 });
+    expect(liveDetail.boards.own?.cells).toHaveLength(100);
+    expect(liveDetail.boards.own?.ships).toHaveLength(2);
+    expect(liveDetail.boards.opponent?.cells).toHaveLength(4);
+    expect(liveDetail.boards.opponent?.cells.every((cell) => cell.state !== 'empty')).toBe(true);
+    expect(liveDetail.boards.opponent?.ships).toHaveLength(1);
+    expect(liveDetail.boards.opponent?.ships[0]?.id).toBe(1);
+
+    const nonParticipantError = await captureRejection(getMatchDetail(u4, 's3-match-4-live'));
+    const missingError = await captureRejection(getMatchDetail(u4, 's3-no-such-match'));
+    expect(nonParticipantError).toMatchObject({ statusCode: 404, code: 'NOT_FOUND', message: missingError.message });
+    expect(missingError).toMatchObject({ statusCode: 404, code: 'NOT_FOUND' });
+
+    const legacyDetail = await getMatchDetail(u1, 's3-match-1');
+    expect(legacyDetail.boards).toEqual({ own: null, opponent: null });
+    expect(legacyDetail.you.shipStats).toBeNull();
+    expect(legacyDetail.shots).toBeNull();
+
+    const rating = await getRatingLeaderboard(u2, 1, 2);
+    expect(rating.items.map((row) => [row.rank, row.userId])).toEqual([
+      [1, u3],
+      [2, u1],
+    ]);
+    expect(rating.me).toMatchObject({ ranked: true, rank: 3, rating: 1050, wins: 3, losses: 1, matchesPlayed: 4 });
+    expect(rating.pagination).toEqual({ page: 1, limit: 2, total: 3, totalPages: 2 });
+
+    const unranked = await getRatingLeaderboard(u4, 1, 20);
+    expect(unranked.me).toEqual({
+      ranked: false,
+      rank: null,
+      rating: null,
+      wins: 5,
+      losses: 3,
+      matchesPlayed: 8,
+    });
+
+    const stats = await getExtendedStats(u1);
+    expect(stats).toMatchObject({
+      matches: 4,
+      wins: 2,
+      losses: 2,
+      winRate: 0.5,
+      avgAccuracy: 0.5,
+      currentStreak: { result: 'win', length: 2 },
+      bestStreak: { result: 'loss', length: 2 },
+      matchesByDay: [
+        { date: '2026-11-05', count: 1 },
+        { date: '2026-11-06', count: 2 },
+        { date: '2026-11-10', count: 1 },
+      ],
+      shipsSunk: { '1': 1, '2': 2, '3': 3, '4': 4 },
+      previousPeriod: null,
+    });
+
+    const legacyOnlyStats = await getExtendedStats(u3);
+    expect(legacyOnlyStats.matches).toBe(1);
+    expect(legacyOnlyStats.avgAccuracy).toBeNull();
+    expect(legacyOnlyStats.shipsSunk).toBeNull();
+  });
+
+  it('executes constant SQL queries without N+1 and uses indexes without sort on larger volume', async () => {
+    const { u1, u2 } = await seedStage3CoreDataset();
+
+    const bulkGames: Prisma.GameCreateManyInput[] = [];
+    const bulkMatches: Prisma.MatchCreateManyInput[] = [];
+    const bulkParticipants: Prisma.MatchParticipantCreateManyInput[] = [];
+    const baseMs = Date.parse('2026-10-01T00:00:00.000Z');
+    const extraGames = 3000;
+
+    for (let index = 0; index < extraGames; index += 1) {
+      const id = `bulk-${String(index).padStart(6, '0')}`;
+      const finishedAt = new Date(baseMs + index * 60_000);
+      const startedAt = new Date(finishedAt.getTime() - 300_000);
+      const winnerId = index % 2 === 0 ? u1 : u2;
+
+      bulkGames.push({
+        id,
+        roomCode: `RC-${id}`,
+        player1Id: u1,
+        player2Id: u2,
+        status: 'FINISHED',
+        winnerId,
+        startedAt,
+        finishedAt,
+      });
+      bulkMatches.push({
+        id,
+        gameId: id,
+        mode: 'ONLINE',
+        status: 'FINISHED',
+        source: 'BACKFILL',
+        startedAt,
+        finishedAt,
+        durationSec: 300,
+        dataVersion: 1,
+      });
+      bulkParticipants.push(
+        {
+          matchId: id,
+          userId: u1,
+          side: 'PLAYER1',
+          result: winnerId === u1 ? 'WIN' : 'LOSS',
+          finishedAt,
+          ratingEligible: false,
+          hasShots: false,
+          hasShipStats: false,
+          hasBoards: false,
+          hasRating: false,
+        },
+        {
+          matchId: id,
+          userId: u2,
+          side: 'PLAYER2',
+          result: winnerId === u2 ? 'WIN' : 'LOSS',
+          finishedAt,
+          ratingEligible: false,
+          hasShots: false,
+          hasShipStats: false,
+          hasBoards: false,
+          hasRating: false,
+        },
+      );
+    }
+
+    for (let offset = 0; offset < extraGames; offset += 1500) {
+      await prisma.game.createMany({ data: bulkGames.slice(offset, offset + 1500) });
+      await prisma.match.createMany({ data: bulkMatches.slice(offset, offset + 1500) });
+    }
+
+    for (let offset = 0; offset < bulkParticipants.length; offset += 1500) {
+      await prisma.matchParticipant.createMany({ data: bulkParticipants.slice(offset, offset + 1500) });
+    }
+
+    const databaseUrl = process.env.DATABASE_URL;
+
+    if (!databaseUrl) {
+      throw new Error('DATABASE_URL is required for query count and EXPLAIN tests');
+    }
+
+    const adapter = new PrismaPg({ connectionString: databaseUrl });
+    const measureClient = new PrismaClient({
+      adapter,
+      log: [{ emit: 'event', level: 'query' }],
+    });
+    let events: Array<{ query: string; params: string }> = [];
+    const clientWithEvents = measureClient as unknown as {
+      $on: (event: 'query', cb: (event: { query: string; params: string }) => void) => void;
+    };
+    clientWithEvents.$on('query', (event) => {
+      if (event.query.trim().toUpperCase().startsWith('SELECT')) {
+        events.push({ query: event.query, params: event.params });
+      }
+    });
+
+    const pgPool = new Pool({ connectionString: databaseUrl, max: 1 });
+
+    const runWithCapturedQueries = async <T>(fn: (c: PrismaClient) => Promise<T>) => {
+      events = [];
+      const result = await fn(measureClient as unknown as PrismaClient);
+      return { result, queries: [...events] };
+    };
+
+    try {
+      const smallPage = await runWithCapturedQueries((c) => getMatchHistory(u1, { page: 1, limit: 5 }, c));
+      const largePage = await runWithCapturedQueries((c) => getMatchHistory(u1, { page: 1, limit: 100 }, c));
+
+      expect(smallPage.result.items).toHaveLength(5);
+      expect(largePage.result.items).toHaveLength(100);
+      expect(largePage.queries.length).toBe(smallPage.queries.length);
+      expect(largePage.queries.length).toBeLessThanOrEqual(8);
+
+      const detailA = await runWithCapturedQueries((c) => getMatchDetail(u1, 's3-match-4-live', c));
+      const detailB = await runWithCapturedQueries((c) => getMatchDetail(u1, 'bulk-000010', c));
+      expect(detailA.queries.length).toBe(detailB.queries.length);
+      expect(detailA.queries.length).toBeLessThanOrEqual(8);
+
+      const ratingSmall = await runWithCapturedQueries((c) => getRatingLeaderboard(u1, 1, 1, c));
+      const ratingLarge = await runWithCapturedQueries((c) => getRatingLeaderboard(u1, 1, 3, c));
+      expect(ratingSmall.result.items).toHaveLength(1);
+      expect(ratingLarge.result.items).toHaveLength(3);
+      expect(ratingLarge.queries.length).toBe(ratingSmall.queries.length);
+      expect(ratingLarge.queries.length).toBeLessThanOrEqual(6);
+
+      const statsRun = await runWithCapturedQueries((c) => getExtendedStats(u1, c));
+      expect(statsRun.result.matches).toBe(3004);
+      expect(statsRun.queries.length).toBeLessThanOrEqual(6);
+
+      const historyPageQuery = largePage.queries.find(
+        (q) =>
+          q.query.toLowerCase().includes('match_participants') &&
+          q.query.toLowerCase().includes('order by') &&
+          q.query.toLowerCase().includes('limit'),
+      );
+      const ratingPageQuery = ratingLarge.queries.find(
+        (q) =>
+          q.query.toLowerCase().includes('rating_states') &&
+          q.query.toLowerCase().includes('order by') &&
+          q.query.toLowerCase().includes('limit'),
+      );
+
+      expect(historyPageQuery, 'history pagination SQL captured').toBeDefined();
+      expect(ratingPageQuery, 'rating pagination SQL captured').toBeDefined();
+
+      const explainClient = await pgPool.connect();
+      try {
+        await explainClient.query('BEGIN READ ONLY');
+        await explainClient.query('SET LOCAL enable_seqscan = off');
+        await explainClient.query('SET LOCAL enable_bitmapscan = off');
+
+        const historyExplain = await explainClient.query(
+          `EXPLAIN (ANALYZE, FORMAT JSON) ${historyPageQuery!.query}`,
+          parsePrismaEventParams(historyPageQuery!.params),
+        );
+        const historyPlan = historyExplain.rows[0]['QUERY PLAN'];
+        expect(planContainsSeqScan(historyPlan, 'match_participants')).toBe(false);
+        expect(JSON.stringify(historyPlan)).toContain('match_participants_user_id_finished_at_match_id_idx');
+
+        const ratingExplain = await explainClient.query(
+          `EXPLAIN (ANALYZE, FORMAT JSON) ${ratingPageQuery!.query}`,
+          parsePrismaEventParams(ratingPageQuery!.params),
+        );
+        const ratingPlan = ratingExplain.rows[0]['QUERY PLAN'];
+        expect(planContainsSeqScan(ratingPlan, 'rating_states')).toBe(false);
+        expect(JSON.stringify(ratingPlan)).toContain('rating_states_leaderboard_order_idx');
+        expect(JSON.stringify(ratingPlan)).not.toContain('"Node Type":"Sort"');
+
+        const indexRows = await explainClient.query(
+          `SELECT indexname FROM pg_indexes WHERE tablename = 'rating_states'`,
+        );
+        expect(indexRows.rows.map((row) => row.indexname)).toContain('rating_states_leaderboard_order_idx');
+
+        await explainClient.query('ROLLBACK');
+      } catch (error) {
+        await explainClient.query('ROLLBACK').catch(() => {});
+        throw error;
+      } finally {
+        explainClient.release();
+      }
+    } finally {
+      await pgPool.end();
+      await measureClient.$disconnect();
+    }
+  }, 60_000);
 });
