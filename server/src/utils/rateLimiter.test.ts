@@ -2,7 +2,7 @@ import type { Request, Response, NextFunction } from 'express';
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { createRateLimiter } from './rateLimiter.js';
+import { createRateLimitCheck, createRateLimiter } from './rateLimiter.js';
 
 const createRequest = (overrides: Partial<Request> = {}): Request =>
   ({
@@ -90,5 +90,21 @@ describe('createRateLimiter', () => {
     limiter(req, res, next);
 
     expect(next).toHaveBeenCalledWith();
+  });
+
+  it('falls back to unknown remote address and createRateLimitCheck works standalone', () => {
+    const limiter = createRateLimiter({ windowMs: 60_000, max: 1 });
+    const req = createRequest({ headers: {}, socket: {} as Request['socket'] });
+    const next = vi.fn() as unknown as NextFunction;
+    limiter(req, createResponse(), next);
+    limiter(req, createResponse(), next);
+    expect(next).toHaveBeenLastCalledWith(expect.objectContaining({ statusCode: 429 }));
+
+    const check = createRateLimitCheck({ windowMs: 1_000, max: 2 });
+    expect(check('k')).toBe(true);
+    expect(check('k')).toBe(true);
+    expect(check('k')).toBe(false);
+    vi.advanceTimersByTime(1_001);
+    expect(check('k')).toBe(true);
   });
 });

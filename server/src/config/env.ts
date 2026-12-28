@@ -17,6 +17,8 @@ const envSchema = z.object({
   MAIL_FROM: z.string().min(1).default('Seabattle <no-reply@seabattle.local>'),
   MAIL_SMTP_URL: z.string().url().default('smtp://localhost:1025'),
   MAIL_API_KEY: z.string().min(1).optional(),
+  PRESENCE_GRACE_PERIOD_MS: z.coerce.number().int().positive().default(30_000),
+  BATTLE_INVITE_TTL_MS: z.coerce.number().int().positive().default(60_000),
   AUTH_BYPASS: z
     .string()
     .optional()

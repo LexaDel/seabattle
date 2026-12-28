@@ -1,12 +1,37 @@
+import type { PreparedPlacement } from '@seabattle/game-core';
+
 import { PrismaPg } from '@prisma/adapter-pg';
+import { createField, createShips, listOfShip, ORIENTATION, placeShip, SIZE_FIELD } from '@seabattle/game-core';
+import {
+  battleInviteEventPayloadSchema,
+  type BattleInviteView,
+  ERROR_CODES,
+  FRIENDS_EVENTS,
+  friendsPresenceUpdatedSchema,
+  GAME_EVENTS,
+  friendRequestEventPayloadSchema,
+  type FriendRequestEventPayload,
+  friendsFriendRemovedPayloadSchema,
+  INVITE_EVENTS,
+  type PlayerGameView,
+  type RoomView,
+  ROOM_EVENTS,
+  type ShotResult,
+  type SocketAck,
+  toPlacementPayload,
+} from '@seabattle/game-protocol';
+import jwt from 'jsonwebtoken';
 import { Pool } from 'pg';
+import { io as ClientIo, type Socket as ClientSocket } from 'socket.io-client';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { BackfillStore, BackfillTransaction, LegacyGameBatchSource } from './services/backfill/index.js';
 import type { LiveMatchData } from './services/game/liveMatch.js';
 
+import { env } from './config/env.js';
 import { PrismaClient, type Prisma } from './generated/prisma/client.js';
 import { prisma } from './prisma.js';
+import { createServerInstance } from './server.js';
 import { getExtendedStats } from './services/analytics/extendedStats/getExtendedStats.js';
 import { getMatchDetail, getMatchHistory } from './services/analytics/history/index.js';
 import {
@@ -16,8 +41,75 @@ import {
   runBackfillDryRun,
   runBackfillReconciliation,
 } from './services/backfill/index.js';
+import {
+  acceptFriendRequest,
+  declineFriendRequest,
+  getFriendsOverview,
+  removeFriend,
+  sendFriendRequest,
+  setPresenceMode,
+} from './services/friends/index.js';
 import { finishGame, surrenderGame } from './services/game/game.service.js';
+import { InviteService } from './services/invites/index.js';
+import { PresenceService } from './services/presence/index.js';
 import { getRatingLeaderboard } from './services/rating/getRatingLeaderboard.js';
+import { calculateRatingDeltas } from './services/rating/rating.js';
+
+function signSocketToken(userId: string): string {
+  return jwt.sign({ userId }, env.JWT_ACCESS_SECRET, { expiresIn: '5m' });
+}
+
+async function openAuthedSocket(port: number, userId: string): Promise<ClientSocket> {
+  const client = ClientIo(`http://127.0.0.1:${port}`, {
+    auth: { token: signSocketToken(userId) },
+    autoConnect: false,
+    reconnection: false,
+  });
+
+  await new Promise<void>((resolve, reject) => {
+    client.once('connect', () => resolve());
+    client.once('connect_error', (error) => reject(error));
+    client.connect();
+  });
+
+  return client;
+}
+
+function emitSocketAck<T>(socket: ClientSocket, event: string, payload?: unknown): Promise<SocketAck<T>> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`Timed out waiting socket ack for ${event}`)), 10_000);
+    socket.emit(event, payload ?? {}, (response: SocketAck<T>) => {
+      clearTimeout(timer);
+      resolve(response);
+    });
+  });
+}
+
+function unwrapSocketOk<T>(response: SocketAck<T>): T {
+  if (!response.success) {
+    throw new Error(`Expected socket success, got error: ${response.code ?? ''} ${response.message}`);
+  }
+  return response.data;
+}
+
+function expectSocketError(response: SocketAck<unknown>, code: string) {
+  expect(response.success).toBe(false);
+  if (response.success) {
+    throw new Error(`Expected socket error ${code}`);
+  }
+  expect(response.code).toBe(code);
+  return { code: response.code, message: response.message };
+}
+
+const sleepMs = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+async function readInviteStatus(inviteId: string) {
+  const row = await prisma.battleInvite.findUnique({
+    where: { id: inviteId },
+    select: { status: true, version: true, respondedAt: true },
+  });
+  return row;
+}
 
 function makeLiveMatchData(): LiveMatchData {
   const cells: Array<{ x: number; y: number; state: 'empty'; shipId: null }> = [];
@@ -366,9 +458,217 @@ async function createUser(suffix: string, counters: { wins?: number; losses?: nu
   });
 }
 
+interface ApiEnvelope<T> {
+  success: boolean;
+  data?: T;
+  status?: number;
+  code?: string;
+  message?: string;
+}
+
+interface Stage5DataAvailability {
+  shots: boolean;
+  shipStats: boolean;
+  boards: boolean;
+  rating: boolean;
+}
+
+interface Stage5RatingTriple {
+  before: number;
+  after: number;
+  delta: number;
+}
+
+interface Stage5MatchSummary {
+  id: string;
+  status: 'FINISHED' | 'FORFEITED';
+  result: 'win' | 'loss';
+  opponent: { userId: string; displayName: string };
+  finishedAt: string;
+  startedAt: string | null;
+  durationSec: number | null;
+  shots: number | null;
+  hits: number | null;
+  misses: number | null;
+  accuracy: number | null;
+  rating: Stage5RatingTriple | null;
+  dataAvailability: Stage5DataAvailability;
+}
+
+interface Stage5BoardView {
+  version: 1;
+  fieldSize: number;
+  cells: Array<{ x: number; y: number; state: 'empty' | 'miss' | 'hit' | 'sunk'; shipId: number | null }>;
+  ships: Array<{ id: number; size: number; sunk: boolean; cells: Array<{ x: number; y: number }> }>;
+}
+
+interface Stage5ParticipantBlock {
+  userId: string;
+  displayName: string;
+  result: 'win' | 'loss';
+  shots: number | null;
+  hits: number | null;
+  misses: number | null;
+  accuracy: number | null;
+  rating: Stage5RatingTriple | null;
+  shipStats: Record<'1' | '2' | '3' | '4', number> | null;
+  dataAvailability: Stage5DataAvailability;
+}
+
+interface Stage5MatchDetail extends Omit<Stage5MatchSummary, 'opponent'> {
+  you: Stage5ParticipantBlock;
+  opponent: Stage5ParticipantBlock;
+  boards: { own: Stage5BoardView | null; opponent: Stage5BoardView | null };
+}
+
+interface Stage5MatchHistory {
+  items: Stage5MatchSummary[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+interface Stage5RatingList {
+  items: Array<{
+    rank: number;
+    userId: string;
+    displayName: string;
+    rating: number;
+    wins: number;
+    losses: number;
+    matchesPlayed: number;
+  }>;
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+  me: {
+    ranked: boolean;
+    rank: number | null;
+    rating: number | null;
+    wins: number;
+    losses: number;
+    matchesPlayed: number;
+  };
+}
+
+interface Stage5ExtendedStats {
+  matches: number;
+  wins: number;
+  losses: number;
+  winRate: number | null;
+  avgAccuracy: number | null;
+  currentStreak: { result: 'win' | 'loss'; length: number } | null;
+  bestStreak: { result: 'win' | 'loss'; length: number } | null;
+  matchesByDay: Array<{ date: string; count: number }>;
+  shipsSunk: Record<'1' | '2' | '3' | '4', number> | null;
+  previousPeriod: null;
+}
+
+interface Stage5FriendRequest {
+  id: string;
+  sender: { userId: string; displayName: string };
+  receiver: { userId: string; displayName: string };
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+  createdAt: string;
+  updatedAt: string;
+  respondedAt: string | null;
+}
+
+interface Stage5FriendsOverview {
+  friends: Array<{ userId: string; displayName: string; online: boolean }>;
+  incoming: Stage5FriendRequest[];
+  outgoing: Stage5FriendRequest[];
+}
+
+const STAGE5_PLACEMENT_SEED: ReadonlyArray<readonly [number, number, number, number, ORIENTATION]> = [
+  [9, 4, 0, 0, ORIENTATION.HORIZONTAL],
+  [8, 3, 5, 0, ORIENTATION.VERTICAL],
+  [7, 3, 0, 2, ORIENTATION.HORIZONTAL],
+  [6, 2, 0, 4, ORIENTATION.VERTICAL],
+  [5, 2, 7, 2, ORIENTATION.HORIZONTAL],
+  [4, 2, 7, 0, ORIENTATION.HORIZONTAL],
+  [0, 1, 0, 7, ORIENTATION.HORIZONTAL],
+  [1, 1, 2, 7, ORIENTATION.HORIZONTAL],
+  [2, 1, 4, 7, ORIENTATION.HORIZONTAL],
+  [3, 1, 6, 7, ORIENTATION.HORIZONTAL],
+];
+
+function makeStage5PreparedPlacement(): PreparedPlacement {
+  const field = createField(SIZE_FIELD);
+  const ships = createShips(listOfShip);
+
+  for (const [id, size, x, y, orientation] of STAGE5_PLACEMENT_SEED) {
+    if (!placeShip(field, id, size, { x, y, orientation })) {
+      throw new Error(`Stage5 placement seed ship ${id} failed to place`);
+    }
+  }
+
+  return { field, ships };
+}
+
+function getStage5TargetCoordinates() {
+  const { field } = makeStage5PreparedPlacement();
+  const allCells = field.flatMap((row) => row.cells.map((cell) => ({ x: cell.x, y: cell.y, ship: cell.ship })));
+  const shipCells = allCells
+    .filter((cell) => cell.ship >= 0)
+    .map(({ x, y }) => ({ x, y }))
+    .toSorted((left, right) => (left.x !== right.x ? left.x - right.x : left.y - right.y));
+
+  if (shipCells.length !== 20) {
+    throw new Error(`Expected 20 ship cells in fixture, got ${shipCells.length}`);
+  }
+
+  const isFarFromAnyShip = (point: { x: number; y: number }) =>
+    allCells
+      .filter((cell) => cell.ship >= 0)
+      .every((cell) => Math.max(Math.abs(point.x - cell.x), Math.abs(point.y - cell.y)) >= 2);
+
+  const safeMissCells: Array<{ x: number; y: number }> = [];
+  for (let x = 0; x < SIZE_FIELD; x += 1) {
+    for (let y = 0; y < SIZE_FIELD; y += 1) {
+      const candidate = { x, y };
+      if (isFarFromAnyShip(candidate) && !safeMissCells.some((c) => c.x === x && c.y === y)) {
+        safeMissCells.push(candidate);
+      }
+    }
+  }
+
+  if (safeMissCells.length < 6) {
+    throw new Error(`Expected at least 6 safe open-water cells, got ${safeMissCells.length}`);
+  }
+
+  const size1ShipCell = shipCells.find((cell) => cell.x === 0 && cell.y === 7);
+  if (!size1ShipCell) {
+    throw new Error('Expected size-1 ship cell (0, 7) in fixture');
+  }
+
+  return { allShipCells: shipCells, safeMissCells, size1ShipCell };
+}
+
+function trackGameStates(socket: ClientSocket): PlayerGameView[] {
+  const list: PlayerGameView[] = [];
+  socket.on(GAME_EVENTS.STATE, (view: PlayerGameView) => list.push(view));
+  return list;
+}
+
+function expectNoPrivateFriendFields(value: unknown, path = 'payload'): void {
+  const forbidden = new Set(['email', 'emailVerified', 'passwordHash', 'password_hash', 'presenceMode']);
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => expectNoPrivateFriendFields(item, `${path}[${index}]`));
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (forbidden.has(key)) {
+        throw new Error(`Forbidden private field ${path}.${key}`);
+      }
+      expectNoPrivateFriendFields(child, `${path}.${key}`);
+    }
+  }
+}
+
 describe('prisma', { timeout: 30_000 }, () => {
   beforeEach(async () => {
     await prisma.$transaction([
+      prisma.battleInvite.deleteMany(),
+      prisma.friendRequest.deleteMany(),
+      prisma.friendship.deleteMany(),
       prisma.backfillCheckpoint.deleteMany(),
       prisma.match.deleteMany(),
       prisma.game.deleteMany(),
@@ -1374,6 +1674,1943 @@ describe('prisma', { timeout: 30_000 }, () => {
     } finally {
       await pgPool.end();
       await measureClient.$disconnect();
+    }
+  }, 60_000);
+
+  it('enforces friend SQL constraints, partial unique index and cascade on user delete', async () => {
+    const u1 = await createUser('fr-sql-1');
+    const u2 = await createUser('fr-sql-2');
+    const u3 = await createUser('fr-sql-3');
+    const low = u1.id < u2.id ? u1.id : u2.id;
+    const high = u1.id < u2.id ? u2.id : u1.id;
+
+    const selfRequestError = await captureRejection(
+      prisma.friendRequest.create({ data: { senderId: u1.id, receiverId: u1.id } }),
+    );
+    expect(selfRequestError).toBeInstanceOf(Error);
+
+    await prisma.friendRequest.create({ data: { senderId: u1.id, receiverId: u2.id, status: 'PENDING' } });
+
+    for (const pair of [
+      { senderId: u2.id, receiverId: u1.id },
+      { senderId: u1.id, receiverId: u2.id },
+    ]) {
+      const duplicatePending = await captureRejection(
+        prisma.friendRequest.create({ data: { ...pair, status: 'PENDING' } }),
+      );
+      expect(duplicatePending).toMatchObject({ code: 'P2002' });
+    }
+
+    await prisma.friendRequest.updateMany({
+      where: { senderId: u1.id, receiverId: u2.id, status: 'PENDING' },
+      data: { status: 'DECLINED', respondedAt: new Date() },
+    });
+    // Partial unique applies only to PENDING: after decline a new PENDING can be inserted.
+    await prisma.friendRequest.create({ data: { senderId: u1.id, receiverId: u2.id, status: 'PENDING' } });
+    expect(await prisma.friendRequest.count({ where: { senderId: u1.id, receiverId: u2.id } })).toBe(2);
+
+    const wrongOrderError = await captureRejection(
+      prisma.friendship.create({ data: { userLowId: high, userHighId: low } }),
+    );
+    expect(wrongOrderError).toBeInstanceOf(Error);
+
+    await prisma.friendship.create({ data: { userLowId: low, userHighId: high } });
+    const duplicateFriendship = await captureRejection(
+      prisma.friendship.create({ data: { userLowId: low, userHighId: high } }),
+    );
+    expect(duplicateFriendship).toMatchObject({ code: 'P2002' });
+
+    await sendFriendRequest(u3.id, u1.displayName);
+    const u1u3Pair = u3.id < u1.id ? { userLowId: u3.id, userHighId: u1.id } : { userLowId: u1.id, userHighId: u3.id };
+    await prisma.friendship.create({ data: u1u3Pair });
+
+    const indexes = await prisma.$queryRaw<Array<{ indexname: string }>>`
+      SELECT indexname FROM pg_indexes WHERE tablename IN ('friend_requests', 'friendships')
+    `;
+    const indexNames = indexes.map((row) => row.indexname);
+    for (const expected of [
+      'friend_requests_one_pending_pair_idx',
+      'friend_requests_receiver_id_status_idx',
+      'friend_requests_sender_id_status_idx',
+      'friendships_user_low_id_user_high_id_key',
+      'friendships_user_high_id_user_low_id_idx',
+    ]) {
+      expect(indexNames).toContain(expected);
+    }
+
+    // Cascade: deleting u3 removes u3 friendships and requests, leaving u1/u2 records intact.
+    await prisma.user.delete({ where: { id: u3.id } });
+    expect(await prisma.friendship.count({ where: u1u3Pair })).toBe(0);
+    expect(await prisma.friendRequest.count({ where: { senderId: u3.id } })).toBe(0);
+    expect(await prisma.friendship.count({ where: { userLowId: low, userHighId: high } })).toBe(1);
+    expect(await prisma.friendRequest.count({ where: { senderId: u1.id, receiverId: u2.id } })).toBe(2);
+  });
+
+  it('runs friendship lifecycle, idempotent replays and privacy without touching match history', async () => {
+    const uA = await createUser('fr-life-a');
+    const uB = await createUser('fr-life-b');
+    const uC = await createUser('fr-life-c');
+
+    expect(await getFriendsOverview(uA.id)).toEqual({ friends: [], incoming: [], outgoing: [] });
+
+    const sent = await sendFriendRequest(uA.id, uB.displayName.toUpperCase());
+    expect(sent.created).toBe(true);
+    expect(sent.request.status).toBe('PENDING');
+    expect(sent.request.sender.userId).toBe(uA.id);
+    expect(sent.request.receiver.userId).toBe(uB.id);
+    expect(sent.request.respondedAt).toBeNull();
+
+    const replaySend = await sendFriendRequest(uA.id, uB.displayName);
+    expect(replaySend.created).toBe(false);
+    expect(replaySend.request.id).toBe(sent.request.id);
+    expect(await prisma.friendRequest.count()).toBe(1);
+
+    const aOut = await getFriendsOverview(uA.id);
+    const bIn = await getFriendsOverview(uB.id);
+    expect(aOut.outgoing).toHaveLength(1);
+    expect(aOut.incoming).toHaveLength(0);
+    expect(bIn.incoming).toHaveLength(1);
+    expect(bIn.incoming[0]?.sender).toEqual({ userId: uA.id, displayName: uA.displayName });
+
+    await expect(acceptFriendRequest(uC.id, sent.request.id)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+    });
+    await expect(acceptFriendRequest(uA.id, sent.request.id)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+    });
+    await expect(declineFriendRequest(uA.id, sent.request.id)).rejects.toMatchObject({ statusCode: 404 });
+
+    const accepted = await acceptFriendRequest(uB.id, sent.request.id);
+    expect(accepted.friendship.userId).toBe(uA.id);
+    expect(accepted.friendship.displayName).toBe(uA.displayName);
+
+    const storedAfterFirstAccept = await prisma.friendRequest.findUniqueOrThrow({ where: { id: sent.request.id } });
+    const acceptedAgain = await acceptFriendRequest(uB.id, sent.request.id);
+    const storedAfterRepeatAccept = await prisma.friendRequest.findUniqueOrThrow({ where: { id: sent.request.id } });
+
+    expect(acceptedAgain.friendship).toEqual(accepted.friendship);
+    expect(storedAfterRepeatAccept.respondedAt?.getTime()).toBe(storedAfterFirstAccept.respondedAt?.getTime());
+    expect(await prisma.friendship.count()).toBe(1);
+
+    const aView = await getFriendsOverview(uA.id);
+    const bView = await getFriendsOverview(uB.id);
+    expect(aView).toEqual({
+      friends: [{ userId: uB.id, displayName: uB.displayName, online: false }],
+      incoming: [],
+      outgoing: [],
+    });
+    expect(bView.friends).toEqual([{ userId: uA.id, displayName: uA.displayName, online: false }]);
+    expect(JSON.stringify(aView)).not.toContain('email');
+    expect(JSON.stringify(aView)).not.toContain('presenceMode');
+    expect(JSON.stringify(aView)).not.toContain('@example.com');
+
+    await expect(sendFriendRequest(uA.id, uB.displayName)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'ALREADY_FRIENDS',
+    });
+
+    // Presence online via real PresenceService grace window + persisted INVISIBLE in PostgreSQL.
+    const presence = new PresenceService({ gracePeriodMs: 60 });
+    try {
+      presence.connect(uB.id, 'sock-life-1', 'AUTO');
+      const isPresent = (id: string) => presence.isPresent(id);
+      const onModeChanged = (_uid: string, mode: 'AUTO' | 'INVISIBLE') => presence.setMode(uB.id, mode);
+
+      const onlineBeforeInvisible = await getFriendsOverview(uA.id, undefined, isPresent);
+      expect(onlineBeforeInvisible.friends[0]?.online).toBe(true);
+
+      const modeInvisible = await setPresenceMode(uB.id, 'INVISIBLE', undefined, onModeChanged);
+      expect(modeInvisible.mode).toBe('INVISIBLE');
+      expect((await getFriendsOverview(uA.id, undefined, isPresent)).friends[0]?.online).toBe(false);
+      expect(presence.activeSocketCount(uB.id)).toBe(1);
+
+      await setPresenceMode(uB.id, 'AUTO', undefined, onModeChanged);
+      expect((await getFriendsOverview(uA.id, undefined, isPresent)).friends[0]?.online).toBe(true);
+
+      presence.disconnect(uB.id, 'sock-life-1');
+      expect(presence.activeSocketCount(uB.id)).toBe(0);
+      expect((await getFriendsOverview(uA.id, undefined, isPresent)).friends[0]?.online).toBe(true);
+
+      await new Promise((resolve) => setTimeout(resolve, 90));
+      expect((await getFriendsOverview(uA.id, undefined, isPresent)).friends[0]?.online).toBe(false);
+    } finally {
+      presence.stop();
+    }
+
+    // Create a match between friends to prove removeFriend leaves match history intact.
+    await seedStage3Match({
+      id: 's4-friend-match-1',
+      source: 'LIVE',
+      status: 'FINISHED',
+      p1: uA.id,
+      p2: uB.id,
+      winner: uA.id,
+      startedAt: new Date('2026-12-10T10:00:00.000Z'),
+      finishedAt: new Date('2026-12-10T10:05:00.000Z'),
+      withLiveData: true,
+    });
+    const [matchesBefore, gamesBefore, participantsBefore] = await Promise.all([
+      prisma.match.count(),
+      prisma.game.count(),
+      prisma.matchParticipant.count(),
+    ]);
+
+    await removeFriend(uA.id, uB.id);
+    await removeFriend(uA.id, uB.id); // idempotent repeat
+    expect((await getFriendsOverview(uA.id)).friends).toEqual([]);
+    expect((await getFriendsOverview(uB.id)).friends).toEqual([]);
+
+    expect(await prisma.match.count()).toBe(matchesBefore);
+    expect(await prisma.game.count()).toBe(gamesBefore);
+    expect(await prisma.matchParticipant.count()).toBe(participantsBefore);
+
+    // Replaying an old ACCEPTED request after friendship deletion must not resurrect friendship.
+    await expect(acceptFriendRequest(uB.id, sent.request.id)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'FRIEND_REQUEST_PROCESSED',
+    });
+    expect(await prisma.friendship.count()).toBe(0);
+
+    // After removeFriend a brand-new request can be sent and declined idempotently.
+    const fresh = await sendFriendRequest(uA.id, uB.displayName);
+    expect(fresh.created).toBe(true);
+    expect(fresh.request.id).not.toBe(sent.request.id);
+
+    const declined = await declineFriendRequest(uB.id, fresh.request.id);
+    expect(declined.request.status).toBe('DECLINED');
+    const declinedAgain = await declineFriendRequest(uB.id, fresh.request.id);
+    expect(declinedAgain.request.respondedAt).toBe(declined.request.respondedAt);
+
+    await expect(acceptFriendRequest(uB.id, fresh.request.id)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'FRIEND_REQUEST_PROCESSED',
+    });
+
+    // Declined does not block future requests in reverse direction either.
+    const reverse = await sendFriendRequest(uB.id, uA.displayName);
+    expect(reverse.created).toBe(true);
+    expect(reverse.request.status).toBe('PENDING');
+  });
+
+  it('handles concurrent cross requests, parallel accepts and accept/decline races without deadlocks', async () => {
+    // 12 pairs sending cross requests simultaneously: no errors, exactly 1 friendship, 0 PENDING left.
+    for (let pairIndex = 0; pairIndex < 12; pairIndex += 1) {
+      const a = await createUser(`fr-cross-${pairIndex}-a`);
+      const b = await createUser(`fr-cross-${pairIndex}-b`);
+
+      const results = await Promise.all([
+        sendFriendRequest(a.id, b.displayName),
+        sendFriendRequest(b.id, a.displayName),
+      ]);
+
+      expect(results.some((r) => r.autoAccepted)).toBe(true);
+      const pairFilter = {
+        OR: [
+          { senderId: a.id, receiverId: b.id },
+          { senderId: b.id, receiverId: a.id },
+        ],
+      };
+      expect(await prisma.friendRequest.count({ where: { ...pairFilter, status: 'PENDING' } })).toBe(0);
+      expect(await prisma.friendRequest.count({ where: { ...pairFilter, status: 'ACCEPTED' } })).toBe(1);
+
+      const pair = a.id < b.id ? { userLowId: a.id, userHighId: b.id } : { userLowId: b.id, userHighId: a.id };
+      expect(await prisma.friendship.count({ where: pair })).toBe(1);
+
+      const viewA = await getFriendsOverview(a.id);
+      const viewB = await getFriendsOverview(b.id);
+      expect(viewA.friends.map((f) => f.userId)).toEqual([b.id]);
+      expect(viewB.friends.map((f) => f.userId)).toEqual([a.id]);
+    }
+
+    // Parallel accepts of the same request by receiver tabs all succeed and create one friendship.
+    const sender = await createUser('fr-race-sender');
+    const receiver = await createUser('fr-race-receiver');
+    const req = await sendFriendRequest(sender.id, receiver.displayName);
+    const parallelAccepted = await Promise.all([
+      acceptFriendRequest(receiver.id, req.request.id),
+      acceptFriendRequest(receiver.id, req.request.id),
+      acceptFriendRequest(receiver.id, req.request.id),
+    ]);
+    const ids = new Set(parallelAccepted.map((item) => item.friendship.id));
+    expect(ids.size).toBe(1);
+    expect(await prisma.friendship.count()).toBe(13);
+    await removeFriend(sender.id, receiver.id);
+
+    // Simultaneous duplicate submits of the exact same A -> B request return one row id.
+    const dupSender = await createUser('fr-dup-sender');
+    const dupTarget = await createUser('fr-dup-target');
+    const duplicateSends = await Promise.all([
+      sendFriendRequest(dupSender.id, dupTarget.displayName),
+      sendFriendRequest(dupSender.id, dupTarget.displayName),
+      sendFriendRequest(dupSender.id, dupTarget.displayName),
+    ]);
+    expect(new Set(duplicateSends.map((r) => r.request.id)).size).toBe(1);
+    expect(duplicateSends.filter((r) => r.created)).toHaveLength(1);
+    expect(await prisma.friendRequest.count({ where: { senderId: dupSender.id, receiverId: dupTarget.id } })).toBe(1);
+    expect(await prisma.friendRequest.count({ where: { senderId: dupSender.id, status: 'PENDING' } })).toBe(1);
+
+    // Concurrent accept vs decline on the same request: exactly one wins, no partial state.
+    for (let raceIndex = 0; raceIndex < 15; raceIndex += 1) {
+      const a = await createUser(`fr-race-${raceIndex}-a`);
+      const b = await createUser(`fr-race-${raceIndex}-b`);
+      const request = (await sendFriendRequest(a.id, b.displayName)).request;
+
+      const [acceptOutcome, declineOutcome] = await Promise.allSettled([
+        acceptFriendRequest(b.id, request.id),
+        declineFriendRequest(b.id, request.id),
+      ]);
+
+      expect(acceptOutcome.status === 'fulfilled' && declineOutcome.status === 'fulfilled').toBe(false);
+      const pair = a.id < b.id ? { userLowId: a.id, userHighId: b.id } : { userLowId: b.id, userHighId: a.id };
+      const stored = await prisma.friendRequest.findUniqueOrThrow({ where: { id: request.id } });
+      const friendshipCount = await prisma.friendship.count({ where: pair });
+
+      if (acceptOutcome.status === 'fulfilled') {
+        expect(acceptOutcome.value.friendship.userId).toBe(a.id);
+        expect(stored.status).toBe('ACCEPTED');
+        expect(friendshipCount).toBe(1);
+        expect(declineOutcome.status).toBe('rejected');
+        if (declineOutcome.status === 'rejected') {
+          expect(declineOutcome.reason).toMatchObject({ statusCode: 409, code: 'FRIEND_REQUEST_PROCESSED' });
+        }
+
+        const replayAfterWin = await acceptFriendRequest(b.id, request.id);
+        expect(replayAfterWin.friendship.id).toBe(acceptOutcome.value.friendship.id);
+        await removeFriend(a.id, b.id);
+      } else {
+        expect(declineOutcome.status).toBe('fulfilled');
+        expect(stored.status).toBe('DECLINED');
+        expect(friendshipCount).toBe(0);
+        if (acceptOutcome.status === 'rejected') {
+          expect(acceptOutcome.reason).toMatchObject({ statusCode: 409, code: 'FRIEND_REQUEST_PROCESSED' });
+        }
+
+        const storedBeforeReplay = stored.respondedAt?.getTime();
+        await declineFriendRequest(b.id, request.id);
+        const afterReplay = await prisma.friendRequest.findUniqueOrThrow({ where: { id: request.id } });
+        expect(afterReplay.respondedAt?.getTime()).toBe(storedBeforeReplay);
+      }
+    }
+  }, 60_000);
+
+  it('executes constant SQL query count for getFriendsOverview without N+1 on larger friend lists', async () => {
+    const me = await createUser('fr-nplus-me');
+    const makeOthers = async (count: number, prefix: string) =>
+      Promise.all(Array.from({ length: count }, (_, i) => createUser(`${prefix}-${String(i).padStart(3, '0')}`)));
+
+    const firstBatch = await makeOthers(5, 'fr-nplus-a');
+    for (const other of firstBatch) {
+      const sent = await sendFriendRequest(me.id, other.displayName);
+      await acceptFriendRequest(other.id, sent.request.id);
+    }
+
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) throw new Error('DATABASE_URL is required for query count test');
+
+    const measureClient = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: databaseUrl }),
+      log: [{ emit: 'event', level: 'query' }],
+    });
+    let selectCount = 0;
+    const clientWithEvents = measureClient as unknown as {
+      $on: (event: 'query', cb: (event: { query: string }) => void) => void;
+    };
+    clientWithEvents.$on('query', (event) => {
+      if (event.query.trim().toUpperCase().startsWith('SELECT')) selectCount += 1;
+    });
+
+    try {
+      selectCount = 0;
+      const small = await getFriendsOverview(me.id, measureClient as unknown as PrismaClient, () => false);
+      const smallSelects = selectCount;
+
+      const bigBatch = await makeOthers(50, 'fr-nplus-b');
+      for (const other of bigBatch) {
+        // Create PENDING incoming and outgoing requests directly to test scaling.
+        await prisma.friendRequest.create({
+          data: { senderId: other.id, receiverId: me.id, status: 'PENDING' },
+        });
+      }
+      const reverseTargets = await makeOthers(30, 'fr-nplus-c');
+      for (const target of reverseTargets) {
+        await prisma.friendRequest.create({
+          data: { senderId: me.id, receiverId: target.id, status: 'PENDING' },
+        });
+      }
+
+      selectCount = 0;
+      const large = await getFriendsOverview(me.id, measureClient as unknown as PrismaClient, () => false);
+      const largeSelects = selectCount;
+
+      expect(small.friends).toHaveLength(5);
+      expect(large.friends).toHaveLength(5);
+      expect(large.incoming.length).toBeGreaterThanOrEqual(50);
+      expect(large.outgoing).toHaveLength(30);
+      expect(largeSelects).toBe(smallSelects);
+      expect(largeSelects).toBeLessThanOrEqual(6);
+    } finally {
+      await measureClient.$disconnect();
+    }
+  });
+
+  it('runs invite flow over real sockets and PostgreSQL: send, privacy, foreign user, decline, accept join flow and replay', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 10_000, BATTLE_INVITE_TTL_MS: 30_000 });
+
+    const uA = await createUser('inv1-a');
+    const uB = await createUser('inv1-b');
+    const uC = await createUser('inv1-c');
+    const pair = uA.id < uB.id ? { userLowId: uA.id, userHighId: uB.id } : { userLowId: uB.id, userHighId: uA.id };
+    await prisma.friendship.create({ data: pair });
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const open = async (uid: string) => {
+      const client = await openAuthedSocket(port, uid);
+      clients.push(client);
+      return client;
+    };
+
+    try {
+      const clientA = await open(uA.id);
+      const clientB = await open(uB.id);
+      const clientC = await open(uC.id);
+
+      const newB: unknown[] = [];
+      const updatedB: unknown[] = [];
+      const updatedA: unknown[] = [];
+      const allC: unknown[] = [];
+      const roomStateB: RoomView[] = [];
+
+      clientB.on(INVITE_EVENTS.NEW, (p) => newB.push(p));
+      clientB.on(INVITE_EVENTS.UPDATED, (p) => updatedB.push(p));
+      clientA.on(INVITE_EVENTS.UPDATED, (p) => updatedA.push(p));
+      clientC.on(INVITE_EVENTS.NEW, (p) => allC.push(p));
+      clientC.on(INVITE_EVENTS.UPDATED, (p) => allC.push(p));
+      clientB.on(ROOM_EVENTS.STATE, (v: RoomView) => roomStateB.push(v));
+
+      // Nonexistent room -> NOT_FOUND.
+      expectSocketError(
+        await emitSocketAck(clientA, INVITE_EVENTS.SEND, { roomCode: 'ABCDEFGH', inviteeId: uB.id }),
+        ERROR_CODES.NOT_FOUND,
+      );
+
+      // Host creates a real PENDING room through existing room:create flow.
+      const roomView = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+      expect(roomView.status).toBe('PENDING');
+      const roomCode = roomView.roomCode;
+
+      // Validation and permission guards.
+      expectSocketError(
+        await emitSocketAck(clientA, INVITE_EVENTS.SEND, { roomCode: 'bad', inviteeId: uB.id }),
+        ERROR_CODES.VALIDATION_ERROR,
+      );
+      expectSocketError(
+        await emitSocketAck(clientA, INVITE_EVENTS.SEND, { roomCode, inviteeId: uC.id }),
+        ERROR_CODES.NOT_FRIENDS,
+      );
+      expectSocketError(
+        await emitSocketAck(clientB, INVITE_EVENTS.SEND, { roomCode, inviteeId: uC.id }),
+        ERROR_CODES.FORBIDDEN,
+      );
+      expectSocketError(
+        await emitSocketAck(clientA, INVITE_EVENTS.SEND, { roomCode, inviteeId: uA.id }),
+        ERROR_CODES.FRIEND_SELF_REQUEST,
+      );
+      expect(await prisma.battleInvite.count()).toBe(0);
+
+      // Send to friend -> 201-like success with invite, invite:new push to invitee only.
+      const sent = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, { roomCode, inviteeId: uB.id }),
+      );
+      expect(sent.invite.status).toBe('PENDING');
+      expect(sent.invite.version).toBe(0);
+      expect(sent.invite.respondedAt).toBeNull();
+      battleInviteEventPayloadSchema.parse({ invite: sent.invite });
+
+      await vi.waitFor(() => expect(newB).toHaveLength(1));
+      expect(battleInviteEventPayloadSchema.parse(newB[0])).toEqual({ invite: sent.invite });
+      expect(updatedA).toHaveLength(0);
+      expect(allC).toHaveLength(0);
+
+      // Repeat send is idempotent (same id, no duplicate invite:new).
+      const repeatSent = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, { roomCode, inviteeId: uB.id }),
+      );
+      expect(repeatSent.invite.id).toBe(sent.invite.id);
+      await sleepMs(60);
+      expect(newB).toHaveLength(1);
+      expect(await prisma.battleInvite.count()).toBe(1);
+
+      // Foreign user cannot accept, cancel or decline; receives identical 404 message and invite stays untouched.
+      const errByForeign = [
+        expectSocketError(
+          await emitSocketAck(clientC, INVITE_EVENTS.ACCEPT, { inviteId: sent.invite.id }),
+          ERROR_CODES.NOT_FOUND,
+        ),
+        expectSocketError(
+          await emitSocketAck(clientC, INVITE_EVENTS.CANCEL, { inviteId: sent.invite.id }),
+          ERROR_CODES.NOT_FOUND,
+        ),
+        expectSocketError(
+          await emitSocketAck(clientC, INVITE_EVENTS.DECLINE, { inviteId: sent.invite.id }),
+          ERROR_CODES.NOT_FOUND,
+        ),
+      ];
+      expect(new Set(errByForeign.map((e) => e.message)).size).toBe(1);
+      const afterForeign = await readInviteStatus(sent.invite.id);
+      expect(afterForeign?.status).toBe('PENDING');
+      expect(afterForeign?.version).toBe(0);
+      expect(allC).toHaveLength(0);
+
+      // Decline by invitee + idempotent replay without push spam + incompatible transitions rejected.
+      const declined = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientB, INVITE_EVENTS.DECLINE, { inviteId: sent.invite.id }),
+      );
+      expect(declined.invite.status).toBe('DECLINED');
+      expect(declined.invite.version).toBe(1);
+      await vi.waitFor(() => {
+        expect(updatedA).toHaveLength(1);
+        expect(updatedB).toHaveLength(1);
+      });
+      expect(battleInviteEventPayloadSchema.parse(updatedA[0]).invite.status).toBe('DECLINED');
+      expect(battleInviteEventPayloadSchema.parse(updatedB[0]).invite.status).toBe('DECLINED');
+
+      const declineAgain = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientB, INVITE_EVENTS.DECLINE, { inviteId: sent.invite.id }),
+      );
+      expect(declineAgain.invite.version).toBe(1);
+      expect(declineAgain.invite.respondedAt).toBe(declined.invite.respondedAt);
+      await sleepMs(60);
+      expect(updatedA).toHaveLength(1);
+      expect(updatedB).toHaveLength(1);
+
+      expectSocketError(
+        await emitSocketAck(clientB, INVITE_EVENTS.ACCEPT, { inviteId: sent.invite.id }),
+        ERROR_CODES.INVITE_NOT_PENDING,
+      );
+      expectSocketError(
+        await emitSocketAck(clientA, INVITE_EVENTS.CANCEL, { inviteId: sent.invite.id }),
+        ERROR_CODES.INVITE_NOT_PENDING,
+      );
+      const gameBeforeAccept = await prisma.game.findUnique({ where: { roomCode } });
+      expect(gameBeforeAccept?.player2Id).toBeNull();
+
+      // New invite after decline -> new row id, then accept via existing join flow.
+      const sent2 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, { roomCode, inviteeId: uB.id }),
+      );
+      expect(sent2.invite.id).not.toBe(sent.invite.id);
+      await vi.waitFor(() => expect(newB).toHaveLength(2));
+
+      const acceptedView = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB, INVITE_EVENTS.ACCEPT, { inviteId: sent2.invite.id }),
+      );
+      expect(acceptedView.roomCode).toBe(roomCode);
+      expect(acceptedView.status).toBe('PENDING');
+      expect(acceptedView.players.map((p) => p.id).toSorted()).toEqual([uA.id, uB.id].toSorted());
+
+      const gameAfterAccept = await prisma.game.findUnique({ where: { roomCode } });
+      expect(gameAfterAccept?.player2Id).toBe(uB.id);
+      const storedAccepted = await readInviteStatus(sent2.invite.id);
+      expect(storedAccepted?.status).toBe('ACCEPTED');
+      expect(storedAccepted?.version).toBe(1);
+      expect(storedAccepted?.respondedAt).not.toBeNull();
+
+      await vi.waitFor(() => {
+        expect(battleInviteEventPayloadSchema.parse(updatedA.at(-1)).invite.status).toBe('ACCEPTED');
+        expect(battleInviteEventPayloadSchema.parse(updatedB.at(-1)).invite.status).toBe('ACCEPTED');
+      });
+
+      // Prove socket of invitee actually joined Socket.IO room and receives room:state broadcasts.
+      const roomReady = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.READY, { roomCode, ready: true }),
+      );
+      expect(roomReady.status).toBe('PENDING');
+      await vi.waitFor(() => {
+        const found = roomStateB.some(
+          (v) => v.roomCode === roomCode && v.players.some((p) => p.id === uA.id && p.ready),
+        );
+        expect(found).toBe(true);
+      });
+
+      // Idempotent accept replay on ACCEPTED invite returns RoomView without changing version/respondedAt or pushing.
+      const countsBeforeReplay = { a: updatedA.length, b: updatedB.length };
+      const replayAccept = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB, INVITE_EVENTS.ACCEPT, { inviteId: sent2.invite.id }),
+      );
+      expect(replayAccept.roomCode).toBe(roomCode);
+      await sleepMs(80);
+      const afterReplay = await readInviteStatus(sent2.invite.id);
+      expect(afterReplay?.version).toBe(1);
+      expect(afterReplay?.respondedAt?.getTime()).toBe(storedAccepted?.respondedAt?.getTime());
+      expect(updatedA).toHaveLength(countsBeforeReplay.a);
+      expect(updatedB).toHaveLength(countsBeforeReplay.b);
+      expect(await prisma.battleInvite.count()).toBe(2);
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('expires battle invites via real TTL timers in PostgreSQL and restores timers on service start() after restart', async () => {
+    const uA = await createUser('inv-ttl-a');
+    const uB = await createUser('inv-ttl-b');
+    const uC = await createUser('inv-ttl-c');
+    for (const uid of [uB.id, uC.id]) {
+      const pair = uA.id < uid ? { userLowId: uA.id, userHighId: uid } : { userLowId: uid, userHighId: uA.id };
+      await prisma.friendship.create({ data: pair });
+    }
+
+    const presence = new PresenceService({ gracePeriodMs: 5_000 });
+    presence.connect(uB.id, 'sock-b-ttl', 'AUTO');
+    presence.connect(uC.id, 'sock-c-ttl', 'AUTO');
+
+    const events: Array<{ userId: string; event: string; payload: unknown }> = [];
+    const service1 = new InviteService({
+      client: prisma,
+      presenceService: presence,
+      ttlMs: 250,
+      emitToUser: (userId, event, payload) => events.push({ userId, event, payload }),
+    });
+
+    try {
+      const game = await prisma.game.create({
+        data: {
+          roomCode: 'TTLROOM1',
+          player1Id: uA.id,
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() + 15 * 60_000),
+        },
+      });
+
+      const sent = await service1.sendInvite(uA.id, game.roomCode, uB.id);
+      expect(sent.created).toBe(true);
+
+      await vi.waitFor(
+        async () => {
+          const row = await readInviteStatus(sent.invite.id);
+          if (row?.status !== 'EXPIRED') throw new Error('not expired yet');
+        },
+        { timeout: 2_500, interval: 25 },
+      );
+      const expiredRow = await readInviteStatus(sent.invite.id);
+      expect(expiredRow?.version).toBe(1);
+      expect(expiredRow?.respondedAt).not.toBeNull();
+      await vi.waitFor(() => {
+        for (const target of [uA.id, uB.id]) {
+          expect(
+            events.some(
+              (e) =>
+                e.userId === target &&
+                e.event === INVITE_EVENTS.UPDATED &&
+                (e.payload as { invite: BattleInviteView }).invite.id === sent.invite.id &&
+                (e.payload as { invite: BattleInviteView }).invite.status === 'EXPIRED',
+            ),
+          ).toBe(true);
+        }
+      });
+
+      // Simulate rows left PENDING in DB after server restart: one already overdue, one expiring soon.
+      const overdue = await prisma.battleInvite.create({
+        data: {
+          initiatorId: uA.id,
+          inviteeId: uC.id,
+          gameId: game.id,
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() - 50),
+        },
+      });
+      const future = await prisma.battleInvite.create({
+        data: {
+          initiatorId: uA.id,
+          inviteeId: uB.id,
+          gameId: game.id,
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() + 400),
+        },
+      });
+
+      const events2: Array<{ userId: string; event: string; payload: unknown }> = [];
+      const service2 = new InviteService({
+        client: prisma,
+        presenceService: presence,
+        ttlMs: 1_000,
+        emitToUser: (userId, event, payload) => events2.push({ userId, event, payload }),
+      });
+
+      try {
+        await service2.start();
+
+        // Overdue row is transitioned to EXPIRED immediately by start().
+        expect((await readInviteStatus(overdue.id))?.status).toBe('EXPIRED');
+        await vi.waitFor(() => {
+          expect(
+            events2.some(
+              (e) =>
+                (e.payload as { invite: BattleInviteView }).invite.id === overdue.id &&
+                (e.payload as { invite: BattleInviteView }).invite.status === 'EXPIRED',
+            ),
+          ).toBe(true);
+        });
+
+        // Future row expires by restored timer after restart (~400ms).
+        await vi.waitFor(
+          async () => {
+            const row = await readInviteStatus(future.id);
+            if (row?.status !== 'EXPIRED') throw new Error('future not expired yet');
+          },
+          { timeout: 2_500, interval: 25 },
+        );
+        await vi.waitFor(() => {
+          expect(
+            events2.some(
+              (e) =>
+                e.userId === uB.id &&
+                (e.payload as { invite: BattleInviteView }).invite.id === future.id &&
+                (e.payload as { invite: BattleInviteView }).invite.status === 'EXPIRED',
+            ),
+          ).toBe(true);
+        });
+      } finally {
+        service2.stop();
+      }
+    } finally {
+      service1.stop();
+      presence.stop();
+    }
+  }, 60_000);
+
+  it('cancels invites on invite:cancel, unfriend (both ways via HTTP DELETE) and room close with push updates', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 120, BATTLE_INVITE_TTL_MS: 30_000 });
+
+    const uA = await createUser('inv3-a');
+    const uB = await createUser('inv3-b');
+    const uX = await createUser('inv3-x-offline');
+    for (const uid of [uB.id, uX.id]) {
+      const pair = uA.id < uid ? { userLowId: uA.id, userHighId: uid } : { userLowId: uid, userHighId: uA.id };
+      await prisma.friendship.create({ data: pair });
+    }
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const open = async (uid: string) => {
+      const c = await openAuthedSocket(port, uid);
+      clients.push(c);
+      return c;
+    };
+
+    try {
+      const clientA = await open(uA.id);
+      const clientB = await open(uB.id);
+      // uX deliberately never connects (offline friend).
+
+      const updatedB: BattleInviteView[] = [];
+      const updatedA: BattleInviteView[] = [];
+      const removedA: Array<{ friendId: string }> = [];
+      const removedB: Array<{ friendId: string }> = [];
+      const roomClosedA: unknown[] = [];
+
+      clientA.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedA.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientB.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedB.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientA.on(FRIENDS_EVENTS.FRIEND_REMOVED, (p: unknown) =>
+        removedA.push(friendsFriendRemovedPayloadSchema.parse(p)),
+      );
+      clientB.on(FRIENDS_EVENTS.FRIEND_REMOVED, (p: unknown) =>
+        removedB.push(friendsFriendRemovedPayloadSchema.parse(p)),
+      );
+      clientA.on(ROOM_EVENTS.CLOSED, (p) => roomClosedA.push(p));
+
+      // Offline friend -> FRIEND_OFFLINE, no invite row created.
+      const offlineRoom = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+      expectSocketError(
+        await emitSocketAck(clientA, INVITE_EVENTS.SEND, { roomCode: offlineRoom.roomCode, inviteeId: uX.id }),
+        ERROR_CODES.FRIEND_OFFLINE,
+      );
+      expect(await prisma.battleInvite.count()).toBe(0);
+
+      // INVISIBLE friend is treated as offline for invites too.
+      await prisma.user.update({ where: { id: uB.id }, data: { presenceMode: 'INVISIBLE' } });
+      expectSocketError(
+        await emitSocketAck(clientA, INVITE_EVENTS.SEND, { roomCode: offlineRoom.roomCode, inviteeId: uB.id }),
+        ERROR_CODES.FRIEND_OFFLINE,
+      );
+      await prisma.user.update({ where: { id: uB.id }, data: { presenceMode: 'AUTO' } });
+
+      // invite:cancel by initiator, idempotent replay, non-initiator gets 404.
+      const s1 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+          roomCode: offlineRoom.roomCode,
+          inviteeId: uB.id,
+        }),
+      );
+      expectSocketError(
+        await emitSocketAck(clientB, INVITE_EVENTS.CANCEL, { inviteId: s1.invite.id }),
+        ERROR_CODES.NOT_FOUND,
+      );
+      const c1 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.CANCEL, { inviteId: s1.invite.id }),
+      );
+      expect(c1.invite.status).toBe('CANCELLED');
+      expect(c1.invite.version).toBe(1);
+      await vi.waitFor(() => {
+        expect(updatedA.filter((v) => v.id === s1.invite.id)).toHaveLength(1);
+        expect(updatedB.filter((v) => v.id === s1.invite.id)).toHaveLength(1);
+      });
+      const cancelReplay = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.CANCEL, { inviteId: s1.invite.id }),
+      );
+      expect(cancelReplay.invite.version).toBe(1);
+      await sleepMs(60);
+      expect(updatedA.filter((v) => v.id === s1.invite.id)).toHaveLength(1);
+
+      // Host closes PENDING room -> active invites cancelled with push even though Game/BattleInvite rows cascade-delete.
+      const roomBeforeClose = unwrapSocketOk(
+        await emitSocketAck<{ closed: boolean }>(clientA, ROOM_EVENTS.LEAVE, { roomCode: offlineRoom.roomCode }),
+      );
+      expect(roomBeforeClose.closed).toBe(true);
+
+      const room2View = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+      const sRoom = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+          roomCode: room2View.roomCode,
+          inviteeId: uB.id,
+        }),
+      );
+      expect(sRoom.invite.status).toBe('PENDING');
+
+      // Second tab of host joins the room and stays inside to observe room:closed after first tab leaves.
+      const secondHostClient = await open(uA.id);
+      unwrapSocketOk(
+        await emitSocketAck<RoomView>(secondHostClient, ROOM_EVENTS.JOIN, { roomCode: room2View.roomCode }),
+      );
+      const roomClosedSecondTab: unknown[] = [];
+      secondHostClient.on(ROOM_EVENTS.CLOSED, (p) => roomClosedSecondTab.push(p));
+
+      const leaveRes = unwrapSocketOk(
+        await emitSocketAck<{ closed: boolean; roomCode: string }>(clientA, ROOM_EVENTS.LEAVE, {
+          roomCode: room2View.roomCode,
+        }),
+      );
+      expect(leaveRes.closed).toBe(true);
+      expect(await prisma.game.findUnique({ where: { roomCode: room2View.roomCode } })).toBeNull();
+      await vi.waitFor(() => expect(roomClosedSecondTab.length).toBe(1));
+      void roomClosedA;
+      await vi.waitFor(() => {
+        expect(updatedB.some((v) => v.id === sRoom.invite.id && v.status === 'CANCELLED')).toBe(true);
+        expect(updatedA.some((v) => v.id === sRoom.invite.id && v.status === 'CANCELLED')).toBe(true);
+      });
+
+      // Unfriend via real HTTP DELETE cancels active PENDING invites in BOTH directions in DB and pushes to both.
+      const roomA = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+      const roomB = unwrapSocketOk(await emitSocketAck<RoomView>(clientB, ROOM_EVENTS.CREATE, {}));
+      const invAB = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+          roomCode: roomA.roomCode,
+          inviteeId: uB.id,
+        }),
+      );
+      const invBA = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientB, INVITE_EVENTS.SEND, {
+          roomCode: roomB.roomCode,
+          inviteeId: uA.id,
+        }),
+      );
+      expect(invAB.invite.status).toBe('PENDING');
+      expect(invBA.invite.status).toBe('PENDING');
+
+      const pairFilter = {
+        OR: [
+          { userLowId: uA.id, userHighId: uB.id },
+          { userLowId: uB.id, userHighId: uA.id },
+        ],
+      };
+      expect(await prisma.friendship.count({ where: pairFilter })).toBe(1);
+
+      const delRes = await fetch(`http://127.0.0.1:${port}/api/v1/friends/${uB.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${signSocketToken(uA.id)}` },
+      });
+      expect(delRes.status).toBe(204);
+      expect(delRes.headers.get('cache-control')).toBe('no-store');
+      expect(await delRes.text()).toBe('');
+
+      expect(await prisma.friendship.count({ where: pairFilter })).toBe(0);
+      expect((await readInviteStatus(invAB.invite.id))?.status).toBe('CANCELLED');
+      expect((await readInviteStatus(invBA.invite.id))?.status).toBe('CANCELLED');
+
+      await vi.waitFor(() => {
+        expect(removedA).toEqual([{ friendId: uB.id }]);
+        expect(removedB).toEqual([{ friendId: uA.id }]);
+      });
+      await vi.waitFor(() => {
+        for (const target of [invAB.invite.id, invBA.invite.id]) {
+          expect(updatedA.filter((v) => v.id === target && v.status === 'CANCELLED')).toHaveLength(1);
+          expect(updatedB.filter((v) => v.id === target && v.status === 'CANCELLED')).toHaveLength(1);
+        }
+      });
+      expect(JSON.stringify(removedA) + JSON.stringify(removedB)).not.toContain('email');
+
+      // Idempotent repeat DELETE: still 204, no extra friend:removed push.
+      const delAgain = await fetch(`http://127.0.0.1:${port}/api/v1/friends/${uB.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${signSocketToken(uA.id)}` },
+      });
+      expect(delAgain.status).toBe(204);
+      await sleepMs(80);
+      expect(removedA).toHaveLength(1);
+      expect(removedB).toHaveLength(1);
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('enforces active-game limits on accept without touching current game, parallel accepts on two sockets, and push friend requests', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 10_000, BATTLE_INVITE_TTL_MS: 60_000 });
+
+    const hostA1 = await createUser('inv4-h1');
+    const guestB = await createUser('inv4-guest');
+    for (const uid of [guestB.id]) {
+      const pair =
+        hostA1.id < uid ? { userLowId: hostA1.id, userHighId: uid } : { userLowId: uid, userHighId: hostA1.id };
+      await prisma.friendship.create({ data: pair });
+    }
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const open = async (uid: string) => {
+      const c = await openAuthedSocket(port, uid);
+      clients.push(c);
+      return c;
+    };
+
+    try {
+      const clientHost = await open(hostA1.id);
+      const clientGuest = await open(guestB.id);
+
+      // Guest already has own PENDING room roomB.
+      const roomB = unwrapSocketOk(await emitSocketAck<RoomView>(clientGuest, ROOM_EVENTS.CREATE, {}));
+      const roomA = unwrapSocketOk(await emitSocketAck<RoomView>(clientHost, ROOM_EVENTS.CREATE, {}));
+      const sent = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientHost, INVITE_EVENTS.SEND, {
+          roomCode: roomA.roomCode,
+          inviteeId: guestB.id,
+        }),
+      );
+
+      // Accept fails with existing active-game CONFLICT, current game and socket room membership untouched, invite stays PENDING.
+      const failAck = await emitSocketAck<RoomView>(clientGuest, INVITE_EVENTS.ACCEPT, { inviteId: sent.invite.id });
+      const errInfo = expectSocketError(failAck, ERROR_CODES.CONFLICT);
+      expect(errInfo.message).toBe('Player already has an active game');
+
+      const gameBAfterFail = await prisma.game.findUnique({ where: { roomCode: roomB.roomCode } });
+      expect(gameBAfterFail).toMatchObject({ status: 'PENDING', player1Id: guestB.id, player2Id: null });
+      const gameAAfterFail = await prisma.game.findUnique({ where: { roomCode: roomA.roomCode } });
+      expect(gameAAfterFail?.player2Id).toBeNull();
+      expect((await readInviteStatus(sent.invite.id))?.status).toBe('PENDING');
+
+      // Guest leaves own room and now accepts the SAME invite successfully.
+      const leaveOwn = unwrapSocketOk(
+        await emitSocketAck<{ closed: boolean }>(clientGuest, ROOM_EVENTS.LEAVE, { roomCode: roomB.roomCode }),
+      );
+      expect(leaveOwn.closed).toBe(true);
+      const okView = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientGuest, INVITE_EVENTS.ACCEPT, { inviteId: sent.invite.id }),
+      );
+      expect(okView.roomCode).toBe(roomA.roomCode);
+      expect((await readInviteStatus(sent.invite.id))?.status).toBe('ACCEPTED');
+
+      // Parallel accepts on two DIFFERENT invites by two sockets of the same user: exactly one wins, no dual room membership.
+      const mHost1 = await createUser('inv4-mh1');
+      const mHost2 = await createUser('inv4-mh2');
+      const mGuest = await createUser('inv4-mg');
+      for (const hId of [mHost1.id, mHost2.id]) {
+        const pair =
+          hId < mGuest.id ? { userLowId: hId, userHighId: mGuest.id } : { userLowId: mGuest.id, userHighId: hId };
+        await prisma.friendship.create({ data: pair });
+      }
+      const mClientH1 = await open(mHost1.id);
+      const mClientH2 = await open(mHost2.id);
+      const sockG1 = await open(mGuest.id);
+      const sockG2 = await open(mGuest.id);
+      const serverPresence = server.app.get('presenceService') as PresenceService;
+      await vi.waitFor(() => expect(serverPresence.isPresent(mGuest.id)).toBe(true));
+
+      const mRoom1 = unwrapSocketOk(await emitSocketAck<RoomView>(mClientH1, ROOM_EVENTS.CREATE, {}));
+      const mRoom2 = unwrapSocketOk(await emitSocketAck<RoomView>(mClientH2, ROOM_EVENTS.CREATE, {}));
+      const invM1 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(mClientH1, INVITE_EVENTS.SEND, {
+          roomCode: mRoom1.roomCode,
+          inviteeId: mGuest.id,
+        }),
+      ).invite;
+      const invM2 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(mClientH2, INVITE_EVENTS.SEND, {
+          roomCode: mRoom2.roomCode,
+          inviteeId: mGuest.id,
+        }),
+      ).invite;
+      const [res1, res2] = await Promise.all([
+        emitSocketAck<RoomView>(sockG1, INVITE_EVENTS.ACCEPT, { inviteId: invM1.id }),
+        emitSocketAck<RoomView>(sockG2, INVITE_EVENTS.ACCEPT, { inviteId: invM2.id }),
+      ]);
+
+      const successes = [res1, res2].filter((r) => r.success);
+      const failures = [res1, res2].filter((r) => !r.success);
+      expect(successes).toHaveLength(1);
+      expect(failures).toHaveLength(1);
+      expect(failures[0]).toMatchObject({
+        success: false,
+        code: ERROR_CODES.CONFLICT,
+        message: 'Player already has an active game',
+      });
+
+      expect(await prisma.game.count({ where: { player2Id: mGuest.id, status: 'PENDING' } })).toBe(1);
+      const stM1 = await readInviteStatus(invM1.id);
+      const stM2 = await readInviteStatus(invM2.id);
+      expect([stM1?.status, stM2?.status].toSorted()).toEqual(['ACCEPTED', 'PENDING']);
+      // Guest is in exactly the room of the ACCEPTED invite.
+      const acceptedInviteId = stM1?.status === 'ACCEPTED' ? invM1.id : invM2.id;
+      const guestGame = await prisma.game.findFirst({ where: { player2Id: mGuest.id, status: 'PENDING' } });
+      expect(guestGame).not.toBeNull();
+      void acceptedInviteId;
+      const acceptedRow = await prisma.battleInvite.findUnique({
+        where: { id: stM1?.status === 'ACCEPTED' ? invM1.id : invM2.id },
+        select: { gameId: true },
+      });
+      expect(acceptedRow?.gameId).toBe(guestGame?.id);
+
+      // Friend request realtime push events over HTTP -> sockets (new, updated accept/decline, friend:removed, outsider isolation).
+      const senderU = await createUser('rt-req-s');
+      const recvU = await createUser('rt-req-r');
+      const outsiderU = await createUser('rt-req-out');
+      const sSock = await open(senderU.id);
+      const rSock = await open(recvU.id);
+      const oSock = await open(outsiderU.id);
+
+      const newR: FriendRequestEventPayload[] = [];
+      const newS: FriendRequestEventPayload[] = [];
+      const updR: FriendRequestEventPayload[] = [];
+      const updS: FriendRequestEventPayload[] = [];
+      const outAll: unknown[] = [];
+      const remS: Array<{ friendId: string }> = [];
+      const remR: Array<{ friendId: string }> = [];
+
+      sSock.on(FRIENDS_EVENTS.REQUEST_NEW, (p) => newS.push(friendRequestEventPayloadSchema.parse(p)));
+      rSock.on(FRIENDS_EVENTS.REQUEST_NEW, (p) => newR.push(friendRequestEventPayloadSchema.parse(p)));
+      sSock.on(FRIENDS_EVENTS.REQUEST_UPDATED, (p) => updS.push(friendRequestEventPayloadSchema.parse(p)));
+      rSock.on(FRIENDS_EVENTS.REQUEST_UPDATED, (p) => updR.push(friendRequestEventPayloadSchema.parse(p)));
+      sSock.on(FRIENDS_EVENTS.FRIEND_REMOVED, (p) => remS.push(friendsFriendRemovedPayloadSchema.parse(p)));
+      rSock.on(FRIENDS_EVENTS.FRIEND_REMOVED, (p) => remR.push(friendsFriendRemovedPayloadSchema.parse(p)));
+      oSock.on(FRIENDS_EVENTS.REQUEST_NEW, (p) => outAll.push(p));
+      oSock.on(FRIENDS_EVENTS.REQUEST_UPDATED, (p) => outAll.push(p));
+      oSock.on(FRIENDS_EVENTS.FRIEND_REMOVED, (p) => outAll.push(p));
+
+      const createReqHttp = async (fromId: string, displayName: string) => {
+        const res = await fetch(`http://127.0.0.1:${port}/api/v1/friends/requests`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${signSocketToken(fromId)}` },
+          body: JSON.stringify({ displayName }),
+        });
+        return { status: res.status, body: await res.json() };
+      };
+
+      const createdHttp = await createReqHttp(senderU.id, recvU.displayName);
+      expect(createdHttp.status).toBe(201);
+      const reqId = createdHttp.body.data.request.id as string;
+      await vi.waitFor(() => expect(newR).toHaveLength(1));
+      expect(newR[0]?.request.id).toBe(reqId);
+      expect(newS).toHaveLength(0);
+      expect(JSON.stringify(newR[0])).not.toContain('email');
+      expect(outAll).toHaveLength(0);
+
+      // Repeat POST -> no duplicate request:new push.
+      const repeatHttp = await createReqHttp(senderU.id, recvU.displayName);
+      expect(repeatHttp.status).toBe(200);
+      await sleepMs(60);
+      expect(newR).toHaveLength(1);
+
+      // Decline -> both receive request:updated with DECLINED.
+      const declineHttp = await fetch(`http://127.0.0.1:${port}/api/v1/friends/requests/${reqId}/decline`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${signSocketToken(recvU.id)}` },
+      });
+      expect(declineHttp.status).toBe(200);
+      await vi.waitFor(() => {
+        expect(updR).toHaveLength(1);
+        expect(updS).toHaveLength(1);
+      });
+      expect(updR[0]?.request.status).toBe('DECLINED');
+      expect(updS[0]?.request.status).toBe('DECLINED');
+
+      // Fresh request + accept -> both receive request:updated ACCEPTED.
+      const created2 = await createReqHttp(senderU.id, recvU.displayName);
+      const reqId2 = created2.body.data.request.id as string;
+      await vi.waitFor(() => expect(newR).toHaveLength(2));
+      const acceptHttp = await fetch(`http://127.0.0.1:${port}/api/v1/friends/requests/${reqId2}/accept`, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${signSocketToken(recvU.id)}` },
+      });
+      expect(acceptHttp.status).toBe(200);
+      await vi.waitFor(() => {
+        expect(updR.at(-1)?.request.status).toBe('ACCEPTED');
+        expect(updS.at(-1)?.request.status).toBe('ACCEPTED');
+      });
+      expect(updR.at(-1)?.request.id).toBe(reqId2);
+
+      // Cross auto-accept over HTTP -> request:updated to both without request:new for second sender.
+      const wUser = await createUser('rt-cross-w');
+      const zUser = await createUser('rt-cross-z');
+      const wSock = await open(wUser.id);
+      const zSock = await open(zUser.id);
+      const wUpd: string[] = [];
+      const zUpd: string[] = [];
+      wSock.on(FRIENDS_EVENTS.REQUEST_UPDATED, (p: unknown) =>
+        wUpd.push(friendRequestEventPayloadSchema.parse(p).request.status),
+      );
+      zSock.on(FRIENDS_EVENTS.REQUEST_UPDATED, (p: unknown) =>
+        zUpd.push(friendRequestEventPayloadSchema.parse(p).request.status),
+      );
+      const firstW = await createReqHttp(wUser.id, zUser.displayName);
+      expect(firstW.status).toBe(201);
+      const crossZ = await createReqHttp(zUser.id, wUser.displayName);
+      expect(crossZ.status).toBe(200);
+      expect(crossZ.body.data.request.status).toBe('ACCEPTED');
+      await vi.waitFor(() => {
+        expect(wUpd).toContain('ACCEPTED');
+        expect(zUpd).toContain('ACCEPTED');
+      });
+
+      // DELETE friendship between senderU/recvU -> friend:removed to each with own friendId and 0 outsider events.
+      const delHttp = await fetch(`http://127.0.0.1:${port}/api/v1/friends/${recvU.id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${signSocketToken(senderU.id)}` },
+      });
+      expect(delHttp.status).toBe(204);
+      await vi.waitFor(() => {
+        expect(remS).toEqual([{ friendId: recvU.id }]);
+        expect(remR).toEqual([{ friendId: senderU.id }]);
+      });
+      expect(outAll).toHaveLength(0);
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('runs full two-user journey: live match finish -> history/rating/stats -> friendship/presence/invite -> forfeit match -> unfriend without data loss', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 10_000, BATTLE_INVITE_TTL_MS: 60_000 });
+
+    const userA = await prisma.user.create({
+      data: {
+        email: 'journey-alice@example.com',
+        passwordHash: 'hash',
+        displayName: 'Stage5Alice',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    const userB = await prisma.user.create({
+      data: {
+        email: 'journey-bob@example.com',
+        passwordHash: 'hash',
+        displayName: 'Stage5Bob',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    const userC = await prisma.user.create({
+      data: {
+        email: 'journey-outsider@example.com',
+        passwordHash: 'hash',
+        displayName: 'Stage5Outsider',
+        emailVerifiedAt: new Date(),
+      },
+    });
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const openTracked = async (uid: string) => {
+      const client = await openAuthedSocket(port, uid);
+      clients.push(client);
+      return client;
+    };
+
+    const apiOk = async <T>(
+      method: string,
+      path: string,
+      userId: string,
+      body?: unknown,
+      expectedStatus = 200,
+    ): Promise<T> => {
+      const headers: Record<string, string> = { Authorization: `Bearer ${signSocketToken(userId)}` };
+      if (body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1${path}`, {
+        method,
+        headers,
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+      expect(res.headers.get('cache-control')).toContain('no-store');
+      expect(res.status).toBe(expectedStatus);
+      if (res.status === 204) {
+        return undefined as T;
+      }
+      const json = (await res.json()) as ApiEnvelope<T>;
+      expect(json.success).toBe(true);
+      return json.data as T;
+    };
+
+    const apiRaw = async (method: string, path: string, userId?: string, body?: unknown) => {
+      const headers: Record<string, string> = {};
+      if (userId !== undefined) {
+        headers.Authorization = `Bearer ${signSocketToken(userId)}`;
+      }
+      if (body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1${path}`, {
+        method,
+        headers,
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+      const text = await res.text();
+      const json = (text.length > 0 ? JSON.parse(text) : null) as ApiEnvelope<unknown> | null;
+      return { status: res.status, json, text };
+    };
+
+    const expectApiError = async (
+      method: string,
+      path: string,
+      userId: string | undefined,
+      expectedStatus: number,
+      expectedCode: string,
+      body?: unknown,
+    ) => {
+      const raw = await apiRaw(method, path, userId, body);
+      expect(raw.status).toBe(expectedStatus);
+      expect(raw.json?.success).toBe(false);
+      expect(raw.json?.code).toBe(expectedCode);
+      return raw.json ?? { code: '', message: '' };
+    };
+
+    const targets = getStage5TargetCoordinates();
+
+    try {
+      // ── Шаг 0: пустое стартовое состояние API и отсутствие фиктивного рейтинга/нулевых процентов ──
+      const emptyFriendsA = await apiOk<Stage5FriendsOverview>('GET', '/friends', userA.id);
+      expect(emptyFriendsA).toEqual({ friends: [], incoming: [], outgoing: [] });
+
+      const emptyHistoryA = await apiOk<Stage5MatchHistory>('GET', '/matches?page=1&limit=10', userA.id);
+      expect(emptyHistoryA).toEqual({ items: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } });
+
+      const emptyRatingC = await apiOk<Stage5RatingList>('GET', '/rating', userC.id);
+      expect(emptyRatingC.items).toEqual([]);
+      expect(emptyRatingC.me).toEqual({
+        ranked: false,
+        rank: null,
+        rating: null,
+        wins: 0,
+        losses: 0,
+        matchesPlayed: 0,
+      });
+
+      const emptyStatsA = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userA.id);
+      expect(emptyStatsA).toEqual({
+        matches: 0,
+        wins: 0,
+        losses: 0,
+        winRate: null,
+        avgAccuracy: null,
+        currentStreak: null,
+        bestStreak: null,
+        matchesByDay: [],
+        shipsSunk: null,
+        previousPeriod: null,
+      });
+
+      const unverified = await prisma.user.create({
+        data: { email: 'unverified@example.com', passwordHash: 'hash', displayName: 'NotVerified' },
+      });
+      await expectApiError('GET', '/friends', unverified.id, 403, 'EMAIL_NOT_VERIFIED');
+      await expectApiError('GET', '/matches', unverified.id, 403, 'EMAIL_NOT_VERIFIED');
+      await expectApiError('GET', '/rating', undefined, 401, 'UNAUTHORIZED');
+
+      // Не-друг C подключается один раз на весь сценарий и слушает все friends/invite push: он не должен получить ничего.
+      const clientC = await openTracked(userC.id);
+      const outsiderPush: unknown[] = [];
+      for (const event of [
+        FRIENDS_EVENTS.REQUEST_NEW,
+        FRIENDS_EVENTS.REQUEST_UPDATED,
+        FRIENDS_EVENTS.FRIEND_REMOVED,
+        FRIENDS_EVENTS.PRESENCE_UPDATED,
+        INVITE_EVENTS.NEW,
+        INVITE_EVENTS.UPDATED,
+      ]) {
+        clientC.on(event, (payload: unknown) => outsiderPush.push({ event, payload }));
+      }
+
+      // ── Шаг 1: первый матч между не-друзьями по room:join, победа A выстрелами (20 попаданий, 2 промаха) ──
+      const clientA1 = await openTracked(userA.id);
+      const clientB1 = await openTracked(userB.id);
+      const gameEventsA1 = trackGameStates(clientA1);
+      const gameEventsB1 = trackGameStates(clientB1);
+
+      const room1 = unwrapSocketOk(await emitSocketAck<RoomView>(clientA1, ROOM_EVENTS.CREATE, {}));
+      const roomCode1 = room1.roomCode;
+      const joined1 = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB1, ROOM_EVENTS.JOIN, { roomCode: roomCode1 }),
+      );
+      expect(joined1.players.map((p) => p.id)).toEqual(expect.arrayContaining([userA.id, userB.id]));
+
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientA1, ROOM_EVENTS.READY, { roomCode: roomCode1, ready: true }));
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientB1, ROOM_EVENTS.READY, { roomCode: roomCode1, ready: true }));
+      const started1 = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientA1, ROOM_EVENTS.START, { roomCode: roomCode1 }),
+      );
+      expect(started1.placement).not.toBeNull();
+
+      unwrapSocketOk(
+        await emitSocketAck<RoomView>(
+          clientA1,
+          ROOM_EVENTS.PLACEMENT,
+          toPlacementPayload(roomCode1, makeStage5PreparedPlacement()),
+        ),
+      );
+      const placed1 = unwrapSocketOk(
+        await emitSocketAck<RoomView>(
+          clientB1,
+          ROOM_EVENTS.PLACEMENT,
+          toPlacementPayload(roomCode1, makeStage5PreparedPlacement()),
+        ),
+      );
+      expect(placed1.status).toBe('IN_PROGRESS');
+      expect(placed1.game?.currentTurnUserId).toBe(userA.id);
+
+      let turnUserId: string | null = placed1.game?.currentTurnUserId ?? null;
+      let winnerId1: string | null = null;
+      let aMisses1 = 0;
+      let bMisses1 = 0;
+      const aShipTargetsLeft = [...targets.allShipCells];
+
+      for (let step = 0; step < 80 && winnerId1 === null; step += 1) {
+        if (turnUserId === userA.id) {
+          let coord: { x: number; y: number };
+          if (aMisses1 < 2) {
+            coord = targets.safeMissCells[aMisses1]!;
+            aMisses1 += 1;
+          } else {
+            const next = aShipTargetsLeft.shift();
+            if (!next) throw new Error('Ran out of ship target cells before victory');
+            coord = next;
+          }
+          const shot = unwrapSocketOk(
+            await emitSocketAck<ShotResult>(clientA1, GAME_EVENTS.SHOT, {
+              roomCode: roomCode1,
+              x: coord.x,
+              y: coord.y,
+            }),
+          );
+          turnUserId = shot.view.game.currentTurnUserId;
+          winnerId1 = shot.view.game.winnerId;
+        } else if (turnUserId === userB.id) {
+          const coord = targets.safeMissCells[2 + bMisses1]!;
+          bMisses1 += 1;
+          const shot = unwrapSocketOk(
+            await emitSocketAck<ShotResult>(clientB1, GAME_EVENTS.SHOT, {
+              roomCode: roomCode1,
+              x: coord.x,
+              y: coord.y,
+            }),
+          );
+          turnUserId = shot.view.game.currentTurnUserId;
+          winnerId1 = shot.view.game.winnerId;
+        } else {
+          throw new Error(`Unexpected null turn during unfinished battle: ${turnUserId}`);
+        }
+      }
+
+      expect(winnerId1).toBe(userA.id);
+      expect(aMisses1).toBe(2);
+      expect(bMisses1).toBe(2);
+      expect(aShipTargetsLeft).toHaveLength(0);
+      await vi.waitFor(() => {
+        expect(gameEventsA1.some((g) => g.game.status === 'FINISHED' && g.game.winnerId === userA.id)).toBe(true);
+        expect(gameEventsB1.some((g) => g.game.status === 'FINISHED' && g.game.winnerId === userA.id)).toBe(true);
+      });
+
+      // Проверка live-записи в PostgreSQL после матча 1 (без backfill, стартовый рейтинг 1000 -> 1016 / 984).
+      const game1Row = await prisma.game.findUniqueOrThrow({ where: { roomCode: roomCode1 } });
+      const matchRowsAfter1 = await prisma.match.findMany({
+        include: { participants: { include: { shipStats: true, snapshot: true } }, ratingChanges: true },
+      });
+      expect(matchRowsAfter1).toHaveLength(1);
+      const match1Row = matchRowsAfter1[0]!;
+      expect(match1Row.source).toBe('LIVE');
+      expect(match1Row.status).toBe('FINISHED');
+      expect(match1Row.gameId).toBe(game1Row.id);
+      expect(match1Row.id).not.toBe(game1Row.id);
+
+      const part1A = match1Row.participants.find((p) => p.userId === userA.id)!;
+      const part1B = match1Row.participants.find((p) => p.userId === userB.id)!;
+      expect({ shots: part1A.shots, hits: part1A.hits, misses: part1A.misses, result: part1A.result }).toEqual({
+        shots: 22,
+        hits: 20,
+        misses: 2,
+        result: 'WIN',
+      });
+      expect({ shots: part1B.shots, hits: part1B.hits, misses: part1B.misses, result: part1B.result }).toEqual({
+        shots: 2,
+        hits: 0,
+        misses: 2,
+        result: 'LOSS',
+      });
+      expect({ before: part1A.ratingBefore, after: part1A.ratingAfter, delta: part1A.ratingDelta }).toEqual({
+        before: 1000,
+        after: 1016,
+        delta: 16,
+      });
+      expect({ before: part1B.ratingBefore, after: part1B.ratingAfter, delta: part1B.ratingDelta }).toEqual({
+        before: 1000,
+        after: 984,
+        delta: -16,
+      });
+      for (const p of [part1A, part1B]) {
+        expect(p.hasShots && p.hasShipStats && p.hasBoards && p.hasRating && p.ratingEligible).toBe(true);
+      }
+      expect(await prisma.ratingChange.count()).toBe(2);
+      expect(await prisma.ratingState.findUniqueOrThrow({ where: { userId: userA.id } })).toMatchObject({
+        rating: 1016,
+      });
+      expect(await prisma.ratingState.findUniqueOrThrow({ where: { userId: userB.id } })).toMatchObject({
+        rating: 984,
+      });
+      expect(await prisma.user.findUniqueOrThrow({ where: { id: userA.id } })).toMatchObject({ wins: 1, losses: 0 });
+      expect(await prisma.user.findUniqueOrThrow({ where: { id: userB.id } })).toMatchObject({ wins: 0, losses: 1 });
+
+      // ── Шаг 2: HTTP истории, деталей, рейтинга и статистики после матча 1 (реальный JWT) ──
+      const histA1 = await apiOk<Stage5MatchHistory>('GET', '/matches', userA.id);
+      expect(histA1.pagination).toEqual({ page: 1, limit: 20, total: 1, totalPages: 1 });
+      expect(histA1.items[0]).toMatchObject({
+        id: match1Row.id,
+        status: 'FINISHED',
+        result: 'win',
+        opponent: { userId: userB.id, displayName: userB.displayName },
+        shots: 22,
+        hits: 20,
+        misses: 2,
+        rating: { before: 1000, after: 1016, delta: 16 },
+        dataAvailability: { shots: true, shipStats: true, boards: true, rating: true },
+      });
+      expect(histA1.items[0]!.accuracy).toBeCloseTo(20 / 22, 12);
+      expect(histA1.items[0]!.durationSec).not.toBeNull();
+      expectNoPrivateFriendFields(histA1, 'histA1');
+
+      const histB1Loss = await apiOk<Stage5MatchHistory>('GET', '/matches?result=loss', userB.id);
+      expect(histB1Loss.items).toHaveLength(1);
+      expect(histB1Loss.items[0]).toMatchObject({ result: 'loss', accuracy: 0, shots: 2, hits: 0, misses: 2 });
+      const histB1Win = await apiOk<Stage5MatchHistory>('GET', '/matches?result=win', userB.id);
+      expect(histB1Win).toEqual({ items: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+      const histAByOpponent = await apiOk<Stage5MatchHistory>(
+        'GET',
+        `/matches?opponent=${encodeURIComponent('sTaGe5BoB')}`,
+        userA.id,
+      );
+      expect(histAByOpponent.items.map((i) => i.id)).toEqual([match1Row.id]);
+      const histASubstring = await apiOk<Stage5MatchHistory>('GET', '/matches?opponent=Stage5', userA.id);
+      expect(histASubstring.items).toEqual([]);
+      await expectApiError('GET', '/matches?result=WIN', userA.id, 400, 'VALIDATION_ERROR');
+      await expectApiError('GET', '/rating?period=week', userA.id, 400, 'UNSUPPORTED_PERIOD');
+      await expectApiError('GET', '/auth/me/stats/extended?period=month', userA.id, 400, 'UNSUPPORTED_PERIOD');
+
+      const detailA1 = await apiOk<Stage5MatchDetail>('GET', `/matches/${match1Row.id}`, userA.id);
+      expect(detailA1.you).toMatchObject({
+        userId: userA.id,
+        result: 'win',
+        shots: 22,
+        hits: 20,
+        misses: 2,
+        rating: { before: 1000, after: 1016, delta: 16 },
+        shipStats: { '1': 4, '2': 3, '3': 2, '4': 1 },
+      });
+      expect(detailA1.opponent).toMatchObject({
+        userId: userB.id,
+        result: 'loss',
+        shots: 2,
+        hits: 0,
+        accuracy: 0,
+        shipStats: { '1': 0, '2': 0, '3': 0, '4': 0 },
+      });
+      expect(detailA1.boards.own?.cells).toHaveLength(100);
+      expect(detailA1.boards.own?.ships).toHaveLength(10);
+      expect(detailA1.boards.opponent?.ships).toHaveLength(10);
+      expect(detailA1.boards.opponent?.ships.every((s) => s.sunk)).toBe(true);
+      expect(detailA1.boards.opponent?.cells.every((c) => c.state !== 'empty')).toBe(true);
+      expectNoPrivateFriendFields(detailA1, 'detailA1');
+
+      const detailB1 = await apiOk<Stage5MatchDetail>('GET', `/matches/${match1Row.id}`, userB.id);
+      expect(detailB1.result).toBe('loss');
+      expect(detailB1.you.shipStats).toEqual({ '1': 0, '2': 0, '3': 0, '4': 0 });
+
+      // Посторонний C и несуществующий id получают идентичный 404.
+      const foreignDetail = await expectApiError('GET', `/matches/${match1Row.id}`, userC.id, 404, 'NOT_FOUND');
+      const missingDetail = await expectApiError('GET', '/matches/does-not-exist-id', userC.id, 404, 'NOT_FOUND');
+      expect(foreignDetail.message).toBe('Match not found');
+      expect({ status: foreignDetail.status, code: foreignDetail.code, message: foreignDetail.message }).toEqual({
+        status: missingDetail.status,
+        code: missingDetail.code,
+        message: missingDetail.message,
+      });
+
+      const board1A = await apiOk<Stage5RatingList>('GET', '/rating', userA.id);
+      expect(board1A.items.map((r) => [r.rank, r.userId, r.rating])).toEqual([
+        [1, userA.id, 1016],
+        [2, userB.id, 984],
+      ]);
+      expect(board1A.me).toMatchObject({ ranked: true, rank: 1, rating: 1016, wins: 1, losses: 0, matchesPlayed: 1 });
+      const ratingC1 = await apiOk<Stage5RatingList>('GET', '/rating', userC.id);
+      expect(ratingC1.me).toMatchObject({ ranked: false, rank: null, rating: null, wins: 0, losses: 0 });
+
+      const statsA1 = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userA.id);
+      expect(statsA1.matches).toBe(1);
+      expect(statsA1.wins).toBe(1);
+      expect(statsA1.winRate).toBe(1);
+      expect(statsA1.avgAccuracy).toBeCloseTo(20 / 22, 12);
+      expect(statsA1.currentStreak).toEqual({ result: 'win', length: 1 });
+      expect(statsA1.bestStreak).toEqual({ result: 'win', length: 1 });
+      expect(statsA1.shipsSunk).toEqual({ '1': 4, '2': 3, '3': 2, '4': 1 });
+      expect(statsA1.matchesByDay).toEqual([{ date: match1Row.finishedAt.toISOString().slice(0, 10), count: 1 }]);
+      expect(statsA1.previousPeriod).toBeNull();
+
+      const statsB1 = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userB.id);
+      expect(statsB1).toMatchObject({
+        matches: 1,
+        wins: 0,
+        losses: 1,
+        winRate: 0,
+        avgAccuracy: 0,
+        currentStreak: { result: 'loss', length: 1 },
+        bestStreak: { result: 'loss', length: 1 },
+        shipsSunk: { '1': 0, '2': 0, '3': 0, '4': 0 },
+      });
+
+      // ── Шаг 3: переход в профиль — старые игровые сокеты закрываются, новые сокеты подключаются (grace/reconnect) ──
+      for (const c of [clientA1, clientB1]) {
+        c.removeAllListeners();
+        c.disconnect();
+      }
+
+      const clientA2 = await openTracked(userA.id);
+      const clientB2 = await openTracked(userB.id);
+      trackGameStates(clientA2);
+      const gameEventsB2 = trackGameStates(clientB2);
+      const roomStatesB2: RoomView[] = [];
+      clientB2.on(ROOM_EVENTS.STATE, (view: RoomView) => roomStatesB2.push(view));
+
+      const presenceA: unknown[] = [];
+      const presenceB: unknown[] = [];
+      clientA2.on(FRIENDS_EVENTS.PRESENCE_UPDATED, (p: unknown) => presenceA.push(p));
+      clientB2.on(FRIENDS_EVENTS.PRESENCE_UPDATED, (p: unknown) => presenceB.push(p));
+
+      // ── Шаг 4: заявка в друзья (по displayName в другом регистре), повторы, права и push ──
+      const reqCreated = await apiOk<{ request: Stage5FriendRequest }>(
+        'POST',
+        '/friends/requests',
+        userA.id,
+        { displayName: '  sTaGe5BoB  ' },
+        201,
+      );
+      const friendRequestId = reqCreated.request.id;
+      expect(reqCreated.request).toMatchObject({
+        status: 'PENDING',
+        sender: { userId: userA.id, displayName: userA.displayName },
+        receiver: { userId: userB.id, displayName: userB.displayName },
+        respondedAt: null,
+      });
+      friendRequestEventPayloadSchema.parse({ request: reqCreated.request });
+      expectNoPrivateFriendFields(reqCreated.request, 'request');
+
+      const reqRepeat = await apiOk<{ request: Stage5FriendRequest }>(
+        'POST',
+        '/friends/requests',
+        userA.id,
+        { displayName: userB.displayName },
+        200,
+      );
+      expect(reqRepeat.request.id).toBe(friendRequestId);
+      await expectApiError('POST', '/friends/requests', userA.id, 409, 'FRIEND_SELF_REQUEST', {
+        displayName: 'stage5alice',
+      });
+      await expectApiError('POST', '/friends/requests', userA.id, 404, 'USER_NOT_FOUND', {
+        displayName: 'NoSuchDisplayName',
+      });
+      await expectApiError('POST', '/friends/requests', userA.id, 400, 'VALIDATION_ERROR', {
+        email: userB.email,
+      });
+
+      const foreignAccept = await expectApiError(
+        'POST',
+        `/friends/requests/${friendRequestId}/accept`,
+        userC.id,
+        404,
+        'NOT_FOUND',
+      );
+      const missingAccept = await expectApiError(
+        'POST',
+        '/friends/requests/nonexistent-req-id/accept',
+        userC.id,
+        404,
+        'NOT_FOUND',
+      );
+      expect(foreignAccept.message).toBe('Friend request not found');
+      expect(foreignAccept.message).toBe(missingAccept.message);
+
+      const accepted = await apiOk<{ friendship: { id: string; userId: string; displayName: string } }>(
+        'POST',
+        `/friends/requests/${friendRequestId}/accept`,
+        userB.id,
+      );
+      expect(accepted.friendship).toMatchObject({ userId: userA.id, displayName: userA.displayName });
+      const repeatedAccept = await apiOk<{ friendship: { id: string } }>(
+        'POST',
+        `/friends/requests/${friendRequestId}/accept`,
+        userB.id,
+      );
+      expect(repeatedAccept.friendship.id).toBe(accepted.friendship.id);
+      await expectApiError(
+        'POST',
+        `/friends/requests/${friendRequestId}/decline`,
+        userB.id,
+        409,
+        'FRIEND_REQUEST_PROCESSED',
+      );
+
+      // ── Шаг 5: presence AUTO/INVISIBLE, видимость online в GET /friends и запрет приглашения INVISIBLE друга ──
+      const overviewAOnline = await apiOk<Stage5FriendsOverview>('GET', '/friends', userA.id);
+      expect(overviewAOnline.friends).toEqual([{ userId: userB.id, displayName: userB.displayName, online: true }]);
+      expect(overviewAOnline.incoming).toEqual([]);
+      expect(overviewAOnline.outgoing).toEqual([]);
+
+      const modeInvisible = await apiOk<{ mode: 'AUTO' | 'INVISIBLE' }>('PATCH', '/friends/presence-mode', userB.id, {
+        mode: 'INVISIBLE',
+      });
+      expect(modeInvisible).toEqual({ mode: 'INVISIBLE' });
+      await vi.waitFor(() => expect(presenceA.length).toBe(1));
+      expect(friendsPresenceUpdatedSchema.parse(presenceA[0])).toEqual({ userId: userB.id, online: false });
+      expect(clientB2.connected).toBe(true);
+      expect(presenceB).toHaveLength(0);
+      const overviewBInvisibleToA = await apiOk<Stage5FriendsOverview>('GET', '/friends', userA.id);
+      expect(overviewBInvisibleToA.friends[0]!.online).toBe(false);
+
+      const room2 = unwrapSocketOk(await emitSocketAck<RoomView>(clientA2, ROOM_EVENTS.CREATE, {}));
+      const roomCode2 = room2.roomCode;
+      const offlineInvite = expectSocketError(
+        await emitSocketAck(clientA2, INVITE_EVENTS.SEND, { roomCode: roomCode2, inviteeId: userB.id }),
+        ERROR_CODES.FRIEND_OFFLINE,
+      );
+      expect(offlineInvite.message).toBe('Friend is offline');
+      expect(await prisma.battleInvite.count()).toBe(0);
+
+      await apiOk<{ mode: 'AUTO' | 'INVISIBLE' }>('PATCH', '/friends/presence-mode', userB.id, { mode: 'AUTO' });
+      await vi.waitFor(() => expect(presenceA.length).toBe(2));
+      expect(friendsPresenceUpdatedSchema.parse(presenceA[1])).toEqual({ userId: userB.id, online: true });
+
+      // ── Шаг 6: приглашение друга, accept через существующий join flow, второй матч с surrender (FORFEITED) ──
+      const inviteNewB: unknown[] = [];
+      const inviteNewA: unknown[] = [];
+      const inviteUpdatedA: BattleInviteView[] = [];
+      const inviteUpdatedB: BattleInviteView[] = [];
+      clientB2.on(INVITE_EVENTS.NEW, (p: unknown) => {
+        battleInviteEventPayloadSchema.parse(p);
+        inviteNewB.push(p);
+      });
+      clientA2.on(INVITE_EVENTS.NEW, (p: unknown) => inviteNewA.push(p));
+      clientA2.on(INVITE_EVENTS.UPDATED, (p: unknown) => {
+        inviteUpdatedA.push(battleInviteEventPayloadSchema.parse(p).invite);
+      });
+      clientB2.on(INVITE_EVENTS.UPDATED, (p: unknown) => {
+        inviteUpdatedB.push(battleInviteEventPayloadSchema.parse(p).invite);
+      });
+
+      const sent2 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA2, INVITE_EVENTS.SEND, {
+          roomCode: roomCode2,
+          inviteeId: userB.id,
+        }),
+      );
+      expect(sent2.invite.roomCode).toBe(roomCode2);
+      await vi.waitFor(() => expect(inviteNewB).toHaveLength(1));
+      expect(inviteNewA).toHaveLength(0);
+      expectNoPrivateFriendFields(inviteNewB[0], 'inviteNewB');
+
+      // Принятие приглашения с сокета clientB2 -> ack RoomView напрямую, socket уже в комнате.
+      const acceptedRoom2 = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB2, INVITE_EVENTS.ACCEPT, { inviteId: sent2.invite.id }),
+      );
+      expect(acceptedRoom2.roomCode).toBe(roomCode2);
+      expect(acceptedRoom2.status).toBe('PENDING');
+      expect(acceptedRoom2.players.map((p) => p.id)).toEqual(expect.arrayContaining([userA.id, userB.id]));
+      await vi.waitFor(() => {
+        expect(inviteUpdatedA.some((i) => i.id === sent2.invite.id && i.status === 'ACCEPTED')).toBe(true);
+        expect(inviteUpdatedB.some((i) => i.id === sent2.invite.id && i.status === 'ACCEPTED')).toBe(true);
+      });
+
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientA2, ROOM_EVENTS.READY, { roomCode: roomCode2, ready: true }));
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientB2, ROOM_EVENTS.READY, { roomCode: roomCode2, ready: true }));
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientA2, ROOM_EVENTS.START, { roomCode: roomCode2 }));
+      unwrapSocketOk(
+        await emitSocketAck<RoomView>(
+          clientA2,
+          ROOM_EVENTS.PLACEMENT,
+          toPlacementPayload(roomCode2, makeStage5PreparedPlacement()),
+        ),
+      );
+      const placed2 = unwrapSocketOk(
+        await emitSocketAck<RoomView>(
+          clientB2,
+          ROOM_EVENTS.PLACEMENT,
+          toPlacementPayload(roomCode2, makeStage5PreparedPlacement()),
+        ),
+      );
+      expect(placed2.status).toBe('IN_PROGRESS');
+      expect(placed2.game?.currentTurnUserId).toBe(userA.id);
+
+      // Ход A: топит однопалубник id=0 у B (1 попадание), затем промахивает -> ход переходит к B.
+      const hitShipZero = unwrapSocketOk(
+        await emitSocketAck<ShotResult>(clientA2, GAME_EVENTS.SHOT, {
+          roomCode: roomCode2,
+          x: targets.size1ShipCell.x,
+          y: targets.size1ShipCell.y,
+        }),
+      );
+      expect(hitShipZero.view.game.currentTurnUserId).toBe(userA.id);
+      const missA2 = unwrapSocketOk(
+        await emitSocketAck<ShotResult>(clientA2, GAME_EVENTS.SHOT, {
+          roomCode: roomCode2,
+          x: targets.safeMissCells[5]!.x,
+          y: targets.safeMissCells[5]!.y,
+        }),
+      );
+      expect(missA2.view.game.currentTurnUserId).toBe(userB.id);
+
+      const surrenderedRoom = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB2, ROOM_EVENTS.SURRENDER, { roomCode: roomCode2 }),
+      );
+      expect(surrenderedRoom.status).toBe('FORFEITED');
+      expect(surrenderedRoom.winnerId).toBe(userA.id);
+      expect(roomStatesB2.some((r) => r.roomCode === roomCode2 && r.status === 'FORFEITED')).toBe(true);
+      await vi.waitFor(() => expect(gameEventsB2.some((g) => g.game.status === 'FORFEITED')).toBe(true));
+
+      // Второй матч в БД: FORFEITED, live-флаги, пересчёт рейтинга от 1016 / 984.
+      const delta2 = calculateRatingDeltas(1016, 984);
+      expect(delta2.winnerDelta).toBeGreaterThanOrEqual(1);
+      const expectedAfterA2 = 1016 + delta2.winnerDelta;
+      const expectedAfterB2 = 984 - delta2.winnerDelta;
+
+      const match2Row = await prisma.match.findUniqueOrThrow({
+        where: { gameId: (await prisma.game.findUniqueOrThrow({ where: { roomCode: roomCode2 } })).id },
+        include: { participants: true },
+      });
+      expect(match2Row.status).toBe('FORFEITED');
+      expect(match2Row.source).toBe('LIVE');
+      const part2A = match2Row.participants.find((p) => p.userId === userA.id)!;
+      const part2B = match2Row.participants.find((p) => p.userId === userB.id)!;
+      expect({ shots: part2A.shots, hits: part2A.hits, misses: part2A.misses, result: part2A.result }).toEqual({
+        shots: 2,
+        hits: 1,
+        misses: 1,
+        result: 'WIN',
+      });
+      expect({ shots: part2B.shots, hits: part2B.hits, misses: part2B.misses, result: part2B.result }).toEqual({
+        shots: 0,
+        hits: 0,
+        misses: 0,
+        result: 'LOSS',
+      });
+      expect(part2A.ratingAfter).toBe(expectedAfterA2);
+      expect(part2B.ratingAfter).toBe(expectedAfterB2);
+
+      // История обоих игроков содержит оба матча и сортируется finishedAt DESC.
+      const histA2 = await apiOk<Stage5MatchHistory>('GET', '/matches', userA.id);
+      expect(histA2.pagination.total).toBe(2);
+      expect(new Set(histA2.items.map((i) => i.id))).toEqual(new Set([match1Row.id, match2Row.id]));
+      expect(Date.parse(histA2.items[0]!.finishedAt)).toBeGreaterThanOrEqual(Date.parse(histA2.items[1]!.finishedAt));
+      const summary2A = histA2.items.find((i) => i.id === match2Row.id)!;
+      expect(summary2A).toMatchObject({
+        status: 'FORFEITED',
+        result: 'win',
+        shots: 2,
+        hits: 1,
+        misses: 1,
+        accuracy: 0.5,
+        rating: { before: 1016, after: expectedAfterA2, delta: delta2.winnerDelta },
+      });
+
+      const histB2Loss = await apiOk<Stage5MatchHistory>('GET', '/matches?result=loss', userB.id);
+      expect(histB2Loss.items.map((i) => i.id)).toEqual(expect.arrayContaining([match1Row.id, match2Row.id]));
+      const summary2B = histB2Loss.items.find((i) => i.id === match2Row.id)!;
+      expect(summary2B).toMatchObject({ status: 'FORFEITED', result: 'loss', shots: 0, accuracy: null });
+
+      // Приватность снимков незавершённого флота: у победителя A виден только 1 потопленный корабль B, а не все 10.
+      const detailA2 = await apiOk<Stage5MatchDetail>('GET', `/matches/${match2Row.id}`, userA.id);
+      expect(detailA2.boards.own?.cells).toHaveLength(100);
+      expect(detailA2.boards.own?.ships).toHaveLength(10);
+      expect(detailA2.boards.own?.ships.every((s) => !s.sunk)).toBe(true);
+      expect(detailA2.boards.opponent?.ships).toHaveLength(1);
+      expect(detailA2.boards.opponent?.ships[0]).toMatchObject({ id: 0, size: 1, sunk: true });
+      expect(detailA2.boards.opponent?.cells.length).toBeGreaterThan(0);
+      expect(detailA2.boards.opponent?.cells.every((c) => c.state !== 'empty')).toBe(true);
+      for (const survivingCell of targets.allShipCells.filter(
+        (c) => !(c.x === targets.size1ShipCell.x && c.y === targets.size1ShipCell.y),
+      )) {
+        expect(detailA2.boards.opponent?.cells.some((c) => c.x === survivingCell.x && c.y === survivingCell.y)).toBe(
+          false,
+        );
+      }
+
+      const detailB2 = await apiOk<Stage5MatchDetail>('GET', `/matches/${match2Row.id}`, userB.id);
+      expect(detailB2.boards.own?.cells).toHaveLength(100);
+      expect(detailB2.boards.own?.ships.filter((s) => s.sunk).map((s) => s.id)).toEqual([0]);
+      expect(detailB2.you).toMatchObject({
+        shots: 0,
+        hits: 0,
+        misses: 0,
+        accuracy: null,
+        shipStats: { '1': 0, '2': 0, '3': 0, '4': 0 },
+      });
+
+      // Расширенная статистика и рейтинг после двух матчей (формулы Elo, взвешенная точность и shipsSunk).
+      const statsA2 = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userA.id);
+      expect(statsA2).toMatchObject({
+        matches: 2,
+        wins: 2,
+        losses: 0,
+        winRate: 1,
+        currentStreak: { result: 'win', length: 2 },
+        bestStreak: { result: 'win', length: 2 },
+        shipsSunk: { '1': 5, '2': 3, '3': 2, '4': 1 },
+        previousPeriod: null,
+      });
+      expect(statsA2.avgAccuracy).toBeCloseTo(21 / 24, 12);
+      expect(statsA2.matchesByDay.reduce((sum, row) => sum + row.count, 0)).toBe(2);
+
+      const statsB2 = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userB.id);
+      expect(statsB2).toMatchObject({
+        matches: 2,
+        wins: 0,
+        losses: 2,
+        winRate: 0,
+        avgAccuracy: 0,
+        currentStreak: { result: 'loss', length: 2 },
+        bestStreak: { result: 'loss', length: 2 },
+        shipsSunk: { '1': 0, '2': 0, '3': 0, '4': 0 },
+      });
+
+      const board2A = await apiOk<Stage5RatingList>('GET', '/rating', userA.id);
+      expect(board2A.items.map((r) => [r.rank, r.userId, r.rating, r.wins, r.losses])).toEqual([
+        [1, userA.id, expectedAfterA2, 2, 0],
+        [2, userB.id, expectedAfterB2, 0, 2],
+      ]);
+      expect(board2A.me).toMatchObject({
+        ranked: true,
+        rank: 1,
+        rating: expectedAfterA2,
+        matchesPlayed: 2,
+      });
+      const board2C = await apiOk<Stage5RatingList>('GET', '/rating', userC.id);
+      expect(board2C.me.ranked).toBe(false);
+      expect(board2C.items.every((r) => r.userId !== userC.id)).toBe(true);
+
+      // ── Шаг 7: удаление друга не затрагивает историю, рейтинг, счётчики и статистику; посторонний получил 0 push ──
+      const removedPushA: unknown[] = [];
+      const removedPushB: unknown[] = [];
+      clientA2.on(FRIENDS_EVENTS.FRIEND_REMOVED, (p: unknown) => removedPushA.push(p));
+      clientB2.on(FRIENDS_EVENTS.FRIEND_REMOVED, (p: unknown) => removedPushB.push(p));
+
+      await apiOk<void>('DELETE', `/friends/${userB.id}`, userA.id, undefined, 204);
+      await vi.waitFor(() => {
+        expect(removedPushA).toHaveLength(1);
+        expect(removedPushB).toHaveLength(1);
+      });
+      expect(friendsFriendRemovedPayloadSchema.parse(removedPushA[0])).toEqual({ friendId: userB.id });
+      expect(friendsFriendRemovedPayloadSchema.parse(removedPushB[0])).toEqual({ friendId: userA.id });
+
+      const friendsAfterDeleteA = await apiOk<Stage5FriendsOverview>('GET', '/friends', userA.id);
+      const friendsAfterDeleteB = await apiOk<Stage5FriendsOverview>('GET', '/friends', userB.id);
+      expect(friendsAfterDeleteA.friends).toEqual([]);
+      expect(friendsAfterDeleteB.friends).toEqual([]);
+
+      // Приглашать бывшего друга больше нельзя (NOT_FRIENDS на свежей PENDING-комнате отправителя).
+      const roomOfBAfterUnfriend = unwrapSocketOk(await emitSocketAck<RoomView>(clientB2, ROOM_EVENTS.CREATE, {}));
+      const sendAfterUnfriend = expectSocketError(
+        await emitSocketAck(clientB2, INVITE_EVENTS.SEND, {
+          roomCode: roomOfBAfterUnfriend.roomCode,
+          inviteeId: userA.id,
+        }),
+        ERROR_CODES.NOT_FRIENDS,
+      );
+      expect(sendAfterUnfriend.message).toBe('You can only invite friends');
+
+      const histAAfterUnfriend = await apiOk<Stage5MatchHistory>('GET', '/matches', userA.id);
+      const statsAAfterUnfriend = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userA.id);
+      const statsBAfterUnfriend = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userB.id);
+      expect(histAAfterUnfriend.pagination.total).toBe(2);
+      expect(statsAAfterUnfriend).toEqual(statsA2);
+      expect(statsBAfterUnfriend).toEqual(statsB2);
+
+      expect(outsiderPush).toHaveLength(0);
+      expectNoPrivateFriendFields(friendsAfterDeleteA, 'friendsAfterDeleteA');
+      expect(await prisma.match.count()).toBe(2);
+      expect(await prisma.matchParticipant.count()).toBe(4);
+      expect(await prisma.ratingChange.count()).toBe(4);
+      expect(await prisma.battleInvite.count()).toBe(1);
+      expect(await prisma.battleInvite.findUniqueOrThrow({ where: { id: sent2.invite.id } })).toMatchObject({
+        status: 'ACCEPTED',
+      });
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await server.stop();
+      Object.assign(env, savedEnv);
     }
   }, 60_000);
 });

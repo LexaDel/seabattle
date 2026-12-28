@@ -25,8 +25,13 @@ vi.mock('./prisma.js', () => ({
     user: {
       findUnique: vi.fn(),
     },
+    friendship: {
+      findMany: vi.fn(),
+    },
   },
 }));
+
+import type { PresenceService } from './services/presence/index.js';
 
 import { prisma } from './prisma.js';
 import { createServerInstance } from './server.js';
@@ -39,6 +44,7 @@ describe('socket auth', () => {
 
   beforeEach(async () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ emailVerifiedAt: new Date() } as never);
+    vi.mocked(prisma.friendship.findMany).mockResolvedValue([]);
     server = createServerInstance();
     port = await server.start(0);
   });
@@ -46,6 +52,44 @@ describe('socket auth', () => {
   afterEach(async () => {
     vi.restoreAllMocks();
     await server.stop();
+  });
+
+  it('tracks connected sockets per user until the last tab disconnects with grace window', async () => {
+    const presenceService = server.app.get('presenceService') as PresenceService;
+    const token = jwt.sign({ userId: 'user-tabs' }, JWT_ACCESS_SECRET, { expiresIn: '1h' });
+    const first = ClientIo(`http://localhost:${port}`, { auth: { token }, autoConnect: false });
+    const second = ClientIo(`http://localhost:${port}`, { auth: { token }, autoConnect: false });
+
+    const connectClient = (client: typeof first) =>
+      new Promise<void>((resolve, reject) => {
+        client.on('connect', () => resolve());
+        client.on('connect_error', reject);
+        client.connect();
+      });
+    const disconnectClient = (client: typeof first) =>
+      new Promise<void>((resolve) => {
+        client.on('disconnect', () => resolve());
+        client.disconnect();
+      });
+
+    try {
+      await connectClient(first);
+      await vi.waitFor(() => expect(presenceService.activeSocketCount('user-tabs')).toBe(1));
+
+      await connectClient(second);
+      await vi.waitFor(() => expect(presenceService.activeSocketCount('user-tabs')).toBe(2));
+
+      await disconnectClient(first);
+      await vi.waitFor(() => expect(presenceService.activeSocketCount('user-tabs')).toBe(1));
+      expect(presenceService.isPresent('user-tabs')).toBe(true);
+
+      await disconnectClient(second);
+      await vi.waitFor(() => expect(presenceService.activeSocketCount('user-tabs')).toBe(0));
+      expect(presenceService.isPresent('user-tabs')).toBe(true);
+    } finally {
+      first.disconnect();
+      second.disconnect();
+    }
   });
 
   it('rejects a connection without a token', async () => {

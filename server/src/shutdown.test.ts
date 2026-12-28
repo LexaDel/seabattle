@@ -1,8 +1,31 @@
+import type { Server as HttpServer } from 'node:http';
+
 import { createServer } from 'node:http';
 import { Server as IoServer } from 'socket.io';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { gracefulShutdown } from './shutdown.js';
+import { gracefulShutdown, registerShutdownHandlers } from './shutdown.js';
+
+describe('registerShutdownHandlers', () => {
+  it('registers SIGTERM/SIGINT listeners and removes only its own listeners on dispose', () => {
+    const beforeTerm = process.listenerCount('SIGTERM');
+    const beforeInt = process.listenerCount('SIGINT');
+
+    const disposeFirst = registerShutdownHandlers({} as HttpServer, {} as IoServer);
+    const disposeSecond = registerShutdownHandlers({} as HttpServer, {} as IoServer);
+    expect(process.listenerCount('SIGTERM')).toBe(beforeTerm + 2);
+    expect(process.listenerCount('SIGINT')).toBe(beforeInt + 2);
+
+    disposeFirst();
+    disposeFirst();
+    expect(process.listenerCount('SIGTERM')).toBe(beforeTerm + 1);
+    expect(process.listenerCount('SIGINT')).toBe(beforeInt + 1);
+
+    disposeSecond();
+    expect(process.listenerCount('SIGTERM')).toBe(beforeTerm);
+    expect(process.listenerCount('SIGINT')).toBe(beforeInt);
+  });
+});
 
 describe('gracefulShutdown', () => {
   let httpServer: ReturnType<typeof createServer>;
