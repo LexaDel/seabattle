@@ -5,7 +5,9 @@ import { prisma } from './prisma.js';
 describe('prisma', () => {
   beforeEach(async () => {
     await prisma.$transaction([
+      prisma.match.deleteMany(),
       prisma.game.deleteMany(),
+      prisma.ratingState.deleteMany(),
       prisma.emailToken.deleteMany(),
       prisma.session.deleteMany(),
       prisma.user.deleteMany(),

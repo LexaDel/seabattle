@@ -41,6 +41,7 @@ import {
   ROOM_TTL_MS,
   TURN_TIMEOUT_MS,
 } from './room.constants.js';
+import { buildLiveMatchData } from './room.liveMatch.js';
 import { assertParticipant, createRoomMeta, getOpponentId, normalizeRoomCode, type RoomMeta } from './room.model.js';
 import { toPreparedPlacement } from './room.placement.js';
 import { RoomStore } from './room.store.js';
@@ -270,7 +271,7 @@ export class RoomService {
 
     if (outcome.winnerId) {
       this.clearTurnTimer(meta);
-      meta.game = await finishGame(meta.game.id, outcome.winnerId);
+      meta.game = await finishGame(meta.game.id, outcome.winnerId, buildLiveMatchData(meta));
     } else {
       this.scheduleTurn(meta);
     }
@@ -349,7 +350,7 @@ export class RoomService {
     assertParticipant(meta.game, userId);
     this.clearTurnTimer(meta);
     this.clearDisconnectPause(meta);
-    meta.game = await surrenderGame(meta.game.id, userId);
+    meta.game = await surrenderGame(meta.game.id, userId, buildLiveMatchData(meta));
     markForfeit(meta);
 
     const view = toRoomView(meta);

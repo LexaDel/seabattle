@@ -780,6 +780,17 @@ describe('RoomService', () => {
     expect(getGameByRoomCode).toHaveBeenCalledWith('ABC23456');
   });
 
+  it('passes no live match data when surrendering a game restored without battle state', async () => {
+    vi.mocked(getGameByRoomCode).mockResolvedValue(
+      withPlayers({ status: 'IN_PROGRESS', startedAt: new Date() }) as never,
+    );
+
+    const view = await service.surrenderRoom('ABC23456', 'user-1');
+
+    expect(view.status).toBe('FORFEITED');
+    expect(surrenderGame).toHaveBeenCalledWith('game-1', 'user-1', undefined);
+  });
+
   it('tracks socket disconnection and remaining connections', async () => {
     await service.createRoom('user-1', 'socket-1');
     await service.reconnectRoom('ABC23456', 'user-1', 'socket-2');
@@ -898,7 +909,30 @@ describe('RoomService', () => {
       await vi.advanceTimersByTimeAsync(5000);
 
       expect(surrenderGame).toHaveBeenCalledTimes(1);
-      expect(surrenderGame).toHaveBeenCalledWith('game-1', 'user-1');
+      expect(surrenderGame).toHaveBeenCalledWith(
+        'game-1',
+        'user-1',
+        expect.objectContaining({
+          player1: expect.objectContaining({
+            shots: 0,
+            hits: 0,
+            misses: 0,
+            shipStats: [
+              { shipSize: 1, count: 0 },
+              { shipSize: 2, count: 0 },
+              { shipSize: 3, count: 0 },
+              { shipSize: 4, count: 0 },
+            ],
+            board: expect.objectContaining({ version: 1, fieldSize: 10 }),
+          }),
+          player2: expect.objectContaining({
+            shots: 0,
+            hits: 0,
+            misses: 0,
+            board: expect.objectContaining({ version: 1, fieldSize: 10 }),
+          }),
+        }),
+      );
     } finally {
       service.stopCleanup();
       vi.useRealTimers();
@@ -1260,7 +1294,36 @@ describe('RoomService', () => {
 
     expect(winningResult?.view.game.winnerId).toBe('user-1');
     expect(winningResult?.view.game.currentTurnUserId).toBeNull();
-    expect(finishGame).toHaveBeenCalledWith('game-1', 'user-1');
+    expect(finishGame).toHaveBeenCalledWith(
+      'game-1',
+      'user-1',
+      expect.objectContaining({
+        player1: expect.objectContaining({
+          shots: 20,
+          hits: 20,
+          misses: 0,
+          shipStats: [
+            { shipSize: 1, count: 4 },
+            { shipSize: 2, count: 3 },
+            { shipSize: 3, count: 2 },
+            { shipSize: 4, count: 1 },
+          ],
+          board: expect.objectContaining({ version: 1, fieldSize: 10 }),
+        }),
+        player2: expect.objectContaining({
+          shots: 0,
+          hits: 0,
+          misses: 0,
+          shipStats: [
+            { shipSize: 1, count: 0 },
+            { shipSize: 2, count: 0 },
+            { shipSize: 3, count: 0 },
+            { shipSize: 4, count: 0 },
+          ],
+          board: expect.objectContaining({ version: 1, fieldSize: 10 }),
+        }),
+      }),
+    );
   });
 
   it('passes the turn on timeout and notifies listeners', async () => {
