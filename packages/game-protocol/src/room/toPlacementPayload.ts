@@ -2,7 +2,7 @@ import type { PreparedPlacement } from '@seabattle/game-core';
 
 import { getShipPlacement } from '@seabattle/game-core';
 
-import type { PlacementPayload, PlacementShipPayload } from './index';
+import type { PlacementPayload, PlacementShipPayload } from './room.schemas';
 
 /**
  * Converts a prepared client placement into the plain protocol payload.
