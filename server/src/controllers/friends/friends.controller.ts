@@ -10,6 +10,7 @@ import {
   sendFriendRequest,
   setPresenceMode,
 } from '../../services/friends/index.js';
+import { defaultPresenceService, PresenceService } from '../../services/presence/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { formatZodIssues } from '../../utils/validation.js';
 import {
@@ -27,9 +28,15 @@ function requireUserId(req: Request): string {
   return req.userId;
 }
 
+function resolvePresenceService(req: Request): PresenceService {
+  const candidate: unknown = req.app.get('presenceService');
+  return candidate instanceof PresenceService ? candidate : defaultPresenceService;
+}
+
 export async function listFriendsController(req: Request, res: Response): Promise<void> {
   const userId = requireUserId(req);
-  const overview = await getFriendsOverview(userId);
+  const presenceService = resolvePresenceService(req);
+  const overview = await getFriendsOverview(userId, undefined, (id) => presenceService.isPresent(id));
 
   res.status(200).json({
     success: true,
@@ -106,7 +113,10 @@ export async function updatePresenceModeController(req: Request, res: Response):
     throw new ApiError(formatZodIssues(parsed.error), 400, ERROR_CODES.VALIDATION_ERROR);
   }
 
-  const result = await setPresenceMode(userId, parsed.data.mode);
+  const presenceService = resolvePresenceService(req);
+  const result = await setPresenceMode(userId, parsed.data.mode, undefined, (uid, mode) =>
+    presenceService.setMode(uid, mode),
+  );
 
   res.status(200).json({
     success: true,

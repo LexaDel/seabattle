@@ -35,6 +35,15 @@ export async function isEmailVerified(userId: string): Promise<boolean> {
   return user?.emailVerifiedAt != null;
 }
 
+export async function getUserPresenceMode(userId: string): Promise<'AUTO' | 'INVISIBLE'> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { presenceMode: true },
+  });
+
+  return user?.presenceMode ?? 'AUTO';
+}
+
 export async function getUserStatsById(userId: string): Promise<UserStatsDto> {
   const user = await prisma.user.findUnique({
     where: { id: userId },

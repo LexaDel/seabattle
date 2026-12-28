@@ -4,6 +4,8 @@ import {
   ERROR_CODES,
   errorCodeSchema,
   extractErrorCode,
+  FRIENDS_EVENTS,
+  friendsPresenceUpdatedSchema,
   GAME_EVENTS,
   isErrorCode,
   parsePlacementPayload,
@@ -23,6 +25,19 @@ describe('game protocol', () => {
     expect(GAME_EVENTS.SHOT).toBe('game:shot');
     expect(GAME_EVENTS.STATE).toBe('game:state');
     expect(userRoom('user-1')).toBe('user:user-1');
+  });
+
+  it('validates friends presence updated payload shape', () => {
+    expect(FRIENDS_EVENTS.PRESENCE_UPDATED).toBe('friends:presence:updated');
+    expect(friendsPresenceUpdatedSchema.parse({ userId: 'user-1', online: true })).toEqual({
+      userId: 'user-1',
+      online: true,
+    });
+    expect(friendsPresenceUpdatedSchema.safeParse({ userId: '', online: true }).success).toBe(false);
+    expect(friendsPresenceUpdatedSchema.safeParse({ userId: 'user-1', online: 'yes' }).success).toBe(false);
+    expect(friendsPresenceUpdatedSchema.safeParse({ userId: 'user-1', online: true, email: 'a@b.c' }).success).toBe(
+      false,
+    );
   });
 
   it('exposes stable error codes and validates unknown values', () => {

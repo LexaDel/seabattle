@@ -2,14 +2,14 @@ import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { FriendView, FriendsOverview } from './model.js';
 
 import { prisma as defaultPrisma } from '../../prisma.js';
-import { presenceRegistry } from '../presence/index.js';
+import { defaultPresenceService } from '../presence/index.js';
 import { toFriendRequestView, toFriendView } from './friendMappers.js';
 import { friendRequestSelect, friendshipWithUsersSelect } from './friendSelect.js';
 
 export async function getFriendsOverview(
   userId: string,
   client: PrismaClient = defaultPrisma,
-  isConnected: (userId: string) => boolean = (id) => presenceRegistry.hasActiveSocket(id),
+  isPresent: (userId: string) => boolean = (id) => defaultPresenceService.isPresent(id),
 ): Promise<FriendsOverview> {
   const [friendships, pendingRequests] = await Promise.all([
     client.friendship.findMany({
@@ -27,7 +27,7 @@ export async function getFriendsOverview(
   ]);
 
   const friends = friendships
-    .map((row) => toFriendView(row, userId, isConnected))
+    .map((row) => toFriendView(row, userId, isPresent))
     .filter((friend): friend is FriendView => friend !== null)
     .toSorted((a, b) => {
       const leftName = a.displayName.toLowerCase();

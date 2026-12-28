@@ -25,7 +25,28 @@ import { hash } from '@node-rs/argon2';
 import { logger } from '../../logger.js';
 import { prisma } from '../../prisma.js';
 import { sendVerificationEmail } from '../auth/emailVerification.service.js';
-import { getUserStatsById, isEmailVerified, registerUser } from './user.service.js';
+import { getUserPresenceMode, getUserStatsById, isEmailVerified, registerUser } from './user.service.js';
+
+describe('getUserPresenceMode', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('returns stored presenceMode and defaults to AUTO when user is missing', async () => {
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ presenceMode: 'INVISIBLE' } as never);
+    await expect(getUserPresenceMode('user-1')).resolves.toBe('INVISIBLE');
+
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce({ presenceMode: 'AUTO' } as never);
+    await expect(getUserPresenceMode('user-1')).resolves.toBe('AUTO');
+
+    vi.mocked(prisma.user.findUnique).mockResolvedValueOnce(null);
+    await expect(getUserPresenceMode('missing')).resolves.toBe('AUTO');
+    expect(prisma.user.findUnique).toHaveBeenLastCalledWith({
+      where: { id: 'missing' },
+      select: { presenceMode: true },
+    });
+  });
+});
 
 const createUser = (overrides: Partial<Record<string, unknown>> = {}) => ({
   id: 'user-1',

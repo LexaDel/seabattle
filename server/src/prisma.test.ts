@@ -25,7 +25,7 @@ import {
   setPresenceMode,
 } from './services/friends/index.js';
 import { finishGame, surrenderGame } from './services/game/game.service.js';
-import { presenceRegistry } from './services/presence/index.js';
+import { PresenceService } from './services/presence/index.js';
 import { getRatingLeaderboard } from './services/rating/getRatingLeaderboard.js';
 
 function makeLiveMatchData(): LiveMatchData {
@@ -377,7 +377,6 @@ async function createUser(suffix: string, counters: { wins?: number; losses?: nu
 
 describe('prisma', { timeout: 30_000 }, () => {
   beforeEach(async () => {
-    presenceRegistry.clear();
     await prisma.$transaction([
       prisma.friendRequest.deleteMany(),
       prisma.friendship.deleteMany(),
@@ -1523,20 +1522,33 @@ describe('prisma', { timeout: 30_000 }, () => {
       code: 'ALREADY_FRIENDS',
     });
 
-    // Presence online via real presenceRegistry + persisted INVISIBLE.
-    presenceRegistry.addSocket(uB.id, 'sock-life-1');
-    const onlineBeforeInvisible = await getFriendsOverview(uA.id);
-    expect(onlineBeforeInvisible.friends[0]?.online).toBe(true);
+    // Presence online via real PresenceService grace window + persisted INVISIBLE in PostgreSQL.
+    const presence = new PresenceService({ gracePeriodMs: 60 });
+    try {
+      presence.connect(uB.id, 'sock-life-1', 'AUTO');
+      const isPresent = (id: string) => presence.isPresent(id);
+      const onModeChanged = (_uid: string, mode: 'AUTO' | 'INVISIBLE') => presence.setMode(uB.id, mode);
 
-    const modeInvisible = await setPresenceMode(uB.id, 'INVISIBLE');
-    expect(modeInvisible.mode).toBe('INVISIBLE');
-    expect((await getFriendsOverview(uA.id)).friends[0]?.online).toBe(false);
-    expect(presenceRegistry.hasActiveSocket(uB.id)).toBe(true);
+      const onlineBeforeInvisible = await getFriendsOverview(uA.id, undefined, isPresent);
+      expect(onlineBeforeInvisible.friends[0]?.online).toBe(true);
 
-    await setPresenceMode(uB.id, 'AUTO');
-    expect((await getFriendsOverview(uA.id)).friends[0]?.online).toBe(true);
-    presenceRegistry.removeSocket(uB.id, 'sock-life-1');
-    expect((await getFriendsOverview(uA.id)).friends[0]?.online).toBe(false);
+      const modeInvisible = await setPresenceMode(uB.id, 'INVISIBLE', undefined, onModeChanged);
+      expect(modeInvisible.mode).toBe('INVISIBLE');
+      expect((await getFriendsOverview(uA.id, undefined, isPresent)).friends[0]?.online).toBe(false);
+      expect(presence.activeSocketCount(uB.id)).toBe(1);
+
+      await setPresenceMode(uB.id, 'AUTO', undefined, onModeChanged);
+      expect((await getFriendsOverview(uA.id, undefined, isPresent)).friends[0]?.online).toBe(true);
+
+      presence.disconnect(uB.id, 'sock-life-1');
+      expect(presence.activeSocketCount(uB.id)).toBe(0);
+      expect((await getFriendsOverview(uA.id, undefined, isPresent)).friends[0]?.online).toBe(true);
+
+      await new Promise((resolve) => setTimeout(resolve, 90));
+      expect((await getFriendsOverview(uA.id, undefined, isPresent)).friends[0]?.online).toBe(false);
+    } finally {
+      presence.stop();
+    }
 
     // Create a match between friends to prove removeFriend leaves match history intact.
     await seedStage3Match({

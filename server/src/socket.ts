@@ -3,15 +3,24 @@ import type { Server as IoServer } from 'socket.io';
 import { ERROR_CODES, GAME_EVENTS, ROOM_EVENTS, userRoom } from '@seabattle/game-protocol';
 import jwt from 'jsonwebtoken';
 
+import type { PresenceService } from './services/presence/index.js';
 import type { RoomService } from './services/room/room.service.js';
 
 import { env } from './config/env.js';
 import { logger } from './logger.js';
-import { presenceRegistry } from './services/presence/index.js';
-import { EMAIL_VERIFICATION_REQUIRED_MESSAGE, isEmailVerified } from './services/user/user.service.js';
+import { defaultPresenceService } from './services/presence/index.js';
+import {
+  EMAIL_VERIFICATION_REQUIRED_MESSAGE,
+  getUserPresenceMode,
+  isEmailVerified,
+} from './services/user/user.service.js';
 import { registerRoomSocketHandlers } from './socketRooms.js';
 
-export function registerSocketHandlers(io: IoServer, roomService: RoomService): void {
+export function registerSocketHandlers(
+  io: IoServer,
+  roomService: RoomService,
+  presenceService: PresenceService = defaultPresenceService,
+): void {
   roomService.setGameStateListener((events) => {
     for (const { userId, view } of events) {
       io.to(userRoom(userId)).emit(GAME_EVENTS.STATE, view);
@@ -29,6 +38,7 @@ export function registerSocketHandlers(io: IoServer, roomService: RoomService): 
   io.use(async (socket, next) => {
     if (env.AUTH_BYPASS) {
       socket.data.userId = 'bypass-user-id';
+      socket.data.presenceMode = 'AUTO';
       next();
       return;
     }
@@ -42,7 +52,10 @@ export function registerSocketHandlers(io: IoServer, roomService: RoomService): 
 
     try {
       const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as { userId: string };
-      const emailVerified = await isEmailVerified(payload.userId);
+      const [emailVerified, presenceMode] = await Promise.all([
+        isEmailVerified(payload.userId),
+        getUserPresenceMode(payload.userId),
+      ]);
 
       if (!emailVerified) {
         next(createSocketAuthError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, ERROR_CODES.EMAIL_NOT_VERIFIED));
@@ -50,6 +63,7 @@ export function registerSocketHandlers(io: IoServer, roomService: RoomService): 
       }
 
       socket.data.userId = payload.userId;
+      socket.data.presenceMode = presenceMode;
       next();
     } catch {
       next(createSocketAuthError('Unauthorized', ERROR_CODES.UNAUTHORIZED));
@@ -60,11 +74,16 @@ export function registerSocketHandlers(io: IoServer, roomService: RoomService): 
     const userId = socket.data.userId as string;
 
     logger.info('Socket connected', { socketId: socket.id, userId });
-    presenceRegistry.addSocket(userId, socket.id);
+
+    if (!env.AUTH_BYPASS) {
+      const mode = (socket.data.presenceMode as 'AUTO' | 'INVISIBLE' | undefined) ?? 'AUTO';
+      presenceService.connect(userId, socket.id, mode);
+    }
+
     registerRoomSocketHandlers(io, socket, roomService);
 
     socket.on('disconnect', (reason) => {
-      presenceRegistry.removeSocket(userId, socket.id);
+      presenceService.disconnect(userId, socket.id);
       logger.info('Socket disconnected', { socketId: socket.id, reason });
     });
   });

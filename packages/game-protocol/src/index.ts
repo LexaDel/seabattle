@@ -19,6 +19,10 @@ export const GAME_EVENTS = {
   STATE: 'game:state',
 } as const;
 
+export const FRIENDS_EVENTS = {
+  PRESENCE_UPDATED: 'friends:presence:updated',
+} as const;
+
 export const ERROR_CODES = {
   NETWORK_ERROR: 'NETWORK_ERROR',
   UNAUTHORIZED: 'UNAUTHORIZED',
@@ -264,6 +268,13 @@ export const placementPayloadSchema = roomCodePayloadSchema
   })
   .strict();
 
+export const friendsPresenceUpdatedSchema = z
+  .object({
+    userId: z.string().trim().min(1).max(128),
+    online: z.boolean(),
+  })
+  .strict();
+
 export type RoomCode = z.infer<typeof roomCodeSchema>;
 export type RoomCodePayload = z.infer<typeof roomCodePayloadSchema>;
 export type ReadyPayload = z.infer<typeof readyPayloadSchema>;
@@ -271,6 +282,7 @@ export type ShotPayload = z.infer<typeof shotPayloadSchema>;
 export type PlacementOrientation = z.infer<typeof placementOrientationSchema>;
 export type PlacementShipPayload = z.infer<typeof placementShipSchema>;
 export type PlacementPayload = z.infer<typeof placementPayloadSchema>;
+export type FriendsPresenceUpdatedPayload = z.infer<typeof friendsPresenceUpdatedSchema>;
 
 export function parseRoomCodePayload(payload: unknown): RoomCodePayload {
   return parsePayload(roomCodePayloadSchema, payload);

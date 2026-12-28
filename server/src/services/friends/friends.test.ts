@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { FriendRequestRecord, FriendshipPairRecord, FriendshipWithUsersRecord } from './friendSelect.js';
 
-import { presenceRegistry } from '../presence/index.js';
+import { defaultPresenceService } from '../presence/index.js';
 import { acceptFriendRequest } from './acceptFriendRequest.js';
 import { declineFriendRequest } from './declineFriendRequest.js';
 import { lockUserPairInOrder } from './friendLocks.js';
@@ -501,7 +501,6 @@ describe('removeFriend, setPresenceMode and getFriendsOverview', () => {
 
   beforeEach(() => {
     db = createMockDb();
-    presenceRegistry.clear();
   });
 
   it('removeFriend deletes normalized pair and is idempotent for missing or self userId', async () => {
@@ -517,6 +516,21 @@ describe('removeFriend, setPresenceMode and getFriendsOverview', () => {
     expect(db.friendship.deleteMany).toHaveBeenLastCalledWith({
       where: { userLowId: 'a-user', userHighId: 'b-user' },
     });
+  });
+
+  it('setPresenceMode calls onModeChanged only after successful persistence', async () => {
+    const onModeChanged = vi.fn();
+    db.user.update.mockResolvedValueOnce({ presenceMode: 'INVISIBLE' });
+    await expect(setPresenceMode('me', 'INVISIBLE', asClient(db), onModeChanged)).resolves.toEqual({
+      mode: 'INVISIBLE',
+    });
+    expect(onModeChanged).toHaveBeenCalledTimes(1);
+    expect(onModeChanged).toHaveBeenCalledWith('me', 'INVISIBLE');
+
+    onModeChanged.mockClear();
+    db.user.update.mockRejectedValueOnce(Object.assign(new Error('not found'), { code: 'P2025' }));
+    await expect(setPresenceMode('me', 'AUTO', asClient(db), onModeChanged)).rejects.toMatchObject({ statusCode: 404 });
+    expect(onModeChanged).not.toHaveBeenCalled();
   });
 
   it('setPresenceMode updates user and handles missing user P2025 or other errors', async () => {
@@ -605,8 +619,8 @@ describe('removeFriend, setPresenceMode and getFriendsOverview', () => {
     expect(db.friendRequest.findMany).toHaveBeenCalledTimes(1);
   });
 
-  it('getFriendsOverview uses presenceRegistry by default and covers tie-break branches', async () => {
-    presenceRegistry.addSocket('u-bob', 'sock-1');
+  it('getFriendsOverview uses presenceService by default and covers tie-break branches', async () => {
+    defaultPresenceService.connect('u-bob', 'sock-1', 'AUTO');
     db.friendship.findMany.mockResolvedValue([
       friendshipRow({
         userLowId: 'me',
@@ -618,6 +632,7 @@ describe('removeFriend, setPresenceMode and getFriendsOverview', () => {
 
     const overview = await getFriendsOverview('me', asClient(db));
     expect(overview.friends).toEqual([{ userId: 'u-bob', displayName: 'Bob', online: true }]);
+    defaultPresenceService.stop();
 
     // Cover exact equality and userId comparison in tie-break sort.
     db.friendship.findMany.mockResolvedValue([

@@ -7,19 +7,22 @@ import { prisma as defaultPrisma } from '../../prisma.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { isRecordNotFoundError } from '../../utils/isRecordNotFoundError.js';
 
+export type PresenceModeChangeHandler = (userId: string, mode: PresenceModeView) => Promise<void> | void;
+
 export async function setPresenceMode(
   userId: string,
   mode: PresenceModeView,
   client: PrismaClient = defaultPrisma,
+  onModeChanged?: PresenceModeChangeHandler,
 ): Promise<{ mode: PresenceModeView }> {
+  let updated: { presenceMode: PresenceModeView };
+
   try {
-    const updated = await client.user.update({
+    updated = await client.user.update({
       where: { id: userId },
       data: { presenceMode: mode },
       select: { presenceMode: true },
     });
-
-    return { mode: updated.presenceMode };
   } catch (error) {
     if (isRecordNotFoundError(error)) {
       throw new ApiError('User not found', 404, ERROR_CODES.USER_NOT_FOUND);
@@ -27,4 +30,10 @@ export async function setPresenceMode(
 
     throw error;
   }
+
+  if (onModeChanged) {
+    await onModeChanged(userId, updated.presenceMode);
+  }
+
+  return { mode: updated.presenceMode };
 }
