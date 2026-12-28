@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 export function isUniqueConstraintError(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && (error as { code: string }).code === 'P2002';
+  return z.object({ code: z.literal('P2002') }).safeParse(error).success;
 }

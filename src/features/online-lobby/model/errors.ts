@@ -1,6 +1,7 @@
 import type { MessageKey } from '@/shared/i18n';
 
 import { API_NETWORK_ERROR_MESSAGE, SOCKET_DEFAULT_ERROR_MESSAGE, SOCKET_TIMEOUT_MESSAGE } from '@/shared/api';
+import { ERROR_CODES, extractErrorCode } from '@seabattle/game-protocol';
 
 const KNOWN_ERROR_KEYS: Record<string, MessageKey> = {
   [API_NETWORK_ERROR_MESSAGE]: 'online.error.connection',
@@ -65,6 +66,20 @@ function getErrorKey(message: string): MessageKey | null {
 
 export function getOnlineLobbyErrorMessage(error: unknown): MessageKey {
   if (error instanceof Error) {
+    const code = extractErrorCode(error);
+
+    if (code === ERROR_CODES.NETWORK_ERROR) {
+      return 'online.error.connection';
+    }
+
+    if (code === ERROR_CODES.UNAUTHORIZED) {
+      return 'online.error.unauthorized';
+    }
+
+    if (code === ERROR_CODES.EMAIL_NOT_VERIFIED) {
+      return 'online.error.verificationRequired';
+    }
+
     const key = getErrorKey(error.message);
     if (key !== null) {
       return key;

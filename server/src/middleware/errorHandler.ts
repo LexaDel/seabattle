@@ -32,6 +32,7 @@ export function errorHandler(err: Error | ApiError, req: Request, res: Response,
   res.status(status).json({
     success: false,
     status,
+    code: error.code,
     message,
     ...(env.NODE_ENV === 'development' && { stack: err.stack }),
   });

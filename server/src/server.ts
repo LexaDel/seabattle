@@ -7,7 +7,9 @@ import { getCorsOrigin } from './config/cors.js';
 import { env } from './config/env.js';
 import { healthHandler } from './health.js';
 import { logger } from './logger.js';
+import { apiNotFoundMiddleware } from './middleware/apiNotFound.middleware.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { noStoreMiddleware } from './middleware/noStore.middleware.js';
 import { authRoutes } from './routes/auth.routes.js';
 import { RoomService } from './services/room/room.service.js';
 import { registerShutdownHandlers } from './shutdown.js';
@@ -35,9 +37,11 @@ export function createServerInstance(): Server {
   );
   app.use(express.json());
 
+  app.use('/api', noStoreMiddleware);
   app.get(`/api/${env.API_VERSION}/health`, healthHandler);
   app.get('/', healthHandler);
   app.use(`/api/${env.API_VERSION}/auth`, authRoutes);
+  app.use('/api', apiNotFoundMiddleware);
   app.use(errorHandler);
 
   const httpServer = createServer(app);

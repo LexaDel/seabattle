@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  ERROR_CODES,
+  errorCodeSchema,
+  extractErrorCode,
   GAME_EVENTS,
+  isErrorCode,
   parsePlacementPayload,
   parseReadyPayload,
   parseRoomCodePayload,
@@ -19,6 +23,35 @@ describe('game protocol', () => {
     expect(GAME_EVENTS.SHOT).toBe('game:shot');
     expect(GAME_EVENTS.STATE).toBe('game:state');
     expect(userRoom('user-1')).toBe('user:user-1');
+  });
+
+  it('exposes stable error codes and validates unknown values', () => {
+    expect(ERROR_CODES.UNAUTHORIZED).toBe('UNAUTHORIZED');
+    expect(ERROR_CODES.NETWORK_ERROR).toBe('NETWORK_ERROR');
+    expect(errorCodeSchema.parse('NOT_FOUND')).toBe('NOT_FOUND');
+    expect(isErrorCode('NOT_FOUND')).toBe(true);
+    expect(isErrorCode('SOME_FUTURE_CODE')).toBe(false);
+    expect(isErrorCode(42)).toBe(false);
+  });
+
+  it('extracts a valid error code from error-like objects', () => {
+    expect(extractErrorCode(new Error('Failed'))).toBeNull();
+    expect(extractErrorCode(Object.assign(new Error('Failed'), { code: ERROR_CODES.NETWORK_ERROR }))).toBe(
+      ERROR_CODES.NETWORK_ERROR,
+    );
+    expect(extractErrorCode({ code: ERROR_CODES.CONFLICT })).toBe(ERROR_CODES.CONFLICT);
+    expect(extractErrorCode({ code: 'SOME_FUTURE_CODE' })).toBeNull();
+    expect(extractErrorCode(null)).toBeNull();
+    expect(extractErrorCode('NOT_FOUND')).toBeNull();
+  });
+
+  it('marks payload validation errors with a stable code', () => {
+    try {
+      parseRoomCodePayload({});
+      throw new Error('should have thrown');
+    } catch (error) {
+      expect((error as Error & { code?: string }).code).toBe(ERROR_CODES.VALIDATION_ERROR);
+    }
   });
 
   it('normalizes a valid room code', () => {

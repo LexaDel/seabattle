@@ -1,5 +1,6 @@
 import type { Socket } from 'socket.io-client';
 
+import { ERROR_CODES } from '@seabattle/game-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createSocket, emitWithAck, SOCKET_DEFAULT_ERROR_MESSAGE, SOCKET_TIMEOUT_MESSAGE } from './socket';
@@ -41,7 +42,26 @@ describe('socket API', () => {
       callback(null, { success: false, message: 'Room not found' });
     });
 
-    await expect(emitWithAck(socket, 'room:join', { roomCode: 'ABC23456' })).rejects.toThrow('Room not found');
+    await expect(emitWithAck(socket, 'room:join', { roomCode: 'ABC23456' })).rejects.toMatchObject({
+      message: 'Room not found',
+      code: ERROR_CODES.INTERNAL_ERROR,
+    });
+  });
+
+  it('preserves a stable error code from the acknowledgement', async () => {
+    const socket = createSocketMock();
+    socket.emit.mockImplementation((_event, _payload, callback) => {
+      callback(null, {
+        success: false,
+        message: 'Email verification is required for online play and statistics',
+        code: ERROR_CODES.EMAIL_NOT_VERIFIED,
+      });
+    });
+
+    await expect(emitWithAck(socket, 'room:create')).rejects.toMatchObject({
+      message: 'Email verification is required for online play and statistics',
+      code: ERROR_CODES.EMAIL_NOT_VERIFIED,
+    });
   });
 
   it('rejects with default message when acknowledgement has no message', async () => {
@@ -59,7 +79,10 @@ describe('socket API', () => {
       callback(new Error('timeout'));
     });
 
-    await expect(emitWithAck(socket, 'room:create')).rejects.toThrow(SOCKET_TIMEOUT_MESSAGE);
+    await expect(emitWithAck(socket, 'room:create')).rejects.toMatchObject({
+      message: SOCKET_TIMEOUT_MESSAGE,
+      code: ERROR_CODES.NETWORK_ERROR,
+    });
   });
 });
 

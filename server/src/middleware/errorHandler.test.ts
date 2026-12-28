@@ -8,6 +8,8 @@ vi.mock('../logger.js', () => ({
   },
 }));
 
+import { ERROR_CODES } from '@seabattle/game-protocol';
+
 import { env } from '../config/env.js';
 import { logger } from '../logger.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -43,6 +45,7 @@ describe('errorHandler', () => {
       expect.objectContaining({
         success: false,
         status: 409,
+        code: ERROR_CODES.CONFLICT,
         message: 'Conflict',
       }),
     );
@@ -62,6 +65,7 @@ describe('errorHandler', () => {
       expect.objectContaining({
         success: false,
         status: 500,
+        code: ERROR_CODES.INTERNAL_ERROR,
         message: 'Database exploded',
       }),
     );

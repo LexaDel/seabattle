@@ -1,7 +1,10 @@
+import type { ErrorCode } from '@seabattle/game-protocol';
 import type { Server as IoServer, Socket } from 'socket.io';
 
 import {
+  ERROR_CODES,
   GAME_EVENTS,
+  isErrorCode,
   parsePlacementPayload,
   parseReadyPayload,
   parseRoomCodePayload,
@@ -12,6 +15,8 @@ import {
 } from '@seabattle/game-protocol';
 
 import type { RoomService } from './services/room/room.service.js';
+
+import { ApiError } from './utils/ApiError.js';
 
 type RoomAck = (response: SocketAck<unknown>) => void;
 
@@ -129,11 +134,24 @@ async function execute(socket: Socket, ackValue: unknown, operation: () => Promi
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Unexpected room error';
+    const code = getErrorCode(error);
 
     if (typeof ackValue === 'function') {
-      (ackValue as RoomAck)({ success: false, message });
+      (ackValue as RoomAck)({ success: false, message, code });
     } else {
-      socket.emit(ROOM_EVENTS.ERROR, { message });
+      socket.emit(ROOM_EVENTS.ERROR, { message, code });
     }
   }
+}
+
+function getErrorCode(error: unknown): ErrorCode {
+  if (error instanceof ApiError) {
+    return error.code;
+  }
+
+  if (typeof error === 'object' && error !== null && 'code' in error && isErrorCode(error.code)) {
+    return error.code;
+  }
+
+  return ERROR_CODES.INTERNAL_ERROR;
 }

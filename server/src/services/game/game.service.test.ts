@@ -1,3 +1,4 @@
+import { ERROR_CODES } from '@seabattle/game-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../prisma.js', () => {
@@ -59,7 +60,11 @@ describe('createGame', () => {
     vi.mocked(prisma.user.findUnique).mockResolvedValue({ id: 'p1', emailVerifiedAt: null } as never);
 
     await expect(createGame({ player1Id: 'p1' })).rejects.toThrow(
-      new ApiError('Email verification is required for online play and statistics', 403),
+      new ApiError(
+        'Email verification is required for online play and statistics',
+        403,
+        ERROR_CODES.EMAIL_NOT_VERIFIED,
+      ),
     );
     expect(prisma.game.create).not.toHaveBeenCalled();
   });
@@ -70,7 +75,11 @@ describe('createGame', () => {
       .mockResolvedValueOnce({ id: 'p2', emailVerifiedAt: null } as never);
 
     await expect(createGame({ player1Id: 'p1', player2Id: 'p2' })).rejects.toThrow(
-      new ApiError('Email verification is required for online play and statistics', 403),
+      new ApiError(
+        'Email verification is required for online play and statistics',
+        403,
+        ERROR_CODES.EMAIL_NOT_VERIFIED,
+      ),
     );
     expect(prisma.game.create).not.toHaveBeenCalled();
   });
@@ -236,13 +245,74 @@ describe('finishGame', () => {
     await expect(finishGame('game-1', 'p1')).rejects.toThrow(new ApiError('Game is already finished', 409));
   });
 
-  it('throws 409 when the game was forfeited', async () => {
+  it('returns the finished game without updating stats when finish is retried by the same winner', async () => {
+    const finishedGame = {
+      id: 'game-1',
+      status: 'FINISHED',
+      player1Id: 'p1',
+      player2Id: 'p2',
+      winnerId: 'p1',
+    };
+    vi.mocked(prisma.game.findUnique).mockResolvedValue(finishedGame as never);
+
+    await expect(finishGame('game-1', 'p1')).resolves.toEqual(finishedGame);
+    expect(prisma.game.update).not.toHaveBeenCalled();
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('throws 409 when the game was forfeited with another winner', async () => {
     vi.mocked(prisma.game.findUnique).mockResolvedValue({
       id: 'game-1',
       status: 'FORFEITED',
       player1Id: 'p1',
       player2Id: 'p2',
+      winnerId: 'p2',
     } as never);
+
+    await expect(finishGame('game-1', 'p1')).rejects.toThrow(new ApiError('Game is already finished', 409));
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('returns the stored result when a concurrent finish wins the race', async () => {
+    const finishedGame = {
+      id: 'game-1',
+      status: 'FINISHED',
+      player1Id: 'p1',
+      player2Id: 'p2',
+      winnerId: 'p1',
+    };
+    vi.mocked(prisma.game.findUnique)
+      .mockResolvedValueOnce({
+        id: 'game-1',
+        status: 'IN_PROGRESS',
+        player1Id: 'p1',
+        player2Id: 'p2',
+        winnerId: null,
+      } as never)
+      .mockResolvedValueOnce(finishedGame as never);
+    vi.mocked(prisma.game.update).mockRejectedValue(Object.assign(new Error('Record not found'), { code: 'P2025' }));
+
+    await expect(finishGame('game-1', 'p1')).resolves.toEqual(finishedGame);
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('throws 409 when a concurrent finish stored another winner', async () => {
+    vi.mocked(prisma.game.findUnique)
+      .mockResolvedValueOnce({
+        id: 'game-1',
+        status: 'IN_PROGRESS',
+        player1Id: 'p1',
+        player2Id: 'p2',
+        winnerId: null,
+      } as never)
+      .mockResolvedValueOnce({
+        id: 'game-1',
+        status: 'FINISHED',
+        player1Id: 'p1',
+        player2Id: 'p2',
+        winnerId: 'p2',
+      } as never);
+    vi.mocked(prisma.game.update).mockRejectedValue(Object.assign(new Error('Record not found'), { code: 'P2025' }));
 
     await expect(finishGame('game-1', 'p1')).rejects.toThrow(new ApiError('Game is already finished', 409));
     expect(prisma.user.update).not.toHaveBeenCalled();
@@ -580,6 +650,50 @@ describe('surrenderGame', () => {
       where: { id: 'p1' },
       data: { losses: { increment: 1 } },
     });
+  });
+
+  it('returns the forfeited game without updating stats when surrender is retried', async () => {
+    const forfeitedGame = createRoomGame({
+      status: 'FORFEITED',
+      player2Id: 'p2',
+      winnerId: 'p2',
+      finishedAt: new Date(),
+    });
+    vi.mocked(prisma.game.findUnique).mockResolvedValue(forfeitedGame as never);
+
+    await expect(surrenderGame('game-1', 'p1')).resolves.toEqual(forfeitedGame);
+    expect(prisma.game.update).not.toHaveBeenCalled();
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('throws 409 when the opponent already surrendered the game', async () => {
+    vi.mocked(prisma.game.findUnique).mockResolvedValue(
+      createRoomGame({
+        status: 'FORFEITED',
+        player2Id: 'p2',
+        winnerId: 'p2',
+        finishedAt: new Date(),
+      }) as never,
+    );
+
+    await expect(surrenderGame('game-1', 'p2')).rejects.toThrow('Game is already finished');
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('returns the stored result when a concurrent surrender wins the race', async () => {
+    const forfeitedGame = createRoomGame({
+      status: 'FORFEITED',
+      player2Id: 'p2',
+      winnerId: 'p2',
+      finishedAt: new Date(),
+    });
+    vi.mocked(prisma.game.findUnique)
+      .mockResolvedValueOnce(createRoomGame({ status: 'IN_PROGRESS', player2Id: 'p2' }) as never)
+      .mockResolvedValueOnce(forfeitedGame as never);
+    vi.mocked(prisma.game.update).mockRejectedValue(Object.assign(new Error('Record not found'), { code: 'P2025' }));
+
+    await expect(surrenderGame('game-1', 'p1')).resolves.toEqual(forfeitedGame);
+    expect(prisma.user.update).not.toHaveBeenCalled();
   });
 });
 

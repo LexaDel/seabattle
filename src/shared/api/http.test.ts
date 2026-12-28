@@ -1,3 +1,4 @@
+import { ERROR_CODES } from '@seabattle/game-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ApiError, API_NETWORK_ERROR_MESSAGE, apiRequest, formatServerErrorMessage } from './http';
@@ -88,6 +89,40 @@ describe('apiRequest', () => {
       name: 'ApiError',
       message: 'Invalid email or password',
       status: 401,
+      code: ERROR_CODES.UNAUTHORIZED,
+    });
+  });
+
+  it('keeps the stable error code returned by the server', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        {
+          success: false,
+          status: 403,
+          code: ERROR_CODES.EMAIL_NOT_VERIFIED,
+          message: 'Email verification is required for online play and statistics',
+        },
+        false,
+        403,
+      ),
+    );
+
+    await expect(apiRequest('/matches')).rejects.toMatchObject({
+      message: 'Email verification is required for online play and statistics',
+      status: 403,
+      code: ERROR_CODES.EMAIL_NOT_VERIFIED,
+    });
+  });
+
+  it('ignores an unknown server error code and falls back to the status mapping', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ success: false, status: 409, code: 'SOME_FUTURE_CODE', message: 'Conflict' }, false, 409),
+    );
+
+    await expect(apiRequest('/matches')).rejects.toMatchObject({
+      message: 'Conflict',
+      status: 409,
+      code: ERROR_CODES.CONFLICT,
     });
   });
 
@@ -124,6 +159,7 @@ describe('apiRequest', () => {
     expect(error).toMatchObject({
       message: API_NETWORK_ERROR_MESSAGE,
       status: 0,
+      code: ERROR_CODES.NETWORK_ERROR,
     });
   });
 });

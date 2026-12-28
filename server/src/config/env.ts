@@ -8,6 +8,8 @@ const envSchema = z.object({
   APP_URL: z.string().url().default('http://localhost:8080'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
   API_VERSION: z.string().min(1).default('v1'),
+  BUILD_ID: z.string().trim().min(1).optional(),
+  RAILWAY_GIT_COMMIT_SHA: z.string().trim().min(1).optional(),
   JWT_ACCESS_SECRET: z.string().min(32),
   ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().positive().default(900),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(7),

@@ -1,10 +1,12 @@
 import type { Socket } from 'socket.io';
 
+import { ERROR_CODES } from '@seabattle/game-protocol';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { RoomService } from './services/room/room.service.js';
 
 import { registerRoomSocketHandlers } from './socketRooms.js';
+import { ApiError } from './utils/ApiError.js';
 
 const createView = (overrides: Partial<Record<string, unknown>> = {}) => ({
   roomCode: 'ABC23456',
@@ -150,7 +152,11 @@ describe('room socket handlers', () => {
 
     expect(roomService.submitPlacement).not.toHaveBeenCalled();
     expect(ioEmit).not.toHaveBeenCalledWith('room:state', expect.anything());
-    expect(ack).toHaveBeenCalledWith({ success: false, message: 'Fleet must contain exactly 10 ships' });
+    expect(ack).toHaveBeenCalledWith({
+      success: false,
+      message: 'Fleet must contain exactly 10 ships',
+      code: ERROR_CODES.VALIDATION_ERROR,
+    });
   });
 
   it('does not broadcast room state when placement submission fails', async () => {
@@ -160,7 +166,11 @@ describe('room socket handlers', () => {
     await handlers.get('room:placement')!(VALID_PLACEMENT_PAYLOAD as never, ack as never);
 
     expect(ioEmit).not.toHaveBeenCalledWith('room:state', expect.anything());
-    expect(ack).toHaveBeenCalledWith({ success: false, message: 'Placement has already been submitted' });
+    expect(ack).toHaveBeenCalledWith({
+      success: false,
+      message: 'Placement has already been submitted',
+      code: ERROR_CODES.INTERNAL_ERROR,
+    });
   });
 
   it('handles a shot and returns the per-player view', async () => {
@@ -185,10 +195,16 @@ describe('room socket handlers', () => {
 
   it('validates shot coordinates', async () => {
     await handlers.get('game:shot')!({ roomCode: 'ABC23456' } as never);
-    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Coordinates are required' });
+    expect(socketEmit).toHaveBeenCalledWith('room:error', {
+      message: 'Coordinates are required',
+      code: ERROR_CODES.VALIDATION_ERROR,
+    });
 
     await handlers.get('game:shot')!({ roomCode: 'ABC23456', x: '0', y: 0 } as never);
-    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Coordinates must be numbers' });
+    expect(socketEmit).toHaveBeenCalledWith('room:error', {
+      message: 'Coordinates must be numbers',
+      code: ERROR_CODES.VALIDATION_ERROR,
+    });
   });
 
   it('handles leaving a room without closing it', async () => {
@@ -237,24 +253,53 @@ describe('room socket handlers', () => {
 
     await handlers.get('room:join')!({ roomCode: 'ABC23456' } as never, ack as never);
 
-    expect(ack).toHaveBeenCalledWith({ success: false, message: 'Room is full' });
+    expect(ack).toHaveBeenCalledWith({
+      success: false,
+      message: 'Room is full',
+      code: ERROR_CODES.INTERNAL_ERROR,
+    });
+  });
+
+  it('preserves the stable ApiError code through acknowledgement', async () => {
+    const ack = vi.fn();
+    roomService.joinRoom.mockRejectedValue(new ApiError('Room is full', 409));
+
+    await handlers.get('room:join')!({ roomCode: 'ABC23456' } as never, ack as never);
+
+    expect(ack).toHaveBeenCalledWith({
+      success: false,
+      message: 'Room is full',
+      code: ERROR_CODES.CONFLICT,
+    });
   });
 
   it('emits validation errors when no acknowledgement is provided', async () => {
     await handlers.get('room:join')!({} as never);
 
-    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Room code is required' });
+    expect(socketEmit).toHaveBeenCalledWith('room:error', {
+      message: 'Room code is required',
+      code: ERROR_CODES.VALIDATION_ERROR,
+    });
 
     await handlers.get('room:join')!({ roomCode: 42 } as never);
-    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Room code is required' });
+    expect(socketEmit).toHaveBeenCalledWith('room:error', {
+      message: 'Room code is required',
+      code: ERROR_CODES.VALIDATION_ERROR,
+    });
   });
 
   it('validates the ready flag', async () => {
     await handlers.get('room:ready')!({ roomCode: 'ABC23456' } as never);
-    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Ready flag is required' });
+    expect(socketEmit).toHaveBeenCalledWith('room:error', {
+      message: 'Ready flag is required',
+      code: ERROR_CODES.VALIDATION_ERROR,
+    });
 
     await handlers.get('room:ready')!({ roomCode: 'ABC23456', ready: 'yes' } as never);
-    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Ready flag must be a boolean' });
+    expect(socketEmit).toHaveBeenCalledWith('room:error', {
+      message: 'Ready flag must be a boolean',
+      code: ERROR_CODES.VALIDATION_ERROR,
+    });
   });
 
   it('handles non-Error failures without acknowledgement', async () => {
@@ -262,6 +307,9 @@ describe('room socket handlers', () => {
 
     await handlers.get('room:create')!(undefined as never);
 
-    expect(socketEmit).toHaveBeenCalledWith('room:error', { message: 'Unexpected room error' });
+    expect(socketEmit).toHaveBeenCalledWith('room:error', {
+      message: 'Unexpected room error',
+      code: ERROR_CODES.INTERNAL_ERROR,
+    });
   });
 });

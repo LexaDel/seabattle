@@ -1,3 +1,4 @@
+import { ERROR_CODES } from '@seabattle/game-protocol';
 import { io as ClientIo } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -41,6 +42,7 @@ vi.mock('./controllers/auth.controller.js', () => ({
   refreshController: vi.fn(),
 }));
 
+import { env } from './config/env.js';
 import { loginController } from './controllers/auth.controller.js';
 import { resendVerificationController, verifyEmailController } from './controllers/emailVerification.controller.js';
 import { forgotPasswordController, resetPasswordController } from './controllers/passwordReset.controller.js';
@@ -87,15 +89,46 @@ describe('server', () => {
     const response = await fetch(`http://localhost:${port}/api/v1/health`);
 
     expect(response.status).toBe(200);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     const body = (await response.json()) as {
       success: boolean;
-      data: { status: string; version: string; timestamp: string };
+      data: { status: string; version: string; buildId: string; timestamp: string };
     };
     expect(body.success).toBe(true);
     expect(body.data.status).toBe('ok');
     expect(typeof body.data.version).toBe('string');
     expect(body.data.version).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(body.data.buildId).toBe(body.data.version);
     expect(typeof body.data.timestamp).toBe('string');
+  });
+
+  it('returns an injected build id from healthcheck for PWA diagnostics', async () => {
+    const originalBuildId = env.BUILD_ID;
+    Object.assign(env, { BUILD_ID: 'commit-sha-123' });
+
+    try {
+      const response = await fetch(`http://localhost:${port}/api/v1/health`);
+      const body = (await response.json()) as { data: { buildId: string } };
+
+      expect(body.data.buildId).toBe('commit-sha-123');
+    } finally {
+      Object.assign(env, { BUILD_ID: originalBuildId });
+    }
+  });
+
+  it('falls back to the Railway commit SHA when BUILD_ID is not set', async () => {
+    const originalBuildId = env.BUILD_ID;
+    const originalCommitSha = env.RAILWAY_GIT_COMMIT_SHA;
+    Object.assign(env, { BUILD_ID: undefined, RAILWAY_GIT_COMMIT_SHA: 'railway-sha-456' });
+
+    try {
+      const response = await fetch(`http://localhost:${port}/api/v1/health`);
+      const body = (await response.json()) as { data: { buildId: string } };
+
+      expect(body.data.buildId).toBe('railway-sha-456');
+    } finally {
+      Object.assign(env, { BUILD_ID: originalBuildId, RAILWAY_GIT_COMMIT_SHA: originalCommitSha });
+    }
   });
 
   it('trusts the first proxy hop for client IP rate limits', () => {
@@ -149,7 +182,22 @@ describe('server', () => {
     });
 
     expect(response.status).toBe(202);
+    expect(response.headers.get('cache-control')).toBe('no-store');
     expect(registerController).toHaveBeenCalled();
+  });
+
+  it('returns JSON 404 with a stable code for unknown API routes', async () => {
+    const response = await fetch(`http://localhost:${port}/api/v1/unknown`);
+
+    expect(response.status).toBe(404);
+    expect(response.headers.get('content-type')).toContain('application/json');
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    await expect(response.json()).resolves.toEqual({
+      success: false,
+      status: 404,
+      code: ERROR_CODES.NOT_FOUND,
+      message: 'API route not found',
+    });
   });
 
   it('mounts the protected statistics route', async () => {
@@ -212,8 +260,10 @@ describe('server', () => {
     });
 
     expect(response.status).toBe(400);
-    const body = (await response.json()) as { message: string };
+    expect(response.headers.get('cache-control')).toBe('no-store');
+    const body = (await response.json()) as { message: string; code: string };
     expect(body.message).toBe('bad request');
+    expect(body.code).toBe(ERROR_CODES.VALIDATION_ERROR);
   });
 
   it('rate limits auth endpoints', async () => {

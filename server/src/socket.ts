@@ -1,6 +1,6 @@
 import type { Server as IoServer } from 'socket.io';
 
-import { GAME_EVENTS, ROOM_EVENTS, userRoom } from '@seabattle/game-protocol';
+import { ERROR_CODES, GAME_EVENTS, ROOM_EVENTS, userRoom } from '@seabattle/game-protocol';
 import jwt from 'jsonwebtoken';
 
 import type { RoomService } from './services/room/room.service.js';
@@ -35,7 +35,7 @@ export function registerSocketHandlers(io: IoServer, roomService: RoomService): 
     const token = socket.handshake.auth.token;
 
     if (typeof token !== 'string') {
-      next(new Error('Unauthorized'));
+      next(createSocketAuthError('Unauthorized', ERROR_CODES.UNAUTHORIZED));
       return;
     }
 
@@ -44,14 +44,14 @@ export function registerSocketHandlers(io: IoServer, roomService: RoomService): 
       const emailVerified = await isEmailVerified(payload.userId);
 
       if (!emailVerified) {
-        next(new Error(EMAIL_VERIFICATION_REQUIRED_MESSAGE));
+        next(createSocketAuthError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, ERROR_CODES.EMAIL_NOT_VERIFIED));
         return;
       }
 
       socket.data.userId = payload.userId;
       next();
     } catch {
-      next(new Error('Unauthorized'));
+      next(createSocketAuthError('Unauthorized', ERROR_CODES.UNAUTHORIZED));
     }
   });
 
@@ -63,4 +63,8 @@ export function registerSocketHandlers(io: IoServer, roomService: RoomService): 
       logger.info('Socket disconnected', { socketId: socket.id, reason });
     });
   });
+}
+
+function createSocketAuthError(message: string, code: string): Error {
+  return Object.assign(new Error(message), { data: { code } });
 }
