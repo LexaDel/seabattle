@@ -7,12 +7,12 @@ import { getCorsOrigin } from './config/cors.js';
 import { env } from './config/env.js';
 import { healthHandler } from './health.js';
 import { logger } from './logger.js';
-import { apiNotFoundMiddleware } from './middleware/apiNotFound.middleware.js';
-import { errorHandler } from './middleware/errorHandler.js';
-import { noStoreMiddleware } from './middleware/noStore.middleware.js';
-import { authRoutes } from './routes/auth.routes.js';
-import { matchRoutes } from './routes/match.routes.js';
-import { ratingRoutes } from './routes/rating.routes.js';
+import { apiNotFoundMiddleware, errorHandler } from './middleware/errors/index.js';
+import { noStoreMiddleware } from './middleware/http/index.js';
+import { authRoutes } from './routes/auth/index.js';
+import { friendRoutes } from './routes/friends/index.js';
+import { matchRoutes } from './routes/match/index.js';
+import { ratingRoutes } from './routes/rating/index.js';
 import { RoomService } from './services/room/room.service.js';
 import { registerShutdownHandlers } from './shutdown.js';
 import { registerSocketHandlers } from './socket.js';
@@ -45,6 +45,7 @@ export function createServerInstance(): Server {
   app.use(`/api/${env.API_VERSION}/auth`, authRoutes);
   app.use(`/api/${env.API_VERSION}/matches`, matchRoutes);
   app.use(`/api/${env.API_VERSION}/rating`, ratingRoutes);
+  app.use(`/api/${env.API_VERSION}/friends`, friendRoutes);
   app.use('/api', apiNotFoundMiddleware);
   app.use(errorHandler);
 

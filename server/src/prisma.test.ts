@@ -16,7 +16,16 @@ import {
   runBackfillDryRun,
   runBackfillReconciliation,
 } from './services/backfill/index.js';
+import {
+  acceptFriendRequest,
+  declineFriendRequest,
+  getFriendsOverview,
+  removeFriend,
+  sendFriendRequest,
+  setPresenceMode,
+} from './services/friends/index.js';
 import { finishGame, surrenderGame } from './services/game/game.service.js';
+import { presenceRegistry } from './services/presence/index.js';
 import { getRatingLeaderboard } from './services/rating/getRatingLeaderboard.js';
 
 function makeLiveMatchData(): LiveMatchData {
@@ -368,7 +377,10 @@ async function createUser(suffix: string, counters: { wins?: number; losses?: nu
 
 describe('prisma', { timeout: 30_000 }, () => {
   beforeEach(async () => {
+    presenceRegistry.clear();
     await prisma.$transaction([
+      prisma.friendRequest.deleteMany(),
+      prisma.friendship.deleteMany(),
       prisma.backfillCheckpoint.deleteMany(),
       prisma.match.deleteMany(),
       prisma.game.deleteMany(),
@@ -1376,4 +1388,369 @@ describe('prisma', { timeout: 30_000 }, () => {
       await measureClient.$disconnect();
     }
   }, 60_000);
+
+  it('enforces friend SQL constraints, partial unique index and cascade on user delete', async () => {
+    const u1 = await createUser('fr-sql-1');
+    const u2 = await createUser('fr-sql-2');
+    const u3 = await createUser('fr-sql-3');
+    const low = u1.id < u2.id ? u1.id : u2.id;
+    const high = u1.id < u2.id ? u2.id : u1.id;
+
+    const selfRequestError = await captureRejection(
+      prisma.friendRequest.create({ data: { senderId: u1.id, receiverId: u1.id } }),
+    );
+    expect(selfRequestError).toBeInstanceOf(Error);
+
+    await prisma.friendRequest.create({ data: { senderId: u1.id, receiverId: u2.id, status: 'PENDING' } });
+
+    for (const pair of [
+      { senderId: u2.id, receiverId: u1.id },
+      { senderId: u1.id, receiverId: u2.id },
+    ]) {
+      const duplicatePending = await captureRejection(
+        prisma.friendRequest.create({ data: { ...pair, status: 'PENDING' } }),
+      );
+      expect(duplicatePending).toMatchObject({ code: 'P2002' });
+    }
+
+    await prisma.friendRequest.updateMany({
+      where: { senderId: u1.id, receiverId: u2.id, status: 'PENDING' },
+      data: { status: 'DECLINED', respondedAt: new Date() },
+    });
+    // Partial unique applies only to PENDING: after decline a new PENDING can be inserted.
+    await prisma.friendRequest.create({ data: { senderId: u1.id, receiverId: u2.id, status: 'PENDING' } });
+    expect(await prisma.friendRequest.count({ where: { senderId: u1.id, receiverId: u2.id } })).toBe(2);
+
+    const wrongOrderError = await captureRejection(
+      prisma.friendship.create({ data: { userLowId: high, userHighId: low } }),
+    );
+    expect(wrongOrderError).toBeInstanceOf(Error);
+
+    await prisma.friendship.create({ data: { userLowId: low, userHighId: high } });
+    const duplicateFriendship = await captureRejection(
+      prisma.friendship.create({ data: { userLowId: low, userHighId: high } }),
+    );
+    expect(duplicateFriendship).toMatchObject({ code: 'P2002' });
+
+    await sendFriendRequest(u3.id, u1.displayName);
+    const u1u3Pair = u3.id < u1.id ? { userLowId: u3.id, userHighId: u1.id } : { userLowId: u1.id, userHighId: u3.id };
+    await prisma.friendship.create({ data: u1u3Pair });
+
+    const indexes = await prisma.$queryRaw<Array<{ indexname: string }>>`
+      SELECT indexname FROM pg_indexes WHERE tablename IN ('friend_requests', 'friendships')
+    `;
+    const indexNames = indexes.map((row) => row.indexname);
+    for (const expected of [
+      'friend_requests_one_pending_pair_idx',
+      'friend_requests_receiver_id_status_idx',
+      'friend_requests_sender_id_status_idx',
+      'friendships_user_low_id_user_high_id_key',
+      'friendships_user_high_id_user_low_id_idx',
+    ]) {
+      expect(indexNames).toContain(expected);
+    }
+
+    // Cascade: deleting u3 removes u3 friendships and requests, leaving u1/u2 records intact.
+    await prisma.user.delete({ where: { id: u3.id } });
+    expect(await prisma.friendship.count({ where: u1u3Pair })).toBe(0);
+    expect(await prisma.friendRequest.count({ where: { senderId: u3.id } })).toBe(0);
+    expect(await prisma.friendship.count({ where: { userLowId: low, userHighId: high } })).toBe(1);
+    expect(await prisma.friendRequest.count({ where: { senderId: u1.id, receiverId: u2.id } })).toBe(2);
+  });
+
+  it('runs friendship lifecycle, idempotent replays and privacy without touching match history', async () => {
+    const uA = await createUser('fr-life-a');
+    const uB = await createUser('fr-life-b');
+    const uC = await createUser('fr-life-c');
+
+    expect(await getFriendsOverview(uA.id)).toEqual({ friends: [], incoming: [], outgoing: [] });
+
+    const sent = await sendFriendRequest(uA.id, uB.displayName.toUpperCase());
+    expect(sent.created).toBe(true);
+    expect(sent.request.status).toBe('PENDING');
+    expect(sent.request.sender.userId).toBe(uA.id);
+    expect(sent.request.receiver.userId).toBe(uB.id);
+    expect(sent.request.respondedAt).toBeNull();
+
+    const replaySend = await sendFriendRequest(uA.id, uB.displayName);
+    expect(replaySend.created).toBe(false);
+    expect(replaySend.request.id).toBe(sent.request.id);
+    expect(await prisma.friendRequest.count()).toBe(1);
+
+    const aOut = await getFriendsOverview(uA.id);
+    const bIn = await getFriendsOverview(uB.id);
+    expect(aOut.outgoing).toHaveLength(1);
+    expect(aOut.incoming).toHaveLength(0);
+    expect(bIn.incoming).toHaveLength(1);
+    expect(bIn.incoming[0]?.sender).toEqual({ userId: uA.id, displayName: uA.displayName });
+
+    await expect(acceptFriendRequest(uC.id, sent.request.id)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+    });
+    await expect(acceptFriendRequest(uA.id, sent.request.id)).rejects.toMatchObject({
+      statusCode: 404,
+      code: 'NOT_FOUND',
+    });
+    await expect(declineFriendRequest(uA.id, sent.request.id)).rejects.toMatchObject({ statusCode: 404 });
+
+    const accepted = await acceptFriendRequest(uB.id, sent.request.id);
+    expect(accepted.friendship.userId).toBe(uA.id);
+    expect(accepted.friendship.displayName).toBe(uA.displayName);
+
+    const storedAfterFirstAccept = await prisma.friendRequest.findUniqueOrThrow({ where: { id: sent.request.id } });
+    const acceptedAgain = await acceptFriendRequest(uB.id, sent.request.id);
+    const storedAfterRepeatAccept = await prisma.friendRequest.findUniqueOrThrow({ where: { id: sent.request.id } });
+
+    expect(acceptedAgain.friendship).toEqual(accepted.friendship);
+    expect(storedAfterRepeatAccept.respondedAt?.getTime()).toBe(storedAfterFirstAccept.respondedAt?.getTime());
+    expect(await prisma.friendship.count()).toBe(1);
+
+    const aView = await getFriendsOverview(uA.id);
+    const bView = await getFriendsOverview(uB.id);
+    expect(aView).toEqual({
+      friends: [{ userId: uB.id, displayName: uB.displayName, online: false }],
+      incoming: [],
+      outgoing: [],
+    });
+    expect(bView.friends).toEqual([{ userId: uA.id, displayName: uA.displayName, online: false }]);
+    expect(JSON.stringify(aView)).not.toContain('email');
+    expect(JSON.stringify(aView)).not.toContain('presenceMode');
+    expect(JSON.stringify(aView)).not.toContain('@example.com');
+
+    await expect(sendFriendRequest(uA.id, uB.displayName)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'ALREADY_FRIENDS',
+    });
+
+    // Presence online via real presenceRegistry + persisted INVISIBLE.
+    presenceRegistry.addSocket(uB.id, 'sock-life-1');
+    const onlineBeforeInvisible = await getFriendsOverview(uA.id);
+    expect(onlineBeforeInvisible.friends[0]?.online).toBe(true);
+
+    const modeInvisible = await setPresenceMode(uB.id, 'INVISIBLE');
+    expect(modeInvisible.mode).toBe('INVISIBLE');
+    expect((await getFriendsOverview(uA.id)).friends[0]?.online).toBe(false);
+    expect(presenceRegistry.hasActiveSocket(uB.id)).toBe(true);
+
+    await setPresenceMode(uB.id, 'AUTO');
+    expect((await getFriendsOverview(uA.id)).friends[0]?.online).toBe(true);
+    presenceRegistry.removeSocket(uB.id, 'sock-life-1');
+    expect((await getFriendsOverview(uA.id)).friends[0]?.online).toBe(false);
+
+    // Create a match between friends to prove removeFriend leaves match history intact.
+    await seedStage3Match({
+      id: 's4-friend-match-1',
+      source: 'LIVE',
+      status: 'FINISHED',
+      p1: uA.id,
+      p2: uB.id,
+      winner: uA.id,
+      startedAt: new Date('2026-12-10T10:00:00.000Z'),
+      finishedAt: new Date('2026-12-10T10:05:00.000Z'),
+      withLiveData: true,
+    });
+    const [matchesBefore, gamesBefore, participantsBefore] = await Promise.all([
+      prisma.match.count(),
+      prisma.game.count(),
+      prisma.matchParticipant.count(),
+    ]);
+
+    await removeFriend(uA.id, uB.id);
+    await removeFriend(uA.id, uB.id); // idempotent repeat
+    expect((await getFriendsOverview(uA.id)).friends).toEqual([]);
+    expect((await getFriendsOverview(uB.id)).friends).toEqual([]);
+
+    expect(await prisma.match.count()).toBe(matchesBefore);
+    expect(await prisma.game.count()).toBe(gamesBefore);
+    expect(await prisma.matchParticipant.count()).toBe(participantsBefore);
+
+    // Replaying an old ACCEPTED request after friendship deletion must not resurrect friendship.
+    await expect(acceptFriendRequest(uB.id, sent.request.id)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'FRIEND_REQUEST_PROCESSED',
+    });
+    expect(await prisma.friendship.count()).toBe(0);
+
+    // After removeFriend a brand-new request can be sent and declined idempotently.
+    const fresh = await sendFriendRequest(uA.id, uB.displayName);
+    expect(fresh.created).toBe(true);
+    expect(fresh.request.id).not.toBe(sent.request.id);
+
+    const declined = await declineFriendRequest(uB.id, fresh.request.id);
+    expect(declined.request.status).toBe('DECLINED');
+    const declinedAgain = await declineFriendRequest(uB.id, fresh.request.id);
+    expect(declinedAgain.request.respondedAt).toBe(declined.request.respondedAt);
+
+    await expect(acceptFriendRequest(uB.id, fresh.request.id)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'FRIEND_REQUEST_PROCESSED',
+    });
+
+    // Declined does not block future requests in reverse direction either.
+    const reverse = await sendFriendRequest(uB.id, uA.displayName);
+    expect(reverse.created).toBe(true);
+    expect(reverse.request.status).toBe('PENDING');
+  });
+
+  it('handles concurrent cross requests, parallel accepts and accept/decline races without deadlocks', async () => {
+    // 12 pairs sending cross requests simultaneously: no errors, exactly 1 friendship, 0 PENDING left.
+    for (let pairIndex = 0; pairIndex < 12; pairIndex += 1) {
+      const a = await createUser(`fr-cross-${pairIndex}-a`);
+      const b = await createUser(`fr-cross-${pairIndex}-b`);
+
+      const results = await Promise.all([
+        sendFriendRequest(a.id, b.displayName),
+        sendFriendRequest(b.id, a.displayName),
+      ]);
+
+      expect(results.some((r) => r.autoAccepted)).toBe(true);
+      const pairFilter = {
+        OR: [
+          { senderId: a.id, receiverId: b.id },
+          { senderId: b.id, receiverId: a.id },
+        ],
+      };
+      expect(await prisma.friendRequest.count({ where: { ...pairFilter, status: 'PENDING' } })).toBe(0);
+      expect(await prisma.friendRequest.count({ where: { ...pairFilter, status: 'ACCEPTED' } })).toBe(1);
+
+      const pair = a.id < b.id ? { userLowId: a.id, userHighId: b.id } : { userLowId: b.id, userHighId: a.id };
+      expect(await prisma.friendship.count({ where: pair })).toBe(1);
+
+      const viewA = await getFriendsOverview(a.id);
+      const viewB = await getFriendsOverview(b.id);
+      expect(viewA.friends.map((f) => f.userId)).toEqual([b.id]);
+      expect(viewB.friends.map((f) => f.userId)).toEqual([a.id]);
+    }
+
+    // Parallel accepts of the same request by receiver tabs all succeed and create one friendship.
+    const sender = await createUser('fr-race-sender');
+    const receiver = await createUser('fr-race-receiver');
+    const req = await sendFriendRequest(sender.id, receiver.displayName);
+    const parallelAccepted = await Promise.all([
+      acceptFriendRequest(receiver.id, req.request.id),
+      acceptFriendRequest(receiver.id, req.request.id),
+      acceptFriendRequest(receiver.id, req.request.id),
+    ]);
+    const ids = new Set(parallelAccepted.map((item) => item.friendship.id));
+    expect(ids.size).toBe(1);
+    expect(await prisma.friendship.count()).toBe(13);
+    await removeFriend(sender.id, receiver.id);
+
+    // Simultaneous duplicate submits of the exact same A -> B request return one row id.
+    const dupSender = await createUser('fr-dup-sender');
+    const dupTarget = await createUser('fr-dup-target');
+    const duplicateSends = await Promise.all([
+      sendFriendRequest(dupSender.id, dupTarget.displayName),
+      sendFriendRequest(dupSender.id, dupTarget.displayName),
+      sendFriendRequest(dupSender.id, dupTarget.displayName),
+    ]);
+    expect(new Set(duplicateSends.map((r) => r.request.id)).size).toBe(1);
+    expect(duplicateSends.filter((r) => r.created)).toHaveLength(1);
+    expect(await prisma.friendRequest.count({ where: { senderId: dupSender.id, receiverId: dupTarget.id } })).toBe(1);
+    expect(await prisma.friendRequest.count({ where: { senderId: dupSender.id, status: 'PENDING' } })).toBe(1);
+
+    // Concurrent accept vs decline on the same request: exactly one wins, no partial state.
+    for (let raceIndex = 0; raceIndex < 15; raceIndex += 1) {
+      const a = await createUser(`fr-race-${raceIndex}-a`);
+      const b = await createUser(`fr-race-${raceIndex}-b`);
+      const request = (await sendFriendRequest(a.id, b.displayName)).request;
+
+      const [acceptOutcome, declineOutcome] = await Promise.allSettled([
+        acceptFriendRequest(b.id, request.id),
+        declineFriendRequest(b.id, request.id),
+      ]);
+
+      expect(acceptOutcome.status === 'fulfilled' && declineOutcome.status === 'fulfilled').toBe(false);
+      const pair = a.id < b.id ? { userLowId: a.id, userHighId: b.id } : { userLowId: b.id, userHighId: a.id };
+      const stored = await prisma.friendRequest.findUniqueOrThrow({ where: { id: request.id } });
+      const friendshipCount = await prisma.friendship.count({ where: pair });
+
+      if (acceptOutcome.status === 'fulfilled') {
+        expect(acceptOutcome.value.friendship.userId).toBe(a.id);
+        expect(stored.status).toBe('ACCEPTED');
+        expect(friendshipCount).toBe(1);
+        expect(declineOutcome.status).toBe('rejected');
+        if (declineOutcome.status === 'rejected') {
+          expect(declineOutcome.reason).toMatchObject({ statusCode: 409, code: 'FRIEND_REQUEST_PROCESSED' });
+        }
+
+        const replayAfterWin = await acceptFriendRequest(b.id, request.id);
+        expect(replayAfterWin.friendship.id).toBe(acceptOutcome.value.friendship.id);
+        await removeFriend(a.id, b.id);
+      } else {
+        expect(declineOutcome.status).toBe('fulfilled');
+        expect(stored.status).toBe('DECLINED');
+        expect(friendshipCount).toBe(0);
+        if (acceptOutcome.status === 'rejected') {
+          expect(acceptOutcome.reason).toMatchObject({ statusCode: 409, code: 'FRIEND_REQUEST_PROCESSED' });
+        }
+
+        const storedBeforeReplay = stored.respondedAt?.getTime();
+        await declineFriendRequest(b.id, request.id);
+        const afterReplay = await prisma.friendRequest.findUniqueOrThrow({ where: { id: request.id } });
+        expect(afterReplay.respondedAt?.getTime()).toBe(storedBeforeReplay);
+      }
+    }
+  }, 60_000);
+
+  it('executes constant SQL query count for getFriendsOverview without N+1 on larger friend lists', async () => {
+    const me = await createUser('fr-nplus-me');
+    const makeOthers = async (count: number, prefix: string) =>
+      Promise.all(Array.from({ length: count }, (_, i) => createUser(`${prefix}-${String(i).padStart(3, '0')}`)));
+
+    const firstBatch = await makeOthers(5, 'fr-nplus-a');
+    for (const other of firstBatch) {
+      const sent = await sendFriendRequest(me.id, other.displayName);
+      await acceptFriendRequest(other.id, sent.request.id);
+    }
+
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) throw new Error('DATABASE_URL is required for query count test');
+
+    const measureClient = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: databaseUrl }),
+      log: [{ emit: 'event', level: 'query' }],
+    });
+    let selectCount = 0;
+    const clientWithEvents = measureClient as unknown as {
+      $on: (event: 'query', cb: (event: { query: string }) => void) => void;
+    };
+    clientWithEvents.$on('query', (event) => {
+      if (event.query.trim().toUpperCase().startsWith('SELECT')) selectCount += 1;
+    });
+
+    try {
+      selectCount = 0;
+      const small = await getFriendsOverview(me.id, measureClient as unknown as PrismaClient, () => false);
+      const smallSelects = selectCount;
+
+      const bigBatch = await makeOthers(50, 'fr-nplus-b');
+      for (const other of bigBatch) {
+        // Create PENDING incoming and outgoing requests directly to test scaling.
+        await prisma.friendRequest.create({
+          data: { senderId: other.id, receiverId: me.id, status: 'PENDING' },
+        });
+      }
+      const reverseTargets = await makeOthers(30, 'fr-nplus-c');
+      for (const target of reverseTargets) {
+        await prisma.friendRequest.create({
+          data: { senderId: me.id, receiverId: target.id, status: 'PENDING' },
+        });
+      }
+
+      selectCount = 0;
+      const large = await getFriendsOverview(me.id, measureClient as unknown as PrismaClient, () => false);
+      const largeSelects = selectCount;
+
+      expect(small.friends).toHaveLength(5);
+      expect(large.friends).toHaveLength(5);
+      expect(large.incoming.length).toBeGreaterThanOrEqual(50);
+      expect(large.outgoing).toHaveLength(30);
+      expect(largeSelects).toBe(smallSelects);
+      expect(largeSelects).toBeLessThanOrEqual(6);
+    } finally {
+      await measureClient.$disconnect();
+    }
+  });
 });

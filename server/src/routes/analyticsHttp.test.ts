@@ -3,17 +3,15 @@ import jwt from 'jsonwebtoken';
 import { createServer, type Server as HttpServer } from 'node:http';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { extendedStatsController } from '../controllers/extendedStats.controller.js';
-import { apiNotFoundMiddleware } from '../middleware/apiNotFound.middleware.js';
-import { authMiddleware } from '../middleware/auth.middleware.js';
-import { errorHandler } from '../middleware/errorHandler.js';
-import { noStoreMiddleware } from '../middleware/noStore.middleware.js';
-import { verifiedEmailMiddleware } from '../middleware/verifiedEmail.middleware.js';
+import { extendedStatsController } from '../controllers/analytics/index.js';
+import { authMiddleware, verifiedEmailMiddleware } from '../middleware/auth/index.js';
+import { apiNotFoundMiddleware, errorHandler } from '../middleware/errors/index.js';
+import { noStoreMiddleware } from '../middleware/http/index.js';
 import { prisma } from '../prisma.js';
 import { isEmailVerified } from '../services/user/user.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
-import { matchRoutes } from './match.routes.js';
-import { ratingRoutes } from './rating.routes.js';
+import { matchRoutes } from './match/index.js';
+import { ratingRoutes } from './rating/index.js';
 
 const SECRET = 'http-test-secret-at-least-32-characters-long';
 

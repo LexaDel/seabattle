@@ -30,6 +30,7 @@ vi.mock('./prisma.js', () => ({
 
 import { prisma } from './prisma.js';
 import { createServerInstance } from './server.js';
+import { presenceRegistry } from './services/presence/index.js';
 
 const JWT_ACCESS_SECRET = 'socket-test-secret-at-least-32-characters';
 
@@ -46,6 +47,44 @@ describe('socket auth', () => {
   afterEach(async () => {
     vi.restoreAllMocks();
     await server.stop();
+    presenceRegistry.clear();
+  });
+
+  it('tracks connected sockets per user until the last tab disconnects', async () => {
+    const token = jwt.sign({ userId: 'user-tabs' }, JWT_ACCESS_SECRET, { expiresIn: '1h' });
+    const first = ClientIo(`http://localhost:${port}`, { auth: { token }, autoConnect: false });
+    const second = ClientIo(`http://localhost:${port}`, { auth: { token }, autoConnect: false });
+
+    const connectClient = (client: typeof first) =>
+      new Promise<void>((resolve, reject) => {
+        client.on('connect', () => resolve());
+        client.on('connect_error', reject);
+        client.connect();
+      });
+    const disconnectClient = (client: typeof first) =>
+      new Promise<void>((resolve) => {
+        client.on('disconnect', () => resolve());
+        client.disconnect();
+      });
+
+    try {
+      await connectClient(first);
+      await vi.waitFor(() => expect(presenceRegistry.activeSocketCount('user-tabs')).toBe(1));
+
+      await connectClient(second);
+      await vi.waitFor(() => expect(presenceRegistry.activeSocketCount('user-tabs')).toBe(2));
+
+      await disconnectClient(first);
+      await vi.waitFor(() => expect(presenceRegistry.activeSocketCount('user-tabs')).toBe(1));
+      expect(presenceRegistry.hasActiveSocket('user-tabs')).toBe(true);
+
+      await disconnectClient(second);
+      await vi.waitFor(() => expect(presenceRegistry.activeSocketCount('user-tabs')).toBe(0));
+      expect(presenceRegistry.hasActiveSocket('user-tabs')).toBe(false);
+    } finally {
+      first.disconnect();
+      second.disconnect();
+    }
   });
 
   it('rejects a connection without a token', async () => {

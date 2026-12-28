@@ -20,49 +20,64 @@ vi.mock('./config/env.js', () => ({
   },
 }));
 
-vi.mock('./controllers/user.controller.js', () => ({
-  registerController: vi.fn(),
-  statsController: vi.fn(),
-}));
-
-vi.mock('./controllers/match.controller.js', () => ({
-  listMatchesController: vi.fn(),
-  getMatchDetailController: vi.fn(),
-}));
-
-vi.mock('./controllers/rating.controller.js', () => ({
-  getRatingController: vi.fn(),
-}));
-
-vi.mock('./controllers/extendedStats.controller.js', () => ({
-  extendedStatsController: vi.fn(),
-}));
-
-vi.mock('./controllers/emailVerification.controller.js', () => ({
-  verifyEmailController: vi.fn(),
-  resendVerificationController: vi.fn(),
-}));
-
-vi.mock('./controllers/passwordReset.controller.js', () => ({
-  forgotPasswordController: vi.fn(),
-  resetPasswordController: vi.fn(),
-}));
-
-vi.mock('./controllers/auth.controller.js', () => ({
+vi.mock('./controllers/auth/index.js', () => ({
   loginController: vi.fn(),
   logoutController: vi.fn(),
   meController: vi.fn(),
   refreshController: vi.fn(),
+  verifyEmailController: vi.fn(),
+  resendVerificationController: vi.fn(),
+  forgotPasswordController: vi.fn(),
+  resetPasswordController: vi.fn(),
+}));
+
+vi.mock('./controllers/user/index.js', () => ({
+  registerController: vi.fn(),
+  statsController: vi.fn(),
+}));
+
+vi.mock('./controllers/analytics/index.js', () => ({
+  listMatchesController: vi.fn(),
+  getMatchDetailController: vi.fn(),
+  extendedStatsController: vi.fn(),
+}));
+
+vi.mock('./controllers/rating/index.js', () => ({
+  getRatingController: vi.fn(),
+}));
+
+vi.mock('./controllers/friends/index.js', () => ({
+  listFriendsController: vi.fn(),
+  createFriendRequestController: vi.fn(),
+  acceptFriendRequestController: vi.fn(),
+  declineFriendRequestController: vi.fn(),
+  deleteFriendController: vi.fn(),
+  updatePresenceModeController: vi.fn(),
 }));
 
 import { env } from './config/env.js';
-import { loginController } from './controllers/auth.controller.js';
-import { resendVerificationController, verifyEmailController } from './controllers/emailVerification.controller.js';
-import { extendedStatsController } from './controllers/extendedStats.controller.js';
-import { getMatchDetailController, listMatchesController } from './controllers/match.controller.js';
-import { forgotPasswordController, resetPasswordController } from './controllers/passwordReset.controller.js';
-import { getRatingController } from './controllers/rating.controller.js';
-import { registerController, statsController } from './controllers/user.controller.js';
+import {
+  extendedStatsController,
+  getMatchDetailController,
+  listMatchesController,
+} from './controllers/analytics/index.js';
+import {
+  forgotPasswordController,
+  loginController,
+  resendVerificationController,
+  resetPasswordController,
+  verifyEmailController,
+} from './controllers/auth/index.js';
+import {
+  acceptFriendRequestController,
+  createFriendRequestController,
+  declineFriendRequestController,
+  deleteFriendController,
+  listFriendsController,
+  updatePresenceModeController,
+} from './controllers/friends/index.js';
+import { getRatingController } from './controllers/rating/index.js';
+import { registerController, statsController } from './controllers/user/index.js';
 import { createServerInstance } from './server.js';
 import { ApiError } from './utils/ApiError.js';
 
@@ -91,6 +106,20 @@ describe('server', () => {
     });
     vi.mocked(extendedStatsController).mockImplementation(async (_req, res) => {
       res.status(200).json({ success: true });
+    });
+    for (const controller of [
+      listFriendsController,
+      createFriendRequestController,
+      acceptFriendRequestController,
+      declineFriendRequestController,
+      updatePresenceModeController,
+    ]) {
+      vi.mocked(controller).mockImplementation(async (_req, res) => {
+        res.status(200).json({ success: true });
+      });
+    }
+    vi.mocked(deleteFriendController).mockImplementation(async (_req, res) => {
+      res.status(204).end();
     });
     vi.mocked(verifyEmailController).mockImplementation(async (_req, res) => {
       res.status(200).json({ success: true });
@@ -228,6 +257,29 @@ describe('server', () => {
       });
 
       expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(controller).toHaveBeenCalled();
+    }
+  });
+
+  it('mounts stage 4 friends routes before API 404', async () => {
+    const paths = [
+      ['GET', '/api/v1/friends', listFriendsController, 200],
+      ['POST', '/api/v1/friends/requests', createFriendRequestController, 200],
+      ['POST', '/api/v1/friends/requests/req-1/accept', acceptFriendRequestController, 200],
+      ['POST', '/api/v1/friends/requests/req-1/decline', declineFriendRequestController, 200],
+      ['DELETE', '/api/v1/friends/friend-1', deleteFriendController, 204],
+      ['PATCH', '/api/v1/friends/presence-mode', updatePresenceModeController, 200],
+    ] as const;
+
+    for (const [method, path, controller, expectedStatus] of paths) {
+      const response = await fetch(`http://localhost:${port}${path}`, {
+        method,
+        headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+        body: method === 'POST' || method === 'PATCH' ? '{}' : undefined,
+      });
+
+      expect(response.status).toBe(expectedStatus);
       expect(response.headers.get('cache-control')).toBe('no-store');
       expect(controller).toHaveBeenCalled();
     }

@@ -18,14 +18,18 @@ model User {
   presenceMode    PresenceMode @default(AUTO) @map("presence_mode")
   createdAt       DateTime     @default(now()) @map("created_at")
 
-  sessions          Session[]
-  emailTokens       EmailToken[]
-  gamesAsP1         Game[]             @relation("Player1")
-  gamesAsP2         Game[]             @relation("Player2")
-  gamesWon          Game[]             @relation("Winner")
-  matchParticipants MatchParticipant[]
-  ratingState       RatingState?
-  ratingChanges     RatingChange[]
+  sessions               Session[]
+  emailTokens            EmailToken[]
+  gamesAsP1              Game[]             @relation("Player1")
+  gamesAsP2              Game[]             @relation("Player2")
+  gamesWon               Game[]             @relation("Winner")
+  matchParticipants      MatchParticipant[]
+  ratingState            RatingState?
+  ratingChanges          RatingChange[]
+  sentFriendRequests     FriendRequest[]    @relation("FriendRequestSender")
+  receivedFriendRequests FriendRequest[]    @relation("FriendRequestReceiver")
+  friendshipsAsLow       Friendship[]       @relation("FriendshipLowUser")
+  friendshipsAsHigh      Friendship[]       @relation("FriendshipHighUser")
 
   @@map("users")
 }
@@ -266,6 +270,37 @@ model RatingChange {
   @@unique([matchId, userId])
   @@index([userId, createdAt])
   @@map("rating_changes")
+}
+
+model FriendRequest {
+  id          String              @id @default(uuid())
+  senderId    String              @map("sender_id")
+  receiverId  String              @map("receiver_id")
+  status      FriendRequestStatus @default(PENDING)
+  createdAt   DateTime            @default(now()) @map("created_at")
+  updatedAt   DateTime            @updatedAt @map("updated_at")
+  respondedAt DateTime?           @map("responded_at")
+
+  sender   User @relation("FriendRequestSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver User @relation("FriendRequestReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@index([receiverId, status])
+  @@index([senderId, status])
+  @@map("friend_requests")
+}
+
+model Friendship {
+  id         String   @id @default(uuid())
+  userLowId  String   @map("user_low_id")
+  userHighId String   @map("user_high_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  lowUser  User @relation("FriendshipLowUser", fields: [userLowId], references: [id], onDelete: Cascade)
+  highUser User @relation("FriendshipHighUser", fields: [userHighId], references: [id], onDelete: Cascade)
+
+  @@unique([userLowId, userHighId])
+  @@index([userHighId, userLowId])
+  @@map("friendships")
 }
 
 model BackfillCheckpoint {
