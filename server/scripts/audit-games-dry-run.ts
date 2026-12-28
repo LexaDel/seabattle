@@ -1,11 +1,13 @@
 import 'dotenv/config';
 import { Pool } from 'pg';
 
+import { assertKnownStatus, type LegacyGameRecord } from '../src/services/analytics/gameAudit/index.js';
 import {
-  assertKnownStatus,
-  createGameAuditAccumulator,
-  type LegacyGameRecord,
-} from '../src/services/analytics/gameAudit.js';
+  runBackfillDryRun,
+  sanitizeBackfillError,
+  validateBackfillBatchSize,
+  type LegacyGameBatchSource,
+} from '../src/services/backfill/index.js';
 
 const DEFAULT_DATABASE_URL = 'postgresql://seabattle:seabattle@localhost:5432/seabattle';
 const DEFAULT_BATCH_SIZE = 1000;
@@ -24,10 +26,6 @@ async function main(): Promise<void> {
   const databaseUrl = process.env.DATABASE_URL ?? DEFAULT_DATABASE_URL;
   const batchSize = parseBatchSize(process.env.AUDIT_BATCH_SIZE);
   const pool = new Pool({ connectionString: databaseUrl });
-  const audit = createGameAuditAccumulator();
-
-  let processed = 0;
-  let lastId = '';
 
   try {
     const client = await pool.connect();
@@ -35,43 +33,29 @@ async function main(): Promise<void> {
     try {
       await client.query('SET default_transaction_read_only = on');
 
-      for (;;) {
-        const result = await client.query<GameRow>(
-          `SELECT id, status, player1_id, player2_id, winner_id, started_at, finished_at
-             FROM games
-            WHERE id > $1
-            ORDER BY id ASC
-            LIMIT $2`,
-          [lastId, batchSize],
-        );
+      const source: LegacyGameBatchSource = {
+        async readBatch(cursor, limit) {
+          const result = await client.query<GameRow>(
+            `SELECT id, status, player1_id, player2_id, winner_id, started_at, finished_at
+               FROM games
+              WHERE id > $1
+              ORDER BY id ASC
+              LIMIT $2`,
+            [cursor ?? '', limit],
+          );
 
-        if (result.rows.length === 0) {
-          break;
-        }
+          return result.rows.map(toRecord);
+        },
+      };
+      const report = await runBackfillDryRun(source, { batchSize });
 
-        for (const row of result.rows) {
-          audit.add(toRecord(row));
-        }
-
-        processed += result.rows.length;
-        lastId = result.rows[result.rows.length - 1].id;
-
-        if (result.rows.length < batchSize) {
-          break;
-        }
-      }
+      process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     } finally {
       client.release();
     }
   } finally {
     await pool.end();
   }
-
-  const report = audit.toReport({ generatedAt: new Date() });
-
-  process.stdout.write(
-    `${JSON.stringify({ ...report, batchesProcessed: Math.ceil(processed / batchSize) }, null, 2)}\n`,
-  );
 }
 
 function toRecord(row: GameRow): LegacyGameRecord {
@@ -91,16 +75,27 @@ function toRecord(row: GameRow): LegacyGameRecord {
 }
 
 function parseBatchSize(value: string | undefined): number {
-  const parsed = value ? Number.parseInt(value, 10) : DEFAULT_BATCH_SIZE;
+  const normalized = value?.trim();
+  const message = 'AUDIT_BATCH_SIZE must be an integer between 1 and 10000';
 
-  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 10_000) {
-    throw new Error('AUDIT_BATCH_SIZE must be an integer between 1 and 10000');
+  if (!normalized) {
+    return DEFAULT_BATCH_SIZE;
   }
 
-  return parsed;
+  if (!/^\d+$/.test(normalized)) {
+    throw new RangeError(message);
+  }
+
+  try {
+    return validateBackfillBatchSize(Number.parseInt(normalized, 10));
+  } catch {
+    throw new RangeError(message);
+  }
 }
 
 void main().catch((error: unknown) => {
-  console.error('Dry-run game audit failed:', error instanceof Error ? error.message : String(error));
+  const details = error instanceof RangeError ? error.message : sanitizeBackfillError(error);
+
+  console.error('Dry-run game audit failed:', details);
   process.exitCode = 1;
 });

@@ -5,7 +5,7 @@ import {
   classifyLegacyGame,
   createGameAuditAccumulator,
   type LegacyGameRecord,
-} from './gameAudit.js';
+} from './gameAudit/index.js';
 
 const now = new Date('2026-12-28T12:00:00.000Z');
 
@@ -136,6 +136,9 @@ describe('createGameAuditAccumulator', () => {
         earliestFinishedAt: '2026-12-28T10:05:30.000Z',
         latestFinishedAt: '2026-12-28T10:05:30.000Z',
       },
+      timeDistribution: {
+        byMonth: { '2026-12': 4 },
+      },
       classification: {
         eligible: 2,
         skipUnfinished: 1,
@@ -151,9 +154,92 @@ describe('createGameAuditAccumulator', () => {
         missing_winner: 1,
         winner_not_participant: 1,
       },
+      reasonsByCategory: {
+        eligible: {},
+        'skip-unfinished': { status_pending: 1 },
+        'skip-incomplete': { missing_winner: 1 },
+        conflict: { winner_not_participant: 1 },
+      },
+      examples: [
+        {
+          category: 'eligible',
+          status: 'FINISHED',
+          reasons: [],
+          durationSec: 330,
+        },
+        {
+          category: 'skip-unfinished',
+          status: 'PENDING',
+          reasons: ['status_pending'],
+          durationSec: null,
+        },
+        {
+          category: 'skip-incomplete',
+          status: 'FINISHED',
+          reasons: ['missing_winner'],
+          durationSec: null,
+        },
+        {
+          category: 'conflict',
+          status: 'FINISHED',
+          reasons: ['winner_not_participant'],
+          durationSec: null,
+        },
+      ],
     });
     expect(JSON.stringify(report)).not.toContain('p1');
     expect(JSON.stringify(report)).not.toContain('g1');
+  });
+
+  it('groups finished games by UTC month and limits anonymous examples per category', () => {
+    const audit = createGameAuditAccumulator(now, { maxExamplesPerCategory: 1 });
+
+    audit.add(
+      game({
+        id: 'g1',
+        finishedAt: new Date('2026-02-01T00:00:00.000Z'),
+        startedAt: new Date('2026-02-01T00:00:00.000Z'),
+      }),
+    );
+    audit.add(
+      game({
+        id: 'g2',
+        finishedAt: new Date('2026-01-01T00:00:00.000Z'),
+        startedAt: new Date('2026-01-01T00:00:00.000Z'),
+      }),
+    );
+    audit.add(
+      game({
+        id: 'g3',
+        status: 'FORFEITED',
+        finishedAt: new Date('2026-01-02T00:00:00.000Z'),
+        startedAt: new Date('2026-01-02T00:00:00.000Z'),
+        winnerId: null,
+      }),
+    );
+
+    const report = audit.toReport();
+
+    expect(report.timeDistribution.byMonth).toEqual({ '2026-01': 2, '2026-02': 1 });
+    expect(report.examples).toHaveLength(2);
+    expect(report.examples[0]).toEqual({
+      category: 'eligible',
+      status: 'FINISHED',
+      reasons: [],
+      durationSec: 0,
+    });
+    expect(report.examples[1]?.category).toBe('skip-incomplete');
+    expect(JSON.stringify(report.examples)).not.toContain('g1');
+    expect(JSON.stringify(report.examples)).not.toContain('2026-02-01');
+  });
+
+  it('supports zero examples and rejects invalid example limit', () => {
+    const audit = createGameAuditAccumulator(now, { maxExamplesPerCategory: 0 });
+    audit.add(game());
+
+    expect(audit.toReport().examples).toEqual([]);
+    expect(() => createGameAuditAccumulator(now, { maxExamplesPerCategory: -1 })).toThrow(RangeError);
+    expect(() => createGameAuditAccumulator(now, { maxExamplesPerCategory: 1.5 })).toThrow(RangeError);
   });
 
   it('returns empty report for empty database', () => {
@@ -161,6 +247,8 @@ describe('createGameAuditAccumulator', () => {
 
     expect(report.totals.games).toBe(0);
     expect(report.dateRange).toEqual({ earliestFinishedAt: null, latestFinishedAt: null });
+    expect(report.timeDistribution).toEqual({ byMonth: {} });
+    expect(report.examples).toEqual([]);
   });
 
   it('recognises only supported statuses', () => {
