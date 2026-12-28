@@ -25,6 +25,19 @@ vi.mock('./controllers/user.controller.js', () => ({
   statsController: vi.fn(),
 }));
 
+vi.mock('./controllers/match.controller.js', () => ({
+  listMatchesController: vi.fn(),
+  getMatchDetailController: vi.fn(),
+}));
+
+vi.mock('./controllers/rating.controller.js', () => ({
+  getRatingController: vi.fn(),
+}));
+
+vi.mock('./controllers/extendedStats.controller.js', () => ({
+  extendedStatsController: vi.fn(),
+}));
+
 vi.mock('./controllers/emailVerification.controller.js', () => ({
   verifyEmailController: vi.fn(),
   resendVerificationController: vi.fn(),
@@ -45,7 +58,10 @@ vi.mock('./controllers/auth.controller.js', () => ({
 import { env } from './config/env.js';
 import { loginController } from './controllers/auth.controller.js';
 import { resendVerificationController, verifyEmailController } from './controllers/emailVerification.controller.js';
+import { extendedStatsController } from './controllers/extendedStats.controller.js';
+import { getMatchDetailController, listMatchesController } from './controllers/match.controller.js';
 import { forgotPasswordController, resetPasswordController } from './controllers/passwordReset.controller.js';
+import { getRatingController } from './controllers/rating.controller.js';
 import { registerController, statsController } from './controllers/user.controller.js';
 import { createServerInstance } from './server.js';
 import { ApiError } from './utils/ApiError.js';
@@ -62,6 +78,18 @@ describe('server', () => {
       res.status(200).json({ success: true });
     });
     vi.mocked(statsController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(listMatchesController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(getMatchDetailController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(getRatingController).mockImplementation(async (_req, res) => {
+      res.status(200).json({ success: true });
+    });
+    vi.mocked(extendedStatsController).mockImplementation(async (_req, res) => {
       res.status(200).json({ success: true });
     });
     vi.mocked(verifyEmailController).mockImplementation(async (_req, res) => {
@@ -184,6 +212,25 @@ describe('server', () => {
     expect(response.status).toBe(202);
     expect(response.headers.get('cache-control')).toBe('no-store');
     expect(registerController).toHaveBeenCalled();
+  });
+
+  it('mounts stage 3 history, rating and extended stats routes before API 404', async () => {
+    const paths = [
+      ['/api/v1/matches', listMatchesController],
+      ['/api/v1/matches/match-1', getMatchDetailController],
+      ['/api/v1/rating', getRatingController],
+      ['/api/v1/auth/me/stats/extended', extendedStatsController],
+    ] as const;
+
+    for (const [path, controller] of paths) {
+      const response = await fetch(`http://localhost:${port}${path}`, {
+        headers: { Authorization: 'Bearer test-token' },
+      });
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('cache-control')).toBe('no-store');
+      expect(controller).toHaveBeenCalled();
+    }
   });
 
   it('returns JSON 404 with a stable code for unknown API routes', async () => {

@@ -25,7 +25,7 @@ const matchBoardShipSchema = z.object({
   cells: z.array(coordinateSchema),
 });
 
-const matchBoardSnapshotSchema = z
+export const matchBoardSnapshotSchema = z
   .object({
     version: z.literal(MATCH_BOARD_SNAPSHOT_VERSION),
     fieldSize: z.literal(SIZE_FIELD),
