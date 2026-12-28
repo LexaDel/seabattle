@@ -763,6 +763,23 @@ describe('RoomService', () => {
     expect(service.disconnectSocket('socket-1')).toBeNull();
   });
 
+  it('returns the forfeited view when surrender is retried after room removal', async () => {
+    await startBattle(service);
+
+    const firstView = await service.surrenderRoom('ABC23456', 'user-1');
+    vi.mocked(getGameByRoomCode).mockResolvedValue(
+      withPlayers({ status: 'FORFEITED', winnerId: 'user-2', finishedAt: new Date() }) as never,
+    );
+
+    const retriedView = await service.surrenderRoom('ABC23456', 'user-1');
+
+    expect(firstView.status).toBe('FORFEITED');
+    expect(retriedView.status).toBe('FORFEITED');
+    expect(retriedView.winnerId).toBe('user-2');
+    expect(surrenderGame).toHaveBeenCalledTimes(2);
+    expect(getGameByRoomCode).toHaveBeenCalledWith('ABC23456');
+  });
+
   it('tracks socket disconnection and remaining connections', async () => {
     await service.createRoom('user-1', 'socket-1');
     await service.reconnectRoom('ABC23456', 'user-1', 'socket-2');

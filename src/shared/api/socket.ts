@@ -1,5 +1,6 @@
-import type { SocketAck } from '@seabattle/game-protocol';
+import type { ErrorCode, SocketAck } from '@seabattle/game-protocol';
 
+import { ERROR_CODES, isErrorCode } from '@seabattle/game-protocol';
 import { io, type Socket } from 'socket.io-client';
 
 declare global {
@@ -14,6 +15,16 @@ const ACK_TIMEOUT_MS = 10_000;
 export const SOCKET_TIMEOUT_MESSAGE = 'Server did not respond. Please try again.';
 export const SOCKET_DEFAULT_ERROR_MESSAGE = 'Action failed.';
 
+export class SocketRequestError extends Error {
+  code: ErrorCode;
+
+  constructor(message: string, code?: ErrorCode) {
+    super(message);
+    this.name = 'SocketRequestError';
+    this.code = code ?? ERROR_CODES.INTERNAL_ERROR;
+  }
+}
+
 export function createSocket(accessToken: string): Socket {
   return io(WS_URL, {
     auth: { token: accessToken },
@@ -27,7 +38,7 @@ export function emitWithAck<T>(socket: Socket, event: string, payload?: unknown)
   return new Promise((resolve, reject) => {
     socket.timeout(ACK_TIMEOUT_MS).emit(event, payload, (timeoutError: Error | null, response?: SocketAck<T>) => {
       if (timeoutError !== null) {
-        reject(new Error(SOCKET_TIMEOUT_MESSAGE));
+        reject(new SocketRequestError(SOCKET_TIMEOUT_MESSAGE, ERROR_CODES.NETWORK_ERROR));
         return;
       }
 
@@ -36,7 +47,8 @@ export function emitWithAck<T>(socket: Socket, event: string, payload?: unknown)
         return;
       }
 
-      reject(new Error(response?.message ?? SOCKET_DEFAULT_ERROR_MESSAGE));
+      const code = response !== undefined && isErrorCode(response.code) ? response.code : undefined;
+      reject(new SocketRequestError(response?.message ?? SOCKET_DEFAULT_ERROR_MESSAGE, code));
     });
   });
 }

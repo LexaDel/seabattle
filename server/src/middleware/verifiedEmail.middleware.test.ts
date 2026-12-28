@@ -7,6 +7,8 @@ vi.mock('../services/user/user.service.js', () => ({
   isEmailVerified: vi.fn(),
 }));
 
+import { ERROR_CODES } from '@seabattle/game-protocol';
+
 import { env } from '../config/env.js';
 import { isEmailVerified } from '../services/user/user.service.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -40,6 +42,7 @@ describe('verifiedEmailMiddleware', () => {
     const error = vi.mocked(next).mock.calls[0][0] as ApiError;
     expect(error).toBeInstanceOf(ApiError);
     expect(error.statusCode).toBe(403);
+    expect(error.code).toBe(ERROR_CODES.EMAIL_NOT_VERIFIED);
     expect(error.message).toBe('Email verification is required for online play and statistics');
   });
 

@@ -1,3 +1,7 @@
+import type { ErrorCode } from '@seabattle/game-protocol';
+
+import { ERROR_CODES, isErrorCode } from '@seabattle/game-protocol';
+
 interface RequestOptions {
   method?: 'GET' | 'POST';
   body?: unknown;
@@ -13,15 +17,41 @@ interface ApiFailure {
   success: false;
   message?: string;
   status?: number;
+  code?: string;
 }
 
 export class ApiError extends Error {
   status: number;
+  code: ErrorCode;
 
-  constructor(message: string, status: number) {
+  constructor(message: string, status: number, code?: ErrorCode) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.code = code ?? getDefaultErrorCode(status);
+  }
+}
+
+function getDefaultErrorCode(status: number): ErrorCode {
+  switch (status) {
+    case 0:
+      return ERROR_CODES.NETWORK_ERROR;
+    case 400:
+      return ERROR_CODES.VALIDATION_ERROR;
+    case 401:
+      return ERROR_CODES.UNAUTHORIZED;
+    case 403:
+      return ERROR_CODES.FORBIDDEN;
+    case 404:
+      return ERROR_CODES.NOT_FOUND;
+    case 409:
+      return ERROR_CODES.CONFLICT;
+    case 410:
+      return ERROR_CODES.GONE;
+    case 429:
+      return ERROR_CODES.RATE_LIMITED;
+    default:
+      return ERROR_CODES.INTERNAL_ERROR;
   }
 }
 
@@ -56,7 +86,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
     });
   } catch {
-    throw new ApiError(API_NETWORK_ERROR_MESSAGE, 0);
+    throw new ApiError(API_NETWORK_ERROR_MESSAGE, 0, ERROR_CODES.NETWORK_ERROR);
   }
 
   let payload: ApiSuccess<T> | ApiFailure | null = null;
@@ -75,6 +105,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     payload !== null && !payload.success && typeof payload.message === 'string' && payload.message.length > 0
       ? payload.message
       : formatServerErrorMessage(response.status);
+  const code = payload !== null && !payload.success && isErrorCode(payload.code) ? payload.code : undefined;
 
-  throw new ApiError(message, response.status);
+  throw new ApiError(message, response.status, code);
 }

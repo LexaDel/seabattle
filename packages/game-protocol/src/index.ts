@@ -19,6 +19,39 @@ export const GAME_EVENTS = {
   STATE: 'game:state',
 } as const;
 
+export const ERROR_CODES = {
+  NETWORK_ERROR: 'NETWORK_ERROR',
+  UNAUTHORIZED: 'UNAUTHORIZED',
+  EMAIL_NOT_VERIFIED: 'EMAIL_NOT_VERIFIED',
+  FORBIDDEN: 'FORBIDDEN',
+  VALIDATION_ERROR: 'VALIDATION_ERROR',
+  NOT_FOUND: 'NOT_FOUND',
+  CONFLICT: 'CONFLICT',
+  GONE: 'GONE',
+  RATE_LIMITED: 'RATE_LIMITED',
+  UNSUPPORTED_PERIOD: 'UNSUPPORTED_PERIOD',
+  IDEMPOTENCY_IN_PROGRESS: 'IDEMPOTENCY_IN_PROGRESS',
+  INTERNAL_ERROR: 'INTERNAL_ERROR',
+} as const;
+
+export type ErrorCode = (typeof ERROR_CODES)[keyof typeof ERROR_CODES];
+
+const ERROR_CODE_VALUES = Object.values(ERROR_CODES) as [ErrorCode, ...ErrorCode[]];
+
+export const errorCodeSchema = z.enum(ERROR_CODE_VALUES);
+
+const errorWithCodeSchema = z.object({ code: errorCodeSchema });
+
+export function isErrorCode(value: unknown): value is ErrorCode {
+  return errorCodeSchema.safeParse(value).success;
+}
+
+export function extractErrorCode(error: unknown): ErrorCode | null {
+  const result = errorWithCodeSchema.safeParse(error);
+
+  return result.success ? result.data.code : null;
+}
+
 export function userRoom(userId: string): string {
   return `user:${userId}`;
 }
@@ -136,6 +169,7 @@ export interface RoomClosedEvent {
 
 export interface RoomErrorEvent {
   message: string;
+  code?: ErrorCode;
 }
 
 export interface SocketAckSuccess<T> {
@@ -146,6 +180,7 @@ export interface SocketAckSuccess<T> {
 export interface SocketAckError {
   success: false;
   message: string;
+  code?: ErrorCode;
 }
 
 export type SocketAck<T> = SocketAckSuccess<T> | SocketAckError;
@@ -255,7 +290,9 @@ function parsePayload<T>(schema: z.ZodType<T>, payload: unknown): T {
   const result = schema.safeParse(payload);
 
   if (!result.success) {
-    throw new Error(result.error.issues[0]?.message ?? 'Invalid payload');
+    const error = new Error(result.error.issues[0]?.message ?? 'Invalid payload') as Error & { code: ErrorCode };
+    error.code = ERROR_CODES.VALIDATION_ERROR;
+    throw error;
   }
 
   return result.data;

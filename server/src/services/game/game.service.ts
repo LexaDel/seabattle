@@ -1,9 +1,11 @@
+import { ERROR_CODES } from '@seabattle/game-protocol';
 import crypto from 'node:crypto';
 
 import type { Prisma } from '../../generated/prisma/client.js';
 
 import { prisma } from '../../prisma.js';
 import { ApiError } from '../../utils/ApiError.js';
+import { isRecordNotFoundError } from '../../utils/isRecordNotFoundError.js';
 import { isUniqueConstraintError } from '../../utils/isUniqueConstraintError.js';
 import { EMAIL_VERIFICATION_REQUIRED_MESSAGE } from '../user/user.service.js';
 
@@ -39,7 +41,7 @@ export async function createGame(options: CreateGameOptions): Promise<GameWithPl
   }
 
   if (!player1.emailVerifiedAt) {
-    throw new ApiError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, 403);
+    throw new ApiError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, 403, ERROR_CODES.EMAIL_NOT_VERIFIED);
   }
 
   if (player2Id) {
@@ -52,7 +54,7 @@ export async function createGame(options: CreateGameOptions): Promise<GameWithPl
     }
 
     if (!player2.emailVerifiedAt) {
-      throw new ApiError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, 403);
+      throw new ApiError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, 403, ERROR_CODES.EMAIL_NOT_VERIFIED);
     }
   }
 
@@ -110,7 +112,7 @@ export async function joinGame(roomCode: string, player2Id: string): Promise<Gam
   }
 
   if (!player2.emailVerifiedAt) {
-    throw new ApiError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, 403);
+    throw new ApiError(EMAIL_VERIFICATION_REQUIRED_MESSAGE, 403, ERROR_CODES.EMAIL_NOT_VERIFIED);
   }
 
   const game = await getGameByRoomCode(roomCode);
@@ -197,6 +199,24 @@ export async function surrenderGame(gameId: string, loserId: string): Promise<Ga
       throw new ApiError('Game not found', 404);
     }
 
+    if (game.status === 'FINISHED' || game.status === 'FORFEITED') {
+      if (game.player2Id === null) {
+        throw new ApiError('Game needs two players', 400);
+      }
+
+      if (loserId !== game.player1Id && loserId !== game.player2Id) {
+        throw new ApiError('Player is not a participant of this game', 400);
+      }
+
+      const existingWinnerId = game.player1Id === loserId ? game.player2Id : game.player1Id;
+
+      if (game.winnerId === existingWinnerId) {
+        return game;
+      }
+
+      throw new ApiError('Game is already finished', 409);
+    }
+
     if (game.status !== 'IN_PROGRESS') {
       throw new ApiError('Game is not in progress', 409);
     }
@@ -211,15 +231,43 @@ export async function surrenderGame(gameId: string, loserId: string): Promise<Ga
 
     const winnerId = game.player1Id === loserId ? game.player2Id : game.player1Id;
 
-    const updatedGame = await tx.game.update({
-      where: { id: gameId },
-      data: {
-        status: 'FORFEITED',
-        finishedAt: new Date(),
-        winnerId,
-      },
-      include: gameInclude,
-    });
+    let updatedGame: GameWithPlayers;
+
+    try {
+      updatedGame = await tx.game.update({
+        where: { id: gameId, status: 'IN_PROGRESS' },
+        data: {
+          status: 'FORFEITED',
+          finishedAt: new Date(),
+          winnerId,
+        },
+        include: gameInclude,
+      });
+    } catch (error) {
+      if (!isRecordNotFoundError(error)) {
+        throw error;
+      }
+
+      const currentGame = await tx.game.findUnique({
+        where: { id: gameId },
+        include: gameInclude,
+      });
+
+      if (
+        currentGame &&
+        (currentGame.status === 'FINISHED' || currentGame.status === 'FORFEITED') &&
+        currentGame.player2Id !== null &&
+        (loserId === currentGame.player1Id || loserId === currentGame.player2Id)
+      ) {
+        const currentWinnerId = currentGame.player1Id === loserId ? currentGame.player2Id : currentGame.player1Id;
+
+        if (currentGame.winnerId === currentWinnerId) {
+          return currentGame;
+        }
+      }
+
+      throw new ApiError('Game is already finished', 409);
+    }
 
     await tx.user.update({
       where: { id: winnerId },
@@ -296,6 +344,10 @@ export async function finishGame(gameId: string, winnerId: string): Promise<Game
     }
 
     if (game.status === 'FINISHED' || game.status === 'FORFEITED') {
+      if (game.winnerId === winnerId) {
+        return game;
+      }
+
       throw new ApiError('Game is already finished', 409);
     }
 
@@ -313,15 +365,38 @@ export async function finishGame(gameId: string, winnerId: string): Promise<Game
 
     const loserId = game.player1Id === winnerId ? game.player2Id : game.player1Id;
 
-    const updatedGame = await tx.game.update({
-      where: { id: gameId },
-      data: {
-        status: 'FINISHED',
-        finishedAt: new Date(),
-        winnerId,
-      },
-      include: gameInclude,
-    });
+    let updatedGame: GameWithPlayers;
+
+    try {
+      updatedGame = await tx.game.update({
+        where: { id: gameId, status: 'IN_PROGRESS' },
+        data: {
+          status: 'FINISHED',
+          finishedAt: new Date(),
+          winnerId,
+        },
+        include: gameInclude,
+      });
+    } catch (error) {
+      if (!isRecordNotFoundError(error)) {
+        throw error;
+      }
+
+      const currentGame = await tx.game.findUnique({
+        where: { id: gameId },
+        include: gameInclude,
+      });
+
+      if (
+        currentGame &&
+        (currentGame.status === 'FINISHED' || currentGame.status === 'FORFEITED') &&
+        currentGame.winnerId === winnerId
+      ) {
+        return currentGame;
+      }
+
+      throw new ApiError('Game is already finished', 409);
+    }
 
     await tx.user.update({
       where: { id: winnerId },

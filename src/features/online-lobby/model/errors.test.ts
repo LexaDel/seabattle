@@ -1,4 +1,10 @@
-import { API_NETWORK_ERROR_MESSAGE, SOCKET_DEFAULT_ERROR_MESSAGE, SOCKET_TIMEOUT_MESSAGE } from '@/shared/api';
+import {
+  API_NETWORK_ERROR_MESSAGE,
+  ApiError,
+  SOCKET_DEFAULT_ERROR_MESSAGE,
+  SOCKET_TIMEOUT_MESSAGE,
+} from '@/shared/api';
+import { ERROR_CODES } from '@seabattle/game-protocol';
 import { describe, expect, it } from 'vitest';
 
 import { getOnlineLobbyErrorMessage } from './errors';
@@ -28,6 +34,19 @@ describe('getOnlineLobbyErrorMessage', () => {
     expect(getOnlineLobbyErrorMessage(new Error(API_NETWORK_ERROR_MESSAGE))).toBe('online.error.connection');
     expect(getOnlineLobbyErrorMessage(new Error(SOCKET_TIMEOUT_MESSAGE))).toBe('online.error.connection');
     expect(getOnlineLobbyErrorMessage(new Error(SOCKET_DEFAULT_ERROR_MESSAGE))).toBe('online.error.generic');
+  });
+
+  it('maps stable codes independently of the server message', () => {
+    expect(getOnlineLobbyErrorMessage(new ApiError('Failed to fetch', 0, ERROR_CODES.NETWORK_ERROR))).toBe(
+      'online.error.connection',
+    );
+    expect(getOnlineLobbyErrorMessage(new ApiError('Token expired', 401, ERROR_CODES.UNAUTHORIZED))).toBe(
+      'online.error.unauthorized',
+    );
+    expect(getOnlineLobbyErrorMessage(new ApiError('Forbidden', 403, ERROR_CODES.EMAIL_NOT_VERIFIED))).toBe(
+      'online.error.verificationRequired',
+    );
+    expect(getOnlineLobbyErrorMessage({ code: ERROR_CODES.NETWORK_ERROR })).toBe('online.error.generic');
   });
 
   it('falls back to a generic message key', () => {
