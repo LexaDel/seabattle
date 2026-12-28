@@ -1,6 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { BackfillStore, BackfillTransaction } from './services/backfill/index.js';
+import type { Prisma } from './generated/prisma/client.js';
+import type { BackfillStore, BackfillTransaction, LegacyGameBatchSource } from './services/backfill/index.js';
 import type { LiveMatchData } from './services/game/liveMatch.js';
 
 import { prisma } from './prisma.js';
@@ -11,7 +12,7 @@ import {
   runBackfillDryRun,
   runBackfillReconciliation,
 } from './services/backfill/index.js';
-import { finishGame } from './services/game/game.service.js';
+import { finishGame, surrenderGame } from './services/game/game.service.js';
 
 function makeLiveMatchData(): LiveMatchData {
   const cells: Array<{ x: number; y: number; state: 'empty'; shipId: null }> = [];
@@ -36,6 +37,26 @@ function makeLiveMatchData(): LiveMatchData {
   });
 
   return { player1: createSide(), player2: createSide() };
+}
+
+function createGameDryRunSource(): LegacyGameBatchSource {
+  return {
+    readBatch: async (cursor, limit) =>
+      prisma.game.findMany({
+        where: cursor === null ? undefined : { id: { gt: cursor } },
+        orderBy: { id: 'asc' },
+        take: limit,
+        select: {
+          id: true,
+          status: true,
+          player1Id: true,
+          player2Id: true,
+          winnerId: true,
+          startedAt: true,
+          finishedAt: true,
+        },
+      }),
+  };
 }
 
 async function createUser(suffix: string, counters: { wins?: number; losses?: number } = {}) {
@@ -212,26 +233,7 @@ describe('prisma', () => {
       ],
     });
 
-    const dryRun = await runBackfillDryRun(
-      {
-        readBatch: async (cursor, limit) =>
-          prisma.game.findMany({
-            where: cursor === null ? undefined : { id: { gt: cursor } },
-            orderBy: { id: 'asc' },
-            take: limit,
-            select: {
-              id: true,
-              status: true,
-              player1Id: true,
-              player2Id: true,
-              winnerId: true,
-              startedAt: true,
-              finishedAt: true,
-            },
-          }),
-      },
-      { batchSize: 2, now: fixedNow },
-    );
+    const dryRun = await runBackfillDryRun(createGameDryRunSource(), { batchSize: 2, now: fixedNow });
 
     expect(dryRun.readOnly).toBe(true);
     expect(dryRun.classification).toEqual({
@@ -446,5 +448,308 @@ describe('prisma', () => {
     const reconciliation = await runBackfillReconciliation(createPrismaReconciliationSource(prisma), { batchSize: 1 });
 
     expect(reconciliation.ok, JSON.stringify(reconciliation.invariants)).toBe(true);
+  });
+
+  it('handles an empty database end-to-end for dry-run, backfill, and reconciliation', async () => {
+    const fixedNow = new Date('2026-12-29T12:00:00.000Z');
+    const dryRun = await runBackfillDryRun(createGameDryRunSource(), { batchSize: 100, now: fixedNow });
+
+    expect(dryRun).toMatchObject({
+      readOnly: true,
+      batchSize: 100,
+      batchesProcessed: 0,
+      totals: { games: 0 },
+      classification: { eligible: 0, skipUnfinished: 0, skipIncomplete: 0, conflict: 0 },
+      examples: [],
+    });
+
+    const store = createPrismaBackfillStore(prisma);
+    const report = await runBackfill(store, { batchSize: 100, now: () => fixedNow });
+
+    expect(report).toMatchObject({
+      status: 'COMPLETED',
+      stopped: false,
+      totals: { batches: 0, games: 0, processed: 0, skipped: 0, conflicts: 0 },
+    });
+    expect(await prisma.backfillCheckpoint.findUniqueOrThrow({ where: { jobName: 'matches-backfill' } })).toMatchObject(
+      {
+        status: 'COMPLETED',
+        cursor: null,
+        processed: 0,
+        skipped: 0,
+        conflicts: 0,
+        lastError: null,
+      },
+    );
+    expect(await prisma.match.count()).toBe(0);
+
+    const reconciliation = await runBackfillReconciliation(createPrismaReconciliationSource(prisma), {
+      batchSize: 100,
+      now: fixedNow,
+    });
+
+    expect(reconciliation.ok).toBe(true);
+    expect(reconciliation.games).toEqual({ total: 0, eligible: 0, eligibleWithoutMatch: 0 });
+  });
+
+  it('processes a large mixed history in batches with concurrent finish and surrender completions', async () => {
+    const fixedNow = new Date('2026-12-29T12:00:00.000Z');
+    const baseDate = new Date('2026-11-01T00:00:00.000Z');
+    const totalGames = 2000;
+    const totalUsers = 40;
+
+    await prisma.user.createMany({
+      data: Array.from({ length: totalUsers }, (_, index) => ({
+        email: `it-large-user-${index}@example.com`,
+        passwordHash: 'hash',
+        displayName: `it-large-user-${index}`,
+        emailVerifiedAt: fixedNow,
+      })),
+    });
+
+    const users = await prisma.user.findMany({
+      where: { email: { startsWith: 'it-large-user-' } },
+      orderBy: { email: 'asc' },
+    });
+    const winsByUser = new Map<string, number>();
+    const lossesByUser = new Map<string, number>();
+    const gameRows: Prisma.GameCreateManyInput[] = [];
+
+    for (let index = 0; index < totalGames; index += 1) {
+      const mod = index % 20;
+      const p1 = users[index % totalUsers];
+      const p2 = users[(index + 1) % totalUsers];
+      const p3 = users[(index + 2) % totalUsers];
+      const id = `large-${String(index).padStart(6, '0')}`;
+      const startedAt = new Date(baseDate.getTime() + index * 1_000);
+      const finishedAt = new Date(startedAt.getTime() + 300_000);
+      const winnerId = index % 3 === 0 ? p2.id : p1.id;
+      let row: Prisma.GameCreateManyInput;
+
+      if (mod < 11) {
+        row = {
+          id,
+          roomCode: `RC-${id}`,
+          player1Id: p1.id,
+          player2Id: p2.id,
+          status: 'FINISHED',
+          winnerId,
+          startedAt: index % 10 === 0 ? null : startedAt,
+          finishedAt,
+        };
+      } else if (mod < 14) {
+        row = {
+          id,
+          roomCode: `RC-${id}`,
+          player1Id: p1.id,
+          player2Id: p2.id,
+          status: 'FORFEITED',
+          winnerId,
+          startedAt,
+          finishedAt,
+        };
+      } else if (mod === 14) {
+        row = {
+          id,
+          roomCode: `RC-${id}`,
+          player1Id: p1.id,
+          player2Id: null,
+          status: 'PENDING',
+          winnerId: null,
+          startedAt: null,
+          finishedAt: null,
+        };
+      } else if (mod === 15) {
+        row = {
+          id,
+          roomCode: `RC-${id}`,
+          player1Id: p1.id,
+          player2Id: p2.id,
+          status: 'IN_PROGRESS',
+          winnerId: null,
+          startedAt,
+          finishedAt: null,
+        };
+      } else if (mod === 16) {
+        row = {
+          id,
+          roomCode: `RC-${id}`,
+          player1Id: p1.id,
+          player2Id: p2.id,
+          status: 'FINISHED',
+          winnerId: null,
+          startedAt,
+          finishedAt,
+        };
+      } else if (mod === 17) {
+        row = {
+          id,
+          roomCode: `RC-${id}`,
+          player1Id: p1.id,
+          player2Id: null,
+          status: 'FORFEITED',
+          winnerId: null,
+          startedAt,
+          finishedAt,
+        };
+      } else if (mod === 18) {
+        row = {
+          id,
+          roomCode: `RC-${id}`,
+          player1Id: p1.id,
+          player2Id: p2.id,
+          status: 'FINISHED',
+          winnerId: p3.id,
+          startedAt,
+          finishedAt,
+        };
+      } else {
+        row = {
+          id,
+          roomCode: `RC-${id}`,
+          player1Id: p1.id,
+          player2Id: p2.id,
+          status: 'FINISHED',
+          winnerId,
+          startedAt,
+          finishedAt: new Date(startedAt.getTime() - 60_000),
+        };
+      }
+
+      gameRows.push(row);
+
+      if (mod < 14) {
+        const loserId = winnerId === p1.id ? p2.id : p1.id;
+        winsByUser.set(winnerId, (winsByUser.get(winnerId) ?? 0) + 1);
+        lossesByUser.set(loserId, (lossesByUser.get(loserId) ?? 0) + 1);
+      }
+    }
+
+    for (let offset = 0; offset < gameRows.length; offset += 500) {
+      await prisma.game.createMany({ data: gameRows.slice(offset, offset + 500) });
+    }
+
+    await prisma.$transaction(
+      users.map((user) =>
+        prisma.user.update({
+          where: { id: user.id },
+          data: {
+            wins: winsByUser.get(user.id) ?? 0,
+            losses: lossesByUser.get(user.id) ?? 0,
+          },
+        }),
+      ),
+    );
+
+    const dryRun = await runBackfillDryRun(createGameDryRunSource(), { batchSize: 250, now: fixedNow });
+
+    expect(dryRun.totals.byStatus).toEqual({
+      PENDING: 100,
+      IN_PROGRESS: 100,
+      FINISHED: 1400,
+      FORFEITED: 400,
+    });
+    expect(dryRun.classification).toEqual({
+      eligible: 1400,
+      skipUnfinished: 200,
+      skipIncomplete: 200,
+      conflict: 200,
+    });
+
+    const store = createPrismaBackfillStore(prisma);
+    const canary = await runBackfill(store, { batchSize: 100, maxBatches: 2, now: () => fixedNow });
+
+    expect(canary.status).toBe('IDLE');
+    expect(canary.stopped).toBe(true);
+
+    const livePairs = Array.from({ length: 20 }, (_, index) => ({
+      id: index < 10 ? `000-live-${index}` : `zzz-live-${index}`,
+      player1Id: users[index % totalUsers].id,
+      player2Id: users[(index + 1) % totalUsers].id,
+      action: index < 10 ? 'finish' : 'surrender',
+    }));
+
+    await prisma.game.createMany({
+      data: livePairs.map((pair, index) => ({
+        id: pair.id,
+        roomCode: `RC-${pair.id}`,
+        player1Id: pair.player1Id,
+        player2Id: pair.player2Id,
+        status: 'IN_PROGRESS',
+        startedAt: new Date(Date.now() - (index + 2) * 60_000),
+        expiresAt: new Date(Date.now() + 600_000),
+      })),
+    });
+
+    const countersBeforeRows = await prisma.user.findMany({ select: { wins: true, losses: true } });
+    const winsBefore = countersBeforeRows.reduce((sum, row) => sum + row.wins, 0);
+    const lossesBefore = countersBeforeRows.reduce((sum, row) => sum + row.losses, 0);
+    const backfillPromise = runBackfill(store, { batchSize: 200, now: () => fixedNow });
+    const liveOperations = livePairs.map((pair) =>
+      pair.action === 'finish'
+        ? finishGame(pair.id, pair.player1Id, makeLiveMatchData())
+        : surrenderGame(pair.id, pair.player1Id, makeLiveMatchData()),
+    );
+    const [backfillReport, finishedGames] = await Promise.all([backfillPromise, Promise.all(liveOperations)]);
+
+    expect(backfillReport.status).toBe('COMPLETED');
+    expect(finishedGames).toHaveLength(20);
+
+    for (let index = 0; index < livePairs.length; index += 1) {
+      const pair = livePairs[index];
+      const saved = finishedGames[index];
+      const expectedWinner = pair.action === 'finish' ? pair.player1Id : pair.player2Id;
+
+      expect(saved.status).toBe(pair.action === 'finish' ? 'FINISHED' : 'FORFEITED');
+      expect(saved.winnerId).toBe(expectedWinner);
+    }
+
+    expect(await prisma.match.count()).toBe(1420);
+    expect(await prisma.match.count({ where: { source: 'BACKFILL' } })).toBe(1400);
+    expect(await prisma.match.count({ where: { source: 'LIVE' } })).toBe(20);
+    expect(
+      await prisma.match.count({ where: { gameId: { in: livePairs.map((pair) => pair.id) }, source: 'LIVE' } }),
+    ).toBe(20);
+    expect(
+      await prisma.matchParticipant.count({
+        where: { match: { source: 'BACKFILL' }, hasShots: false, shots: null },
+      }),
+    ).toBe(2800);
+
+    const countersAfterRows = await prisma.user.findMany({ select: { wins: true, losses: true } });
+    const winsAfter = countersAfterRows.reduce((sum, row) => sum + row.wins, 0);
+    const lossesAfter = countersAfterRows.reduce((sum, row) => sum + row.losses, 0);
+    expect(winsAfter).toBe(winsBefore + 20);
+    expect(lossesAfter).toBe(lossesBefore + 20);
+
+    const ratingChanges = await prisma.ratingChange.findMany();
+    expect(ratingChanges).toHaveLength(40);
+    expect(ratingChanges.reduce((sum, change) => sum + change.delta, 0)).toBe(0);
+
+    const reconciliation = await runBackfillReconciliation(createPrismaReconciliationSource(prisma), {
+      batchSize: 200,
+      now: fixedNow,
+    });
+
+    expect(reconciliation.ok, JSON.stringify(reconciliation.invariants)).toBe(true);
+    expect(reconciliation.games).toEqual({ total: 2020, eligible: 1420, eligibleWithoutMatch: 0 });
+    expect(reconciliation.matches).toMatchObject({ total: 1420, live: 20, backfill: 1400 });
+    expect(reconciliation.usersCounters).toMatchObject({
+      winsDelta: 0,
+      lossesDelta: 0,
+      usersWithWinsMismatch: 0,
+      usersWithLossesMismatch: 0,
+    });
+
+    const repeated = await runBackfill(store, {
+      batchSize: 200,
+      restart: true,
+      now: () => fixedNow,
+    });
+
+    expect(repeated.status).toBe('COMPLETED');
+    expect(repeated.totals.processed).toBe(0);
+    expect(repeated.totals.reasons.existing_backfill_match).toBe(1400);
+    expect(await prisma.match.count()).toBe(1420);
   });
 });
