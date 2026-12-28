@@ -165,6 +165,26 @@ describe('getMatchHistory', () => {
     expect(prisma.matchParticipant.findMany.mock.calls[0]?.[0]).toMatchObject({ skip: 20, take: 10 });
   });
 
+  it('escapes ILIKE wildcards and backslashes in opponent exact match', async () => {
+    for (const [input, escaped] of [
+      ['100%', '100\\%'],
+      ['a_b', 'a\\_b'],
+      ['100%_\\Bob', '100\\%\\_\\\\Bob'],
+      ['Bob\\', 'Bob\\\\'],
+    ] as const) {
+      await getMatchHistory('me', { page: 1, limit: 20, opponent: input });
+      const where = prisma.matchParticipant.findMany.mock.calls.at(-1)?.[0]?.where;
+      expect(where?.match).toEqual({
+        participants: {
+          some: {
+            userId: { not: 'me' },
+            user: { displayName: { equals: escaped, mode: 'insensitive' } },
+          },
+        },
+      });
+    }
+  });
+
   it('handles from-only, to-only and win result filters and partial results', async () => {
     await getMatchHistory('me', { page: 2, limit: 7, from: '2026-11-01T00:00:00.000Z', result: 'win' });
     const fromWhere = prisma.matchParticipant.findMany.mock.calls.at(-1)?.[0]?.where as Record<

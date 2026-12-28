@@ -35,6 +35,12 @@ export async function getMatchHistory(
   };
 }
 
+// Prisma `equals` + `mode: 'insensitive'` compiles to SQL `ILIKE` on PostgreSQL,
+// where `%`, `_` are wildcards and `\` is the default escape character.
+function escapeLikePattern(value: string): string {
+  return value.replace(/[\\%_]/g, '\\$&');
+}
+
 function buildHistoryWhere(userId: string, filters: MatchListFilters): Prisma.MatchParticipantWhereInput {
   const where: Prisma.MatchParticipantWhereInput = { userId };
 
@@ -61,7 +67,7 @@ function buildHistoryWhere(userId: string, filters: MatchListFilters): Prisma.Ma
           userId: { not: userId },
           user: {
             displayName: {
-              equals: filters.opponent,
+              equals: escapeLikePattern(filters.opponent),
               mode: 'insensitive',
             },
           },

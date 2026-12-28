@@ -1140,6 +1140,59 @@ describe('prisma', { timeout: 30_000 }, () => {
     expect(legacyOnlyStats.shipsSunk).toBeNull();
   });
 
+  it('treats opponent filter as exact literal match escaping %, _ and backslash', async () => {
+    const u1 = 's3-spec-me';
+    const opponents = [
+      { id: 's3-spec-pct', displayName: 'Pro%', matchId: 's3-spec-m-pct' },
+      { id: 's3-spec-under', displayName: 'A_B', matchId: 's3-spec-m-under' },
+      { id: 's3-spec-backslash', displayName: 'C:\\Temp\\', matchId: 's3-spec-m-backslash' },
+      { id: 's3-spec-plain', displayName: 'Bob', matchId: 's3-spec-m-plain' },
+    ];
+
+    await prisma.user.createMany({
+      data: [u1, ...opponents.map((item) => item.id)].map((id, index) => ({
+        id,
+        email: `s3-spec-${index}@example.com`,
+        passwordHash: 'hash',
+        displayName: index === 0 ? 'SpecMe' : opponents[index - 1]!.displayName,
+        emailVerifiedAt: new Date('2026-11-01T00:00:00.000Z'),
+      })),
+    });
+
+    for (const [index, opponent] of opponents.entries()) {
+      await seedStage3Match({
+        id: opponent.matchId,
+        source: 'BACKFILL',
+        status: 'FINISHED',
+        p1: u1,
+        p2: opponent.id,
+        winner: u1,
+        startedAt: new Date('2026-11-05T09:55:00.000Z'),
+        finishedAt: new Date(Date.UTC(2026, 10, 5, 10, index)),
+        withLiveData: false,
+      });
+    }
+
+    const cases: Array<[string, string[]]> = [
+      ['pro%', ['s3-spec-m-pct']],
+      ['Pro%', ['s3-spec-m-pct']],
+      ['%', []],
+      ['_', []],
+      ['100%', []],
+      ['a_b', ['s3-spec-m-under']],
+      ['a%b', []],
+      ['c:\\temp\\', ['s3-spec-m-backslash']],
+      ['C:\\TEMP\\', ['s3-spec-m-backslash']],
+      ['bob', ['s3-spec-m-plain']],
+    ];
+
+    for (const [opponentFilter, expectedIds] of cases) {
+      const page = await getMatchHistory(u1, { page: 1, limit: 20, opponent: opponentFilter });
+      expect(page.items.map((item) => item.id)).toEqual(expectedIds);
+      expect(page.pagination.total).toBe(expectedIds.length);
+    }
+  });
+
   it('executes constant SQL queries without N+1 and uses indexes without sort on larger volume', async () => {
     const { u1, u2 } = await seedStage3CoreDataset();
 
