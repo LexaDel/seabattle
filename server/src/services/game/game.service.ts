@@ -1,27 +1,16 @@
 import { ERROR_CODES } from '@seabattle/game-protocol';
 import crypto from 'node:crypto';
 
-import type { Prisma } from '../../generated/prisma/client.js';
+import type { GameWithPlayers } from './game.model.js';
 
 import { prisma } from '../../prisma.js';
 import { ApiError } from '../../utils/ApiError.js';
-import { isRecordNotFoundError } from '../../utils/isRecordNotFoundError.js';
 import { isUniqueConstraintError } from '../../utils/isUniqueConstraintError.js';
 import { EMAIL_VERIFICATION_REQUIRED_MESSAGE } from '../user/user.service.js';
+import { gameInclude } from './game.model.js';
 
-const gameInclude = {
-  player1: {
-    select: { id: true, email: true, displayName: true },
-  },
-  player2: {
-    select: { id: true, email: true, displayName: true },
-  },
-  winner: {
-    select: { id: true, email: true, displayName: true },
-  },
-} as const satisfies Prisma.GameInclude;
-
-export type GameWithPlayers = Prisma.GameGetPayload<{ include: typeof gameInclude }>;
+export { finishGame, surrenderGame } from './game.completion.js';
+export type { GameWithPlayers } from './game.model.js';
 
 export interface CreateGameOptions {
   player1Id: string;
@@ -188,101 +177,6 @@ export async function leavePendingGame(gameId: string, playerId: string): Promis
   });
 }
 
-export async function surrenderGame(gameId: string, loserId: string): Promise<GameWithPlayers> {
-  return prisma.$transaction(async (tx) => {
-    const game = await tx.game.findUnique({
-      where: { id: gameId },
-      include: gameInclude,
-    });
-
-    if (!game) {
-      throw new ApiError('Game not found', 404);
-    }
-
-    if (game.status === 'FINISHED' || game.status === 'FORFEITED') {
-      if (game.player2Id === null) {
-        throw new ApiError('Game needs two players', 400);
-      }
-
-      if (loserId !== game.player1Id && loserId !== game.player2Id) {
-        throw new ApiError('Player is not a participant of this game', 400);
-      }
-
-      const existingWinnerId = game.player1Id === loserId ? game.player2Id : game.player1Id;
-
-      if (game.winnerId === existingWinnerId) {
-        return game;
-      }
-
-      throw new ApiError('Game is already finished', 409);
-    }
-
-    if (game.status !== 'IN_PROGRESS') {
-      throw new ApiError('Game is not in progress', 409);
-    }
-
-    if (game.player2Id === null) {
-      throw new ApiError('Game needs two players', 400);
-    }
-
-    if (loserId !== game.player1Id && loserId !== game.player2Id) {
-      throw new ApiError('Player is not a participant of this game', 400);
-    }
-
-    const winnerId = game.player1Id === loserId ? game.player2Id : game.player1Id;
-
-    let updatedGame: GameWithPlayers;
-
-    try {
-      updatedGame = await tx.game.update({
-        where: { id: gameId, status: 'IN_PROGRESS' },
-        data: {
-          status: 'FORFEITED',
-          finishedAt: new Date(),
-          winnerId,
-        },
-        include: gameInclude,
-      });
-    } catch (error) {
-      if (!isRecordNotFoundError(error)) {
-        throw error;
-      }
-
-      const currentGame = await tx.game.findUnique({
-        where: { id: gameId },
-        include: gameInclude,
-      });
-
-      if (
-        currentGame &&
-        (currentGame.status === 'FINISHED' || currentGame.status === 'FORFEITED') &&
-        currentGame.player2Id !== null &&
-        (loserId === currentGame.player1Id || loserId === currentGame.player2Id)
-      ) {
-        const currentWinnerId = currentGame.player1Id === loserId ? currentGame.player2Id : currentGame.player1Id;
-
-        if (currentGame.winnerId === currentWinnerId) {
-          return currentGame;
-        }
-      }
-
-      throw new ApiError('Game is already finished', 409);
-    }
-
-    await tx.user.update({
-      where: { id: winnerId },
-      data: { wins: { increment: 1 } },
-    });
-
-    await tx.user.update({
-      where: { id: loserId },
-      data: { losses: { increment: 1 } },
-    });
-
-    return updatedGame;
-  });
-}
-
 export async function closeGame(gameId: string): Promise<GameWithPlayers> {
   const game = await prisma.game.findUnique({
     where: { id: gameId },
@@ -330,86 +224,6 @@ export async function getGame(gameId: string): Promise<GameWithPlayers> {
   }
 
   return game;
-}
-
-export async function finishGame(gameId: string, winnerId: string): Promise<GameWithPlayers> {
-  return prisma.$transaction(async (tx) => {
-    const game = await tx.game.findUnique({
-      where: { id: gameId },
-      include: gameInclude,
-    });
-
-    if (!game) {
-      throw new ApiError('Game not found', 404);
-    }
-
-    if (game.status === 'FINISHED' || game.status === 'FORFEITED') {
-      if (game.winnerId === winnerId) {
-        return game;
-      }
-
-      throw new ApiError('Game is already finished', 409);
-    }
-
-    if (game.status !== 'IN_PROGRESS') {
-      throw new ApiError('Game is not in progress', 409);
-    }
-
-    if (game.player2Id === null) {
-      throw new ApiError('Game is not ready to finish', 400);
-    }
-
-    if (winnerId !== game.player1Id && winnerId !== game.player2Id) {
-      throw new ApiError('Winner is not a participant of this game', 400);
-    }
-
-    const loserId = game.player1Id === winnerId ? game.player2Id : game.player1Id;
-
-    let updatedGame: GameWithPlayers;
-
-    try {
-      updatedGame = await tx.game.update({
-        where: { id: gameId, status: 'IN_PROGRESS' },
-        data: {
-          status: 'FINISHED',
-          finishedAt: new Date(),
-          winnerId,
-        },
-        include: gameInclude,
-      });
-    } catch (error) {
-      if (!isRecordNotFoundError(error)) {
-        throw error;
-      }
-
-      const currentGame = await tx.game.findUnique({
-        where: { id: gameId },
-        include: gameInclude,
-      });
-
-      if (
-        currentGame &&
-        (currentGame.status === 'FINISHED' || currentGame.status === 'FORFEITED') &&
-        currentGame.winnerId === winnerId
-      ) {
-        return currentGame;
-      }
-
-      throw new ApiError('Game is already finished', 409);
-    }
-
-    await tx.user.update({
-      where: { id: winnerId },
-      data: { wins: { increment: 1 } },
-    });
-
-    await tx.user.update({
-      where: { id: loserId },
-      data: { losses: { increment: 1 } },
-    });
-
-    return updatedGame;
-  });
 }
 
 const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';

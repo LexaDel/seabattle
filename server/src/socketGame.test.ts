@@ -251,6 +251,13 @@ describe('socket game with two clients', () => {
     const finalView = await finalRoomState;
     expect(finalView.status).toBe('FORFEITED');
     expect(finalView.winnerId).toBe(HOST.id);
-    expect(surrenderGame).toHaveBeenCalledWith('game-1', GUEST.id);
+    expect(surrenderGame).toHaveBeenCalledWith(
+      'game-1',
+      GUEST.id,
+      expect.objectContaining({
+        player1: expect.objectContaining({ shots: 0, hits: 0, misses: 0 }),
+        player2: expect.objectContaining({ shots: 0, hits: 0, misses: 0 }),
+      }),
+    );
   });
 });
