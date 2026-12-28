@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.8.0](https://github.com/LexaDel/seabattle/compare/v0.7.6...v0.8.0) (2026-12-28)
+
+
+### Features
+
+* **i18n:** Интернационализация интерфейса и английский язык ([#99](https://github.com/LexaDel/seabattle/issues/99)) ([c7446c7](https://github.com/LexaDel/seabattle/commit/c7446c7a587190f7dfe991737b898c61cf63cf58))
+* **model:** Модель матча и live-запись и backfill ([#105](https://github.com/LexaDel/seabattle/issues/105)) ([25bf654](https://github.com/LexaDel/seabattle/commit/25bf654e98a3c0d983a1a94d28bb0a7d76d99b01))
+* **server:** PWA-критичный backend ([#104](https://github.com/LexaDel/seabattle/issues/104)) ([9c8ab29](https://github.com/LexaDel/seabattle/commit/9c8ab295876ca9fe39952ed3f38eda774041eb5d))
+* **server:** добавлены API истории, рейтинга и расширенной статистики ([#98](https://github.com/LexaDel/seabattle/issues/98)) ([#106](https://github.com/LexaDel/seabattle/issues/106)) ([faf69ed](https://github.com/LexaDel/seabattle/commit/faf69ed66d056854064324a5c706cedce8ff1c8c))
+* **server:** Друзья и приглашения ([#107](https://github.com/LexaDel/seabattle/issues/107)) ([bffda1e](https://github.com/LexaDel/seabattle/commit/bffda1e3bb99f89f6d29f92a1eba0dfa4cfa3b74))
+
 ## [0.7.6](https://github.com/LexaDel/seabattle/compare/v0.7.5...v0.7.6) (2026-12-24)
 
 
