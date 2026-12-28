@@ -1,6 +1,7 @@
 import { ERROR_CODES } from '@seabattle/game-protocol';
 
 import type { PrismaClient } from '../../generated/prisma/client.js';
+import type { FriendsRealtimeNotifier } from './friendsNotifier.js';
 import type { FriendRequestView } from './model.js';
 
 import { prisma as defaultPrisma } from '../../prisma.js';
@@ -12,8 +13,11 @@ export async function declineFriendRequest(
   userId: string,
   requestId: string,
   client: PrismaClient = defaultPrisma,
+  notifier?: FriendsRealtimeNotifier,
 ): Promise<{ request: FriendRequestView }> {
-  return client.$transaction(async (tx) => {
+  let notifyRequest: FriendRequestView | null = null;
+
+  const result = await client.$transaction(async (tx) => {
     const existing = await tx.friendRequest.findFirst({
       where: { id: requestId, receiverId: userId },
       select: { id: true, status: true },
@@ -36,7 +40,11 @@ export async function declineFriendRequest(
           select: friendRequestSelect,
         });
 
-        return { request: toFriendRequestView(declined) };
+        const view = toFriendRequestView(declined);
+        if (notifier) {
+          notifyRequest = view;
+        }
+        return { request: view };
       }
     }
 
@@ -55,4 +63,10 @@ export async function declineFriendRequest(
 
     return { request: toFriendRequestView(current) };
   });
+
+  if (notifier && notifyRequest) {
+    notifier.requestUpdated(notifyRequest);
+  }
+
+  return result;
 }

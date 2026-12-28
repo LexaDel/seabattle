@@ -39,6 +39,10 @@ vi.mock('../../prisma.js', () => ({
       upsert: vi.fn(),
       deleteMany: vi.fn(),
     },
+    battleInvite: {
+      findMany: vi.fn(),
+      updateMany: vi.fn(),
+    },
     user: {
       update: vi.fn(),
     },
@@ -55,6 +59,7 @@ interface MockPrisma {
   $transaction: ReturnType<typeof vi.fn>;
   friendRequest: Record<string, ReturnType<typeof vi.fn>>;
   friendship: Record<string, ReturnType<typeof vi.fn>>;
+  battleInvite: Record<string, ReturnType<typeof vi.fn>>;
   user: Record<string, ReturnType<typeof vi.fn>>;
 }
 
@@ -139,6 +144,8 @@ describe('friends HTTP endpoints (real JWT, middlewares, Zod and services)', () 
     db.friendship.findMany.mockReset().mockResolvedValue([]);
     db.friendship.upsert.mockReset();
     db.friendship.deleteMany.mockReset().mockResolvedValue({ count: 0 });
+    db.battleInvite.findMany.mockReset().mockResolvedValue([]);
+    db.battleInvite.updateMany.mockReset().mockResolvedValue({ count: 0 });
     db.user.update.mockReset().mockResolvedValue({ presenceMode: 'AUTO' });
   });
 

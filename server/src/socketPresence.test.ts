@@ -42,6 +42,9 @@ vi.mock('./prisma.js', () => ({
     friendRequest: {
       findMany: vi.fn(),
     },
+    battleInvite: {
+      findMany: vi.fn(),
+    },
   },
 }));
 
@@ -208,6 +211,7 @@ describe('PresenceService integration with real server, sockets and HTTP', () =>
       },
     );
     vi.mocked(prisma.friendRequest.findMany).mockResolvedValue([] as never);
+    vi.mocked(prisma.battleInvite.findMany).mockResolvedValue([] as never);
 
     server = createServerInstance();
     port = await server.start(0);

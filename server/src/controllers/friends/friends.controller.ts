@@ -9,7 +9,9 @@ import {
   removeFriend,
   sendFriendRequest,
   setPresenceMode,
+  type FriendsRealtimeNotifier,
 } from '../../services/friends/index.js';
+import { defaultInviteService, InviteService } from '../../services/invites/index.js';
 import { defaultPresenceService, PresenceService } from '../../services/presence/index.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { formatZodIssues } from '../../utils/validation.js';
@@ -33,6 +35,27 @@ function resolvePresenceService(req: Request): PresenceService {
   return candidate instanceof PresenceService ? candidate : defaultPresenceService;
 }
 
+function resolveInviteService(req: Request): InviteService {
+  const candidate: unknown = req.app.get('inviteService');
+  return candidate instanceof InviteService ? candidate : defaultInviteService;
+}
+
+function resolveFriendsNotifier(req: Request): FriendsRealtimeNotifier | undefined {
+  const candidate: unknown = req.app.get('friendsRealtimeNotifier');
+
+  if (
+    candidate !== null &&
+    typeof candidate === 'object' &&
+    'requestNew' in candidate &&
+    'requestUpdated' in candidate &&
+    'friendRemoved' in candidate
+  ) {
+    return candidate as FriendsRealtimeNotifier;
+  }
+
+  return undefined;
+}
+
 export async function listFriendsController(req: Request, res: Response): Promise<void> {
   const userId = requireUserId(req);
   const presenceService = resolvePresenceService(req);
@@ -52,7 +75,7 @@ export async function createFriendRequestController(req: Request, res: Response)
     throw new ApiError(formatZodIssues(parsed.error), 400, ERROR_CODES.VALIDATION_ERROR);
   }
 
-  const outcome = await sendFriendRequest(userId, parsed.data.displayName);
+  const outcome = await sendFriendRequest(userId, parsed.data.displayName, undefined, resolveFriendsNotifier(req));
 
   res.status(outcome.created ? 201 : 200).json({
     success: true,
@@ -68,7 +91,7 @@ export async function acceptFriendRequestController(req: Request, res: Response)
     throw new ApiError(formatZodIssues(parsed.error), 400, ERROR_CODES.VALIDATION_ERROR);
   }
 
-  const result = await acceptFriendRequest(userId, parsed.data.id);
+  const result = await acceptFriendRequest(userId, parsed.data.id, undefined, resolveFriendsNotifier(req));
 
   res.status(200).json({
     success: true,
@@ -84,7 +107,7 @@ export async function declineFriendRequestController(req: Request, res: Response
     throw new ApiError(formatZodIssues(parsed.error), 400, ERROR_CODES.VALIDATION_ERROR);
   }
 
-  const result = await declineFriendRequest(userId, parsed.data.id);
+  const result = await declineFriendRequest(userId, parsed.data.id, undefined, resolveFriendsNotifier(req));
 
   res.status(200).json({
     success: true,
@@ -100,7 +123,21 @@ export async function deleteFriendController(req: Request, res: Response): Promi
     throw new ApiError(formatZodIssues(parsed.error), 400, ERROR_CODES.VALIDATION_ERROR);
   }
 
-  await removeFriend(userId, parsed.data.userId);
+  const targetUserId = parsed.data.userId;
+
+  await removeFriend(userId, targetUserId, undefined, {
+    onCommitted: (committed) => {
+      if (committed.deletedFriendshipCount > 0) {
+        const notifier = resolveFriendsNotifier(req);
+        notifier?.friendRemoved(userId, targetUserId);
+        notifier?.friendRemoved(targetUserId, userId);
+      }
+
+      if (committed.cancelledInvites.length > 0) {
+        resolveInviteService(req).notifyCancelledInvites(committed.cancelledInvites);
+      }
+    },
+  });
 
   res.status(204).end();
 }

@@ -53,6 +53,7 @@ export class RoomService {
   private gameStateListener?: GameStateListener;
   private roomStateListener?: RoomStateListener;
   private roomClosedListener?: RoomClosedListener;
+  private beforePendingRoomCloseListener?: (roomCode: string) => Promise<void>;
 
   constructor(
     private readonly ttlMs = ROOM_TTL_MS,
@@ -73,6 +74,26 @@ export class RoomService {
 
   setRoomClosedListener(listener: RoomClosedListener): void {
     this.roomClosedListener = listener;
+  }
+
+  // Hook invoked before a PENDING room is deleted so related pending invites can be cancelled and announced.
+  setBeforePendingRoomCloseListener(listener: (roomCode: string) => Promise<void>): void {
+    this.beforePendingRoomCloseListener = listener;
+  }
+
+  private async notifyBeforePendingRoomClose(roomCode: string): Promise<void> {
+    if (!this.beforePendingRoomCloseListener) {
+      return;
+    }
+
+    try {
+      await this.beforePendingRoomCloseListener(roomCode);
+    } catch (error) {
+      logger.error('Failed to cancel battle invites before closing pending room', {
+        roomCode,
+        error: error instanceof Error ? error.message : String(error),
+      });
+    }
   }
 
   async createRoom(userId: string, socketId: string): Promise<RoomView> {
@@ -315,6 +336,10 @@ export class RoomService {
     const meta = await this.getActiveMeta(roomCode);
     assertParticipant(meta.game, userId);
 
+    if (meta.game.status === 'PENDING' && meta.game.player1Id === userId) {
+      await this.notifyBeforePendingRoomClose(meta.game.roomCode);
+    }
+
     const updatedGame = await leavePendingGame(meta.game.id, userId);
     this.store.detach(socketId);
 
@@ -401,6 +426,17 @@ export class RoomService {
 
   private async cleanup(): Promise<void> {
     const now = new Date();
+
+    const expiringRoomCodes: string[] = [];
+    for (const [roomCode, meta] of this.store.entries()) {
+      if (meta.game.status === 'PENDING' && meta.game.expiresAt && meta.game.expiresAt <= now) {
+        expiringRoomCodes.push(roomCode);
+      }
+    }
+    for (const roomCode of expiringRoomCodes) {
+      await this.notifyBeforePendingRoomClose(roomCode);
+    }
+
     await cleanupExpiredRooms(now);
 
     for (const [roomCode, meta] of this.store.entries()) {
@@ -421,6 +457,7 @@ export class RoomService {
     }
 
     if (meta.game.status === 'PENDING' && meta.game.expiresAt && meta.game.expiresAt.getTime() <= Date.now()) {
+      await this.notifyBeforePendingRoomClose(normalizedCode);
       await cleanupExpiredRooms(new Date());
       this.removeRoom(normalizedCode);
       throw new ApiError('Room has expired', 410);

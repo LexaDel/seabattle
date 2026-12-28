@@ -31,6 +31,10 @@ function createMockDb() {
       upsert: vi.fn(),
       deleteMany: vi.fn(),
     },
+    battleInvite: {
+      findMany: vi.fn(),
+      updateMany: vi.fn(),
+    },
     user: {
       update: vi.fn(),
     },
@@ -46,6 +50,8 @@ function createMockDb() {
   db.friendship.findUnique.mockResolvedValue(null);
   db.friendship.findMany.mockResolvedValue([]);
   db.friendship.deleteMany.mockResolvedValue({ count: 0 });
+  db.battleInvite.findMany.mockResolvedValue([]);
+  db.battleInvite.updateMany.mockResolvedValue({ count: 0 });
   db.user.update.mockResolvedValue({ presenceMode: 'AUTO' });
   db.$transaction.mockImplementation(async (cb: (tx: unknown) => unknown) => cb(db));
 

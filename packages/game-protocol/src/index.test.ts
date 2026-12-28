@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  battleInviteEventPayloadSchema,
   ERROR_CODES,
   errorCodeSchema,
   extractErrorCode,
   FRIENDS_EVENTS,
+  friendsFriendRemovedPayloadSchema,
   friendsPresenceUpdatedSchema,
   GAME_EVENTS,
+  INVITE_EVENTS,
+  parseInviteIdPayload,
+  parseInviteSendPayload,
   isErrorCode,
   parsePlacementPayload,
   parseReadyPayload,
@@ -38,6 +43,58 @@ describe('game protocol', () => {
     expect(friendsPresenceUpdatedSchema.safeParse({ userId: 'user-1', online: true, email: 'a@b.c' }).success).toBe(
       false,
     );
+  });
+
+  it('validates invite and friend push payloads and exposes stable invite error codes and events', () => {
+    expect(INVITE_EVENTS.SEND).toBe('invite:send');
+    expect(INVITE_EVENTS.ACCEPT).toBe('invite:accept');
+    expect(INVITE_EVENTS.UPDATED).toBe('invite:updated');
+    expect(FRIENDS_EVENTS.REQUEST_NEW).toBe('friends:request:new');
+    expect(FRIENDS_EVENTS.FRIEND_REMOVED).toBe('friends:friend:removed');
+
+    expect(parseInviteSendPayload({ roomCode: 'abc23456', inviteeId: ' u-1 ' })).toEqual({
+      roomCode: 'ABC23456',
+      inviteeId: 'u-1',
+    });
+    expect(parseInviteIdPayload({ inviteId: ' inv-1 ' })).toEqual({ inviteId: 'inv-1' });
+
+    for (const bad of [
+      { roomCode: 'abc', inviteeId: 'u-1' },
+      { roomCode: 'ABC23456', inviteeId: '' },
+    ]) {
+      try {
+        parseInviteSendPayload(bad);
+        throw new Error('should reject');
+      } catch (error) {
+        expect((error as Error & { code?: string }).code).toBe(ERROR_CODES.VALIDATION_ERROR);
+      }
+    }
+    expect(() => parseInviteIdPayload({})).toThrow();
+
+    const view = {
+      id: 'i-1',
+      roomCode: 'ABC23456',
+      initiator: { userId: 'u-1', displayName: 'A' },
+      invitee: { userId: 'u-2', displayName: 'B' },
+      status: 'PENDING',
+      createdAt: '2026-12-28T12:00:00.000Z',
+      expiresAt: '2026-12-28T12:01:00.000Z',
+      respondedAt: null,
+      version: 0,
+    };
+    expect(battleInviteEventPayloadSchema.safeParse({ invite: view }).success).toBe(true);
+    expect(battleInviteEventPayloadSchema.safeParse({ invite: { ...view, status: 'BAD' } }).success).toBe(false);
+    expect(friendsFriendRemovedPayloadSchema.safeParse({ friendId: 'u-1' }).success).toBe(true);
+
+    for (const code of [
+      'NOT_FRIENDS',
+      'FRIEND_OFFLINE',
+      'INVITE_EXPIRED',
+      'INVITE_NOT_PENDING',
+      'INVITE_ROOM_UNAVAILABLE',
+    ]) {
+      expect(isErrorCode(code)).toBe(true);
+    }
   });
 
   it('exposes stable error codes and validates unknown values', () => {

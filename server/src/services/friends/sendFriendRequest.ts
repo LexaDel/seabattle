@@ -1,6 +1,7 @@
 import { ERROR_CODES } from '@seabattle/game-protocol';
 
 import type { PrismaClient } from '../../generated/prisma/client.js';
+import type { FriendsRealtimeNotifier } from './friendsNotifier.js';
 import type { SendFriendRequestOutcome } from './model.js';
 
 import { prisma as defaultPrisma } from '../../prisma.js';
@@ -13,6 +14,7 @@ export async function sendFriendRequest(
   userId: string,
   displayNameInput: string,
   client: PrismaClient = defaultPrisma,
+  notifier?: FriendsRealtimeNotifier,
 ): Promise<SendFriendRequestOutcome> {
   const displayName = displayNameInput.trim();
 
@@ -33,7 +35,7 @@ export async function sendFriendRequest(
     throw new ApiError('You cannot send a friend request to yourself', 409, ERROR_CODES.FRIEND_SELF_REQUEST);
   }
 
-  return client.$transaction(async (tx) => {
+  const outcome = await client.$transaction(async (tx) => {
     const lockedIds = await lockUserPairInOrder(tx, userId, targetId);
 
     if (!lockedIds.has(targetId)) {
@@ -118,4 +120,14 @@ export async function sendFriendRequest(
 
     return { request: toFriendRequestView(created), created: true, autoAccepted: false };
   });
+
+  if (notifier) {
+    if (outcome.created) {
+      notifier.requestNew(outcome.request);
+    } else if (outcome.autoAccepted) {
+      notifier.requestUpdated(outcome.request);
+    }
+  }
+
+  return outcome;
 }

@@ -30,6 +30,8 @@ model User {
   receivedFriendRequests FriendRequest[]    @relation("FriendRequestReceiver")
   friendshipsAsLow       Friendship[]       @relation("FriendshipLowUser")
   friendshipsAsHigh      Friendship[]       @relation("FriendshipHighUser")
+  sentBattleInvites      BattleInvite[]     @relation("BattleInviteInitiator")
+  receivedBattleInvites  BattleInvite[]     @relation("BattleInviteInvitee")
 
   @@map("users")
 }
@@ -148,10 +150,11 @@ model Game {
   finishedAt DateTime?  @map("finished_at")
   expiresAt  DateTime?  @map("expires_at")
 
-  player1 User   @relation("Player1", fields: [player1Id], references: [id], onDelete: Cascade)
-  player2 User?  @relation("Player2", fields: [player2Id], references: [id], onDelete: SetNull)
-  winner  User?  @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
-  match   Match?
+  player1       User           @relation("Player1", fields: [player1Id], references: [id], onDelete: Cascade)
+  player2       User?          @relation("Player2", fields: [player2Id], references: [id], onDelete: SetNull)
+  winner        User?          @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
+  match         Match?
+  battleInvites BattleInvite[]
 
   @@index([status, expiresAt])
   @@index([player1Id, status])
@@ -301,6 +304,28 @@ model Friendship {
   @@unique([userLowId, userHighId])
   @@index([userHighId, userLowId])
   @@map("friendships")
+}
+
+model BattleInvite {
+  id          String             @id @default(uuid())
+  initiatorId String             @map("initiator_id")
+  inviteeId   String             @map("invitee_id")
+  gameId      String             @map("game_id")
+  status      BattleInviteStatus @default(PENDING)
+  createdAt   DateTime           @default(now()) @map("created_at")
+  expiresAt   DateTime           @map("expires_at")
+  respondedAt DateTime?          @map("responded_at")
+  version     Int                @default(0)
+
+  initiator User @relation("BattleInviteInitiator", fields: [initiatorId], references: [id], onDelete: Cascade)
+  invitee   User @relation("BattleInviteInvitee", fields: [inviteeId], references: [id], onDelete: Cascade)
+  game      Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@index([inviteeId, status])
+  @@index([initiatorId, status])
+  @@index([expiresAt])
+  @@index([gameId, status])
+  @@map("battle_invites")
 }
 
 model BackfillCheckpoint {

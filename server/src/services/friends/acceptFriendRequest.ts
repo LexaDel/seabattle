@@ -1,19 +1,23 @@
 import { ERROR_CODES } from '@seabattle/game-protocol';
 
 import type { PrismaClient } from '../../generated/prisma/client.js';
-import type { FriendshipView } from './model.js';
+import type { FriendsRealtimeNotifier } from './friendsNotifier.js';
+import type { FriendRequestView, FriendshipView } from './model.js';
 
 import { prisma as defaultPrisma } from '../../prisma.js';
 import { ApiError } from '../../utils/ApiError.js';
-import { normalizeUserPair, toFriendshipViewFromPairRecord } from './friendMappers.js';
-import { friendshipPairSelect } from './friendSelect.js';
+import { normalizeUserPair, toFriendRequestView, toFriendshipViewFromPairRecord } from './friendMappers.js';
+import { friendRequestSelect, friendshipPairSelect } from './friendSelect.js';
 
 export async function acceptFriendRequest(
   userId: string,
   requestId: string,
   client: PrismaClient = defaultPrisma,
+  notifier?: FriendsRealtimeNotifier,
 ): Promise<{ friendship: FriendshipView }> {
-  return client.$transaction(async (tx) => {
+  let notifyRequest: FriendRequestView | null = null;
+
+  const result = await client.$transaction(async (tx): Promise<{ friendship: FriendshipView }> => {
     const existing = await tx.friendRequest.findFirst({
       where: { id: requestId, receiverId: userId },
       select: { id: true, status: true, senderId: true },
@@ -39,6 +43,14 @@ export async function acceptFriendRequest(
           update: {},
           select: friendshipPairSelect,
         });
+
+        if (notifier) {
+          const row = await tx.friendRequest.findUniqueOrThrow({
+            where: { id: requestId },
+            select: friendRequestSelect,
+          });
+          notifyRequest = toFriendRequestView(row);
+        }
 
         return { friendship: toFriendshipViewFromPairRecord(friendship, userId) };
       }
@@ -70,4 +82,10 @@ export async function acceptFriendRequest(
 
     return { friendship: toFriendshipViewFromPairRecord(friendship, userId) };
   });
+
+  if (notifier && notifyRequest) {
+    notifier.requestUpdated(notifyRequest);
+  }
+
+  return result;
 }

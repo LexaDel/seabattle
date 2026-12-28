@@ -1,8 +1,9 @@
 import type { Server as IoServer } from 'socket.io';
 
-import { ERROR_CODES, GAME_EVENTS, ROOM_EVENTS, userRoom } from '@seabattle/game-protocol';
+import { ERROR_CODES, GAME_EVENTS, INVITE_EVENTS, ROOM_EVENTS, userRoom } from '@seabattle/game-protocol';
 import jwt from 'jsonwebtoken';
 
+import type { InviteService } from './services/invites/index.js';
 import type { PresenceService } from './services/presence/index.js';
 import type { RoomService } from './services/room/room.service.js';
 
@@ -14,12 +15,14 @@ import {
   getUserPresenceMode,
   isEmailVerified,
 } from './services/user/user.service.js';
+import { registerInviteSocketHandlers } from './socketInvites.js';
 import { registerRoomSocketHandlers } from './socketRooms.js';
 
 export function registerSocketHandlers(
   io: IoServer,
   roomService: RoomService,
   presenceService: PresenceService = defaultPresenceService,
+  inviteService?: InviteService,
 ): void {
   roomService.setGameStateListener((events) => {
     for (const { userId, view } of events) {
@@ -81,6 +84,23 @@ export function registerSocketHandlers(
     }
 
     registerRoomSocketHandlers(io, socket, roomService);
+
+    if (inviteService) {
+      registerInviteSocketHandlers(io, socket, userId, roomService, inviteService);
+      void inviteService
+        .listIncomingPending(userId)
+        .then((invites) => {
+          for (const invite of invites) {
+            socket.emit(INVITE_EVENTS.NEW, { invite });
+          }
+        })
+        .catch((error: unknown) => {
+          logger.error('Failed to deliver pending invites on socket connect', {
+            userId,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+    }
 
     socket.on('disconnect', (reason) => {
       presenceService.disconnect(userId, socket.id);

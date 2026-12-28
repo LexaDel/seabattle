@@ -2,6 +2,14 @@ import { ERROR_CODES } from '@seabattle/game-protocol';
 import { io as ClientIo } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+vi.mock('./prisma.js', () => ({
+  prisma: {
+    battleInvite: {
+      findMany: vi.fn().mockResolvedValue([]),
+    },
+  },
+}));
+
 vi.mock('./config/env.js', () => ({
   env: {
     NODE_ENV: 'test',

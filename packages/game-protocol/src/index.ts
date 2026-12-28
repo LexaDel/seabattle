@@ -20,7 +20,19 @@ export const GAME_EVENTS = {
 } as const;
 
 export const FRIENDS_EVENTS = {
+  REQUEST_NEW: 'friends:request:new',
+  REQUEST_UPDATED: 'friends:request:updated',
+  FRIEND_REMOVED: 'friends:friend:removed',
   PRESENCE_UPDATED: 'friends:presence:updated',
+} as const;
+
+export const INVITE_EVENTS = {
+  SEND: 'invite:send',
+  ACCEPT: 'invite:accept',
+  DECLINE: 'invite:decline',
+  CANCEL: 'invite:cancel',
+  NEW: 'invite:new',
+  UPDATED: 'invite:updated',
 } as const;
 
 export const ERROR_CODES = {
@@ -39,6 +51,11 @@ export const ERROR_CODES = {
   FRIEND_SELF_REQUEST: 'FRIEND_SELF_REQUEST',
   ALREADY_FRIENDS: 'ALREADY_FRIENDS',
   FRIEND_REQUEST_PROCESSED: 'FRIEND_REQUEST_PROCESSED',
+  NOT_FRIENDS: 'NOT_FRIENDS',
+  FRIEND_OFFLINE: 'FRIEND_OFFLINE',
+  INVITE_EXPIRED: 'INVITE_EXPIRED',
+  INVITE_NOT_PENDING: 'INVITE_NOT_PENDING',
+  INVITE_ROOM_UNAVAILABLE: 'INVITE_ROOM_UNAVAILABLE',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;
 
@@ -275,6 +292,72 @@ export const friendsPresenceUpdatedSchema = z
   })
   .strict();
 
+export const inviteSendPayloadSchema = z
+  .object({
+    roomCode: roomCodeSchema,
+    inviteeId: z.string().trim().min(1).max(128),
+  })
+  .strict();
+
+export const inviteIdPayloadSchema = z
+  .object({
+    inviteId: z.string().trim().min(1).max(128),
+  })
+  .strict();
+
+export const battleInviteStatusSchema = z.enum(['PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED', 'EXPIRED']);
+
+export const battleInviteUserRefSchema = z
+  .object({
+    userId: z.string().min(1),
+    displayName: z.string().min(1),
+  })
+  .strict();
+
+export const battleInviteViewSchema = z
+  .object({
+    id: z.string().min(1),
+    roomCode: z.string().min(1),
+    initiator: battleInviteUserRefSchema,
+    invitee: battleInviteUserRefSchema,
+    status: battleInviteStatusSchema,
+    createdAt: z.iso.datetime(),
+    expiresAt: z.iso.datetime(),
+    respondedAt: z.iso.datetime().nullable(),
+    version: z.number().int().nonnegative(),
+  })
+  .strict();
+
+export const battleInviteEventPayloadSchema = z
+  .object({
+    invite: battleInviteViewSchema,
+  })
+  .strict();
+
+export const friendRequestViewPayloadSchema = z
+  .object({
+    id: z.string().min(1),
+    sender: battleInviteUserRefSchema,
+    receiver: battleInviteUserRefSchema,
+    status: z.enum(['PENDING', 'ACCEPTED', 'DECLINED', 'CANCELLED']),
+    createdAt: z.iso.datetime(),
+    updatedAt: z.iso.datetime(),
+    respondedAt: z.iso.datetime().nullable(),
+  })
+  .strict();
+
+export const friendRequestEventPayloadSchema = z
+  .object({
+    request: friendRequestViewPayloadSchema,
+  })
+  .strict();
+
+export const friendsFriendRemovedPayloadSchema = z
+  .object({
+    friendId: z.string().min(1),
+  })
+  .strict();
+
 export type RoomCode = z.infer<typeof roomCodeSchema>;
 export type RoomCodePayload = z.infer<typeof roomCodePayloadSchema>;
 export type ReadyPayload = z.infer<typeof readyPayloadSchema>;
@@ -283,6 +366,13 @@ export type PlacementOrientation = z.infer<typeof placementOrientationSchema>;
 export type PlacementShipPayload = z.infer<typeof placementShipSchema>;
 export type PlacementPayload = z.infer<typeof placementPayloadSchema>;
 export type FriendsPresenceUpdatedPayload = z.infer<typeof friendsPresenceUpdatedSchema>;
+export type InviteSendPayload = z.infer<typeof inviteSendPayloadSchema>;
+export type InviteIdPayload = z.infer<typeof inviteIdPayloadSchema>;
+export type BattleInviteStatusView = z.infer<typeof battleInviteStatusSchema>;
+export type BattleInviteView = z.infer<typeof battleInviteViewSchema>;
+export type BattleInviteEventPayload = z.infer<typeof battleInviteEventPayloadSchema>;
+export type FriendRequestEventPayload = z.infer<typeof friendRequestEventPayloadSchema>;
+export type FriendsFriendRemovedPayload = z.infer<typeof friendsFriendRemovedPayloadSchema>;
 
 export function parseRoomCodePayload(payload: unknown): RoomCodePayload {
   return parsePayload(roomCodePayloadSchema, payload);
@@ -298,6 +388,14 @@ export function parseShotPayload(payload: unknown): ShotPayload {
 
 export function parsePlacementPayload(payload: unknown): PlacementPayload {
   return parsePayload(placementPayloadSchema, payload);
+}
+
+export function parseInviteSendPayload(payload: unknown): InviteSendPayload {
+  return parsePayload(inviteSendPayloadSchema, payload);
+}
+
+export function parseInviteIdPayload(payload: unknown): InviteIdPayload {
+  return parsePayload(inviteIdPayloadSchema, payload);
 }
 
 export { toPlacementPayload } from './toPlacementPayload';

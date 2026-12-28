@@ -14,6 +14,8 @@ import { authRoutes } from './routes/auth/index.js';
 import { friendRoutes } from './routes/friends/index.js';
 import { matchRoutes } from './routes/match/index.js';
 import { ratingRoutes } from './routes/rating/index.js';
+import { createFriendsRealtimeNotifier } from './services/friends/index.js';
+import { InviteService } from './services/invites/index.js';
 import { PresenceService } from './services/presence/index.js';
 import { RoomService } from './services/room/room.service.js';
 import { registerShutdownHandlers } from './shutdown.js';
@@ -63,16 +65,32 @@ export function createServerInstance(): Server {
   const roomService = new RoomService();
   roomService.startCleanup();
 
+  const emitToUser = (targetUserId: string, event: string, payload: unknown) => {
+    io.to(userRoom(targetUserId)).emit(event, payload);
+  };
+
   const presenceService = new PresenceService({
     gracePeriodMs: env.PRESENCE_GRACE_PERIOD_MS,
-    emitToUser: (targetUserId, event, payload) => {
-      io.to(userRoom(targetUserId)).emit(event, payload);
-    },
+    emitToUser,
   });
-  app.set('presenceService', presenceService);
+  const inviteService = new InviteService({
+    presenceService,
+    emitToUser,
+    ttlMs: env.BATTLE_INVITE_TTL_MS,
+  });
+  const friendsNotifier = createFriendsRealtimeNotifier(emitToUser);
 
-  registerSocketHandlers(io, roomService, presenceService);
+  app.set('presenceService', presenceService);
+  app.set('inviteService', inviteService);
+  app.set('friendsRealtimeNotifier', friendsNotifier);
+
+  roomService.setBeforePendingRoomCloseListener(async (roomCode) => {
+    await inviteService.cancelPendingForRoom(roomCode);
+  });
+
+  registerSocketHandlers(io, roomService, presenceService, inviteService);
   registerShutdownHandlers(httpServer, io);
+  void inviteService.start();
 
   return {
     app,
@@ -95,6 +113,7 @@ export function createServerInstance(): Server {
       new Promise((resolve, reject) => {
         roomService.stopCleanup();
         presenceService.stop();
+        inviteService.stop();
         io.disconnectSockets(true);
         io.close();
         httpServer.close((error) => {

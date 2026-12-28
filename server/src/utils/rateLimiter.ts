@@ -13,28 +13,36 @@ export interface RateLimiterOptions {
   keyGenerator?: (req: Request) => string;
 }
 
-export function createRateLimiter(options: RateLimiterOptions) {
+// Shared fixed-window check usable outside Express (e.g. Socket.IO handlers by userId).
+export function createRateLimitCheck(options: { windowMs: number; max: number }): (key: string) => boolean {
   const store = new Map<string, RateLimitEntry>();
 
-  return function rateLimiter(req: Request, _res: Response, next: NextFunction): void {
-    const key = options.keyGenerator?.(req) ?? getClientIp(req);
+  return function checkRateLimit(key: string): boolean {
     const now = Date.now();
     const entry = store.get(key);
 
     if (!entry || entry.resetAt <= now) {
       store.set(key, { count: 1, resetAt: now + options.windowMs });
+      return true;
+    }
+
+    entry.count += 1;
+    return entry.count <= options.max;
+  };
+}
+
+export function createRateLimiter(options: RateLimiterOptions) {
+  const checkRateLimit = createRateLimitCheck(options);
+
+  return function rateLimiter(req: Request, _res: Response, next: NextFunction): void {
+    const key = options.keyGenerator?.(req) ?? getClientIp(req);
+
+    if (checkRateLimit(key)) {
       next();
       return;
     }
 
-    entry.count += 1;
-
-    if (entry.count > options.max) {
-      next(new ApiError('Too many requests', 429));
-      return;
-    }
-
-    next();
+    next(new ApiError('Too many requests', 429));
   };
 }
 
