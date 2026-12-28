@@ -1,16 +1,24 @@
+import type { PreparedPlacement } from '@seabattle/game-core';
+
 import { PrismaPg } from '@prisma/adapter-pg';
+import { createField, createShips, listOfShip, ORIENTATION, placeShip, SIZE_FIELD } from '@seabattle/game-core';
 import {
   battleInviteEventPayloadSchema,
   type BattleInviteView,
   ERROR_CODES,
   FRIENDS_EVENTS,
+  friendsPresenceUpdatedSchema,
+  GAME_EVENTS,
   friendRequestEventPayloadSchema,
   type FriendRequestEventPayload,
   friendsFriendRemovedPayloadSchema,
   INVITE_EVENTS,
+  type PlayerGameView,
   type RoomView,
   ROOM_EVENTS,
+  type ShotResult,
   type SocketAck,
+  toPlacementPayload,
 } from '@seabattle/game-protocol';
 import jwt from 'jsonwebtoken';
 import { Pool } from 'pg';
@@ -45,6 +53,7 @@ import { finishGame, surrenderGame } from './services/game/game.service.js';
 import { InviteService } from './services/invites/index.js';
 import { PresenceService } from './services/presence/index.js';
 import { getRatingLeaderboard } from './services/rating/getRatingLeaderboard.js';
+import { calculateRatingDeltas } from './services/rating/rating.js';
 
 function signSocketToken(userId: string): string {
   return jwt.sign({ userId }, env.JWT_ACCESS_SECRET, { expiresIn: '5m' });
@@ -447,6 +456,211 @@ async function createUser(suffix: string, counters: { wins?: number; losses?: nu
       losses: counters.losses ?? 0,
     },
   });
+}
+
+interface ApiEnvelope<T> {
+  success: boolean;
+  data?: T;
+  status?: number;
+  code?: string;
+  message?: string;
+}
+
+interface Stage5DataAvailability {
+  shots: boolean;
+  shipStats: boolean;
+  boards: boolean;
+  rating: boolean;
+}
+
+interface Stage5RatingTriple {
+  before: number;
+  after: number;
+  delta: number;
+}
+
+interface Stage5MatchSummary {
+  id: string;
+  status: 'FINISHED' | 'FORFEITED';
+  result: 'win' | 'loss';
+  opponent: { userId: string; displayName: string };
+  finishedAt: string;
+  startedAt: string | null;
+  durationSec: number | null;
+  shots: number | null;
+  hits: number | null;
+  misses: number | null;
+  accuracy: number | null;
+  rating: Stage5RatingTriple | null;
+  dataAvailability: Stage5DataAvailability;
+}
+
+interface Stage5BoardView {
+  version: 1;
+  fieldSize: number;
+  cells: Array<{ x: number; y: number; state: 'empty' | 'miss' | 'hit' | 'sunk'; shipId: number | null }>;
+  ships: Array<{ id: number; size: number; sunk: boolean; cells: Array<{ x: number; y: number }> }>;
+}
+
+interface Stage5ParticipantBlock {
+  userId: string;
+  displayName: string;
+  result: 'win' | 'loss';
+  shots: number | null;
+  hits: number | null;
+  misses: number | null;
+  accuracy: number | null;
+  rating: Stage5RatingTriple | null;
+  shipStats: Record<'1' | '2' | '3' | '4', number> | null;
+  dataAvailability: Stage5DataAvailability;
+}
+
+interface Stage5MatchDetail extends Omit<Stage5MatchSummary, 'opponent'> {
+  you: Stage5ParticipantBlock;
+  opponent: Stage5ParticipantBlock;
+  boards: { own: Stage5BoardView | null; opponent: Stage5BoardView | null };
+}
+
+interface Stage5MatchHistory {
+  items: Stage5MatchSummary[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
+interface Stage5RatingList {
+  items: Array<{
+    rank: number;
+    userId: string;
+    displayName: string;
+    rating: number;
+    wins: number;
+    losses: number;
+    matchesPlayed: number;
+  }>;
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+  me: {
+    ranked: boolean;
+    rank: number | null;
+    rating: number | null;
+    wins: number;
+    losses: number;
+    matchesPlayed: number;
+  };
+}
+
+interface Stage5ExtendedStats {
+  matches: number;
+  wins: number;
+  losses: number;
+  winRate: number | null;
+  avgAccuracy: number | null;
+  currentStreak: { result: 'win' | 'loss'; length: number } | null;
+  bestStreak: { result: 'win' | 'loss'; length: number } | null;
+  matchesByDay: Array<{ date: string; count: number }>;
+  shipsSunk: Record<'1' | '2' | '3' | '4', number> | null;
+  previousPeriod: null;
+}
+
+interface Stage5FriendRequest {
+  id: string;
+  sender: { userId: string; displayName: string };
+  receiver: { userId: string; displayName: string };
+  status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
+  createdAt: string;
+  updatedAt: string;
+  respondedAt: string | null;
+}
+
+interface Stage5FriendsOverview {
+  friends: Array<{ userId: string; displayName: string; online: boolean }>;
+  incoming: Stage5FriendRequest[];
+  outgoing: Stage5FriendRequest[];
+}
+
+const STAGE5_PLACEMENT_SEED: ReadonlyArray<readonly [number, number, number, number, ORIENTATION]> = [
+  [9, 4, 0, 0, ORIENTATION.HORIZONTAL],
+  [8, 3, 5, 0, ORIENTATION.VERTICAL],
+  [7, 3, 0, 2, ORIENTATION.HORIZONTAL],
+  [6, 2, 0, 4, ORIENTATION.VERTICAL],
+  [5, 2, 7, 2, ORIENTATION.HORIZONTAL],
+  [4, 2, 7, 0, ORIENTATION.HORIZONTAL],
+  [0, 1, 0, 7, ORIENTATION.HORIZONTAL],
+  [1, 1, 2, 7, ORIENTATION.HORIZONTAL],
+  [2, 1, 4, 7, ORIENTATION.HORIZONTAL],
+  [3, 1, 6, 7, ORIENTATION.HORIZONTAL],
+];
+
+function makeStage5PreparedPlacement(): PreparedPlacement {
+  const field = createField(SIZE_FIELD);
+  const ships = createShips(listOfShip);
+
+  for (const [id, size, x, y, orientation] of STAGE5_PLACEMENT_SEED) {
+    if (!placeShip(field, id, size, { x, y, orientation })) {
+      throw new Error(`Stage5 placement seed ship ${id} failed to place`);
+    }
+  }
+
+  return { field, ships };
+}
+
+function getStage5TargetCoordinates() {
+  const { field } = makeStage5PreparedPlacement();
+  const allCells = field.flatMap((row) => row.cells.map((cell) => ({ x: cell.x, y: cell.y, ship: cell.ship })));
+  const shipCells = allCells
+    .filter((cell) => cell.ship >= 0)
+    .map(({ x, y }) => ({ x, y }))
+    .toSorted((left, right) => (left.x !== right.x ? left.x - right.x : left.y - right.y));
+
+  if (shipCells.length !== 20) {
+    throw new Error(`Expected 20 ship cells in fixture, got ${shipCells.length}`);
+  }
+
+  const isFarFromAnyShip = (point: { x: number; y: number }) =>
+    allCells
+      .filter((cell) => cell.ship >= 0)
+      .every((cell) => Math.max(Math.abs(point.x - cell.x), Math.abs(point.y - cell.y)) >= 2);
+
+  const safeMissCells: Array<{ x: number; y: number }> = [];
+  for (let x = 0; x < SIZE_FIELD; x += 1) {
+    for (let y = 0; y < SIZE_FIELD; y += 1) {
+      const candidate = { x, y };
+      if (isFarFromAnyShip(candidate) && !safeMissCells.some((c) => c.x === x && c.y === y)) {
+        safeMissCells.push(candidate);
+      }
+    }
+  }
+
+  if (safeMissCells.length < 6) {
+    throw new Error(`Expected at least 6 safe open-water cells, got ${safeMissCells.length}`);
+  }
+
+  const size1ShipCell = shipCells.find((cell) => cell.x === 0 && cell.y === 7);
+  if (!size1ShipCell) {
+    throw new Error('Expected size-1 ship cell (0, 7) in fixture');
+  }
+
+  return { allShipCells: shipCells, safeMissCells, size1ShipCell };
+}
+
+function trackGameStates(socket: ClientSocket): PlayerGameView[] {
+  const list: PlayerGameView[] = [];
+  socket.on(GAME_EVENTS.STATE, (view: PlayerGameView) => list.push(view));
+  return list;
+}
+
+function expectNoPrivateFriendFields(value: unknown, path = 'payload'): void {
+  const forbidden = new Set(['email', 'emailVerified', 'passwordHash', 'password_hash', 'presenceMode']);
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => expectNoPrivateFriendFields(item, `${path}[${index}]`));
+    return;
+  }
+  if (typeof value === 'object' && value !== null) {
+    for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
+      if (forbidden.has(key)) {
+        throw new Error(`Forbidden private field ${path}.${key}`);
+      }
+      expectNoPrivateFriendFields(child, `${path}.${key}`);
+    }
+  }
 }
 
 describe('prisma', { timeout: 30_000 }, () => {
@@ -2606,6 +2820,790 @@ describe('prisma', { timeout: 30_000 }, () => {
         expect(remR).toEqual([{ friendId: senderU.id }]);
       });
       expect(outAll).toHaveLength(0);
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('runs full two-user journey: live match finish -> history/rating/stats -> friendship/presence/invite -> forfeit match -> unfriend without data loss', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 10_000, BATTLE_INVITE_TTL_MS: 60_000 });
+
+    const userA = await prisma.user.create({
+      data: {
+        email: 'journey-alice@example.com',
+        passwordHash: 'hash',
+        displayName: 'Stage5Alice',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    const userB = await prisma.user.create({
+      data: {
+        email: 'journey-bob@example.com',
+        passwordHash: 'hash',
+        displayName: 'Stage5Bob',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    const userC = await prisma.user.create({
+      data: {
+        email: 'journey-outsider@example.com',
+        passwordHash: 'hash',
+        displayName: 'Stage5Outsider',
+        emailVerifiedAt: new Date(),
+      },
+    });
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const openTracked = async (uid: string) => {
+      const client = await openAuthedSocket(port, uid);
+      clients.push(client);
+      return client;
+    };
+
+    const apiOk = async <T>(
+      method: string,
+      path: string,
+      userId: string,
+      body?: unknown,
+      expectedStatus = 200,
+    ): Promise<T> => {
+      const headers: Record<string, string> = { Authorization: `Bearer ${signSocketToken(userId)}` };
+      if (body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1${path}`, {
+        method,
+        headers,
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+      expect(res.headers.get('cache-control')).toContain('no-store');
+      expect(res.status).toBe(expectedStatus);
+      if (res.status === 204) {
+        return undefined as T;
+      }
+      const json = (await res.json()) as ApiEnvelope<T>;
+      expect(json.success).toBe(true);
+      return json.data as T;
+    };
+
+    const apiRaw = async (method: string, path: string, userId?: string, body?: unknown) => {
+      const headers: Record<string, string> = {};
+      if (userId !== undefined) {
+        headers.Authorization = `Bearer ${signSocketToken(userId)}`;
+      }
+      if (body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+      }
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1${path}`, {
+        method,
+        headers,
+        ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+      });
+      const text = await res.text();
+      const json = (text.length > 0 ? JSON.parse(text) : null) as ApiEnvelope<unknown> | null;
+      return { status: res.status, json, text };
+    };
+
+    const expectApiError = async (
+      method: string,
+      path: string,
+      userId: string | undefined,
+      expectedStatus: number,
+      expectedCode: string,
+      body?: unknown,
+    ) => {
+      const raw = await apiRaw(method, path, userId, body);
+      expect(raw.status).toBe(expectedStatus);
+      expect(raw.json?.success).toBe(false);
+      expect(raw.json?.code).toBe(expectedCode);
+      return raw.json ?? { code: '', message: '' };
+    };
+
+    const targets = getStage5TargetCoordinates();
+
+    try {
+      // ── Шаг 0: пустое стартовое состояние API и отсутствие фиктивного рейтинга/нулевых процентов ──
+      const emptyFriendsA = await apiOk<Stage5FriendsOverview>('GET', '/friends', userA.id);
+      expect(emptyFriendsA).toEqual({ friends: [], incoming: [], outgoing: [] });
+
+      const emptyHistoryA = await apiOk<Stage5MatchHistory>('GET', '/matches?page=1&limit=10', userA.id);
+      expect(emptyHistoryA).toEqual({ items: [], pagination: { page: 1, limit: 10, total: 0, totalPages: 0 } });
+
+      const emptyRatingC = await apiOk<Stage5RatingList>('GET', '/rating', userC.id);
+      expect(emptyRatingC.items).toEqual([]);
+      expect(emptyRatingC.me).toEqual({
+        ranked: false,
+        rank: null,
+        rating: null,
+        wins: 0,
+        losses: 0,
+        matchesPlayed: 0,
+      });
+
+      const emptyStatsA = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userA.id);
+      expect(emptyStatsA).toEqual({
+        matches: 0,
+        wins: 0,
+        losses: 0,
+        winRate: null,
+        avgAccuracy: null,
+        currentStreak: null,
+        bestStreak: null,
+        matchesByDay: [],
+        shipsSunk: null,
+        previousPeriod: null,
+      });
+
+      const unverified = await prisma.user.create({
+        data: { email: 'unverified@example.com', passwordHash: 'hash', displayName: 'NotVerified' },
+      });
+      await expectApiError('GET', '/friends', unverified.id, 403, 'EMAIL_NOT_VERIFIED');
+      await expectApiError('GET', '/matches', unverified.id, 403, 'EMAIL_NOT_VERIFIED');
+      await expectApiError('GET', '/rating', undefined, 401, 'UNAUTHORIZED');
+
+      // Не-друг C подключается один раз на весь сценарий и слушает все friends/invite push: он не должен получить ничего.
+      const clientC = await openTracked(userC.id);
+      const outsiderPush: unknown[] = [];
+      for (const event of [
+        FRIENDS_EVENTS.REQUEST_NEW,
+        FRIENDS_EVENTS.REQUEST_UPDATED,
+        FRIENDS_EVENTS.FRIEND_REMOVED,
+        FRIENDS_EVENTS.PRESENCE_UPDATED,
+        INVITE_EVENTS.NEW,
+        INVITE_EVENTS.UPDATED,
+      ]) {
+        clientC.on(event, (payload: unknown) => outsiderPush.push({ event, payload }));
+      }
+
+      // ── Шаг 1: первый матч между не-друзьями по room:join, победа A выстрелами (20 попаданий, 2 промаха) ──
+      const clientA1 = await openTracked(userA.id);
+      const clientB1 = await openTracked(userB.id);
+      const gameEventsA1 = trackGameStates(clientA1);
+      const gameEventsB1 = trackGameStates(clientB1);
+
+      const room1 = unwrapSocketOk(await emitSocketAck<RoomView>(clientA1, ROOM_EVENTS.CREATE, {}));
+      const roomCode1 = room1.roomCode;
+      const joined1 = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB1, ROOM_EVENTS.JOIN, { roomCode: roomCode1 }),
+      );
+      expect(joined1.players.map((p) => p.id)).toEqual(expect.arrayContaining([userA.id, userB.id]));
+
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientA1, ROOM_EVENTS.READY, { roomCode: roomCode1, ready: true }));
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientB1, ROOM_EVENTS.READY, { roomCode: roomCode1, ready: true }));
+      const started1 = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientA1, ROOM_EVENTS.START, { roomCode: roomCode1 }),
+      );
+      expect(started1.placement).not.toBeNull();
+
+      unwrapSocketOk(
+        await emitSocketAck<RoomView>(
+          clientA1,
+          ROOM_EVENTS.PLACEMENT,
+          toPlacementPayload(roomCode1, makeStage5PreparedPlacement()),
+        ),
+      );
+      const placed1 = unwrapSocketOk(
+        await emitSocketAck<RoomView>(
+          clientB1,
+          ROOM_EVENTS.PLACEMENT,
+          toPlacementPayload(roomCode1, makeStage5PreparedPlacement()),
+        ),
+      );
+      expect(placed1.status).toBe('IN_PROGRESS');
+      expect(placed1.game?.currentTurnUserId).toBe(userA.id);
+
+      let turnUserId: string | null = placed1.game?.currentTurnUserId ?? null;
+      let winnerId1: string | null = null;
+      let aMisses1 = 0;
+      let bMisses1 = 0;
+      const aShipTargetsLeft = [...targets.allShipCells];
+
+      for (let step = 0; step < 80 && winnerId1 === null; step += 1) {
+        if (turnUserId === userA.id) {
+          let coord: { x: number; y: number };
+          if (aMisses1 < 2) {
+            coord = targets.safeMissCells[aMisses1]!;
+            aMisses1 += 1;
+          } else {
+            const next = aShipTargetsLeft.shift();
+            if (!next) throw new Error('Ran out of ship target cells before victory');
+            coord = next;
+          }
+          const shot = unwrapSocketOk(
+            await emitSocketAck<ShotResult>(clientA1, GAME_EVENTS.SHOT, {
+              roomCode: roomCode1,
+              x: coord.x,
+              y: coord.y,
+            }),
+          );
+          turnUserId = shot.view.game.currentTurnUserId;
+          winnerId1 = shot.view.game.winnerId;
+        } else if (turnUserId === userB.id) {
+          const coord = targets.safeMissCells[2 + bMisses1]!;
+          bMisses1 += 1;
+          const shot = unwrapSocketOk(
+            await emitSocketAck<ShotResult>(clientB1, GAME_EVENTS.SHOT, {
+              roomCode: roomCode1,
+              x: coord.x,
+              y: coord.y,
+            }),
+          );
+          turnUserId = shot.view.game.currentTurnUserId;
+          winnerId1 = shot.view.game.winnerId;
+        } else {
+          throw new Error(`Unexpected null turn during unfinished battle: ${turnUserId}`);
+        }
+      }
+
+      expect(winnerId1).toBe(userA.id);
+      expect(aMisses1).toBe(2);
+      expect(bMisses1).toBe(2);
+      expect(aShipTargetsLeft).toHaveLength(0);
+      await vi.waitFor(() => {
+        expect(gameEventsA1.some((g) => g.game.status === 'FINISHED' && g.game.winnerId === userA.id)).toBe(true);
+        expect(gameEventsB1.some((g) => g.game.status === 'FINISHED' && g.game.winnerId === userA.id)).toBe(true);
+      });
+
+      // Проверка live-записи в PostgreSQL после матча 1 (без backfill, стартовый рейтинг 1000 -> 1016 / 984).
+      const game1Row = await prisma.game.findUniqueOrThrow({ where: { roomCode: roomCode1 } });
+      const matchRowsAfter1 = await prisma.match.findMany({
+        include: { participants: { include: { shipStats: true, snapshot: true } }, ratingChanges: true },
+      });
+      expect(matchRowsAfter1).toHaveLength(1);
+      const match1Row = matchRowsAfter1[0]!;
+      expect(match1Row.source).toBe('LIVE');
+      expect(match1Row.status).toBe('FINISHED');
+      expect(match1Row.gameId).toBe(game1Row.id);
+      expect(match1Row.id).not.toBe(game1Row.id);
+
+      const part1A = match1Row.participants.find((p) => p.userId === userA.id)!;
+      const part1B = match1Row.participants.find((p) => p.userId === userB.id)!;
+      expect({ shots: part1A.shots, hits: part1A.hits, misses: part1A.misses, result: part1A.result }).toEqual({
+        shots: 22,
+        hits: 20,
+        misses: 2,
+        result: 'WIN',
+      });
+      expect({ shots: part1B.shots, hits: part1B.hits, misses: part1B.misses, result: part1B.result }).toEqual({
+        shots: 2,
+        hits: 0,
+        misses: 2,
+        result: 'LOSS',
+      });
+      expect({ before: part1A.ratingBefore, after: part1A.ratingAfter, delta: part1A.ratingDelta }).toEqual({
+        before: 1000,
+        after: 1016,
+        delta: 16,
+      });
+      expect({ before: part1B.ratingBefore, after: part1B.ratingAfter, delta: part1B.ratingDelta }).toEqual({
+        before: 1000,
+        after: 984,
+        delta: -16,
+      });
+      for (const p of [part1A, part1B]) {
+        expect(p.hasShots && p.hasShipStats && p.hasBoards && p.hasRating && p.ratingEligible).toBe(true);
+      }
+      expect(await prisma.ratingChange.count()).toBe(2);
+      expect(await prisma.ratingState.findUniqueOrThrow({ where: { userId: userA.id } })).toMatchObject({
+        rating: 1016,
+      });
+      expect(await prisma.ratingState.findUniqueOrThrow({ where: { userId: userB.id } })).toMatchObject({
+        rating: 984,
+      });
+      expect(await prisma.user.findUniqueOrThrow({ where: { id: userA.id } })).toMatchObject({ wins: 1, losses: 0 });
+      expect(await prisma.user.findUniqueOrThrow({ where: { id: userB.id } })).toMatchObject({ wins: 0, losses: 1 });
+
+      // ── Шаг 2: HTTP истории, деталей, рейтинга и статистики после матча 1 (реальный JWT) ──
+      const histA1 = await apiOk<Stage5MatchHistory>('GET', '/matches', userA.id);
+      expect(histA1.pagination).toEqual({ page: 1, limit: 20, total: 1, totalPages: 1 });
+      expect(histA1.items[0]).toMatchObject({
+        id: match1Row.id,
+        status: 'FINISHED',
+        result: 'win',
+        opponent: { userId: userB.id, displayName: userB.displayName },
+        shots: 22,
+        hits: 20,
+        misses: 2,
+        rating: { before: 1000, after: 1016, delta: 16 },
+        dataAvailability: { shots: true, shipStats: true, boards: true, rating: true },
+      });
+      expect(histA1.items[0]!.accuracy).toBeCloseTo(20 / 22, 12);
+      expect(histA1.items[0]!.durationSec).not.toBeNull();
+      expectNoPrivateFriendFields(histA1, 'histA1');
+
+      const histB1Loss = await apiOk<Stage5MatchHistory>('GET', '/matches?result=loss', userB.id);
+      expect(histB1Loss.items).toHaveLength(1);
+      expect(histB1Loss.items[0]).toMatchObject({ result: 'loss', accuracy: 0, shots: 2, hits: 0, misses: 2 });
+      const histB1Win = await apiOk<Stage5MatchHistory>('GET', '/matches?result=win', userB.id);
+      expect(histB1Win).toEqual({ items: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 0 } });
+      const histAByOpponent = await apiOk<Stage5MatchHistory>(
+        'GET',
+        `/matches?opponent=${encodeURIComponent('sTaGe5BoB')}`,
+        userA.id,
+      );
+      expect(histAByOpponent.items.map((i) => i.id)).toEqual([match1Row.id]);
+      const histASubstring = await apiOk<Stage5MatchHistory>('GET', '/matches?opponent=Stage5', userA.id);
+      expect(histASubstring.items).toEqual([]);
+      await expectApiError('GET', '/matches?result=WIN', userA.id, 400, 'VALIDATION_ERROR');
+      await expectApiError('GET', '/rating?period=week', userA.id, 400, 'UNSUPPORTED_PERIOD');
+      await expectApiError('GET', '/auth/me/stats/extended?period=month', userA.id, 400, 'UNSUPPORTED_PERIOD');
+
+      const detailA1 = await apiOk<Stage5MatchDetail>('GET', `/matches/${match1Row.id}`, userA.id);
+      expect(detailA1.you).toMatchObject({
+        userId: userA.id,
+        result: 'win',
+        shots: 22,
+        hits: 20,
+        misses: 2,
+        rating: { before: 1000, after: 1016, delta: 16 },
+        shipStats: { '1': 4, '2': 3, '3': 2, '4': 1 },
+      });
+      expect(detailA1.opponent).toMatchObject({
+        userId: userB.id,
+        result: 'loss',
+        shots: 2,
+        hits: 0,
+        accuracy: 0,
+        shipStats: { '1': 0, '2': 0, '3': 0, '4': 0 },
+      });
+      expect(detailA1.boards.own?.cells).toHaveLength(100);
+      expect(detailA1.boards.own?.ships).toHaveLength(10);
+      expect(detailA1.boards.opponent?.ships).toHaveLength(10);
+      expect(detailA1.boards.opponent?.ships.every((s) => s.sunk)).toBe(true);
+      expect(detailA1.boards.opponent?.cells.every((c) => c.state !== 'empty')).toBe(true);
+      expectNoPrivateFriendFields(detailA1, 'detailA1');
+
+      const detailB1 = await apiOk<Stage5MatchDetail>('GET', `/matches/${match1Row.id}`, userB.id);
+      expect(detailB1.result).toBe('loss');
+      expect(detailB1.you.shipStats).toEqual({ '1': 0, '2': 0, '3': 0, '4': 0 });
+
+      // Посторонний C и несуществующий id получают идентичный 404.
+      const foreignDetail = await expectApiError('GET', `/matches/${match1Row.id}`, userC.id, 404, 'NOT_FOUND');
+      const missingDetail = await expectApiError('GET', '/matches/does-not-exist-id', userC.id, 404, 'NOT_FOUND');
+      expect(foreignDetail.message).toBe('Match not found');
+      expect({ status: foreignDetail.status, code: foreignDetail.code, message: foreignDetail.message }).toEqual({
+        status: missingDetail.status,
+        code: missingDetail.code,
+        message: missingDetail.message,
+      });
+
+      const board1A = await apiOk<Stage5RatingList>('GET', '/rating', userA.id);
+      expect(board1A.items.map((r) => [r.rank, r.userId, r.rating])).toEqual([
+        [1, userA.id, 1016],
+        [2, userB.id, 984],
+      ]);
+      expect(board1A.me).toMatchObject({ ranked: true, rank: 1, rating: 1016, wins: 1, losses: 0, matchesPlayed: 1 });
+      const ratingC1 = await apiOk<Stage5RatingList>('GET', '/rating', userC.id);
+      expect(ratingC1.me).toMatchObject({ ranked: false, rank: null, rating: null, wins: 0, losses: 0 });
+
+      const statsA1 = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userA.id);
+      expect(statsA1.matches).toBe(1);
+      expect(statsA1.wins).toBe(1);
+      expect(statsA1.winRate).toBe(1);
+      expect(statsA1.avgAccuracy).toBeCloseTo(20 / 22, 12);
+      expect(statsA1.currentStreak).toEqual({ result: 'win', length: 1 });
+      expect(statsA1.bestStreak).toEqual({ result: 'win', length: 1 });
+      expect(statsA1.shipsSunk).toEqual({ '1': 4, '2': 3, '3': 2, '4': 1 });
+      expect(statsA1.matchesByDay).toEqual([{ date: match1Row.finishedAt.toISOString().slice(0, 10), count: 1 }]);
+      expect(statsA1.previousPeriod).toBeNull();
+
+      const statsB1 = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userB.id);
+      expect(statsB1).toMatchObject({
+        matches: 1,
+        wins: 0,
+        losses: 1,
+        winRate: 0,
+        avgAccuracy: 0,
+        currentStreak: { result: 'loss', length: 1 },
+        bestStreak: { result: 'loss', length: 1 },
+        shipsSunk: { '1': 0, '2': 0, '3': 0, '4': 0 },
+      });
+
+      // ── Шаг 3: переход в профиль — старые игровые сокеты закрываются, новые сокеты подключаются (grace/reconnect) ──
+      for (const c of [clientA1, clientB1]) {
+        c.removeAllListeners();
+        c.disconnect();
+      }
+
+      const clientA2 = await openTracked(userA.id);
+      const clientB2 = await openTracked(userB.id);
+      trackGameStates(clientA2);
+      const gameEventsB2 = trackGameStates(clientB2);
+      const roomStatesB2: RoomView[] = [];
+      clientB2.on(ROOM_EVENTS.STATE, (view: RoomView) => roomStatesB2.push(view));
+
+      const presenceA: unknown[] = [];
+      const presenceB: unknown[] = [];
+      clientA2.on(FRIENDS_EVENTS.PRESENCE_UPDATED, (p: unknown) => presenceA.push(p));
+      clientB2.on(FRIENDS_EVENTS.PRESENCE_UPDATED, (p: unknown) => presenceB.push(p));
+
+      // ── Шаг 4: заявка в друзья (по displayName в другом регистре), повторы, права и push ──
+      const reqCreated = await apiOk<{ request: Stage5FriendRequest }>(
+        'POST',
+        '/friends/requests',
+        userA.id,
+        { displayName: '  sTaGe5BoB  ' },
+        201,
+      );
+      const friendRequestId = reqCreated.request.id;
+      expect(reqCreated.request).toMatchObject({
+        status: 'PENDING',
+        sender: { userId: userA.id, displayName: userA.displayName },
+        receiver: { userId: userB.id, displayName: userB.displayName },
+        respondedAt: null,
+      });
+      friendRequestEventPayloadSchema.parse({ request: reqCreated.request });
+      expectNoPrivateFriendFields(reqCreated.request, 'request');
+
+      const reqRepeat = await apiOk<{ request: Stage5FriendRequest }>(
+        'POST',
+        '/friends/requests',
+        userA.id,
+        { displayName: userB.displayName },
+        200,
+      );
+      expect(reqRepeat.request.id).toBe(friendRequestId);
+      await expectApiError('POST', '/friends/requests', userA.id, 409, 'FRIEND_SELF_REQUEST', {
+        displayName: 'stage5alice',
+      });
+      await expectApiError('POST', '/friends/requests', userA.id, 404, 'USER_NOT_FOUND', {
+        displayName: 'NoSuchDisplayName',
+      });
+      await expectApiError('POST', '/friends/requests', userA.id, 400, 'VALIDATION_ERROR', {
+        email: userB.email,
+      });
+
+      const foreignAccept = await expectApiError(
+        'POST',
+        `/friends/requests/${friendRequestId}/accept`,
+        userC.id,
+        404,
+        'NOT_FOUND',
+      );
+      const missingAccept = await expectApiError(
+        'POST',
+        '/friends/requests/nonexistent-req-id/accept',
+        userC.id,
+        404,
+        'NOT_FOUND',
+      );
+      expect(foreignAccept.message).toBe('Friend request not found');
+      expect(foreignAccept.message).toBe(missingAccept.message);
+
+      const accepted = await apiOk<{ friendship: { id: string; userId: string; displayName: string } }>(
+        'POST',
+        `/friends/requests/${friendRequestId}/accept`,
+        userB.id,
+      );
+      expect(accepted.friendship).toMatchObject({ userId: userA.id, displayName: userA.displayName });
+      const repeatedAccept = await apiOk<{ friendship: { id: string } }>(
+        'POST',
+        `/friends/requests/${friendRequestId}/accept`,
+        userB.id,
+      );
+      expect(repeatedAccept.friendship.id).toBe(accepted.friendship.id);
+      await expectApiError(
+        'POST',
+        `/friends/requests/${friendRequestId}/decline`,
+        userB.id,
+        409,
+        'FRIEND_REQUEST_PROCESSED',
+      );
+
+      // ── Шаг 5: presence AUTO/INVISIBLE, видимость online в GET /friends и запрет приглашения INVISIBLE друга ──
+      const overviewAOnline = await apiOk<Stage5FriendsOverview>('GET', '/friends', userA.id);
+      expect(overviewAOnline.friends).toEqual([{ userId: userB.id, displayName: userB.displayName, online: true }]);
+      expect(overviewAOnline.incoming).toEqual([]);
+      expect(overviewAOnline.outgoing).toEqual([]);
+
+      const modeInvisible = await apiOk<{ mode: 'AUTO' | 'INVISIBLE' }>('PATCH', '/friends/presence-mode', userB.id, {
+        mode: 'INVISIBLE',
+      });
+      expect(modeInvisible).toEqual({ mode: 'INVISIBLE' });
+      await vi.waitFor(() => expect(presenceA.length).toBe(1));
+      expect(friendsPresenceUpdatedSchema.parse(presenceA[0])).toEqual({ userId: userB.id, online: false });
+      expect(clientB2.connected).toBe(true);
+      expect(presenceB).toHaveLength(0);
+      const overviewBInvisibleToA = await apiOk<Stage5FriendsOverview>('GET', '/friends', userA.id);
+      expect(overviewBInvisibleToA.friends[0]!.online).toBe(false);
+
+      const room2 = unwrapSocketOk(await emitSocketAck<RoomView>(clientA2, ROOM_EVENTS.CREATE, {}));
+      const roomCode2 = room2.roomCode;
+      const offlineInvite = expectSocketError(
+        await emitSocketAck(clientA2, INVITE_EVENTS.SEND, { roomCode: roomCode2, inviteeId: userB.id }),
+        ERROR_CODES.FRIEND_OFFLINE,
+      );
+      expect(offlineInvite.message).toBe('Friend is offline');
+      expect(await prisma.battleInvite.count()).toBe(0);
+
+      await apiOk<{ mode: 'AUTO' | 'INVISIBLE' }>('PATCH', '/friends/presence-mode', userB.id, { mode: 'AUTO' });
+      await vi.waitFor(() => expect(presenceA.length).toBe(2));
+      expect(friendsPresenceUpdatedSchema.parse(presenceA[1])).toEqual({ userId: userB.id, online: true });
+
+      // ── Шаг 6: приглашение друга, accept через существующий join flow, второй матч с surrender (FORFEITED) ──
+      const inviteNewB: unknown[] = [];
+      const inviteNewA: unknown[] = [];
+      const inviteUpdatedA: BattleInviteView[] = [];
+      const inviteUpdatedB: BattleInviteView[] = [];
+      clientB2.on(INVITE_EVENTS.NEW, (p: unknown) => {
+        battleInviteEventPayloadSchema.parse(p);
+        inviteNewB.push(p);
+      });
+      clientA2.on(INVITE_EVENTS.NEW, (p: unknown) => inviteNewA.push(p));
+      clientA2.on(INVITE_EVENTS.UPDATED, (p: unknown) => {
+        inviteUpdatedA.push(battleInviteEventPayloadSchema.parse(p).invite);
+      });
+      clientB2.on(INVITE_EVENTS.UPDATED, (p: unknown) => {
+        inviteUpdatedB.push(battleInviteEventPayloadSchema.parse(p).invite);
+      });
+
+      const sent2 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA2, INVITE_EVENTS.SEND, {
+          roomCode: roomCode2,
+          inviteeId: userB.id,
+        }),
+      );
+      expect(sent2.invite.roomCode).toBe(roomCode2);
+      await vi.waitFor(() => expect(inviteNewB).toHaveLength(1));
+      expect(inviteNewA).toHaveLength(0);
+      expectNoPrivateFriendFields(inviteNewB[0], 'inviteNewB');
+
+      // Принятие приглашения с сокета clientB2 -> ack RoomView напрямую, socket уже в комнате.
+      const acceptedRoom2 = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB2, INVITE_EVENTS.ACCEPT, { inviteId: sent2.invite.id }),
+      );
+      expect(acceptedRoom2.roomCode).toBe(roomCode2);
+      expect(acceptedRoom2.status).toBe('PENDING');
+      expect(acceptedRoom2.players.map((p) => p.id)).toEqual(expect.arrayContaining([userA.id, userB.id]));
+      await vi.waitFor(() => {
+        expect(inviteUpdatedA.some((i) => i.id === sent2.invite.id && i.status === 'ACCEPTED')).toBe(true);
+        expect(inviteUpdatedB.some((i) => i.id === sent2.invite.id && i.status === 'ACCEPTED')).toBe(true);
+      });
+
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientA2, ROOM_EVENTS.READY, { roomCode: roomCode2, ready: true }));
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientB2, ROOM_EVENTS.READY, { roomCode: roomCode2, ready: true }));
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientA2, ROOM_EVENTS.START, { roomCode: roomCode2 }));
+      unwrapSocketOk(
+        await emitSocketAck<RoomView>(
+          clientA2,
+          ROOM_EVENTS.PLACEMENT,
+          toPlacementPayload(roomCode2, makeStage5PreparedPlacement()),
+        ),
+      );
+      const placed2 = unwrapSocketOk(
+        await emitSocketAck<RoomView>(
+          clientB2,
+          ROOM_EVENTS.PLACEMENT,
+          toPlacementPayload(roomCode2, makeStage5PreparedPlacement()),
+        ),
+      );
+      expect(placed2.status).toBe('IN_PROGRESS');
+      expect(placed2.game?.currentTurnUserId).toBe(userA.id);
+
+      // Ход A: топит однопалубник id=0 у B (1 попадание), затем промахивает -> ход переходит к B.
+      const hitShipZero = unwrapSocketOk(
+        await emitSocketAck<ShotResult>(clientA2, GAME_EVENTS.SHOT, {
+          roomCode: roomCode2,
+          x: targets.size1ShipCell.x,
+          y: targets.size1ShipCell.y,
+        }),
+      );
+      expect(hitShipZero.view.game.currentTurnUserId).toBe(userA.id);
+      const missA2 = unwrapSocketOk(
+        await emitSocketAck<ShotResult>(clientA2, GAME_EVENTS.SHOT, {
+          roomCode: roomCode2,
+          x: targets.safeMissCells[5]!.x,
+          y: targets.safeMissCells[5]!.y,
+        }),
+      );
+      expect(missA2.view.game.currentTurnUserId).toBe(userB.id);
+
+      const surrenderedRoom = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB2, ROOM_EVENTS.SURRENDER, { roomCode: roomCode2 }),
+      );
+      expect(surrenderedRoom.status).toBe('FORFEITED');
+      expect(surrenderedRoom.winnerId).toBe(userA.id);
+      expect(roomStatesB2.some((r) => r.roomCode === roomCode2 && r.status === 'FORFEITED')).toBe(true);
+      await vi.waitFor(() => expect(gameEventsB2.some((g) => g.game.status === 'FORFEITED')).toBe(true));
+
+      // Второй матч в БД: FORFEITED, live-флаги, пересчёт рейтинга от 1016 / 984.
+      const delta2 = calculateRatingDeltas(1016, 984);
+      expect(delta2.winnerDelta).toBeGreaterThanOrEqual(1);
+      const expectedAfterA2 = 1016 + delta2.winnerDelta;
+      const expectedAfterB2 = 984 - delta2.winnerDelta;
+
+      const match2Row = await prisma.match.findUniqueOrThrow({
+        where: { gameId: (await prisma.game.findUniqueOrThrow({ where: { roomCode: roomCode2 } })).id },
+        include: { participants: true },
+      });
+      expect(match2Row.status).toBe('FORFEITED');
+      expect(match2Row.source).toBe('LIVE');
+      const part2A = match2Row.participants.find((p) => p.userId === userA.id)!;
+      const part2B = match2Row.participants.find((p) => p.userId === userB.id)!;
+      expect({ shots: part2A.shots, hits: part2A.hits, misses: part2A.misses, result: part2A.result }).toEqual({
+        shots: 2,
+        hits: 1,
+        misses: 1,
+        result: 'WIN',
+      });
+      expect({ shots: part2B.shots, hits: part2B.hits, misses: part2B.misses, result: part2B.result }).toEqual({
+        shots: 0,
+        hits: 0,
+        misses: 0,
+        result: 'LOSS',
+      });
+      expect(part2A.ratingAfter).toBe(expectedAfterA2);
+      expect(part2B.ratingAfter).toBe(expectedAfterB2);
+
+      // История обоих игроков содержит оба матча и сортируется finishedAt DESC.
+      const histA2 = await apiOk<Stage5MatchHistory>('GET', '/matches', userA.id);
+      expect(histA2.pagination.total).toBe(2);
+      expect(new Set(histA2.items.map((i) => i.id))).toEqual(new Set([match1Row.id, match2Row.id]));
+      expect(Date.parse(histA2.items[0]!.finishedAt)).toBeGreaterThanOrEqual(Date.parse(histA2.items[1]!.finishedAt));
+      const summary2A = histA2.items.find((i) => i.id === match2Row.id)!;
+      expect(summary2A).toMatchObject({
+        status: 'FORFEITED',
+        result: 'win',
+        shots: 2,
+        hits: 1,
+        misses: 1,
+        accuracy: 0.5,
+        rating: { before: 1016, after: expectedAfterA2, delta: delta2.winnerDelta },
+      });
+
+      const histB2Loss = await apiOk<Stage5MatchHistory>('GET', '/matches?result=loss', userB.id);
+      expect(histB2Loss.items.map((i) => i.id)).toEqual(expect.arrayContaining([match1Row.id, match2Row.id]));
+      const summary2B = histB2Loss.items.find((i) => i.id === match2Row.id)!;
+      expect(summary2B).toMatchObject({ status: 'FORFEITED', result: 'loss', shots: 0, accuracy: null });
+
+      // Приватность снимков незавершённого флота: у победителя A виден только 1 потопленный корабль B, а не все 10.
+      const detailA2 = await apiOk<Stage5MatchDetail>('GET', `/matches/${match2Row.id}`, userA.id);
+      expect(detailA2.boards.own?.cells).toHaveLength(100);
+      expect(detailA2.boards.own?.ships).toHaveLength(10);
+      expect(detailA2.boards.own?.ships.every((s) => !s.sunk)).toBe(true);
+      expect(detailA2.boards.opponent?.ships).toHaveLength(1);
+      expect(detailA2.boards.opponent?.ships[0]).toMatchObject({ id: 0, size: 1, sunk: true });
+      expect(detailA2.boards.opponent?.cells.length).toBeGreaterThan(0);
+      expect(detailA2.boards.opponent?.cells.every((c) => c.state !== 'empty')).toBe(true);
+      for (const survivingCell of targets.allShipCells.filter(
+        (c) => !(c.x === targets.size1ShipCell.x && c.y === targets.size1ShipCell.y),
+      )) {
+        expect(detailA2.boards.opponent?.cells.some((c) => c.x === survivingCell.x && c.y === survivingCell.y)).toBe(
+          false,
+        );
+      }
+
+      const detailB2 = await apiOk<Stage5MatchDetail>('GET', `/matches/${match2Row.id}`, userB.id);
+      expect(detailB2.boards.own?.cells).toHaveLength(100);
+      expect(detailB2.boards.own?.ships.filter((s) => s.sunk).map((s) => s.id)).toEqual([0]);
+      expect(detailB2.you).toMatchObject({
+        shots: 0,
+        hits: 0,
+        misses: 0,
+        accuracy: null,
+        shipStats: { '1': 0, '2': 0, '3': 0, '4': 0 },
+      });
+
+      // Расширенная статистика и рейтинг после двух матчей (формулы Elo, взвешенная точность и shipsSunk).
+      const statsA2 = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userA.id);
+      expect(statsA2).toMatchObject({
+        matches: 2,
+        wins: 2,
+        losses: 0,
+        winRate: 1,
+        currentStreak: { result: 'win', length: 2 },
+        bestStreak: { result: 'win', length: 2 },
+        shipsSunk: { '1': 5, '2': 3, '3': 2, '4': 1 },
+        previousPeriod: null,
+      });
+      expect(statsA2.avgAccuracy).toBeCloseTo(21 / 24, 12);
+      expect(statsA2.matchesByDay.reduce((sum, row) => sum + row.count, 0)).toBe(2);
+
+      const statsB2 = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userB.id);
+      expect(statsB2).toMatchObject({
+        matches: 2,
+        wins: 0,
+        losses: 2,
+        winRate: 0,
+        avgAccuracy: 0,
+        currentStreak: { result: 'loss', length: 2 },
+        bestStreak: { result: 'loss', length: 2 },
+        shipsSunk: { '1': 0, '2': 0, '3': 0, '4': 0 },
+      });
+
+      const board2A = await apiOk<Stage5RatingList>('GET', '/rating', userA.id);
+      expect(board2A.items.map((r) => [r.rank, r.userId, r.rating, r.wins, r.losses])).toEqual([
+        [1, userA.id, expectedAfterA2, 2, 0],
+        [2, userB.id, expectedAfterB2, 0, 2],
+      ]);
+      expect(board2A.me).toMatchObject({
+        ranked: true,
+        rank: 1,
+        rating: expectedAfterA2,
+        matchesPlayed: 2,
+      });
+      const board2C = await apiOk<Stage5RatingList>('GET', '/rating', userC.id);
+      expect(board2C.me.ranked).toBe(false);
+      expect(board2C.items.every((r) => r.userId !== userC.id)).toBe(true);
+
+      // ── Шаг 7: удаление друга не затрагивает историю, рейтинг, счётчики и статистику; посторонний получил 0 push ──
+      const removedPushA: unknown[] = [];
+      const removedPushB: unknown[] = [];
+      clientA2.on(FRIENDS_EVENTS.FRIEND_REMOVED, (p: unknown) => removedPushA.push(p));
+      clientB2.on(FRIENDS_EVENTS.FRIEND_REMOVED, (p: unknown) => removedPushB.push(p));
+
+      await apiOk<void>('DELETE', `/friends/${userB.id}`, userA.id, undefined, 204);
+      await vi.waitFor(() => {
+        expect(removedPushA).toHaveLength(1);
+        expect(removedPushB).toHaveLength(1);
+      });
+      expect(friendsFriendRemovedPayloadSchema.parse(removedPushA[0])).toEqual({ friendId: userB.id });
+      expect(friendsFriendRemovedPayloadSchema.parse(removedPushB[0])).toEqual({ friendId: userA.id });
+
+      const friendsAfterDeleteA = await apiOk<Stage5FriendsOverview>('GET', '/friends', userA.id);
+      const friendsAfterDeleteB = await apiOk<Stage5FriendsOverview>('GET', '/friends', userB.id);
+      expect(friendsAfterDeleteA.friends).toEqual([]);
+      expect(friendsAfterDeleteB.friends).toEqual([]);
+
+      // Приглашать бывшего друга больше нельзя (NOT_FRIENDS на свежей PENDING-комнате отправителя).
+      const roomOfBAfterUnfriend = unwrapSocketOk(await emitSocketAck<RoomView>(clientB2, ROOM_EVENTS.CREATE, {}));
+      const sendAfterUnfriend = expectSocketError(
+        await emitSocketAck(clientB2, INVITE_EVENTS.SEND, {
+          roomCode: roomOfBAfterUnfriend.roomCode,
+          inviteeId: userA.id,
+        }),
+        ERROR_CODES.NOT_FRIENDS,
+      );
+      expect(sendAfterUnfriend.message).toBe('You can only invite friends');
+
+      const histAAfterUnfriend = await apiOk<Stage5MatchHistory>('GET', '/matches', userA.id);
+      const statsAAfterUnfriend = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userA.id);
+      const statsBAfterUnfriend = await apiOk<Stage5ExtendedStats>('GET', '/auth/me/stats/extended', userB.id);
+      expect(histAAfterUnfriend.pagination.total).toBe(2);
+      expect(statsAAfterUnfriend).toEqual(statsA2);
+      expect(statsBAfterUnfriend).toEqual(statsB2);
+
+      expect(outsiderPush).toHaveLength(0);
+      expectNoPrivateFriendFields(friendsAfterDeleteA, 'friendsAfterDeleteA');
+      expect(await prisma.match.count()).toBe(2);
+      expect(await prisma.matchParticipant.count()).toBe(4);
+      expect(await prisma.ratingChange.count()).toBe(4);
+      expect(await prisma.battleInvite.count()).toBe(1);
+      expect(await prisma.battleInvite.findUniqueOrThrow({ where: { id: sent2.invite.id } })).toMatchObject({
+        status: 'ACCEPTED',
+      });
     } finally {
       for (const client of clients) {
         client.removeAllListeners();

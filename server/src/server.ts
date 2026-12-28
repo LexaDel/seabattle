@@ -89,7 +89,7 @@ export function createServerInstance(): Server {
   });
 
   registerSocketHandlers(io, roomService, presenceService, inviteService);
-  registerShutdownHandlers(httpServer, io);
+  const removeShutdownHandlers = registerShutdownHandlers(httpServer, io);
   void inviteService.start();
 
   return {
@@ -111,6 +111,7 @@ export function createServerInstance(): Server {
       }),
     stop: () =>
       new Promise((resolve, reject) => {
+        removeShutdownHandlers();
         roomService.stopCleanup();
         presenceService.stop();
         inviteService.stop();

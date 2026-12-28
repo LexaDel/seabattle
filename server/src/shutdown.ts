@@ -34,7 +34,7 @@ export async function gracefulShutdown(httpServer: HttpServer, io: IoServer, sig
 }
 
 /* v8 ignore start */
-export function registerShutdownHandlers(httpServer: HttpServer, io: IoServer): void {
+export function registerShutdownHandlers(httpServer: HttpServer, io: IoServer): () => void {
   let isShuttingDown = false;
 
   async function shutdown(signal: string): Promise<void> {
@@ -47,7 +47,15 @@ export function registerShutdownHandlers(httpServer: HttpServer, io: IoServer): 
     process.exit();
   }
 
-  process.on('SIGTERM', () => void shutdown('SIGTERM'));
-  process.on('SIGINT', () => void shutdown('SIGINT'));
+  const onSigterm = (): void => void shutdown('SIGTERM');
+  const onSigint = (): void => void shutdown('SIGINT');
+
+  process.on('SIGTERM', onSigterm);
+  process.on('SIGINT', onSigint);
+
+  return () => {
+    process.off('SIGTERM', onSigterm);
+    process.off('SIGINT', onSigint);
+  };
 }
 /* v8 ignore stop */
