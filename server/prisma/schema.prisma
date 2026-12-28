@@ -8,30 +8,34 @@ datasource db {
 }
 
 model User {
-  id              String    @id @default(uuid())
-  email           String    @unique
-  passwordHash    String    @map("password_hash")
-  displayName     String    @unique @map("display_name")
-  emailVerifiedAt DateTime? @map("email_verified_at")
-  wins            Int       @default(0)
-  losses          Int       @default(0)
-  createdAt       DateTime  @default(now()) @map("created_at")
+  id              String       @id @default(uuid())
+  email           String       @unique
+  passwordHash    String       @map("password_hash")
+  displayName     String       @unique @map("display_name")
+  emailVerifiedAt DateTime?    @map("email_verified_at")
+  wins            Int          @default(0)
+  losses          Int          @default(0)
+  presenceMode    PresenceMode @default(AUTO) @map("presence_mode")
+  createdAt       DateTime     @default(now()) @map("created_at")
 
-  sessions     Session[]
-  emailTokens  EmailToken[]
-  gamesAsP1    Game[]       @relation("Player1")
-  gamesAsP2    Game[]       @relation("Player2")
-  gamesWon     Game[]       @relation("Winner")
+  sessions          Session[]
+  emailTokens       EmailToken[]
+  gamesAsP1         Game[]             @relation("Player1")
+  gamesAsP2         Game[]             @relation("Player2")
+  gamesWon          Game[]             @relation("Winner")
+  matchParticipants MatchParticipant[]
+  ratingState       RatingState?
+  ratingChanges     RatingChange[]
 
   @@map("users")
 }
 
 model Session {
-  id              String   @id @default(uuid())
-  userId          String   @map("user_id")
-  refreshTokenHash String  @map("refresh_token_hash")
-  expiresAt       DateTime @map("expires_at")
-  createdAt       DateTime @default(now()) @map("created_at")
+  id               String   @id @default(uuid())
+  userId           String   @map("user_id")
+  refreshTokenHash String   @map("refresh_token_hash")
+  expiresAt        DateTime @map("expires_at")
+  createdAt        DateTime @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -46,13 +50,13 @@ enum EmailTokenType {
 }
 
 model EmailToken {
-  id         String         @id @default(uuid())
-  userId     String         @map("user_id")
-  type       EmailTokenType
-  tokenHash  String         @unique @map("token_hash")
-  expiresAt  DateTime       @map("expires_at")
-  usedAt     DateTime?      @map("used_at")
-  createdAt  DateTime       @default(now()) @map("created_at")
+  id        String         @id @default(uuid())
+  userId    String         @map("user_id")
+  type      EmailTokenType
+  tokenHash String         @unique @map("token_hash")
+  expiresAt DateTime       @map("expires_at")
+  usedAt    DateTime?      @map("used_at")
+  createdAt DateTime       @default(now()) @map("created_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -69,23 +73,212 @@ enum GameStatus {
   @@map("game_status")
 }
 
-model Game {
-  id          String      @id @default(uuid())
-  roomCode    String      @unique @map("room_code")
-  player1Id   String      @map("player1_id")
-  player2Id   String?     @map("player2_id")
-  winnerId    String?     @map("winner_id")
-  status      GameStatus  @default(PENDING)
-  startedAt   DateTime?   @map("started_at")
-  finishedAt  DateTime?   @map("finished_at")
-  expiresAt   DateTime?   @map("expires_at")
+enum MatchMode {
+  ONLINE
 
-  player1 User  @relation("Player1", fields: [player1Id], references: [id], onDelete: Cascade)
-  player2 User? @relation("Player2", fields: [player2Id], references: [id], onDelete: SetNull)
-  winner  User? @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
+  @@map("match_mode")
+}
+
+enum MatchStatus {
+  FINISHED
+  FORFEITED
+
+  @@map("match_status")
+}
+
+enum MatchSource {
+  LIVE
+  BACKFILL
+
+  @@map("match_source")
+}
+
+enum MatchSide {
+  PLAYER1
+  PLAYER2
+
+  @@map("match_side")
+}
+
+enum MatchResult {
+  WIN
+  LOSS
+
+  @@map("match_result")
+}
+
+enum PresenceMode {
+  AUTO
+  INVISIBLE
+
+  @@map("presence_mode")
+}
+
+enum FriendRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+
+  @@map("friend_request_status")
+}
+
+enum BattleInviteStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  CANCELLED
+  EXPIRED
+
+  @@map("battle_invite_status")
+}
+
+model Game {
+  id         String     @id @default(uuid())
+  roomCode   String     @unique @map("room_code")
+  player1Id  String     @map("player1_id")
+  player2Id  String?    @map("player2_id")
+  winnerId   String?    @map("winner_id")
+  status     GameStatus @default(PENDING)
+  startedAt  DateTime?  @map("started_at")
+  finishedAt DateTime?  @map("finished_at")
+  expiresAt  DateTime?  @map("expires_at")
+
+  player1 User   @relation("Player1", fields: [player1Id], references: [id], onDelete: Cascade)
+  player2 User?  @relation("Player2", fields: [player2Id], references: [id], onDelete: SetNull)
+  winner  User?  @relation("Winner", fields: [winnerId], references: [id], onDelete: SetNull)
+  match   Match?
 
   @@index([status, expiresAt])
   @@index([player1Id, status])
   @@index([player2Id, status])
   @@map("games")
+}
+
+model Match {
+  id          String      @id @default(uuid())
+  gameId      String      @unique @map("game_id")
+  mode        MatchMode   @default(ONLINE)
+  status      MatchStatus
+  startedAt   DateTime?   @map("started_at")
+  finishedAt  DateTime    @map("finished_at")
+  durationSec Int?        @map("duration_sec")
+  dataVersion Int         @default(1) @map("data_version")
+  source      MatchSource
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  game          Game                 @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  participants  MatchParticipant[]
+  shipStats     MatchShipStat[]
+  snapshots     MatchBoardSnapshot[]
+  ratingChanges RatingChange[]
+
+  @@index([finishedAt, id])
+  @@map("matches")
+}
+
+model MatchParticipant {
+  id             String      @id @default(uuid())
+  matchId        String      @map("match_id")
+  userId         String      @map("user_id")
+  side           MatchSide
+  result         MatchResult
+  shots          Int?
+  hits           Int?
+  misses         Int?
+  ratingEligible Boolean     @default(false) @map("rating_eligible")
+  ratingBefore   Int?        @map("rating_before")
+  ratingAfter    Int?        @map("rating_after")
+  ratingDelta    Int?        @map("rating_delta")
+  finishedAt     DateTime    @map("finished_at")
+  hasShots       Boolean     @default(false) @map("has_shots")
+  hasShipStats   Boolean     @default(false) @map("has_ship_stats")
+  hasBoards      Boolean     @default(false) @map("has_boards")
+  hasRating      Boolean     @default(false) @map("has_rating")
+
+  match     Match               @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user      User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  shipStats MatchShipStat[]
+  snapshot  MatchBoardSnapshot?
+
+  @@unique([matchId, userId])
+  @@unique([matchId, side])
+  @@index([userId, finishedAt, matchId])
+  @@map("match_participants")
+}
+
+model MatchShipStat {
+  id       String @id @default(uuid())
+  matchId  String @map("match_id")
+  userId   String @map("user_id")
+  shipSize Int    @map("ship_size")
+  count    Int
+
+  match       Match            @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  participant MatchParticipant @relation(fields: [matchId, userId], references: [matchId, userId], onDelete: Cascade)
+
+  @@unique([matchId, userId, shipSize])
+  @@map("match_ship_stats")
+}
+
+model MatchBoardSnapshot {
+  id             String    @id @default(uuid())
+  matchId        String    @map("match_id")
+  userId         String    @map("user_id")
+  fieldOwnerSide MatchSide @map("field_owner_side")
+  schemaVersion  Int       @default(1) @map("schema_version")
+  board          Json
+  createdAt      DateTime  @default(now()) @map("created_at")
+
+  match       Match            @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  participant MatchParticipant @relation(fields: [matchId, userId], references: [matchId, userId], onDelete: Cascade)
+
+  @@unique([matchId, userId])
+  @@index([createdAt])
+  @@map("match_board_snapshots")
+}
+
+model RatingState {
+  userId    String   @id @map("user_id")
+  rating    Int      @default(1000)
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([rating, userId])
+  @@map("rating_states")
+}
+
+model RatingChange {
+  id        String   @id @default(uuid())
+  matchId   String   @map("match_id")
+  userId    String   @map("user_id")
+  before    Int
+  delta     Int
+  after     Int
+  createdAt DateTime @default(now()) @map("created_at")
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([matchId, userId])
+  @@index([userId, createdAt])
+  @@map("rating_changes")
+}
+
+model BackfillCheckpoint {
+  jobName    String    @id @map("job_name")
+  cursor     String?   @map("cursor")
+  status     String
+  batchSize  Int       @map("batch_size")
+  processed  Int       @default(0)
+  skipped    Int       @default(0)
+  conflicts  Int       @default(0)
+  startedAt  DateTime? @map("started_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+  finishedAt DateTime? @map("finished_at")
+  lastError  String?   @map("last_error")
+
+  @@map("backfill_checkpoints")
 }
