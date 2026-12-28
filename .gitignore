@@ -41,6 +41,9 @@ node_modules/
 # Local docs
 docs/
 
+# Local database backups & ops reports
+/server/backups/
+
 .idea
 
 # Storybook

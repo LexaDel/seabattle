@@ -1,0 +1,34 @@
+name: Database Backup to Yandex Disk
+
+on:
+  schedule:
+    # 01:00 UTC = 04:00 MSK (UTC+3) every day
+    - cron: '0 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: daily-db-backup-yandex
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Export PostgreSQL, upload verified .zip to Yandex Disk and keep last 5
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+      YANDEX_DISK_TOKEN: ${{ secrets.YANDEX_DISK_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js (only built-in modules and fetch are used)
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: '.nvmrc'
+
+      - name: Run backup and upload to Yandex Disk
+        run: node scripts/backup/runDailyBackup.mjs
