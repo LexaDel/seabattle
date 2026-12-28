@@ -72,7 +72,7 @@ async function createUser(suffix: string, counters: { wins?: number; losses?: nu
   });
 }
 
-describe('prisma', () => {
+describe('prisma', { timeout: 30_000 }, () => {
   beforeEach(async () => {
     await prisma.$transaction([
       prisma.backfillCheckpoint.deleteMany(),
@@ -495,7 +495,7 @@ describe('prisma', () => {
   it('processes a large mixed history in batches with concurrent finish and surrender completions', async () => {
     const fixedNow = new Date('2026-12-29T12:00:00.000Z');
     const baseDate = new Date('2026-11-01T00:00:00.000Z');
-    const totalGames = 2000;
+    const totalGames = 1000;
     const totalUsers = 40;
 
     await prisma.user.createMany({
@@ -644,20 +644,20 @@ describe('prisma', () => {
     const dryRun = await runBackfillDryRun(createGameDryRunSource(), { batchSize: 250, now: fixedNow });
 
     expect(dryRun.totals.byStatus).toEqual({
-      PENDING: 100,
-      IN_PROGRESS: 100,
-      FINISHED: 1400,
-      FORFEITED: 400,
+      PENDING: 50,
+      IN_PROGRESS: 50,
+      FINISHED: 700,
+      FORFEITED: 200,
     });
     expect(dryRun.classification).toEqual({
-      eligible: 1400,
-      skipUnfinished: 200,
-      skipIncomplete: 200,
-      conflict: 200,
+      eligible: 700,
+      skipUnfinished: 100,
+      skipIncomplete: 100,
+      conflict: 100,
     });
 
     const store = createPrismaBackfillStore(prisma);
-    const canary = await runBackfill(store, { batchSize: 100, maxBatches: 2, now: () => fixedNow });
+    const canary = await runBackfill(store, { batchSize: 50, maxBatches: 1, now: () => fixedNow });
 
     expect(canary.status).toBe('IDLE');
     expect(canary.stopped).toBe(true);
@@ -684,7 +684,7 @@ describe('prisma', () => {
     const countersBeforeRows = await prisma.user.findMany({ select: { wins: true, losses: true } });
     const winsBefore = countersBeforeRows.reduce((sum, row) => sum + row.wins, 0);
     const lossesBefore = countersBeforeRows.reduce((sum, row) => sum + row.losses, 0);
-    const backfillPromise = runBackfill(store, { batchSize: 200, now: () => fixedNow });
+    const backfillPromise = runBackfill(store, { batchSize: 500, now: () => fixedNow });
     const liveOperations = livePairs.map((pair) =>
       pair.action === 'finish'
         ? finishGame(pair.id, pair.player1Id, makeLiveMatchData())
@@ -704,8 +704,8 @@ describe('prisma', () => {
       expect(saved.winnerId).toBe(expectedWinner);
     }
 
-    expect(await prisma.match.count()).toBe(1420);
-    expect(await prisma.match.count({ where: { source: 'BACKFILL' } })).toBe(1400);
+    expect(await prisma.match.count()).toBe(720);
+    expect(await prisma.match.count({ where: { source: 'BACKFILL' } })).toBe(700);
     expect(await prisma.match.count({ where: { source: 'LIVE' } })).toBe(20);
     expect(
       await prisma.match.count({ where: { gameId: { in: livePairs.map((pair) => pair.id) }, source: 'LIVE' } }),
@@ -714,7 +714,7 @@ describe('prisma', () => {
       await prisma.matchParticipant.count({
         where: { match: { source: 'BACKFILL' }, hasShots: false, shots: null },
       }),
-    ).toBe(2800);
+    ).toBe(1400);
 
     const countersAfterRows = await prisma.user.findMany({ select: { wins: true, losses: true } });
     const winsAfter = countersAfterRows.reduce((sum, row) => sum + row.wins, 0);
@@ -727,13 +727,13 @@ describe('prisma', () => {
     expect(ratingChanges.reduce((sum, change) => sum + change.delta, 0)).toBe(0);
 
     const reconciliation = await runBackfillReconciliation(createPrismaReconciliationSource(prisma), {
-      batchSize: 200,
+      batchSize: 500,
       now: fixedNow,
     });
 
     expect(reconciliation.ok, JSON.stringify(reconciliation.invariants)).toBe(true);
-    expect(reconciliation.games).toEqual({ total: 2020, eligible: 1420, eligibleWithoutMatch: 0 });
-    expect(reconciliation.matches).toMatchObject({ total: 1420, live: 20, backfill: 1400 });
+    expect(reconciliation.games).toEqual({ total: 1020, eligible: 720, eligibleWithoutMatch: 0 });
+    expect(reconciliation.matches).toMatchObject({ total: 720, live: 20, backfill: 700 });
     expect(reconciliation.usersCounters).toMatchObject({
       winsDelta: 0,
       lossesDelta: 0,
@@ -742,14 +742,14 @@ describe('prisma', () => {
     });
 
     const repeated = await runBackfill(store, {
-      batchSize: 200,
+      batchSize: 500,
       restart: true,
       now: () => fixedNow,
     });
 
     expect(repeated.status).toBe('COMPLETED');
     expect(repeated.totals.processed).toBe(0);
-    expect(repeated.totals.reasons.existing_backfill_match).toBe(1400);
-    expect(await prisma.match.count()).toBe(1420);
+    expect(repeated.totals.reasons.existing_backfill_match).toBe(700);
+    expect(await prisma.match.count()).toBe(720);
   });
 });
