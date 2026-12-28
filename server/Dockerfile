@@ -37,6 +37,7 @@ COPY server/prisma.config.ts ./server/
 COPY --from=builder /app/server/src/generated ./server/src/generated
 COPY --from=builder /app/packages/game-core/dist ./packages/game-core/dist
 COPY --from=builder /app/packages/game-protocol/dist ./packages/game-protocol/dist
+COPY scripts/backup ./scripts/backup
 
 RUN node -e "const fs=require('fs'); ['package.json','server/package.json','packages/game-core/package.json','packages/game-protocol/package.json'].forEach(f=>{const p=JSON.parse(fs.readFileSync(f)); delete p.devDependencies; fs.writeFileSync(f,JSON.stringify(p,null,2))})" && \
     yarn install --frozen-lockfile --production && \
