@@ -44,6 +44,8 @@ export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedControlOption, SegmentedControlProps, SegmentedControlSize } from './SegmentedControl';
 export { SelectionCard } from './SelectionCard';
 export type { SelectionCardProps } from './SelectionCard';
+export { Tabs } from './Tabs';
+export type { TabsItem, TabsProps } from './Tabs';
 export { Typography } from './Typography';
 export type { TypographyColor, TypographyProps, TypographyVariant, TypographyWeight } from './Typography';
 export { WinRateRing } from './WinRateRing';
