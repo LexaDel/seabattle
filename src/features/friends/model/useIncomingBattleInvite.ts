@@ -11,12 +11,13 @@ import type { BattleInvitesCache } from './types';
 import { useAcceptBattleInviteMutation, useDeclineBattleInviteMutation } from '../api';
 import { BATTLE_INVITES_QUERY_KEY, removeIncomingBattleInvite } from './battleInvitesCache';
 import { findRecoverableJoinedRoom } from './findRecoverableJoinedRoom';
-import { getNextIncomingInviteExpiryMs } from './getNextIncomingInviteExpiryMs';
+import { getNextInviteExpiryMs } from './getNextInviteExpiryMs';
 import { resolveIncomingInviteError } from './resolveIncomingInviteError';
 import { selectIncomingBattleInviteQueue } from './selectIncomingBattleInviteQueue';
 import { useBattleInvitesCache } from './useBattleInvitesCache';
 import { useIncomingBattleInviteNotice } from './useIncomingBattleInviteNotice';
-import { useIncomingInviteExpiryClock } from './useIncomingInviteExpiryClock';
+import { useIncomingInviteOutcomeNotices } from './useIncomingInviteOutcomeNotices';
+import { useInviteExpiryClock } from './useInviteExpiryClock';
 
 export interface UseIncomingBattleInviteOptions {
   enabled?: boolean;
@@ -29,7 +30,7 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
   const cache = useBattleInvitesCache();
   const { mutateAsync: acceptInviteById, isPending: isAccepting } = useAcceptBattleInviteMutation();
   const { mutateAsync: declineInviteById, isPending: isDeclining } = useDeclineBattleInviteMutation();
-  const { noticeMessageKey, showNotice } = useIncomingBattleInviteNotice(enabled);
+  const { noticeMessageKey, noticeValues, showNotice } = useIncomingBattleInviteNotice(enabled);
 
   const [errorState, setErrorState] = useState<{ inviteId: string; messageKey: MessageKey } | null>(null);
   const [acceptingInvite, setAcceptingInvite] = useState<BattleInviteView | null>(null);
@@ -40,8 +41,14 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     enabledRef.current = enabled;
   }, [enabled]);
 
-  const nextExpiryMs = enabled ? getNextIncomingInviteExpiryMs(cache.incoming) : null;
-  const nowMs = useIncomingInviteExpiryClock(nextExpiryMs);
+  const nextExpiryMs = enabled ? getNextInviteExpiryMs(Object.values(cache.incoming)) : null;
+  const nowMs = useInviteExpiryClock(nextExpiryMs);
+  const { reportAccepted, reportDeclined } = useIncomingInviteOutcomeNotices({
+    enabled,
+    incoming: cache.incoming,
+    nowMs,
+    showNotice,
+  });
 
   // Pin modal to the accepting invite: server emits room:state and invite:updated (ACCEPTED) before ack,
   // so without pinning the dialog would switch to the next queued invite while still in pending.
@@ -67,6 +74,7 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
   };
 
   const completeAccept = (inviteId: string, room: RoomView): void => {
+    reportAccepted(inviteId);
     removeIncomingBattleInvite(queryClient, inviteId);
     if (enabledRef.current) {
       storeLobbyRoomView(room);
@@ -107,12 +115,14 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
       return;
     }
 
-    const targetId = invite.id;
+    const targetInvite = invite;
+    const targetId = targetInvite.id;
     inFlightRef.current = true;
     setErrorState(null);
 
     try {
       await declineInviteById(targetId);
+      reportDeclined(targetId, targetInvite.initiator.displayName);
     } catch (error) {
       applyActionError(error, targetId, 'decline');
     } finally {
@@ -127,6 +137,7 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     isDeclining,
     errorMessageKey,
     noticeMessageKey,
+    noticeValues,
     accept,
     decline,
   };

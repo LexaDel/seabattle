@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 const EXPIRY_CHECK_INTERVAL_MS = 1000;
 
-export function useIncomingInviteExpiryClock(nextExpiryMs: number | null): number {
+export function useInviteExpiryClock(nextExpiryMs: number | null): number {
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   useEffect(() => {

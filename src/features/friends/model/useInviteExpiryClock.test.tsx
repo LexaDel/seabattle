@@ -1,9 +1,9 @@
 import { act, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useIncomingInviteExpiryClock } from './useIncomingInviteExpiryClock';
+import { useInviteExpiryClock } from './useInviteExpiryClock';
 
-describe('useIncomingInviteExpiryClock', () => {
+describe('useInviteExpiryClock', () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });
@@ -15,7 +15,7 @@ describe('useIncomingInviteExpiryClock', () => {
   it('ticks every second only while nextExpiryMs is non-null and cleans up on unmount', () => {
     vi.setSystemTime(10_000);
     const { result, rerender, unmount } = renderHook(
-      ({ nextExpiryMs }: { nextExpiryMs: number | null }) => useIncomingInviteExpiryClock(nextExpiryMs),
+      ({ nextExpiryMs }: { nextExpiryMs: number | null }) => useInviteExpiryClock(nextExpiryMs),
       { initialProps: { nextExpiryMs: null as number | null } },
     );
 

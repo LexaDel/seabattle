@@ -165,6 +165,65 @@ describe('useOutgoingBattleInvite', () => {
     expect(result.current.outgoingInvite?.status).toBe('EXPIRED');
   });
 
+  it('clears activeInviteUserId on local TTL expiry before server push so other friends are unblocked', async () => {
+    vi.useFakeTimers();
+    try {
+      const baseNow = Date.now();
+      vi.setSystemTime(baseNow);
+      const shortInvite = makeInvite({ expiresAt: new Date(baseNow + 3000).toISOString() });
+      vi.mocked(sendBattleInviteToFriend).mockResolvedValueOnce(shortInvite);
+
+      const { result } = renderHookUnderTest({ currentUserId: 'me' });
+      await act(async () => {
+        await result.current.sendInvite(FRIEND);
+      });
+      expect(result.current.activeInviteUserId).toBe('friend-1');
+
+      act(() => {
+        vi.advanceTimersByTime(3500);
+      });
+
+      // Active id cleared locally -> other friends no longer disabled by isOtherActiveInvite
+      expect(result.current.activeInviteUserId).toBeNull();
+      // Cache stays authoritative until server EXPIRED push
+      const cached = queryClient.getQueryData<{ outgoing: Record<string, BattleInviteView> }>(['battle-invites']);
+      expect(cached?.outgoing['inv-1']?.status).toBe('PENDING');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('breaks createdAt ties by id and blocks concurrent cancelById calls while cancellation is in flight', async () => {
+    const createdAt = '2026-12-29T10:00:00.000Z';
+    applyOutgoingBattleInvite(queryClient, makeInvite({ id: 'inv-a', createdAt }));
+    applyOutgoingBattleInvite(queryClient, makeInvite({ id: 'inv-z', createdAt }));
+
+    let resolveCancel!: (value: BattleInviteView) => void;
+    vi.mocked(cancelBattleInvite).mockReturnValueOnce(
+      new Promise<BattleInviteView>((resolve) => {
+        resolveCancel = resolve;
+      }),
+    );
+
+    const { result } = renderHookUnderTest({ currentUserId: 'me' });
+    expect(result.current.outgoingInvite?.id).toBe('inv-z');
+
+    let firstCancel!: Promise<void>;
+    await act(async () => {
+      firstCancel = result.current.cancelActiveInvite();
+      await result.current.cancelActiveInvite();
+    });
+    expect(cancelBattleInvite).toHaveBeenCalledTimes(1);
+    expect(cancelBattleInvite).toHaveBeenCalledWith('inv-z');
+
+    await act(async () => {
+      applyOutgoingBattleInvite(queryClient, makeInvite({ id: 'inv-a', createdAt, status: 'CANCELLED', version: 1 }));
+      resolveCancel(makeInvite({ id: 'inv-z', createdAt, status: 'CANCELLED', version: 1 }));
+      await firstCancel;
+    });
+    expect(result.current.activeInviteUserId).toBeNull();
+  });
+
   it('falls back to empty cache when query cache holds non-cache value', () => {
     queryClient.setQueryData(['battle-invites'], { incoming: null });
     const { result } = renderHookUnderTest({ currentUserId: 'me' });

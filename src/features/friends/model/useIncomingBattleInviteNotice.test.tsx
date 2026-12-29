@@ -21,9 +21,16 @@ describe('useIncomingBattleInviteNotice', () => {
     expect(result.current.noticeMessageKey).toBeNull();
 
     act(() => {
+      result.current.showNotice('friends.invite.incoming.outcome.cancelled', { name: 'Алиса' });
+    });
+    expect(result.current.noticeMessageKey).toBe('friends.invite.incoming.outcome.cancelled');
+    expect(result.current.noticeValues).toEqual({ name: 'Алиса' });
+
+    act(() => {
       result.current.showNotice('friends.invite.error.expired');
     });
     expect(result.current.noticeMessageKey).toBe('friends.invite.error.expired');
+    expect(result.current.noticeValues).toBeNull();
 
     act(() => {
       vi.advanceTimersByTime(4000);

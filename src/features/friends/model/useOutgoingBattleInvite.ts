@@ -6,7 +6,9 @@ import type { FriendView } from './types';
 
 import { useCancelBattleInviteMutation, useSendBattleInviteMutation } from '../api';
 import { getBattleInviteErrorMessage } from './battleInviteErrors';
+import { getNextInviteExpiryMs } from './getNextInviteExpiryMs';
 import { useBattleInvitesCache } from './useBattleInvitesCache';
+import { useInviteExpiryClock } from './useInviteExpiryClock';
 
 export interface UseOutgoingBattleInviteOptions {
   currentUserId?: string;
@@ -31,10 +33,14 @@ export function useOutgoingBattleInvite(options: UseOutgoingBattleInviteOptions 
   const lastActionRef = useRef<FailedAction | null>(null);
   const trackedSentIdsRef = useRef<Set<string>>(new Set());
 
-  const outgoingAll = Object.values(cache.outgoing).toSorted(
+  const outgoingValues = Object.values(cache.outgoing);
+  const nowMs = useInviteExpiryClock(getNextInviteExpiryMs(outgoingValues));
+  const outgoingAll = outgoingValues.toSorted(
     (a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id),
   );
-  const candidatePending = outgoingAll.find((item) => item.status === 'PENDING') ?? null;
+  // Locally expired PENDING is no longer an active invite for other rows before the server EXPIRED push arrives.
+  const candidatePending =
+    outgoingAll.find((item) => item.status === 'PENDING' && Date.parse(item.expiresAt) > nowMs) ?? null;
   const displayInvite = candidatePending ?? outgoingAll[0] ?? null;
 
   useEffect(() => {

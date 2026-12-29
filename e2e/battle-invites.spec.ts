@@ -100,7 +100,7 @@ const userRoom = (userId: string) => `user:${userId}`;
 
 interface InviteServerHandle {
   close: () => Promise<void>;
-  pushInvite: (initiatorName: string, createdOffsetMs?: number) => BattleInviteView;
+  pushInvite: (initiatorName: string, createdOffsetMs?: number, ttlMs?: number) => BattleInviteView;
   pushStatus: (inviteId: string, status: 'CANCELLED' | 'EXPIRED') => void;
   setAcceptAckDelay: (ms: number) => void;
   failNextAcceptWithConflict: () => void;
@@ -250,7 +250,7 @@ async function startInviteServer(): Promise<InviteServerHandle> {
     failNextAcceptWithConflict: () => {
       failNextAccept = true;
     },
-    pushInvite: (initiatorName: string, createdOffsetMs = 0) => {
+    pushInvite: (initiatorName: string, createdOffsetMs = 0, ttlMs = 60_000) => {
       sequence += 1;
       const nowMs = Date.now();
       const invite: BattleInviteView = {
@@ -260,7 +260,7 @@ async function startInviteServer(): Promise<InviteServerHandle> {
         invitee: { userId: BOB.id, displayName: BOB.displayName },
         status: 'PENDING',
         createdAt: new Date(nowMs + createdOffsetMs).toISOString(),
-        expiresAt: new Date(nowMs + 60_000).toISOString(),
+        expiresAt: new Date(nowMs + ttlMs).toISOString(),
         respondedAt: null,
         version: 0,
       };
@@ -347,9 +347,18 @@ test('shows global invite modal on home page, ignores Escape and declines with s
     await dialog.getByRole('button', { name: 'Отклонить' }).click();
     await expect(guest.getByRole('dialog', { name: 'Приглашение в бой' })).toHaveCount(0);
 
-    await expect(
-      host.getByRole('region', { name: 'Список друзей' }).locator('li').filter({ hasText: BOB.displayName }),
-    ).toContainText('Игрок отклонил приглашение');
+    // Invitee sees unobtrusive non-modal status after own decline; modal stays closed.
+    await expect(guest.locator('.incoming-battle-invite-notice').getByRole('status')).toHaveText(
+      'Приглашение от Alice отклонено',
+    );
+
+    const bobRow = host
+      .getByRole('region', { name: 'Список друзей' })
+      .locator('li')
+      .filter({ hasText: BOB.displayName });
+    await expect(bobRow).toContainText('Игрок отклонил приглашение');
+    // Initiator can invite again after decline without any forced modal/banner blocking them.
+    await expect(bobRow.getByRole('button', { name: 'Пригласить в бой' })).toBeEnabled();
   } finally {
     await Promise.all([hostContext.close(), guestContext.close()]);
     await server.close();
@@ -493,6 +502,9 @@ test('queues multiple incoming invites in one window and handles decline and can
     await firstDialog.getByRole('button', { name: 'Отклонить' }).click();
     await expect(firstDialog).toContainText('Второй Игрок');
     await expect(firstDialog).not.toContainText('Приглашение 1 из');
+    await expect(guest.locator('.incoming-battle-invite-notice').getByRole('status')).toHaveText(
+      'Приглашение от Первый Игрок отклонено',
+    );
 
     const third = server.pushInvite('Третий Игрок', 20_000);
     await expect(firstDialog).toContainText('Приглашение 1 из 2');
@@ -502,10 +514,47 @@ test('queues multiple incoming invites in one window and handles decline and can
     server.pushStatus(second.id, 'CANCELLED');
     await expect(firstDialog).toContainText('Третий Игрок');
     await expect(firstDialog).not.toContainText('Приглашение 1 из');
+    // Single unobtrusive banner updates to cancellation reason with initiator name.
+    await expect(guest.locator('.incoming-battle-invite-notice').getByRole('status')).toHaveCount(1);
+    await expect(guest.locator('.incoming-battle-invite-notice').getByRole('status')).toHaveText(
+      'Приглашение от Второй Игрок отменено',
+    );
 
-    // Expire third invite -> modal closes cleanly
+    // Expire third invite -> modal closes cleanly and reason banner stays non-blocking.
     server.pushStatus(third.id, 'EXPIRED');
     await expect(guest.getByRole('dialog', { name: 'Приглашение в бой' })).toHaveCount(0);
+    const expiredBanner = guest.locator('.incoming-battle-invite-notice');
+    await expect(expiredBanner.getByRole('status')).toHaveText('Приглашение от Третий Игрок истекло');
+    await expect(expiredBanner).toHaveCSS('pointer-events', 'none');
+  } finally {
+    await guestContext.close();
+    await server.close();
+  }
+});
+
+test('closes expired invite by local TTL timer before server push and shows unobtrusive reason', async ({
+  browser,
+}) => {
+  const server = await startInviteServer();
+  const guestContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+
+  try {
+    const guest = await guestContext.newPage();
+    await seedUser(guest, BOB, ALICE);
+    await openHome(guest);
+
+    // No invite:updated EXPIRED is emitted by the test server — only local expiry clock removes it from UI.
+    server.pushInvite('Истекающий Друг', 0, 2500);
+
+    const dialog = guest.getByRole('dialog', { name: 'Приглашение в бой' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toContainText('Истекающий Друг');
+
+    await expect(dialog).toHaveCount(0, { timeout: 6000 });
+    await expect(guest.locator('.incoming-battle-invite-notice').getByRole('status')).toHaveText(
+      'Приглашение от Истекающий Друг истекло',
+    );
+    await expect(guest.locator('.incoming-battle-invite-notice')).toHaveCSS('pointer-events', 'none');
   } finally {
     await guestContext.close();
     await server.close();

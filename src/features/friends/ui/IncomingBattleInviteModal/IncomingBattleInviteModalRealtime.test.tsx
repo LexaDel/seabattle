@@ -131,6 +131,7 @@ describe('IncomingBattleInviteModal realtime + queue integration', () => {
       expect(current.textContent).toContain('Борис');
       expect(current.textContent).not.toContain('Приглашение 1 из');
     });
+    expect(screen.getByRole('status').textContent).toContain('Приглашение от Алиса отменено');
 
     // Room closed / TTL -> EXPIRED push removes last one and closes modal
     act(() => {
@@ -139,5 +140,6 @@ describe('IncomingBattleInviteModal realtime + queue integration', () => {
       });
     });
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByRole('status').textContent).toContain('Приглашение от Борис истекло');
   });
 });

@@ -1,9 +1,9 @@
 import type { BattleInviteView } from '@seabattle/game-protocol';
 
-export function getNextIncomingInviteExpiryMs(incoming: Record<string, BattleInviteView>): number | null {
+export function getNextInviteExpiryMs(invites: readonly BattleInviteView[]): number | null {
   let minMs: number | null = null;
 
-  for (const item of Object.values(incoming)) {
+  for (const item of invites) {
     if (item.status !== 'PENDING') {
       continue;
     }

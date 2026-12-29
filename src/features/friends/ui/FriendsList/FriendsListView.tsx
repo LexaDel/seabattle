@@ -3,6 +3,7 @@ import type { BattleInviteView } from '@seabattle/game-protocol';
 import type { FC, RefObject } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
+import { useCountdown } from '@/shared/lib';
 import { VisuallyHidden } from '@/shared/ui';
 
 import type { FriendView, OutgoingInviteError } from '../../model';
@@ -31,12 +32,14 @@ export interface FriendsListViewProps {
   contentRef?: RefObject<HTMLElement | null>;
 }
 
-function getInviteLiveText(invite: BattleInviteView | null, t: Translate): string {
+function getInviteLiveText(invite: BattleInviteView | null, remainingSeconds: number, t: Translate): string {
   if (invite === null) {
     return '';
   }
   if (invite.status === 'PENDING') {
-    return t('friends.invite.sentAnnouncement', { name: invite.invitee.displayName });
+    return remainingSeconds > 0
+      ? t('friends.invite.sentAnnouncement', { name: invite.invitee.displayName })
+      : t('friends.invite.status.expired');
   }
   return t(getBattleInviteStatusMessageKey(invite.status));
 }
@@ -59,7 +62,11 @@ export const FriendsListView: FC<FriendsListViewProps> = ({
   contentRef,
 }) => {
   const t = useTranslation();
-  const inviteLiveText = getInviteLiveText(outgoingInvite, t);
+  const pendingDeadline =
+    outgoingInvite !== null && outgoingInvite.status === 'PENDING' ? outgoingInvite.expiresAt : null;
+  const countedSeconds = useCountdown(pendingDeadline);
+  const remainingSeconds = remainingSecondsOverride ?? countedSeconds;
+  const inviteLiveText = getInviteLiveText(outgoingInvite, remainingSeconds, t);
 
   return (
     <>

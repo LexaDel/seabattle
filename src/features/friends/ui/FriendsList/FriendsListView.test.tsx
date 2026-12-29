@@ -117,6 +117,7 @@ describe('FriendsListView (presentational)', () => {
     renderView({ outgoingInvite: makeInvite(), remainingSecondsOverride: 0 });
     expect(document.querySelector('.friends-list__invite-status')?.textContent).toBe('Приглашение истекло');
     expect(screen.queryByRole('button', { name: 'Отменить' })).toBeNull();
+    expect(document.querySelectorAll('p[aria-live="polite"]')[1]?.textContent).toBe('Приглашение истекло');
   });
 
   it('renders all non-PENDING invite statuses and live-region text', () => {

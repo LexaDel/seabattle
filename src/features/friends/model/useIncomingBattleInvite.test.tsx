@@ -515,6 +515,193 @@ describe('useIncomingBattleInvite', () => {
     expect(result.current.noticeMessageKey).toBeNull();
   });
 
+  it('shows unobtrusive outcome notice after successful own decline without forcing navigation', async () => {
+    const first = makeInvite('inv-1', '2026-12-29T10:00:00.000Z', 'Алиса');
+    seed(first);
+    apiMocks.emitWithAck.mockResolvedValueOnce({ invite: { ...first, status: 'DECLINED', version: 1 } });
+    const onAccepted = vi.fn();
+
+    const { result } = renderHook(() => useIncomingBattleInvite({ onAccepted }), { wrapper });
+
+    await act(async () => {
+      await result.current.decline();
+    });
+
+    expect(result.current.invite).toBeNull();
+    expect(result.current.noticeMessageKey).toBe('friends.invite.incoming.outcome.declined');
+    expect(result.current.noticeValues).toEqual({ name: 'Алиса' });
+    expect(onAccepted).not.toHaveBeenCalled();
+  });
+
+  it('reports push CANCELLED / EXPIRED / DECLINED outcomes once, ignores ACCEPTED and foreign invites, deduplicates ack', async () => {
+    vi.useFakeTimers();
+    const listeners: Array<(payload: unknown) => void> = [];
+    const onSpy = vi.spyOn(socketSessionManager, 'on').mockImplementation((event, handler) => {
+      if (event === INVITE_EVENTS.UPDATED) {
+        listeners.push(handler as (payload: unknown) => void);
+      }
+      return () => undefined;
+    });
+
+    try {
+      const a = makeInvite('inv-a', '2026-12-29T10:00:00.000Z', 'Алиса');
+      const b = makeInvite('inv-b', '2026-12-29T10:00:10.000Z', 'Борис');
+      seed(a, b);
+
+      const onAccepted = vi.fn();
+      const { result } = renderHook(() => useIncomingBattleInvite({ onAccepted }), { wrapper });
+      const emitUpdate = (invite: BattleInviteView) => {
+        act(() => {
+          applyIncomingBattleInvite(queryClient, invite);
+          for (const listener of listeners) {
+            listener({ invite });
+          }
+        });
+      };
+
+      // Non-PENDING / foreign / invalid payloads are ignored
+      act(() => {
+        for (const listener of listeners) {
+          listener({ invite: { ...a, status: 'PENDING', id: 'unknown-id' } });
+          listener({ bad: true });
+          listener({
+            invite: { ...a, id: 'foreign-id', status: 'CANCELLED', invitee: { userId: 'other', displayName: 'Чужой' } },
+          });
+        }
+      });
+      expect(result.current.noticeMessageKey).toBeNull();
+
+      // Server CANCELLED push removes first from cache, advances queue and shows non-modal reason
+      emitUpdate({ ...a, status: 'CANCELLED', version: 1 });
+      expect(result.current.invite?.id).toBe('inv-b');
+      expect(result.current.noticeMessageKey).toBe('friends.invite.incoming.outcome.cancelled');
+      expect(result.current.noticeValues).toEqual({ name: 'Алиса' });
+
+      // Duplicate CANCELLED push for same id must not restart 6s auto-hide timer
+      act(() => {
+        vi.advanceTimersByTime(4000);
+      });
+      act(() => {
+        for (const listener of listeners) {
+          listener({ invite: { ...a, status: 'CANCELLED', version: 1 } });
+        }
+      });
+      act(() => {
+        vi.advanceTimersByTime(2500);
+      });
+      expect(result.current.noticeMessageKey).toBeNull();
+
+      // ACCEPTED push (accepted in another tab) does not show decline/cancel/expire banner
+      emitUpdate({ ...b, status: 'ACCEPTED', version: 1 });
+      expect(result.current.invite).toBeNull();
+      expect(result.current.noticeMessageKey).toBeNull();
+      expect(onAccepted).not.toHaveBeenCalled();
+
+      // Own decline after DECLINED push is deduplicated
+      const c = makeInvite('inv-c', '2026-12-29T10:00:20.000Z', 'Виктор');
+      act(() => {
+        seed(c);
+      });
+      emitUpdate({ ...c, status: 'DECLINED', version: 1 });
+      expect(result.current.noticeMessageKey).toBe('friends.invite.incoming.outcome.declined');
+      expect(result.current.noticeValues).toEqual({ name: 'Виктор' });
+
+      // Non-PENDING entries in raw cache are ignored by outcome watcher
+      act(() => {
+        queryClient.setQueryData(['battle-invites'], {
+          incoming: { stale: { ...a, status: 'EXPIRED' } },
+          outgoing: {},
+        });
+      });
+      expect(result.current.invite).toBeNull();
+    } finally {
+      onSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('announces local TTL expiry before server push and deduplicates subsequent EXPIRED push', () => {
+    vi.useFakeTimers();
+    const listeners: Array<(payload: unknown) => void> = [];
+    const onSpy = vi.spyOn(socketSessionManager, 'on').mockImplementation((event, handler) => {
+      if (event === INVITE_EVENTS.UPDATED) {
+        listeners.push(handler as (payload: unknown) => void);
+      }
+      return () => undefined;
+    });
+
+    try {
+      const baseNow = Date.now();
+      vi.setSystemTime(baseNow);
+      const shortLived = makeInvite(
+        'inv-short',
+        '2026-12-29T10:00:00.000Z',
+        'Тимур',
+        new Date(baseNow + 2000).toISOString(),
+      );
+      seed(shortLived);
+
+      const { result } = renderHook(() => useIncomingBattleInvite(), { wrapper });
+      expect(result.current.invite?.id).toBe('inv-short');
+      expect(result.current.noticeMessageKey).toBeNull();
+
+      act(() => {
+        vi.advanceTimersByTime(2500);
+      });
+
+      // Removed from UI by local clock, still PENDING in cache, reason banner visible
+      expect(result.current.invite).toBeNull();
+      expect(result.current.noticeMessageKey).toBe('friends.invite.incoming.outcome.expired');
+      expect(result.current.noticeValues).toEqual({ name: 'Тимур' });
+
+      // Late server EXPIRED push after auto-hide window does not show second banner
+      act(() => {
+        vi.advanceTimersByTime(6000);
+      });
+      expect(result.current.noticeMessageKey).toBeNull();
+
+      act(() => {
+        applyIncomingBattleInvite(queryClient, { ...shortLived, status: 'EXPIRED', version: 1 });
+        for (const listener of listeners) {
+          listener({ invite: { ...shortLived, status: 'EXPIRED', version: 1 } });
+        }
+      });
+      expect(result.current.noticeMessageKey).toBeNull();
+    } finally {
+      onSpy.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not show outcome notices when disabled', () => {
+    const listeners: Array<(payload: unknown) => void> = [];
+    const onSpy = vi.spyOn(socketSessionManager, 'on').mockImplementation((event, handler) => {
+      if (event === INVITE_EVENTS.UPDATED) {
+        listeners.push(handler as (payload: unknown) => void);
+      }
+      return () => undefined;
+    });
+
+    try {
+      const invite = makeInvite('inv-1', '2026-12-29T10:00:00.000Z', 'Алиса');
+      seed(invite);
+      const { result, rerender } = renderHook(
+        ({ enabled }: { enabled: boolean }) => useIncomingBattleInvite({ enabled }),
+        { wrapper, initialProps: { enabled: true } },
+      );
+
+      rerender({ enabled: false });
+      act(() => {
+        for (const listener of listeners) {
+          listener({ invite: { ...invite, status: 'CANCELLED', version: 1 } });
+        }
+      });
+      expect(result.current.noticeMessageKey).toBeNull();
+    } finally {
+      onSpy.mockRestore();
+    }
+  });
+
   it('maps missing socket to network error', async () => {
     vi.spyOn(socketSessionManager, 'getSnapshot').mockReturnValue({
       socket: null,

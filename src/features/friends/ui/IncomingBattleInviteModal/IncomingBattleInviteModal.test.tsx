@@ -245,6 +245,25 @@ describe('IncomingBattleInviteModal container', () => {
     expect(getCurrentLobbyRoom()).toBeNull();
   });
 
+  it('shows unobtrusive status notice after decline closes the last invite window', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      applyIncomingBattleInvite(queryClient, makeInvite('inv-1', 'Морской_Волк'));
+    });
+    apiMocks.emitWithAck.mockResolvedValueOnce({
+      invite: { ...makeInvite('inv-1', 'Морской_Волк'), status: 'DECLINED', version: 1 },
+    });
+
+    renderModal();
+    await screen.findByRole('dialog', { name: 'Приглашение в бой' });
+    await user.click(screen.getByRole('button', { name: 'Отклонить' }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Приглашение в бой' })).toBeNull());
+    const notice = await screen.findByRole('status');
+    expect(notice.textContent).toBe('Приглашение от Морской_Волк отклонено');
+    expect(document.querySelector('.incoming-battle-invite-notice')).not.toBeNull();
+  });
+
   it('shows unobtrusive non-modal notice when handled invite fails with terminal error and advances queue', async () => {
     const user = userEvent.setup();
     const first = makeInvite('inv-1', 'Алиса', '2026-12-29T10:00:00.000Z');

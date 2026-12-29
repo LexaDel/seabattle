@@ -19,11 +19,20 @@ export const IncomingBattleInviteModal: FC<IncomingBattleInviteModalProps> = ({ 
   const t = useTranslation();
   const { status, user } = useAuth();
   const isProtectedUser = status === 'authenticated' && user !== null && user.emailVerified;
-  const { invite, queueSize, isAccepting, isDeclining, errorMessageKey, noticeMessageKey, accept, decline } =
-    useIncomingBattleInvite({
-      enabled: isProtectedUser,
-      onAccepted: onOpenOnlineLobby,
-    });
+  const {
+    invite,
+    queueSize,
+    isAccepting,
+    isDeclining,
+    errorMessageKey,
+    noticeMessageKey,
+    noticeValues,
+    accept,
+    decline,
+  } = useIncomingBattleInvite({
+    enabled: isProtectedUser,
+    onAccepted: onOpenOnlineLobby,
+  });
 
   const selfModalId = useId();
   const openModalIds = useOpenModalIds();
@@ -68,7 +77,7 @@ export const IncomingBattleInviteModal: FC<IncomingBattleInviteModalProps> = ({ 
       {noticeMessageKey !== null && (
         <div className="incoming-battle-invite-notice">
           <Alert variant="warning" role="status">
-            {t(noticeMessageKey)}
+            {t(noticeMessageKey, noticeValues ?? undefined)}
           </Alert>
         </div>
       )}
