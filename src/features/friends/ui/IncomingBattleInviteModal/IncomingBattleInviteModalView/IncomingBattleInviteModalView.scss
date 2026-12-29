@@ -17,35 +17,6 @@
   width: 100%;
 }
 
-.incoming-battle-invite-modal__title {
-  margin: 0 0 var(--space-2);
-}
-
-.incoming-battle-invite-modal__description {
-  margin: 0 0 var(--space-2);
-  overflow-wrap: anywhere;
-}
-
-.incoming-battle-invite-modal__name {
-  color: var(--text-primary);
-  font-weight: var(--fw-semibold);
-}
-
-.incoming-battle-invite-modal__timer {
-  margin: 0 0 var(--space-4);
-}
-
-.incoming-battle-invite-modal__error {
-  margin-bottom: var(--space-4);
-}
-
-.incoming-battle-invite-modal__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  justify-content: flex-end;
-}
-
 @media (width <= $breakpoint-mobile) {
   .incoming-battle-invite-modal-backdrop {
     padding: var(--space-4);
@@ -54,13 +25,5 @@
   .incoming-battle-invite-modal {
     max-height: calc(100vh - 32px);
     padding: var(--space-4);
-  }
-
-  .incoming-battle-invite-modal__actions {
-    flex-direction: column;
-  }
-
-  .incoming-battle-invite-modal__actions .ui-button {
-    width: 100%;
   }
 }

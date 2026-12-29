@@ -1,0 +1,26 @@
+.ui-modal-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.ui-modal-header__title {
+  margin: 0;
+  overflow-wrap: anywhere;
+  padding-right: var(--space-6);
+}
+
+.ui-modal-header__description {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ui-modal-header__description strong {
+  color: var(--text-primary);
+  font-weight: var(--fw-bold);
+}
+
+.ui-modal-header:last-child {
+  margin-bottom: 0;
+}

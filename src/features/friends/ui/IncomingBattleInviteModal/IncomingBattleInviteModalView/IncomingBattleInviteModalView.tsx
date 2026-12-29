@@ -4,7 +4,7 @@ import type { FC, ReactNode } from 'react';
 
 import { useRichTranslation, useTranslation } from '@/shared/i18n';
 import { formatCountdown } from '@/shared/lib';
-import { Alert, Button, Modal, Typography } from '@/shared/ui';
+import { Alert, Modal, ModalActions, ModalContent, ModalHeader, Typography } from '@/shared/ui';
 import { useId, useRef } from 'react';
 
 import './IncomingBattleInviteModalView.scss';
@@ -14,19 +14,19 @@ export interface IncomingBattleInviteModalViewProps {
   remainingSeconds: number;
   isAccepting: boolean;
   isDeclining: boolean;
-  errorMessageKey?: MessageKey;
+  errorMessageKey?: MessageKey | null;
   onAccept: () => void;
   onDecline: () => void;
 }
 
-const renderBoldName = (chunks: ReactNode) => <strong className="incoming-battle-invite-modal__name">{chunks}</strong>;
+const renderBoldName = (chunks: ReactNode) => <strong>{chunks}</strong>;
 
 export const IncomingBattleInviteModalView: FC<IncomingBattleInviteModalViewProps> = ({
   invite,
   remainingSeconds,
   isAccepting,
   isDeclining,
-  errorMessageKey,
+  errorMessageKey = null,
   onAccept,
   onDecline,
 }) => {
@@ -48,54 +48,39 @@ export const IncomingBattleInviteModalView: FC<IncomingBattleInviteModalViewProp
       showCloseButton={false}
       initialFocusRef={acceptButtonRef}
     >
-      <Typography as="h2" variant="h3" id={titleId} className="incoming-battle-invite-modal__title">
-        {t('friends.invite.incoming.title')}
-      </Typography>
-      <Typography
-        as="p"
-        variant="body"
-        color="secondary"
-        id={descriptionId}
-        className="incoming-battle-invite-modal__description"
-      >
-        {rich('friends.invite.incoming.description', {
+      <ModalHeader
+        title={t('friends.invite.incoming.title')}
+        id={titleId}
+        description={rich('friends.invite.incoming.description', {
           name: invite.initiator.displayName,
           b: renderBoldName,
         })}
-      </Typography>
-      <Typography as="p" variant="caption" color="muted" className="incoming-battle-invite-modal__timer">
-        {t('friends.invite.incoming.expiresIn', { time: formatCountdown(remainingSeconds) })}
-      </Typography>
+        descriptionId={descriptionId}
+      />
 
-      {errorMessageKey !== undefined && (
-        <Alert variant="error" className="incoming-battle-invite-modal__error">
-          {t(errorMessageKey)}
-        </Alert>
-      )}
+      <ModalContent>
+        <Typography variant="caption" color="muted">
+          {t('friends.invite.incoming.expiresIn', { time: formatCountdown(remainingSeconds) })}
+        </Typography>
+        {errorMessageKey !== null && <Alert variant="error">{t(errorMessageKey)}</Alert>}
+      </ModalContent>
 
-      <div className="incoming-battle-invite-modal__actions">
-        <Button
-          variant="primary"
-          type="button"
-          ref={acceptButtonRef}
-          className="incoming-battle-invite-modal__accept"
-          disabled={isBusy}
-          aria-busy={isAccepting || undefined}
-          onClick={onAccept}
-        >
-          {isAccepting ? t('friends.invite.incoming.accepting') : t('friends.invite.incoming.accept')}
-        </Button>
-        <Button
-          variant="secondary"
-          type="button"
-          className="incoming-battle-invite-modal__decline"
-          disabled={isBusy}
-          aria-busy={isDeclining || undefined}
-          onClick={onDecline}
-        >
-          {isDeclining ? t('friends.invite.incoming.declining') : t('friends.invite.incoming.decline')}
-        </Button>
-      </div>
+      <ModalActions
+        stackOnMobile
+        secondaryAction={{
+          label: isDeclining ? t('friends.invite.incoming.declining') : t('friends.invite.incoming.decline'),
+          onClick: onDecline,
+          disabled: isBusy,
+          busy: isDeclining,
+        }}
+        primaryAction={{
+          label: isAccepting ? t('friends.invite.incoming.accepting') : t('friends.invite.incoming.accept'),
+          onClick: onAccept,
+          disabled: isBusy,
+          busy: isAccepting,
+          ref: acceptButtonRef,
+        }}
+      />
     </Modal>
   );
 };

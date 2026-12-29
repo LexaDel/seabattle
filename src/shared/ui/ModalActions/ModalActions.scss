@@ -1,0 +1,38 @@
+@use 'shared/styles/variables' as *;
+
+.ui-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.ui-modal-actions--end {
+  justify-content: flex-end;
+}
+
+.ui-modal-actions--start {
+  justify-content: flex-start;
+}
+
+.ui-modal-actions--between {
+  justify-content: space-between;
+}
+
+.ui-modal-actions--stretch .ui-modal-actions__button {
+  flex: 1 1 0;
+}
+
+.ui-modal-actions__button--aria-disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+@media (width <= $breakpoint-mobile) {
+  .ui-modal-actions--stack-mobile {
+    flex-flow: column nowrap;
+  }
+
+  .ui-modal-actions--stack-mobile .ui-modal-actions__button {
+    width: 100%;
+  }
+}

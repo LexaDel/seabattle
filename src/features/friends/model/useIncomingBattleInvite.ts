@@ -2,7 +2,7 @@ import type { MessageKey } from '@/shared/i18n';
 import type { RoomView } from '@seabattle/game-protocol';
 
 import { storeLobbyRoomView } from '@/features/online-lobby';
-import { useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 
 import { useAcceptBattleInviteMutation, useDeclineBattleInviteMutation } from '../api';
 import { getBattleInviteErrorMessage } from './battleInviteErrors';
@@ -16,8 +16,8 @@ export interface UseIncomingBattleInviteOptions {
 export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions = {}) {
   const { enabled = true, onAccepted } = options;
   const cache = useBattleInvitesCache();
-  const acceptMutation = useAcceptBattleInviteMutation();
-  const declineMutation = useDeclineBattleInviteMutation();
+  const { mutateAsync: acceptInviteById, isPending: isAccepting } = useAcceptBattleInviteMutation();
+  const { mutateAsync: declineInviteById, isPending: isDeclining } = useDeclineBattleInviteMutation();
 
   const [errorState, setErrorState] = useState<{ inviteId: string; messageKey: MessageKey } | null>(null);
   const inFlightRef = useRef(false);
@@ -28,12 +28,10 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
         .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))[0] ?? null)
     : null;
 
-  const isAccepting = acceptMutation.isPending;
-  const isDeclining = declineMutation.isPending;
   const errorMessageKey =
     invite !== null && errorState !== null && errorState.inviteId === invite.id ? errorState.messageKey : null;
 
-  async function accept(): Promise<void> {
+  const accept = useCallback(async (): Promise<void> => {
     if (!enabled || invite === null || inFlightRef.current) {
       return;
     }
@@ -43,7 +41,7 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     setErrorState(null);
 
     try {
-      const room = await acceptMutation.mutateAsync(targetId);
+      const room = await acceptInviteById(targetId);
       storeLobbyRoomView(room);
       onAccepted?.(room);
     } catch (error) {
@@ -51,9 +49,9 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     } finally {
       inFlightRef.current = false;
     }
-  }
+  }, [enabled, invite, acceptInviteById, onAccepted]);
 
-  async function decline(): Promise<void> {
+  const decline = useCallback(async (): Promise<void> => {
     if (!enabled || invite === null || inFlightRef.current) {
       return;
     }
@@ -63,13 +61,13 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     setErrorState(null);
 
     try {
-      await declineMutation.mutateAsync(targetId);
+      await declineInviteById(targetId);
     } catch (error) {
       setErrorState({ inviteId: targetId, messageKey: getBattleInviteErrorMessage(error, 'decline') });
     } finally {
       inFlightRef.current = false;
     }
-  }
+  }, [enabled, invite, declineInviteById]);
 
   return {
     invite,

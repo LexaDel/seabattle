@@ -29,13 +29,9 @@ export const IncomingBattleInviteModal: FC<IncomingBattleInviteModalProps> = ({ 
       remainingSeconds={remainingSeconds}
       isAccepting={isAccepting}
       isDeclining={isDeclining}
-      errorMessageKey={errorMessageKey ?? undefined}
-      onAccept={() => {
-        void accept();
-      }}
-      onDecline={() => {
-        void decline();
-      }}
+      errorMessageKey={errorMessageKey}
+      onAccept={accept}
+      onDecline={decline}
     />
   );
 };
