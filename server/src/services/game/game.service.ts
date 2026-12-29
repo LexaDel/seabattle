@@ -111,7 +111,7 @@ export async function joinGame(roomCode: string, player2Id: string): Promise<Gam
   }
 
   if (game.expiresAt && game.expiresAt.getTime() <= Date.now()) {
-    await prisma.game.delete({ where: { id: game.id } });
+    await prisma.game.deleteMany({ where: { id: game.id } });
     throw new ApiError('Room has expired', 410);
   }
 
@@ -125,11 +125,50 @@ export async function joinGame(roomCode: string, player2Id: string): Promise<Gam
 
   await assertNoActiveGame(player2Id, game.id);
 
-  return prisma.game.update({
-    where: { id: game.id },
+  // Atomic compare-and-set on the free second slot: concurrent joins into the same room
+  // (room:join and/or invite:accept from different players) cannot both write player2Id.
+  const claimed = await prisma.game.updateMany({
+    where: {
+      id: game.id,
+      status: 'PENDING',
+      player2Id: null,
+      OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+    },
     data: { player2Id },
+  });
+
+  if (claimed.count > 0) {
+    return getGameByRoomCode(game.roomCode);
+  }
+
+  // Lost the race: re-read committed room state to distinguish concurrent join, close and expiry.
+  const current = await prisma.game.findUnique({
+    where: { roomCode: game.roomCode },
     include: gameInclude,
   });
+
+  if (!current) {
+    throw new ApiError('Room not found', 404);
+  }
+
+  if (current.player1Id === player2Id || current.player2Id === player2Id) {
+    return current;
+  }
+
+  if (current.status !== 'PENDING') {
+    throw new ApiError('Room is not accepting players', 409);
+  }
+
+  if (current.expiresAt && current.expiresAt.getTime() <= Date.now()) {
+    await prisma.game.deleteMany({ where: { id: current.id } });
+    throw new ApiError('Room has expired', 410);
+  }
+
+  if (current.player2Id !== null) {
+    throw new ApiError('Room is full', 409);
+  }
+
+  throw new ApiError('Room is not accepting players', 409);
 }
 
 export async function startGame(gameId: string): Promise<GameWithPlayers> {

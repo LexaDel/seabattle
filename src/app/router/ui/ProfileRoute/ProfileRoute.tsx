@@ -7,6 +7,13 @@ import { APP_PATHS } from '../../config/paths';
 
 export const ProfileRoute: FC = () => {
   const navigate = useNavigate();
+  const handleBack = () => {
+    navigate(APP_PATHS.home);
+  };
 
-  return <LazyProfilePage onBack={() => navigate(APP_PATHS.home)} />;
+  const handleOpenOnlineLobby = () => {
+    navigate(APP_PATHS.onlineLobby);
+  };
+
+  return <LazyProfilePage onBack={handleBack} onOpenOnlineLobby={handleOpenOnlineLobby} />;
 };

@@ -1,5 +1,5 @@
 import type { RowView } from '@/entities/field';
-import type { FC } from 'react';
+import type { ChangeEvent, FC } from 'react';
 
 import { type TurnIndicatorOwner } from '@/entities/game';
 import { PlayerInfoForm } from '@/entities/player';
@@ -34,6 +34,12 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
   const [infoPlayerId, setInfoPlayerId] = useState<string | null>(null);
   const [showOwnShips, setShowOwnShips] = useState(true);
   const summary = useGameOverSummary(gameView, perspectivePlayerId);
+  const handleShowOwnShipsChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setShowOwnShips(event.target.checked);
+  };
+  const handleCloseInfoModal = () => {
+    setInfoPlayerId(null);
+  };
 
   if (gameView.status !== 'IN_PROGRESS') {
     return (
@@ -100,7 +106,7 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
                     className="board-show-ships"
                     label={t('game.battle.showShips')}
                     checked={showOwnShips}
-                    onChange={(e) => setShowOwnShips(e.target.checked)}
+                    onChange={handleShowOwnShipsChange}
                   />
                 }
               />
@@ -121,7 +127,7 @@ export const BattleShip: FC<BattleShipProps> = ({ gameView, onShot, perspectiveP
           player={infoPlayer}
           active={infoPlayer.id === gameView.currentTurnPlayerId}
           position={infoPlayer.id === player1.id ? 'left' : 'right'}
-          onClose={() => setInfoPlayerId(null)}
+          onClose={handleCloseInfoModal}
         />
       )}
     </>

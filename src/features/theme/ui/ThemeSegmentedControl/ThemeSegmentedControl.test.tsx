@@ -8,9 +8,11 @@ vi.mock('@/shared/i18n', () => ({
   useTranslation: () => (key: string) => (key === 'theme.dark' ? 'Тёмная' : 'Светлая'),
 }));
 
+const noop = vi.fn();
+
 describe('ThemeSegmentedControl', () => {
   it('renders theme options and active value', () => {
-    render(<ThemeSegmentedControl theme="dark" onChange={() => {}} />);
+    render(<ThemeSegmentedControl theme="dark" onChange={noop} />);
 
     expect(screen.getByRole('button', { name: 'Тёмная' }).getAttribute('aria-pressed')).toBe('true');
     expect(screen.getByRole('button', { name: 'Светлая' }).getAttribute('aria-pressed')).toBe('false');

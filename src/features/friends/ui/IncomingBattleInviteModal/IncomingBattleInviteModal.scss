@@ -1,0 +1,8 @@
+.incoming-battle-invite-notice {
+  bottom: var(--space-4);
+  pointer-events: none;
+  position: fixed;
+  right: var(--space-4);
+  width: min(360px, calc(100vw - 32px));
+  z-index: 900;
+}

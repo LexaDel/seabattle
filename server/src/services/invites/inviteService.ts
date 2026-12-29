@@ -11,13 +11,21 @@ import { ApiError } from '../../utils/ApiError.js';
 import { createRateLimitCheck } from '../../utils/rateLimiter.js';
 import { defaultPresenceService } from '../presence/index.js';
 import { EMAIL_VERIFICATION_REQUIRED_MESSAGE } from '../user/user.service.js';
-import { BATTLE_INVITE_TTL_MS, INVITE_ACTION_RATE_LIMIT, INVITE_SEND_RATE_LIMIT } from './constants.js';
+import {
+  BATTLE_INVITE_CLEANUP_INTERVAL_MS,
+  BATTLE_INVITE_RETENTION_MS,
+  BATTLE_INVITE_TTL_MS,
+  INVITE_ACTION_RATE_LIMIT,
+  INVITE_PAIR_SEND_RATE_LIMIT,
+  INVITE_SEND_RATE_LIMIT,
+} from './constants.js';
 import { KeyedMutex } from './inviteLocks.js';
 import { toBattleInviteView } from './inviteMappers.js';
 import { inviteWithPartiesSelect, type InviteWithPartiesRecord } from './inviteSelect.js';
 
 export type EnterRoomMode = 'join' | 'reconnect';
 export type EnterRoomHandler = (roomCode: string, mode: EnterRoomMode) => Promise<RoomView>;
+export type RollbackJoinHandler = (roomCode: string) => Promise<void>;
 export type InviteEmitter = (userId: string, event: string, payload: unknown) => void;
 
 export interface InviteServiceOptions {
@@ -26,6 +34,9 @@ export interface InviteServiceOptions {
   emitToUser?: InviteEmitter;
   ttlMs?: number;
   nowMs?: () => number;
+  pairSendRateLimit?: { windowMs: number; max: number };
+  cleanupIntervalMs?: number;
+  terminalRetentionMs?: number;
 }
 
 export function normalizeUserPairForInvite(a: string, b: string): { userLowId: string; userHighId: string } {
@@ -47,8 +58,12 @@ export class InviteService {
   private readonly nowMs: () => number;
   private readonly locks = new KeyedMutex();
   private readonly timers = new Map<string, NodeJS.Timeout>();
+  private cleanupTimer: NodeJS.Timeout | null = null;
   private readonly checkSendLimit = createRateLimitCheck(INVITE_SEND_RATE_LIMIT);
+  private readonly checkPairSendLimit: (key: string) => boolean;
   private readonly checkActionLimit = createRateLimitCheck(INVITE_ACTION_RATE_LIMIT);
+  private readonly cleanupIntervalMs: number;
+  private readonly terminalRetentionMs: number;
   private stopped = false;
 
   constructor(options: InviteServiceOptions = {}) {
@@ -57,6 +72,9 @@ export class InviteService {
     this.emitToUser = options.emitToUser ?? (() => {});
     this.ttlMs = options.ttlMs ?? BATTLE_INVITE_TTL_MS;
     this.nowMs = options.nowMs ?? (() => Date.now());
+    this.checkPairSendLimit = createRateLimitCheck(options.pairSendRateLimit ?? INVITE_PAIR_SEND_RATE_LIMIT);
+    this.cleanupIntervalMs = options.cleanupIntervalMs ?? BATTLE_INVITE_CLEANUP_INTERVAL_MS;
+    this.terminalRetentionMs = options.terminalRetentionMs ?? BATTLE_INVITE_RETENTION_MS;
   }
 
   async start(): Promise<void> {
@@ -83,6 +101,17 @@ export class InviteService {
         error: error instanceof Error ? error.message : String(error),
       });
     }
+
+    if (!this.stopped && !this.cleanupTimer) {
+      this.cleanupTimer = setInterval(() => {
+        void this.cleanupExpired().catch((error: unknown) => {
+          logger.error('Failed to clean up battle invites', {
+            error: error instanceof Error ? error.message : String(error),
+          });
+        });
+      }, this.cleanupIntervalMs);
+      this.cleanupTimer.unref?.();
+    }
   }
 
   stop(): void {
@@ -92,7 +121,40 @@ export class InviteService {
       clearTimeout(timer);
     }
     this.timers.clear();
+    if (this.cleanupTimer) {
+      clearInterval(this.cleanupTimer);
+      this.cleanupTimer = null;
+    }
     this.emitToUser = () => {};
+  }
+
+  // Sweeps overdue PENDING rows through normal EXPIRED transitions (with push) and deletes old terminal rows.
+  async cleanupExpired(): Promise<{ expiredCount: number; deletedCount: number }> {
+    if (this.stopped) {
+      return { expiredCount: 0, deletedCount: 0 };
+    }
+
+    const now = this.nowMs();
+    const overdue = await this.client.battleInvite.findMany({
+      where: { status: 'PENDING', expiresAt: { lte: new Date(now) } },
+      select: { id: true },
+    });
+    let expiredCount = 0;
+    for (const item of overdue) {
+      await this.expireOne(item.id);
+      expiredCount += 1;
+    }
+
+    // Terminal rows are kept for a bounded audit/idempotency window; expiresAt uses the existing TTL index.
+    const retentionCutoff = new Date(now - this.terminalRetentionMs);
+    const deleted = await this.client.battleInvite.deleteMany({
+      where: {
+        status: { in: ['ACCEPTED', 'DECLINED', 'CANCELLED', 'EXPIRED'] },
+        expiresAt: { lt: retentionCutoff },
+      },
+    });
+
+    return { expiredCount, deletedCount: deleted.count };
   }
 
   async sendInvite(
@@ -171,6 +233,9 @@ export class InviteService {
           return { result: { invite: toBattleInviteView(existing), created: false } as const };
         }
 
+        // Pair rate limit applies only to newly created invites; idempotent repeats above stay free.
+        this.assertPairSendAllowed(initiatorId, inviteeId);
+
         if (existing) {
           await tx.battleInvite.updateMany({
             where: { id: existing.id, status: 'PENDING' },
@@ -225,7 +290,12 @@ export class InviteService {
     });
   }
 
-  async acceptInvite(userId: string, inviteId: string, enterRoom: EnterRoomHandler): Promise<RoomView> {
+  async acceptInvite(
+    userId: string,
+    inviteId: string,
+    enterRoom: EnterRoomHandler,
+    leaveRoom?: RollbackJoinHandler,
+  ): Promise<RoomView> {
     this.assertActionAllowed(userId);
 
     return this.locks.runExclusive(`invite:${inviteId}`, async () => {
@@ -281,23 +351,40 @@ export class InviteService {
         view = await this.locks.runExclusive(`player-room:${userId}`, () => enterRoom(record.game.roomCode, 'join'));
       } catch (error) {
         if (error instanceof ApiError && error.statusCode === 410) {
-          this.clearExpiryTimer(record.id);
-          const expiredView: BattleInviteView = {
-            ...toBattleInviteView(record),
-            status: 'EXPIRED',
-            respondedAt: new Date(this.nowMs()).toISOString(),
-            version: record.version + 1,
-          };
-          this.emitInviteUpdatedToBoth(record.initiatorId, record.inviteeId, expiredView);
+          this.emitTerminalSnapshot(record, 'EXPIRED');
+        } else if (error instanceof ApiError && error.statusCode === 404) {
+          // Room vanished concurrently (e.g. host closed it): make sure invitee modal closes immediately.
+          this.emitTerminalSnapshot(record, 'CANCELLED');
         }
         throw error;
       }
 
       const acceptedTransition = await this.transitionAndNotify(record, 'ACCEPTED');
-      if (!acceptedTransition.changed && acceptedTransition.view.status !== 'ACCEPTED') {
-        throw new ApiError('Invite is no longer pending', 409, ERROR_CODES.INVITE_NOT_PENDING);
+      if (acceptedTransition.persisted && acceptedTransition.view.status === 'ACCEPTED') {
+        return view;
       }
-      return view;
+
+      // enterRoom already joined the player, but invite was concurrently cancelled/expired or cascade-deleted
+      // (e.g. unfriend or room close). Roll back the room join so player is not stuck in an unwanted active room.
+      if (leaveRoom) {
+        try {
+          await leaveRoom(record.game.roomCode);
+        } catch (rollbackError) {
+          logger.error('Failed to roll back room join after lost invite transition', {
+            inviteId: record.id,
+            roomCode: record.game.roomCode,
+            error: rollbackError instanceof Error ? rollbackError.message : String(rollbackError),
+          });
+        }
+      }
+
+      if (acceptedTransition.view.status === 'EXPIRED') {
+        throw new ApiError('Invite has expired', 410, ERROR_CODES.INVITE_EXPIRED);
+      }
+      if (!acceptedTransition.persisted) {
+        throw new ApiError('Room is not accepting players', 409, ERROR_CODES.INVITE_ROOM_UNAVAILABLE);
+      }
+      throw new ApiError('Invite is no longer pending', 409, ERROR_CODES.INVITE_NOT_PENDING);
     });
   }
 
@@ -347,7 +434,18 @@ export class InviteService {
       data: { status: 'CANCELLED', respondedAt: now, version: { increment: 1 } },
     });
 
+    // Re-read versions so we only announce CANCELLED for rows actually transitioned by this update,
+    // never overwriting a concurrent ACCEPTED/EXPIRED with a stale CANCELLED push.
+    const freshRows = await this.client.battleInvite.findMany({
+      where: { id: { in: ids }, status: 'CANCELLED' },
+      select: { id: true, version: true },
+    });
+    const cancelledVersions = new Map(freshRows.map((row) => [row.id, row.version]));
+
     for (const row of rows) {
+      if (cancelledVersions.get(row.id) !== row.version + 1) {
+        continue;
+      }
       this.clearExpiryTimer(row.id);
       const view: BattleInviteView = {
         ...toBattleInviteView(row),
@@ -432,7 +530,7 @@ export class InviteService {
   private async transitionAndNotify(
     record: InviteWithPartiesRecord,
     target: 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED',
-  ): Promise<{ changed: boolean; view: BattleInviteView }> {
+  ): Promise<{ changed: boolean; persisted: boolean; view: BattleInviteView }> {
     const now = new Date(this.nowMs());
     const updated = await this.client.battleInvite.updateMany({
       where: { id: record.id, status: 'PENDING', version: record.version },
@@ -455,18 +553,29 @@ export class InviteService {
       if (updated.count > 0) {
         this.emitInviteUpdatedToBoth(record.initiatorId, record.inviteeId, view);
       }
-      return { changed: updated.count > 0, view };
+      return { changed: updated.count > 0, persisted: true, view };
     }
 
-    // Row was cascade-deleted concurrently (e.g. room deleted): still close modals on clients.
-    const fallbackView: BattleInviteView = {
+    // Row was cascade-deleted concurrently (e.g. room deleted): still close modals on clients,
+    // but never report ACCEPTED for a row that no longer exists in the database.
+    const fallbackStatus = target === 'ACCEPTED' ? 'CANCELLED' : target;
+    const view = this.emitTerminalSnapshot(record, fallbackStatus);
+    return { changed: false, persisted: false, view };
+  }
+
+  private emitTerminalSnapshot(
+    record: InviteWithPartiesRecord,
+    status: 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED',
+  ): BattleInviteView {
+    const view: BattleInviteView = {
       ...toBattleInviteView(record),
-      status: target,
-      respondedAt: now.toISOString(),
+      status,
+      respondedAt: new Date(this.nowMs()).toISOString(),
       version: record.version + 1,
     };
-    this.emitInviteUpdatedToBoth(record.initiatorId, record.inviteeId, fallbackView);
-    return { changed: updated.count > 0, view: fallbackView };
+    this.clearExpiryTimer(record.id);
+    this.emitInviteUpdatedToBoth(record.initiatorId, record.inviteeId, view);
+    return view;
   }
 
   private scheduleExpiry(item: { id: string; expiresAt: Date }): void {
@@ -515,6 +624,12 @@ export class InviteService {
 
   private assertSendAllowed(userId: string): void {
     if (!this.checkSendLimit(`invite-send:${userId}`)) {
+      throw new ApiError('Too many requests', 429, ERROR_CODES.RATE_LIMITED);
+    }
+  }
+
+  private assertPairSendAllowed(initiatorId: string, inviteeId: string): void {
+    if (!this.checkPairSendLimit(`invite-pair-send:${initiatorId}:${inviteeId}`)) {
       throw new ApiError('Too many requests', 429, ERROR_CODES.RATE_LIMITED);
     }
   }

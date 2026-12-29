@@ -19,14 +19,11 @@ export interface NavItemProps {
 
 export const NavItem: FC<NavItemProps> = ({ path, labelKey, iconName, variant = 'desktop', onNavigate }) => {
   const t = useTranslation();
+  const className = ({ isActive }: { isActive: boolean }) =>
+    clsx('nav-item', `nav-item--${variant}`, isActive && 'nav-item--active');
 
   return (
-    <NavLink
-      to={path}
-      end={path === '/'}
-      className={({ isActive }) => clsx('nav-item', `nav-item--${variant}`, isActive && 'nav-item--active')}
-      onClick={onNavigate}
-    >
+    <NavLink to={path} end={path === '/'} className={className} onClick={onNavigate}>
       <Icon name={iconName} size="sm" className="nav-item__icon" />
       <span className="nav-item__label">{t(labelKey)}</span>
     </NavLink>

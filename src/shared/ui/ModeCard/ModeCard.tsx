@@ -27,6 +27,10 @@ export const ModeCard: FC<ModeCardProps> = ({
   onChoose,
   ...props
 }) => {
+  const handleClick = () => {
+    onChoose?.(value);
+  };
+
   return (
     <SelectionCard
       {...props}
@@ -35,7 +39,7 @@ export const ModeCard: FC<ModeCardProps> = ({
       icon={icon}
       badge={badge}
       selected={selected}
-      onClick={() => onChoose?.(value)}
+      onClick={handleClick}
     />
   );
 };

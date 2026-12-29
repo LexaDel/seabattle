@@ -30,6 +30,7 @@ function createSocketHarness() {
   const handlers: Record<string, Handler> = {};
   const socketEmit = vi.fn();
   const join = vi.fn(async () => {});
+  const leave = vi.fn(async () => {});
   const socket = {
     id: 'sock-test-1',
     on: vi.fn((event: string, cb: Handler) => {
@@ -37,6 +38,7 @@ function createSocketHarness() {
     }),
     emit: socketEmit,
     join,
+    leave,
   } as unknown as Socket;
 
   const roomStateEmit = vi.fn();
@@ -47,6 +49,7 @@ function createSocketHarness() {
   const roomService = {
     joinRoom: vi.fn(async (roomCode: string) => makeRoomView(roomCode)),
     reconnectRoom: vi.fn(async (roomCode: string) => makeRoomView(roomCode)),
+    leaveRoom: vi.fn(async (roomCode: string) => ({ closed: false as const, view: makeRoomView(roomCode) })),
   };
 
   const inviteService = {
@@ -64,7 +67,7 @@ function createSocketHarness() {
     inviteService as unknown as InviteService,
   );
 
-  return { handlers, socketEmit, join, io, roomStateEmit, roomService, inviteService };
+  return { handlers, socketEmit, join, leave, io, roomStateEmit, roomService, inviteService };
 }
 
 const flushMicrotasks = async () => {
@@ -193,5 +196,68 @@ describe('socketInvites handlers and ack mapping (unit)', () => {
     h.handlers[INVITE_EVENTS.DECLINE]!({ inviteId: 'inv-1' }, undefined);
     await flushMicrotasks();
     expect(h.socketEmit).not.toHaveBeenCalled();
+  });
+
+  it('passes rollback leaveRoom handler to accept that leaves room, emits state and always detaches socket', async () => {
+    const h = createSocketHarness();
+    h.inviteService.acceptInvite.mockImplementationOnce(
+      async (
+        _uid: string,
+        _id: string,
+        enterRoom: (code: string, mode: string) => Promise<unknown>,
+        leaveRoom: (code: string) => Promise<void>,
+      ) => {
+        await enterRoom('ROOM0009', 'join');
+        await leaveRoom('ROOM0009');
+        return makeRoomView('ROOM0009');
+      },
+    );
+    const ack = vi.fn();
+    h.handlers[INVITE_EVENTS.ACCEPT]!({ inviteId: 'inv-rollback' }, ack);
+    await flushMicrotasks();
+    expect(h.roomService.leaveRoom).toHaveBeenCalledWith('ROOM0009', 'user-1', 'sock-test-1');
+    expect(h.roomStateEmit).toHaveBeenCalledWith(ROOM_EVENTS.STATE, makeRoomView('ROOM0009'));
+    expect(h.leave).toHaveBeenCalledWith('ROOM0009');
+    expect(ack).toHaveBeenCalledWith({ success: true, data: makeRoomView('ROOM0009') });
+
+    // Rollback closed room branch broadcasts room:closed and detaches socket.
+    const hClosed = createSocketHarness();
+    hClosed.roomService.leaveRoom.mockResolvedValueOnce({ closed: true, roomCode: 'ROOM0008' });
+    hClosed.inviteService.acceptInvite.mockImplementationOnce(
+      async (_uid: string, _id: string, _enterRoom: unknown, leaveRoom: (code: string) => Promise<void>) => {
+        await leaveRoom('ROOM0008');
+        return makeRoomView('ROOM0008');
+      },
+    );
+    const ackClosed = vi.fn();
+    hClosed.handlers[INVITE_EVENTS.ACCEPT]!({ inviteId: 'inv-closed' }, ackClosed);
+    await flushMicrotasks();
+    expect(hClosed.roomStateEmit).toHaveBeenCalledWith(ROOM_EVENTS.CLOSED, {
+      roomCode: 'ROOM0008',
+      reason: 'Host left the room',
+    });
+    expect(hClosed.leave).toHaveBeenCalledWith('ROOM0008');
+
+    // Rollback leaveRoom throwing still detaches socket in finally and returns invite error ack.
+    const h2 = createSocketHarness();
+    h2.roomService.leaveRoom.mockRejectedValueOnce(new Error('room already gone'));
+    h2.inviteService.acceptInvite.mockImplementationOnce(
+      async (_uid: string, _id: string, _enterRoom: unknown, leaveRoom: (code: string) => Promise<void>) => {
+        try {
+          await leaveRoom('ROOM0010');
+        } catch (err) {
+          void err;
+          throw new ApiError('Room is not accepting players', 409, ERROR_CODES.INVITE_ROOM_UNAVAILABLE);
+        }
+        return makeRoomView('ROOM0010');
+      },
+    );
+    const ack2 = vi.fn();
+    h2.handlers[INVITE_EVENTS.ACCEPT]!({ inviteId: 'inv-gone' }, ack2);
+    await flushMicrotasks();
+    expect(h2.leave).toHaveBeenCalledWith('ROOM0010');
+    expect(ack2).toHaveBeenCalledWith(
+      expect.objectContaining({ success: false, code: ERROR_CODES.INVITE_ROOM_UNAVAILABLE }),
+    );
   });
 });

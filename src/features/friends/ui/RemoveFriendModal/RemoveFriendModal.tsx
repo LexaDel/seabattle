@@ -2,7 +2,7 @@ import type { MessageKey } from '@/shared/i18n';
 import type { FC, ReactNode } from 'react';
 
 import { useRichTranslation, useTranslation } from '@/shared/i18n';
-import { Alert, Button, Modal, Typography } from '@/shared/ui';
+import { Alert, Modal, ModalActions, ModalContent, ModalHeader } from '@/shared/ui';
 import { useId, useRef, useState } from 'react';
 
 import type { FriendView } from '../../model';
@@ -18,7 +18,7 @@ export interface RemoveFriendModalProps {
   onRemoved?: (friend: FriendView) => void;
 }
 
-const renderBoldName = (chunks: ReactNode) => <strong className="remove-friend-modal__name">{chunks}</strong>;
+const renderBoldName = (chunks: ReactNode) => <strong>{chunks}</strong>;
 
 export const RemoveFriendModal: FC<RemoveFriendModalProps> = ({ friend, onClose, onRemoved }) => {
   const t = useTranslation();
@@ -63,51 +63,38 @@ export const RemoveFriendModal: FC<RemoveFriendModalProps> = ({ friend, onClose,
       closeButtonLabel={t('common.close')}
       initialFocusRef={cancelButtonRef}
     >
-      <Typography as="h2" variant="h3" id={titleId} className="remove-friend-modal__title">
-        {t('friends.remove.title')}
-      </Typography>
-      <Typography
-        as="p"
-        variant="body"
-        color="secondary"
-        id={descriptionId}
-        className="remove-friend-modal__description"
-      >
-        {rich('friends.remove.description', {
+      <ModalHeader
+        title={t('friends.remove.title')}
+        id={titleId}
+        hasCloseButton
+        description={rich('friends.remove.description', {
           name: friend.displayName,
           b: renderBoldName,
         })}
-      </Typography>
+        descriptionId={descriptionId}
+      />
 
       {errorMessage !== null && (
-        <Alert variant="error" className="remove-friend-modal__error">
-          {t(errorMessage)}
-        </Alert>
+        <ModalContent>
+          <Alert variant="error">{t(errorMessage)}</Alert>
+        </ModalContent>
       )}
 
-      <div className="remove-friend-modal__actions">
-        <Button
-          ref={cancelButtonRef}
-          variant="secondary"
-          type="button"
-          aria-disabled={isPending || undefined}
-          onClick={handleClose}
-        >
-          {t('friends.remove.cancel')}
-        </Button>
-        <Button
-          variant="danger"
-          type="button"
-          className="remove-friend-modal__confirm"
-          aria-disabled={isPending || undefined}
-          aria-busy={isPending || undefined}
-          onClick={() => {
-            void handleConfirm();
-          }}
-        >
-          {isPending ? t('friends.remove.confirming') : t('friends.remove.confirm')}
-        </Button>
-      </div>
+      <ModalActions
+        secondaryAction={{
+          label: t('friends.remove.cancel'),
+          onClick: handleClose,
+          ariaDisabled: isPending,
+          ref: cancelButtonRef,
+        }}
+        primaryAction={{
+          label: isPending ? t('friends.remove.confirming') : t('friends.remove.confirm'),
+          variant: 'danger',
+          onClick: handleConfirm,
+          ariaDisabled: isPending,
+          busy: isPending,
+        }}
+      />
     </Modal>
   );
 };

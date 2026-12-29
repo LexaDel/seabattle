@@ -31,7 +31,7 @@ const createOverview = (friends: FriendView[] = FRIENDS): FriendsOverview => ({
   outgoing: [],
 });
 
-const getLiveRegion = () => document.querySelector('p.friends-list__sr-only')?.textContent;
+const getLiveRegion = () => document.querySelector('p[aria-live="polite"]')?.textContent;
 
 describe('FriendsList', () => {
   let queryClient: QueryClient;
@@ -97,46 +97,14 @@ describe('FriendsList', () => {
     expect(rows[0].querySelectorAll('[aria-hidden="true"]').length).toBeGreaterThan(0);
   });
 
-  it('calls onInvite for online friends and works without onInvite callback', async () => {
-    const user = userEvent.setup();
-    const onInvite = vi.fn();
-    renderList({ onInvite });
-
-    await screen.findByRole('region', { name: 'Список друзей' });
-    const rows = screen.getAllByRole('listitem');
-    await user.click(within(rows[0]).getByRole('button', { name: 'Пригласить в бой' }));
-    expect(onInvite).toHaveBeenCalledTimes(1);
-    expect(onInvite).toHaveBeenCalledWith(FRIENDS[0]);
-  });
-
-  it('works when onInvite is not provided', async () => {
+  it('handles invite click without external callback by running internal invite flow safely without socket', async () => {
     const user = userEvent.setup();
     renderList();
 
     await screen.findByRole('region', { name: 'Список друзей' });
     await user.click(screen.getAllByRole('button', { name: 'Пригласить в бой' })[0]);
+    expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.getAllByRole('listitem')).toHaveLength(2);
-  });
-
-  it('disables other online invite buttons with explanation while an invite is active', async () => {
-    const threeFriends: FriendView[] = [...FRIENDS, { userId: 'u-third', displayName: 'Третий', online: true }];
-    overview = createOverview(threeFriends);
-    renderList({ activeInviteUserId: 'u-third' });
-
-    await screen.findByRole('region', { name: 'Список друзей' });
-    const rows = screen.getAllByRole('listitem');
-
-    const thirdInvite = within(rows[2]).getByRole('button', { name: 'Пригласить в бой' }) as HTMLButtonElement;
-    const firstInvite = within(rows[0]).getByRole('button', { name: 'Пригласить в бой' }) as HTMLButtonElement;
-    const secondOfflineInvite = within(rows[1]).getByRole('button', { name: 'Пригласить в бой' }) as HTMLButtonElement;
-
-    expect(thirdInvite.disabled).toBe(false);
-    expect(secondOfflineInvite.disabled).toBe(true);
-    expect(secondOfflineInvite.getAttribute('title')).toBe('Друг сейчас не в сети.');
-    expect(firstInvite.disabled).toBe(true);
-    expect(firstInvite.getAttribute('title')).toBe('Сначала дождитесь ответа на текущее приглашение');
-    const describedBy = firstInvite.getAttribute('aria-describedby') ?? '';
-    expect(document.getElementById(describedBy)?.textContent).toBe('Сначала дождитесь ответа на текущее приглашение');
   });
 
   it('opens confirmation modal on Remove and does not delete friend before confirmation', async () => {
@@ -257,7 +225,7 @@ describe('FriendsList', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('renders empty state with and without add-friend action', async () => {
+  it('renders empty state with and without add-friend action from container prop', async () => {
     overview = createOverview([]);
     const user = userEvent.setup();
     const onAddFriend = vi.fn();
@@ -270,7 +238,7 @@ describe('FriendsList', () => {
     expect(onAddFriend).toHaveBeenCalledTimes(1);
   });
 
-  it('renders empty state without add button when onAddFriend is not passed', async () => {
+  it('renders empty state without add button when onAddFriend is not passed to container', async () => {
     overview = createOverview([]);
     renderList();
 

@@ -1,9 +1,9 @@
 import type { MessageKey } from '@/shared/i18n';
-import type { FC, FormEvent } from 'react';
+import type { ChangeEvent, FC, FormEvent } from 'react';
 
 import { ApiError } from '@/shared/api';
 import { useTranslation } from '@/shared/i18n';
-import { Alert, Button, Input, Modal, Typography } from '@/shared/ui';
+import { Alert, Input, Modal, ModalActions, ModalContent, ModalHeader } from '@/shared/ui';
 import { ERROR_CODES } from '@seabattle/game-protocol';
 import { useQueryClient } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
@@ -79,6 +79,13 @@ export const AddFriendModal: FC<AddFriendModalProps> = ({ onClose }) => {
     }
   };
 
+  const handleDisplayNameChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setDisplayName(event.target.value);
+    if (fieldError !== null) {
+      setFieldError(null);
+    }
+  };
+
   return (
     <Modal
       className="add-friend-modal-backdrop"
@@ -90,56 +97,46 @@ export const AddFriendModal: FC<AddFriendModalProps> = ({ onClose }) => {
       closeButtonLabel={t('common.close')}
       initialFocusRef={inputRef}
     >
-      <Typography as="h2" variant="h3" id={titleId} className="add-friend-modal__title">
-        {t('friends.add.title')}
-      </Typography>
-      <Typography variant="small" color="secondary" id={descriptionId} className="add-friend-modal__description">
-        {t('friends.add.description')}
-      </Typography>
+      <ModalHeader
+        title={t('friends.add.title')}
+        id={titleId}
+        hasCloseButton
+        description={t('friends.add.description')}
+        descriptionId={descriptionId}
+        descriptionVariant="small"
+      />
 
-      <form
-        className="add-friend-modal__form"
-        aria-busy={isPending || undefined}
-        noValidate
-        onSubmit={(event) => {
-          void handleSubmit(event);
-        }}
-      >
-        <Input
-          ref={inputRef}
-          name="displayName"
-          label={t('friends.add.fieldLabel')}
-          hint={t('friends.add.fieldHint')}
-          value={displayName}
-          autoComplete="off"
-          readOnly={isPending}
-          error={fieldError !== null ? t(fieldError) : undefined}
-          onChange={(event) => {
-            setDisplayName(event.target.value);
-            if (fieldError !== null) {
-              setFieldError(null);
-            }
+      <form aria-busy={isPending || undefined} noValidate onSubmit={handleSubmit}>
+        <ModalContent>
+          <Input
+            ref={inputRef}
+            name="displayName"
+            label={t('friends.add.fieldLabel')}
+            hint={t('friends.add.fieldHint')}
+            value={displayName}
+            autoComplete="off"
+            readOnly={isPending}
+            error={fieldError !== null ? t(fieldError) : undefined}
+            onChange={handleDisplayNameChange}
+          />
+
+          {actionError !== null && <Alert variant="error">{t(actionError)}</Alert>}
+
+          {successMessage !== null && <Alert variant="success">{successMessage}</Alert>}
+        </ModalContent>
+
+        <ModalActions
+          secondaryAction={{
+            label: t('common.close'),
+            onClick: onClose,
+          }}
+          primaryAction={{
+            label: isPending ? t('friends.add.submitting') : t('friends.add.submit'),
+            type: 'submit',
+            ariaDisabled: isPending,
+            busy: isPending,
           }}
         />
-
-        {actionError !== null && <Alert variant="error">{t(actionError)}</Alert>}
-
-        {successMessage !== null && <Alert variant="success">{successMessage}</Alert>}
-
-        <div className="add-friend-modal__actions">
-          <Button variant="secondary" type="button" onClick={onClose}>
-            {t('common.close')}
-          </Button>
-          <Button
-            primary
-            type="submit"
-            className="add-friend-modal__submit"
-            aria-disabled={isPending || undefined}
-            aria-busy={isPending || undefined}
-          >
-            {isPending ? t('friends.add.submitting') : t('friends.add.submit')}
-          </Button>
-        </div>
       </form>
     </Modal>
   );

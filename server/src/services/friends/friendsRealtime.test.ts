@@ -31,6 +31,32 @@ function requestRow(overrides: Partial<FriendRequestRecord> = {}): FriendRequest
 }
 
 function makeServiceDb() {
+  const battleInviteRows = [
+    {
+      id: 'bi-ab',
+      version: 0,
+      status: 'PENDING',
+      createdAt: new Date('2026-12-28T11:30:00.000Z'),
+      expiresAt: new Date('2026-12-28T11:31:00.000Z'),
+      initiatorId: 'u-a',
+      inviteeId: 'u-b',
+      initiator: { id: 'u-a', displayName: 'A' },
+      invitee: { id: 'u-b', displayName: 'B' },
+      game: { roomCode: 'ROOM1111' },
+    },
+    {
+      id: 'bi-ba',
+      version: 3,
+      status: 'PENDING',
+      createdAt: new Date('2026-12-28T11:32:00.000Z'),
+      expiresAt: new Date('2026-12-28T11:33:00.000Z'),
+      initiatorId: 'u-b',
+      inviteeId: 'u-a',
+      initiator: { id: 'u-b', displayName: 'B' },
+      invitee: { id: 'u-a', displayName: 'A' },
+      game: { roomCode: 'ROOM2222' },
+    },
+  ];
   const db = {
     $queryRaw: vi.fn(async () => [{ id: 'u-receiver' }]),
     friendRequest: {
@@ -53,31 +79,33 @@ function makeServiceDb() {
       deleteMany: vi.fn(async () => ({ count: 1 })),
     },
     battleInvite: {
-      findMany: vi.fn(async () => [
-        {
-          id: 'bi-ab',
-          version: 0,
-          createdAt: new Date('2026-12-28T11:30:00.000Z'),
-          expiresAt: new Date('2026-12-28T11:31:00.000Z'),
-          initiatorId: 'u-a',
-          inviteeId: 'u-b',
-          initiator: { id: 'u-a', displayName: 'A' },
-          invitee: { id: 'u-b', displayName: 'B' },
-          game: { roomCode: 'ROOM1111' },
+      findMany: vi.fn(async (args?: { where?: { status?: string; id?: { in: string[] } } }) => {
+        const where = args?.where ?? {};
+        return battleInviteRows
+          .filter(
+            (row) =>
+              (where.status === undefined || row.status === where.status) &&
+              (where.id?.in === undefined || where.id.in.includes(row.id)),
+          )
+          .map((row) => ({ ...row }));
+      }),
+      updateMany: vi.fn(
+        async (args: { where: { status?: string; id?: { in: string[] } }; data: { status: string } }) => {
+          let count = 0;
+          for (const row of battleInviteRows) {
+            const { where } = args;
+            if (
+              (where.status === undefined || row.status === where.status) &&
+              (where.id?.in === undefined || where.id.in.includes(row.id))
+            ) {
+              row.status = args.data.status;
+              row.version += 1;
+              count += 1;
+            }
+          }
+          return { count };
         },
-        {
-          id: 'bi-ba',
-          version: 3,
-          createdAt: new Date('2026-12-28T11:32:00.000Z'),
-          expiresAt: new Date('2026-12-28T11:33:00.000Z'),
-          initiatorId: 'u-b',
-          inviteeId: 'u-a',
-          initiator: { id: 'u-b', displayName: 'B' },
-          invitee: { id: 'u-a', displayName: 'A' },
-          game: { roomCode: 'ROOM2222' },
-        },
-      ]),
-      updateMany: vi.fn(async () => ({ count: 2 })),
+      ),
     },
     $transaction: vi.fn(async (cb: (tx: unknown) => unknown) => cb(db)),
   };
@@ -238,6 +266,41 @@ describe('friends realtime push (schema-validated payloads and post-commit dispa
       expect(battleInviteViewSchema.safeParse(invite).success).toBe(true);
     }
     expect(committed.cancelledInvites[1]?.version).toBe(4); // was version 3 -> +1
+
+    // Concurrent accept won on bi-ab before updateMany: only bi-ba was actually cancelled -> no CANCELLED for bi-ab.
+    const concurrentDb = makeServiceDb();
+    const concurrentCommitted = vi.fn();
+    concurrentDb.$queryRaw.mockImplementation(async (_strings: TemplateStringsArray, ...values: unknown[]) => [
+      { id: values[0] },
+    ]);
+    concurrentDb.battleInvite.findMany
+      .mockResolvedValueOnce([
+        {
+          id: 'bi-ab',
+          version: 0,
+          createdAt: new Date(),
+          expiresAt: new Date(),
+          initiator: { id: 'u-a', displayName: 'A' },
+          invitee: { id: 'u-b', displayName: 'B' },
+          game: { roomCode: 'R1' },
+        },
+        {
+          id: 'bi-ba',
+          version: 3,
+          createdAt: new Date(),
+          expiresAt: new Date(),
+          initiator: { id: 'u-b', displayName: 'B' },
+          invitee: { id: 'u-a', displayName: 'A' },
+          game: { roomCode: 'R2' },
+        },
+      ] as never)
+      .mockResolvedValueOnce([{ id: 'bi-ba', version: 4 }] as never);
+    await removeFriend('u-a', 'u-b', concurrentDb as unknown as PrismaClient, { onCommitted: concurrentCommitted });
+    expect(concurrentCommitted).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cancelledInvites: [expect.objectContaining({ id: 'bi-ba', status: 'CANCELLED' })],
+      }),
+    );
 
     // Repeat without existing friendship (count 0) -> empty cancelled list still valid; self-delete skips hook.
     db.friendship.deleteMany.mockResolvedValueOnce({ count: 0 });

@@ -1,4 +1,4 @@
-import type { FC, FormEvent } from 'react';
+import type { ChangeEvent, FC, FormEvent } from 'react';
 
 import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Button, Input, PasswordInput, Typography } from '@/shared/ui';
@@ -60,6 +60,22 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
     }
   };
 
+  const handleDisplayNameChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setDisplayName(event.target.value);
+  };
+
+  const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setEmail(event.target.value);
+  };
+
+  const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setPassword(event.target.value);
+  };
+
+  const handleConfirmPasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setConfirmPassword(event.target.value);
+  };
+
   return (
     <AuthForm
       title={t('auth.register.title')}
@@ -82,7 +98,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         autoComplete="nickname"
         autoFocus
         value={displayName}
-        onChange={(event) => setDisplayName(event.target.value)}
+        onChange={handleDisplayNameChange}
       />
 
       <Input
@@ -91,7 +107,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         name="email"
         autoComplete="email"
         value={email}
-        onChange={(event) => setEmail(event.target.value)}
+        onChange={handleEmailChange}
       />
 
       <PasswordInput
@@ -99,7 +115,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         name="password"
         autoComplete="new-password"
         value={password}
-        onChange={(event) => setPassword(event.target.value)}
+        onChange={handlePasswordChange}
       />
 
       <PasswordInput
@@ -107,7 +123,7 @@ export const AuthRegisterForm: FC<AuthRegisterFormProps> = ({ onSuccess, onLogin
         name="confirmPassword"
         autoComplete="new-password"
         value={confirmPassword}
-        onChange={(event) => setConfirmPassword(event.target.value)}
+        onChange={handleConfirmPasswordChange}
       />
 
       <Typography variant="caption">{t('auth.hint.password')}</Typography>

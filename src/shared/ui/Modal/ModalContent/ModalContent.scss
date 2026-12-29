@@ -1,0 +1,10 @@
+.ui-modal-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.ui-modal-content:last-child {
+  margin-bottom: 0;
+}

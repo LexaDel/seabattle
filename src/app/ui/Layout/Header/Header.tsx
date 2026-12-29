@@ -3,7 +3,7 @@
 import { useAuth } from '@/features/auth';
 import { DesktopLanguageSwitcher } from '@/features/i18n';
 import { useTranslation } from '@/shared/i18n';
-import { Avatar, Icon, Typography } from '@/shared/ui';
+import { Avatar, Icon, Typography, VisuallyHidden } from '@/shared/ui';
 import { MobileMenu } from '@/widgets/mobile-menu';
 import { MainNav } from '@/widgets/navigation';
 import { useState } from 'react';
@@ -26,8 +26,22 @@ export const Header: FC = () => {
   const [menuState, setMenuState] = useState({ isOpen: false, pathname: location.pathname });
   const isMenuOpen = menuState.isOpen && menuState.pathname === location.pathname;
 
-  const closeMenu = () => setMenuState((state) => ({ ...state, isOpen: false }));
+  const closeMenu = () => {
+    setMenuState((state) => ({ ...state, isOpen: false }));
+  };
   const toggleMenu = () => setMenuState({ isOpen: !isMenuOpen, pathname: location.pathname });
+  const handleOpenProfile = () => {
+    void navigate(APP_PATHS.profile);
+  };
+  const handleOpenLogin = () => {
+    void navigate(APP_PATHS.login);
+  };
+  const handleLogout = () => {
+    void logout();
+  };
+  const handleNavigate = (path: string) => {
+    void navigate(path);
+  };
   const isAuthPage =
     location.pathname === APP_PATHS.login ||
     location.pathname === APP_PATHS.signin ||
@@ -69,12 +83,10 @@ export const Header: FC = () => {
                 className="layout-header__avatar-button"
                 aria-label={user.displayName}
                 title={user.displayName}
-                onClick={() => {
-                  void navigate(APP_PATHS.profile);
-                }}
+                onClick={handleOpenProfile}
               >
                 <Avatar size="sm" name={user.displayName} />
-                <span className="layout-header__avatar-name">{user.displayName}</span>
+                <VisuallyHidden>{user.displayName}</VisuallyHidden>
               </button>
             ) : !isAuthPage ? (
               <button
@@ -82,9 +94,7 @@ export const Header: FC = () => {
                 className="layout-header__login-button"
                 disabled={isLoginUnavailable}
                 title={isLoginUnavailable ? t('server.unavailable') : undefined}
-                onClick={() => {
-                  void navigate(APP_PATHS.login);
-                }}
+                onClick={handleOpenLogin}
               >
                 {t('userMenu.login')}
               </button>
@@ -118,12 +128,8 @@ export const Header: FC = () => {
         user={user ? { displayName: user.displayName, email: user.email } : null}
         theme={theme}
         onThemeChange={setTheme}
-        onLogout={() => {
-          void logout();
-        }}
-        onNavigate={(path) => {
-          void navigate(path);
-        }}
+        onLogout={handleLogout}
+        onNavigate={handleNavigate}
       />
     </header>
   );

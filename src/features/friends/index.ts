@@ -1,22 +1,61 @@
 export {
+  acceptBattleInvite,
   acceptFriendRequest,
+  cancelBattleInvite,
+  declineBattleInvite,
   declineFriendRequest,
   getFriends,
   removeFriend,
+  resolveInviteRoomForInvite,
+  sendBattleInviteToFriend,
   sendFriendRequest,
   setPresenceMode,
+  useAcceptBattleInviteMutation,
   useAcceptFriendRequestMutation,
+  useCancelBattleInviteMutation,
+  useDeclineBattleInviteMutation,
   useDeclineFriendRequestMutation,
   useFriendsQuery,
   useRemoveFriendMutation,
+  useSendBattleInviteMutation,
   useSendFriendRequestMutation,
   useSetPresenceModeMutation,
 } from './api';
-export { FRIENDS_QUERY_KEY, FriendsRealtimeBridge, getFriendsErrorMessage } from './model';
-export { AddFriendModal, FriendRequestsPanel, FriendsList, PresenceVisibilityPanel, RemoveFriendModal } from './ui';
-export type { AddFriendModalProps, FriendsListProps, PresenceVisibilityPanelProps, RemoveFriendModalProps } from './ui';
+export {
+  applyIncomingBattleInvite,
+  applyOutgoingBattleInvite,
+  BATTLE_INVITES_QUERY_KEY,
+  FRIENDS_QUERY_KEY,
+  FriendsRealtimeBridge,
+  getBattleInviteErrorMessage,
+  getFriendsErrorMessage,
+  InvitesRealtimeBridge,
+  removeIncomingBattleInvite,
+  useBattleInvitesCache,
+  useIncomingBattleInvite,
+  useOutgoingBattleInvite,
+} from './model';
+export {
+  AddFriendModal,
+  FriendRequestsPanel,
+  FriendsList,
+  FriendsListView,
+  IncomingBattleInviteModal,
+  PresenceVisibilityPanel,
+  RemoveFriendModal,
+} from './ui';
+export type {
+  AddFriendModalProps,
+  FriendsListProps,
+  FriendsListViewProps,
+  IncomingBattleInviteModalProps,
+  PresenceVisibilityPanelProps,
+  RemoveFriendModalProps,
+} from './ui';
 export type {
   AcceptFriendRequestResponse,
+  BattleInvitesCache,
+  BattleInviteErrorContext,
   DeclineFriendRequestResponse,
   FriendRequestStatusView,
   FriendRequestView,
@@ -24,8 +63,12 @@ export type {
   FriendsOverview,
   FriendUserRef,
   FriendView,
+  OutgoingInviteError,
   PresenceMode,
+  SendBattleInviteInput,
   SendFriendRequestInput,
   SendFriendRequestResponse,
   SetPresenceModeResponse,
+  UseIncomingBattleInviteOptions,
+  UseOutgoingBattleInviteOptions,
 } from './model';

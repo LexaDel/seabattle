@@ -79,7 +79,6 @@ const meta = {
   title: 'Features/Friends/FriendsList',
   component: FriendsList,
   args: {
-    onInvite: fn(),
     onAddFriend: fn(),
   },
   parameters: {
@@ -104,7 +103,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
-  play: async ({ canvasElement, args }) => {
+  play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const body = within(canvasElement.ownerDocument.body);
 
@@ -114,10 +113,6 @@ export const Default: Story = {
 
     const offlineRow = canvas.getByText('Боцман').closest('li') as HTMLElement;
     await expect(within(offlineRow).getByRole('button', { name: 'Пригласить в бой' })).toBeDisabled();
-
-    const onlineRow = canvas.getByText('Морской_Волк').closest('li') as HTMLElement;
-    await userEvent.click(within(onlineRow).getByRole('button', { name: 'Пригласить в бой' }));
-    await expect(args.onInvite).toHaveBeenCalledTimes(1);
 
     // Remove opens confirmation, Escape cancels without deleting
     const offlineRemove = within(offlineRow).getByRole('button', { name: 'Удалить' });
@@ -231,24 +226,8 @@ export const KeyboardRemoveFlow: Story = {
     );
 
     await expect(listRegion).toHaveFocus();
-    const liveRegion = canvasElement.querySelector('p.friends-list__sr-only');
+    const liveRegion = canvasElement.querySelector('p[aria-live="polite"]');
     await waitFor(() => expect(liveRegion?.textContent).toBe('Друг удалён: Боцман'), { timeout: 3000 });
-  },
-};
-
-export const InviteInProgress: Story = {
-  args: {
-    activeInviteUserId: 'friend-1',
-  },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await canvas.findByRole('region', { name: 'Список друзей' });
-
-    const activeRow = canvas.getByText('Морской_Волк').closest('li') as HTMLElement;
-    const otherOnlineRow = canvas.getByText('Капитан_Немо').closest('li') as HTMLElement;
-
-    await expect(within(activeRow).getByRole('button', { name: 'Пригласить в бой' })).toBeEnabled();
-    await expect(within(otherOnlineRow).getByRole('button', { name: 'Пригласить в бой' })).toBeDisabled();
   },
 };
 

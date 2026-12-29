@@ -48,6 +48,10 @@ export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVe
     }
   };
 
+  const handleModeChoose = (value: string) => {
+    onModeSelect(value as LocalGameMode);
+  };
+
   return (
     <div className="home">
       <div className="home-main">
@@ -56,13 +60,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVe
             <Typography as="span" color="inherit">
               {t('home.banner.verifyEmail')}
             </Typography>
-            <Button
-              size="small"
-              disabled={resendState === 'sending'}
-              onClick={() => {
-                void handleResendVerification();
-              }}
-            >
+            <Button size="small" disabled={resendState === 'sending'} onClick={handleResendVerification}>
               {resendState === 'sending' ? t('home.banner.sending') : t('home.banner.resend')}
             </Button>
             {resendMessage !== null && (
@@ -99,7 +97,7 @@ export const HomeScreen: FC<HomeScreenProps> = ({ user, onModeSelect, onResendVe
                 icon={icon}
                 badge={badge}
                 disabled={disabled}
-                onChoose={(value) => onModeSelect(value as LocalGameMode)}
+                onChoose={handleModeChoose}
               />
             );
           })}

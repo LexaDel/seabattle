@@ -2,7 +2,7 @@ import type { FC } from 'react';
 
 import { type TurnIndicatorOwner, TurnIndicator } from '@/entities/game';
 import { useTranslation } from '@/shared/i18n';
-import { Button, Typography } from '@/shared/ui';
+import { Button, Typography, VisuallyHidden } from '@/shared/ui';
 import clsx from 'clsx';
 
 import './PlayerInfoBarItem.scss';
@@ -16,11 +16,14 @@ interface PlayerInfoBarItemProps {
   player: PlayerInfoBarPlayer;
   active: boolean;
   turnOwner: TurnIndicatorOwner;
-  onInfoClick: () => void;
+  onInfoClick: (playerId: string) => void;
 }
 
 export const PlayerInfoBarItem: FC<PlayerInfoBarItemProps> = ({ player, active, turnOwner, onInfoClick }) => {
   const t = useTranslation();
+  const handleInfoClick = () => {
+    onInfoClick(player.id);
+  };
 
   return (
     <div
@@ -39,14 +42,14 @@ export const PlayerInfoBarItem: FC<PlayerInfoBarItemProps> = ({ player, active, 
       >
         {player.name}
       </Typography>
-      {active && <span className="battle-players-bar__sr-only">{t('game.battle.turn')}</span>}
+      {active && <VisuallyHidden>{t('game.battle.turn')}</VisuallyHidden>}
       <Button
         variant="secondary"
         size="small"
         className="battle-players-bar__info"
         aria-label={t('game.battle.playerStatsAria', { name: player.name })}
         aria-haspopup="dialog"
-        onClick={onInfoClick}
+        onClick={handleInfoClick}
       >
         i
       </Button>

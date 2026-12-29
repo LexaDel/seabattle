@@ -7,6 +7,13 @@ import { APP_PATHS } from '../../config/paths';
 
 export const RegisterRoute: FC = () => {
   const navigate = useNavigate();
+  const handleBack = () => {
+    navigate(APP_PATHS.home);
+  };
 
-  return <LazyRegisterPage onBack={() => navigate(APP_PATHS.home)} onLogin={() => navigate(APP_PATHS.login)} />;
+  const handleLogin = () => {
+    navigate(APP_PATHS.login);
+  };
+
+  return <LazyRegisterPage onBack={handleBack} onLogin={handleLogin} />;
 };

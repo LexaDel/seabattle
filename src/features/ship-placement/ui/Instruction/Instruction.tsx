@@ -9,6 +9,9 @@ export const Instruction: FC = () => {
   const [isHintOpen, setIsHintOpen] = useState(false);
   const { isDesktop } = useBreakpoint();
   const t = useTranslation();
+  const handleToggleHint = () => {
+    setIsHintOpen((v) => !v);
+  };
 
   return (
     <>
@@ -21,7 +24,7 @@ export const Instruction: FC = () => {
           aria-label={isHintOpen ? t('game.placement.hint.hide') : t('game.placement.hint.show')}
           aria-expanded={isHintOpen}
           aria-controls="placement-hint"
-          onClick={() => setIsHintOpen((v) => !v)}
+          onClick={handleToggleHint}
         >
           i
         </IconButton>

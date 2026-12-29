@@ -24,10 +24,10 @@ vi.mock('../../model/useLocalBattleShip', () => ({
   useLocalBattleShip: vi.fn(() => ({ gameView, onShot: vi.fn(), perspectivePlayerId: 'p2' })),
 }));
 
-vi.mock('@/widgets/battleship', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/widgets/battleship')>();
+vi.mock('@/widgets/battleship', async () => {
+  const model = await vi.importActual<typeof import('@/widgets/battleship/model')>('@/widgets/battleship/model');
   return {
-    ...actual,
+    ...model,
     BattleShip: (props: { gameView: BattleShipGameView }) => (
       <div data-testid="battle-ship-mock">turn:{props.gameView.currentTurnPlayerId}</div>
     ),
@@ -36,8 +36,11 @@ vi.mock('@/widgets/battleship', async (importOriginal) => {
 
 const LangSwitch: FC = () => {
   const { setPreference } = useI18n();
+  const handleSwitch = () => {
+    void setPreference('en');
+  };
   return (
-    <button type="button" onClick={() => void setPreference('en')}>
+    <button type="button" onClick={handleSwitch}>
       switch-en
     </button>
   );

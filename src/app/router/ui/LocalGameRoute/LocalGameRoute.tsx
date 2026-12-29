@@ -7,6 +7,9 @@ import { APP_PATHS } from '../../config/paths';
 
 export const LocalGameRoute: FC = () => {
   const navigate = useNavigate();
+  const handleBack = () => {
+    navigate(APP_PATHS.home);
+  };
 
-  return <LazyLocalGamePage onBack={() => navigate(APP_PATHS.home)} />;
+  return <LazyLocalGamePage onBack={handleBack} />;
 };

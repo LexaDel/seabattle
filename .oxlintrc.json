@@ -1,6 +1,7 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["react", "typescript", "unicorn", "oxc"],
+  "jsPlugins": ["./scripts/lint/no-inline-jsx-function.mjs"],
   "env": {
     "browser": true
   },
@@ -25,7 +26,8 @@
     "react/exhaustive-deps": "warn",
     "react/jsx-key": "error",
     "react/no-array-index-key": "off",
-    "react/react-in-jsx-scope": "off"
+    "react/react-in-jsx-scope": "off",
+    "local/no-inline-jsx-function": "error"
   },
   "ignorePatterns": [
     "build/**",

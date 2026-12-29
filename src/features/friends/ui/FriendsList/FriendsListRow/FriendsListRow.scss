@@ -1,0 +1,27 @@
+@use 'shared/styles/variables' as *;
+
+.friends-list__item {
+  align-items: center;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3);
+}
+
+.friends-list__info {
+  align-items: center;
+  display: flex;
+  flex: 1;
+  flex-basis: 180px;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+@media (width <= $breakpoint-sm) {
+  .friends-list__info {
+    flex-basis: 0;
+  }
+}

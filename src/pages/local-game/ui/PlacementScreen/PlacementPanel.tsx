@@ -1,7 +1,8 @@
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Input } from '@/shared/ui';
+
+import { PlayerNameInput } from './PlayerNameInput';
 
 type PlacementPanelProps = {
   players: string[];
@@ -14,13 +15,12 @@ export const PlacementPanel: FC<PlacementPanelProps> = ({ players, onNameChange 
   return (
     <div className="placement-screen__names">
       {players.map((name, index) => (
-        <Input
+        <PlayerNameInput
           key={index}
+          index={index}
           label={players.length > 1 ? t('game.placement.playerN', { n: index + 1 }) : t('game.placement.playerName')}
           value={name}
-          onChange={(event) => onNameChange(index, event.target.value)}
-          maxLength={24}
-          autoComplete="off"
+          onNameChange={onNameChange}
         />
       ))}
     </div>

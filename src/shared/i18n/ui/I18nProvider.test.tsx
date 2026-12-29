@@ -13,6 +13,10 @@ const Probe: FC = () => {
   const t = useTranslation();
   const { locale, preference, setPreference } = useI18n();
   const [clicks, setClicks] = useState(0);
+  const handleCount = () => setClicks((v) => v + 1);
+  const handleEn = () => setPreference('en');
+  const handleRu = () => setPreference('ru');
+  const handleSystem = () => setPreference('system');
 
   return (
     <div>
@@ -20,16 +24,16 @@ const Probe: FC = () => {
       <div data-testid="preference">{preference}</div>
       <div data-testid="brand">{t('app.brand')}</div>
       <div data-testid="clicks">{clicks}</div>
-      <button type="button" onClick={() => setClicks((v) => v + 1)}>
+      <button type="button" onClick={handleCount}>
         count
       </button>
-      <button type="button" onClick={() => setPreference('en')}>
+      <button type="button" onClick={handleEn}>
         en
       </button>
-      <button type="button" onClick={() => setPreference('ru')}>
+      <button type="button" onClick={handleRu}>
         ru
       </button>
-      <button type="button" onClick={() => setPreference('system')}>
+      <button type="button" onClick={handleSystem}>
         system
       </button>
     </div>

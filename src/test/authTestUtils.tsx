@@ -40,9 +40,10 @@ export const I18nTestProvider: FC<I18nTestProviderProps> = ({ children, locale =
 
 export const LocaleSwitchButton: FC<{ locale: Locale; label?: string }> = ({ locale, label }) => {
   const { setPreference } = useI18n();
+  const handleClick = () => setPreference(locale);
 
   return (
-    <button type="button" onClick={() => setPreference(locale)}>
+    <button type="button" onClick={handleClick}>
       {label ?? `switch-${locale}`}
     </button>
   );

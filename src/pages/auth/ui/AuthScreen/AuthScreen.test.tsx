@@ -1,134 +1,204 @@
-import { ApiError } from '@/shared/api';
-import { renderWithAuth } from '@/test/authTestUtils';
-import { screen, waitFor, within } from '@testing-library/react';
+import type { FC } from 'react';
+
+import { renderWithI18n } from '@/test/authTestUtils';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { AuthScreen } from './AuthScreen';
 
-const api = vi.hoisted(() => ({
-  getMe: vi.fn(),
-  login: vi.fn(),
-  logout: vi.fn(),
-  refreshTokens: vi.fn(),
-  register: vi.fn(),
-  resendVerificationEmail: vi.fn(),
-  verifyEmail: vi.fn(),
-  forgotPassword: vi.fn(),
-  resetPassword: vi.fn(),
-}));
+interface LoginFormStubProps {
+  onSuccess: () => void;
+  onRegister: () => void;
+  onForgotPassword: () => void;
+}
 
-vi.mock('../../../../features/auth/api/authApi', () => api);
+interface ForgotFormStubProps {
+  onSuccess: () => void;
+  onLogin: () => void;
+}
+
+interface ResetFormStubProps {
+  token: string;
+  onSuccess: () => void;
+  onLogin: () => void;
+}
+
+interface VerifyEmailStubProps {
+  token: string;
+  onLogin: () => void;
+}
+
+vi.mock('@/features/auth', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/features/auth')>();
+
+  return {
+    ...actual,
+    AuthLoginForm: (({ onSuccess, onRegister, onForgotPassword }: LoginFormStubProps) => (
+      <div data-testid="login-form">
+        <button type="button" onClick={onForgotPassword}>
+          stub-forgot-password
+        </button>
+        <button type="button" onClick={onRegister}>
+          stub-register
+        </button>
+        <button type="button" onClick={onSuccess}>
+          stub-login-success
+        </button>
+      </div>
+    )) satisfies FC<LoginFormStubProps>,
+    AuthForgotPasswordForm: (({ onSuccess, onLogin }: ForgotFormStubProps) => (
+      <div data-testid="forgot-form">
+        <button type="button" onClick={onSuccess}>
+          stub-forgot-success
+        </button>
+        <button type="button" onClick={onLogin}>
+          stub-forgot-login
+        </button>
+      </div>
+    )) satisfies FC<ForgotFormStubProps>,
+    AuthResetPasswordForm: (({ token, onSuccess, onLogin }: ResetFormStubProps) => (
+      <div data-testid="reset-form" data-token={token}>
+        <button type="button" onClick={onSuccess}>
+          stub-reset-success
+        </button>
+        <button type="button" onClick={onLogin}>
+          stub-reset-login
+        </button>
+      </div>
+    )) satisfies FC<ResetFormStubProps>,
+    AuthVerifyEmail: (({ token, onLogin }: VerifyEmailStubProps) => (
+      <div data-testid="verify-email" data-token={token}>
+        <button type="button" onClick={onLogin}>
+          stub-verify-login
+        </button>
+      </div>
+    )) satisfies FC<VerifyEmailStubProps>,
+  };
+});
 
 function renderScreen(initialMode?: 'login' | 'forgot-password' | 'reset-password' | 'verify-email', token?: string) {
   const onBack = vi.fn();
   const onRegister = vi.fn();
 
-  renderWithAuth(<AuthScreen onBack={onBack} onRegister={onRegister} initialMode={initialMode} token={token} />);
+  renderWithI18n(<AuthScreen onBack={onBack} onRegister={onRegister} initialMode={initialMode} token={token} />);
 
   return { onBack, onRegister };
 }
 
 describe('AuthScreen', () => {
-  beforeEach(() => {
-    vi.resetAllMocks();
-    window.localStorage.clear();
-  });
-
-  it('opens the registration page and returns to the main menu', async () => {
-    const user = userEvent.setup();
+  it('renders login by default and wires back, register and login callbacks', async () => {
+    const user = userEvent.setup({ delay: null });
     const { onBack, onRegister } = renderScreen();
 
-    expect(screen.getByRole('heading', { name: 'Вход' })).toBeTruthy();
+    expect(screen.getByTestId('login-form')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
+    await user.click(screen.getByRole('button', { name: 'stub-register' }));
     expect(onRegister).toHaveBeenCalledTimes(1);
 
-    await user.click(screen.getByRole('button', { name: '← На главную' }));
+    await user.click(screen.getByRole('button', { name: 'stub-login-success' }));
     expect(onBack).toHaveBeenCalledTimes(1);
+
+    await user.click(screen.getByRole('button', { name: '← На главную' }));
+    expect(onBack).toHaveBeenCalledTimes(2);
   });
 
-  it('requests a password reset in a modal and returns to login', async () => {
-    const user = userEvent.setup();
+  it('opens forgot password modal from login and switches to sent notice and back', async () => {
+    const user = userEvent.setup({ delay: null });
     renderScreen();
-    api.forgotPassword.mockResolvedValue({ message: 'ok' });
 
-    await user.click(screen.getByRole('button', { name: 'Забыли пароль?' }));
+    await user.click(screen.getByRole('button', { name: 'stub-forgot-password' }));
 
     const dialog = screen.getByRole('dialog', { name: 'Восстановление пароля' });
-    expect(dialog).toBeTruthy();
+    expect(within(dialog).getByTestId('forgot-form')).toBeTruthy();
 
-    await user.type(within(dialog).getByLabelText('Email'), 'alice@example.com');
-    await user.click(screen.getByRole('button', { name: 'Отправить ссылку' }));
-
-    expect(await screen.findByRole('heading', { name: 'Письмо отправлено' })).toBeTruthy();
+    await user.click(within(dialog).getByRole('button', { name: 'stub-forgot-success' }));
+    expect(screen.getByRole('dialog', { name: 'Письмо отправлено' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Письмо отправлено' })).toBeTruthy();
 
     await user.click(screen.getByRole('button', { name: 'Ко входу' }));
-
-    expect(screen.getByRole('heading', { name: 'Вход' })).toBeTruthy();
+    expect(screen.getByTestId('login-form')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('resets the password by token in a modal and returns to login', async () => {
-    const user = userEvent.setup();
+  it('closes forgot password modal through form login callback and modal close button', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderScreen();
+
+    await user.click(screen.getByRole('button', { name: 'stub-forgot-password' }));
+    await user.click(screen.getByRole('button', { name: 'stub-forgot-login' }));
+    expect(screen.getByTestId('login-form')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'stub-forgot-password' }));
+    await user.click(screen.getByRole('button', { name: 'Закрыть' }));
+    expect(screen.getByTestId('login-form')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('opens forgot password modal directly in initial forgot-password mode', () => {
+    renderScreen('forgot-password');
+
+    expect(screen.getByRole('dialog', { name: 'Восстановление пароля' })).toBeTruthy();
+    expect(screen.getByTestId('forgot-form')).toBeTruthy();
+  });
+
+  it('passes token to reset password form and handles reset completion flow', async () => {
+    const user = userEvent.setup({ delay: null });
     renderScreen('reset-password', 'reset-token');
-    api.resetPassword.mockResolvedValue({ message: 'ok' });
 
     const dialog = screen.getByRole('dialog', { name: 'Новый пароль' });
-    expect(dialog).toBeTruthy();
+    expect(screen.getByTestId('reset-form').getAttribute('data-token')).toBe('reset-token');
 
-    await user.type(within(dialog).getByLabelText('Новый пароль'), 'NewPassword1!');
-    await user.type(within(dialog).getByLabelText('Повторите пароль'), 'NewPassword1!');
-    await user.click(screen.getByRole('button', { name: 'Сохранить пароль' }));
-
-    expect(await screen.findByRole('heading', { name: 'Пароль обновлён' })).toBeTruthy();
-    expect(api.resetPassword).toHaveBeenCalledWith('reset-token', 'NewPassword1!');
+    await user.click(within(dialog).getByRole('button', { name: 'stub-reset-success' }));
 
     const successDialog = screen.getByRole('dialog', { name: 'Пароль обновлён' });
     await user.click(within(successDialog).getByRole('button', { name: 'Войти' }));
 
-    expect(screen.getByRole('heading', { name: 'Вход' })).toBeTruthy();
+    expect(screen.getByTestId('login-form')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('reports a missing reset token in a modal', async () => {
-    const user = userEvent.setup();
+  it('returns to login from reset form via onLogin callback', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderScreen('reset-password', 'reset-token');
+
+    await user.click(screen.getByRole('button', { name: 'stub-reset-login' }));
+
+    expect(screen.getByTestId('login-form')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('reports a missing reset token in a modal without rendering the reset form', async () => {
+    const user = userEvent.setup({ delay: null });
     renderScreen('reset-password', '   ');
 
     expect(screen.getByRole('dialog', { name: 'Не удалось сбросить пароль' })).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toBe('В ссылке нет токена для сброса пароля.');
+    expect(screen.queryByTestId('reset-form')).toBeNull();
 
     await user.click(screen.getByRole('button', { name: 'Ко входу' }));
-
-    expect(screen.getByRole('heading', { name: 'Вход' })).toBeTruthy();
+    expect(screen.getByTestId('login-form')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('confirms an email by token', async () => {
-    const user = userEvent.setup();
-    api.verifyEmail.mockResolvedValue({ message: 'ok' });
+  it('renders email verification with token instead of login and returns to login via onLogin', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderScreen('verify-email', 'verify-token');
+
+    expect(screen.queryByTestId('login-form')).toBeNull();
+    expect(screen.getByTestId('verify-email').getAttribute('data-token')).toBe('verify-token');
+
+    await user.click(screen.getByRole('button', { name: 'stub-verify-login' }));
+    expect(screen.getByTestId('login-form')).toBeTruthy();
+  });
+
+  it('calls onBack from layout while on email verification view', async () => {
+    const user = userEvent.setup({ delay: null });
     const { onBack } = renderScreen('verify-email', 'verify-token');
-
-    expect(screen.getByRole('heading', { name: 'Подтверждение email' })).toBeTruthy();
-
-    await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Email подтверждён' })).toBeTruthy();
-    });
-    expect(api.verifyEmail).toHaveBeenCalledWith('verify-token');
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));
     expect(onBack).toHaveBeenCalledTimes(1);
-  });
-
-  it('returns to login after a failed email confirmation', async () => {
-    const user = userEvent.setup();
-    api.verifyEmail.mockRejectedValue(new ApiError('Invalid or expired verification token', 400));
-    renderScreen('verify-email', 'bad-token');
-
-    expect(await screen.findByRole('heading', { name: 'Не удалось подтвердить email' })).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toBe('Ссылка подтверждения недействительна или истекла.');
-
-    await user.click(screen.getByRole('button', { name: 'Войти' }));
-    expect(screen.getByRole('heading', { name: 'Вход' })).toBeTruthy();
   });
 });

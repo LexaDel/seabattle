@@ -17,33 +17,6 @@
   width: 100%;
 }
 
-.add-friend-modal__title {
-  margin: 0 0 var(--space-2);
-  padding-right: var(--space-6);
-}
-
-.add-friend-modal__description {
-  margin: 0 0 var(--space-4);
-}
-
-.add-friend-modal__form {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.add-friend-modal__submit[aria-disabled='true'] {
-  cursor: progress;
-  opacity: 0.6;
-}
-
-.add-friend-modal__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  justify-content: flex-end;
-}
-
 @media (width <= $breakpoint-mobile) {
   .add-friend-modal-backdrop {
     padding: var(--space-4);

@@ -5,6 +5,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { HandoffScreen } from './HandoffScreen';
 
+const noop = vi.fn();
+
 describe('HandoffScreen', () => {
   it('renders title, description and confirm action', async () => {
     const onConfirm = vi.fn();
@@ -40,7 +42,7 @@ describe('HandoffScreen', () => {
           { label: 'Игрок 2 — ждёт', done: false },
         ]}
         confirmLabel="Продолжить"
-        onConfirm={() => {}}
+        onConfirm={noop}
       />,
     );
 
@@ -60,7 +62,7 @@ describe('HandoffScreen', () => {
         title="Передайте устройство"
         description="..."
         confirmLabel="Готово"
-        onConfirm={() => {}}
+        onConfirm={noop}
         confirmDisabled
       />,
     );

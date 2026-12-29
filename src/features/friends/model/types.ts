@@ -1,4 +1,4 @@
-import type { FriendRequestEventPayload } from '@seabattle/game-protocol';
+import type { BattleInviteView, FriendRequestEventPayload } from '@seabattle/game-protocol';
 
 export type FriendRequestStatusView = 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED';
 
@@ -48,4 +48,14 @@ export interface DeclineFriendRequestResponse {
 
 export interface SetPresenceModeResponse {
   mode: PresenceMode;
+}
+
+export interface BattleInvitesCache {
+  incoming: Record<string, BattleInviteView>;
+  outgoing: Record<string, BattleInviteView>;
+}
+
+export interface SendBattleInviteInput {
+  inviteeId: string;
+  currentUserId?: string;
 }

@@ -1,4 +1,4 @@
-import type { FC, FormEvent } from 'react';
+import type { ChangeEvent, FC, FormEvent } from 'react';
 
 import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Button, PasswordInput, Typography } from '@/shared/ui';
@@ -51,6 +51,14 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
     }
   };
 
+  const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setPassword(event.target.value);
+  };
+
+  const handleConfirmPasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setConfirmPassword(event.target.value);
+  };
+
   return (
     <AuthForm
       title={t('auth.reset.title')}
@@ -72,7 +80,7 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
         autoComplete="new-password"
         autoFocus
         value={password}
-        onChange={(event) => setPassword(event.target.value)}
+        onChange={handlePasswordChange}
       />
 
       <PasswordInput
@@ -80,7 +88,7 @@ export const AuthResetPasswordForm: FC<AuthResetPasswordFormProps> = ({ token, o
         name="confirmPassword"
         autoComplete="new-password"
         value={confirmPassword}
-        onChange={(event) => setConfirmPassword(event.target.value)}
+        onChange={handleConfirmPasswordChange}
       />
 
       <Typography variant="caption">{t('auth.hint.password')}</Typography>

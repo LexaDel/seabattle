@@ -47,7 +47,7 @@ describe('AuthRegisterForm', () => {
   });
 
   it('validates display name, email, password and confirmation', { timeout: 15000 }, async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderForm();
     const submit = screen.getByRole('button', { name: 'Зарегистрироваться' });
 
@@ -70,7 +70,7 @@ describe('AuthRegisterForm', () => {
   });
 
   it('registers an account with normalized data', { timeout: 15000 }, async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSuccess } = renderForm();
     api.register.mockResolvedValue({ message: 'ok' });
 
@@ -86,7 +86,7 @@ describe('AuthRegisterForm', () => {
   });
 
   it('shows a registration error', { timeout: 15000 }, async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSuccess } = renderForm();
     api.register.mockRejectedValue(new ApiError('Too many requests', 429));
 
@@ -98,7 +98,7 @@ describe('AuthRegisterForm', () => {
   });
 
   it('opens the login form', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onLogin } = renderForm();
 
     await user.click(screen.getByRole('button', { name: 'Уже есть аккаунт? Войти' }));
@@ -107,7 +107,7 @@ describe('AuthRegisterForm', () => {
   });
 
   it('re-renders a visible error in the new locale after switching language', { timeout: 15000 }, async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     api.register.mockRejectedValue(new ApiError('Too many requests', 429));
     renderWithAuth(
       <>

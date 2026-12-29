@@ -4,10 +4,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { BottomSheet } from './BottomSheet';
 
+const noop = vi.fn();
+
 describe('BottomSheet', () => {
   it('renders dialog when open', () => {
     render(
-      <BottomSheet isOpen onClose={() => {}} title="Выбор языка">
+      <BottomSheet isOpen onClose={noop} title="Выбор языка">
         Content
       </BottomSheet>,
     );
@@ -43,7 +45,7 @@ describe('BottomSheet', () => {
 
   it('does not render when closed', () => {
     render(
-      <BottomSheet isOpen={false} onClose={() => {}} title="Title">
+      <BottomSheet isOpen={false} onClose={noop} title="Title">
         Content
       </BottomSheet>,
     );

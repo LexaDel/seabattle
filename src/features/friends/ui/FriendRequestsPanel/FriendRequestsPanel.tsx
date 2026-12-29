@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Alert, Avatar, Button, Typography } from '@/shared/ui';
+import { Alert, Avatar, Button, Typography, VisuallyHidden } from '@/shared/ui';
 import { useId, useState } from 'react';
 
 import { useFriendsQuery } from '../../api';
@@ -51,9 +51,7 @@ export const FriendRequestsPanel: FC = () => {
             variant="secondary"
             className="friend-requests__retry"
             aria-disabled={isOverviewRetrying || undefined}
-            onClick={() => {
-              void handleRetryOverview();
-            }}
+            onClick={handleRetryOverview}
           >
             {t('friends.retry')}
           </Button>
@@ -106,9 +104,9 @@ export const FriendRequestsPanel: FC = () => {
         </section>
       )}
 
-      <Typography as="p" variant="small" aria-live="polite" aria-atomic="true" className="friend-requests__sr-only">
+      <VisuallyHidden as="p" aria-live="polite" aria-atomic="true">
         {announcement}
-      </Typography>
+      </VisuallyHidden>
     </div>
   );
 };

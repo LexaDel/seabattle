@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react';
+import type { JSX, MouseEvent, ReactNode } from 'react';
 
 import clsx from 'clsx';
 
@@ -25,24 +25,29 @@ export const SegmentedControl = <T extends string>({
   onChange,
   size = 'md',
   className,
-}: SegmentedControlProps<T>): JSX.Element => (
-  <div className={clsx('ui-segmented-control', `ui-segmented-control--${size}`, className)} role="group">
-    {values.map((option) => {
-      const isActive = option.value === activeValue;
+}: SegmentedControlProps<T>): JSX.Element => {
+  const handleClick = (event: MouseEvent<HTMLButtonElement>) => {
+    onChange(event.currentTarget.dataset.value as T);
+  };
 
-      return (
-        <button
-          key={option.value}
-          type="button"
-          className={clsx('ui-segmented-control__item', isActive && 'ui-segmented-control__item--active')}
-          aria-pressed={isActive}
-          onClick={() => {
-            onChange(option.value);
-          }}
-        >
-          {option.label}
-        </button>
-      );
-    })}
-  </div>
-);
+  return (
+    <div className={clsx('ui-segmented-control', `ui-segmented-control--${size}`, className)} role="group">
+      {values.map((option) => {
+        const isActive = option.value === activeValue;
+
+        return (
+          <button
+            key={option.value}
+            type="button"
+            className={clsx('ui-segmented-control__item', isActive && 'ui-segmented-control__item--active')}
+            aria-pressed={isActive}
+            data-value={option.value}
+            onClick={handleClick}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+};

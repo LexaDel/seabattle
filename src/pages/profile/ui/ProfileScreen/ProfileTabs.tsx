@@ -2,13 +2,11 @@ import type { ProfileStats } from '@/features/profile';
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Icon, Tab, Tabs } from '@/shared/ui';
+import { Icon, Tab, Tabs, VisuallyHidden } from '@/shared/ui';
 import { useState } from 'react';
 
 import { ProfileFriendsContent } from './ProfileFriendsContent';
 import { ProfileStatsContent } from './ProfileStatsContent';
-
-import './ProfileTabs.scss';
 
 interface ProfileTabsProps {
   stats?: ProfileStats;
@@ -17,22 +15,28 @@ interface ProfileTabsProps {
   onRetry: () => void;
   incomingCount: number;
   userId: string;
+  onOpenOnlineLobby?: () => void;
 }
 
 type ProfileTab = 'stats' | 'friends';
 
-export const ProfileTabs: FC<ProfileTabsProps> = ({ stats, isLoading, error, onRetry, incomingCount, userId }) => {
+export const ProfileTabs: FC<ProfileTabsProps> = ({
+  stats,
+  isLoading,
+  error,
+  onRetry,
+  incomingCount,
+  userId,
+  onOpenOnlineLobby,
+}) => {
   const t = useTranslation();
   const [activeTab, setActiveTab] = useState<ProfileTab>('stats');
+  const handleTabChange = (value: string) => {
+    setActiveTab(value as ProfileTab);
+  };
 
   return (
-    <Tabs
-      ariaLabel={t('profile.tabs.label')}
-      activeValue={activeTab}
-      onChange={(value) => {
-        setActiveTab(value as ProfileTab);
-      }}
-    >
+    <Tabs ariaLabel={t('profile.tabs.label')} activeValue={activeTab} onChange={handleTabChange}>
       <Tab value="stats" label={t('profile.tabs.stats')} icon={<Icon name="bar-chart" />}>
         <ProfileStatsContent stats={stats} isLoading={isLoading} error={error} onRetry={onRetry} />
       </Tab>
@@ -43,9 +47,7 @@ export const ProfileTabs: FC<ProfileTabsProps> = ({ stats, isLoading, error, onR
           incomingCount > 0 ? (
             <>
               <span aria-hidden="true">{t('profile.tabs.friends')}</span>
-              <span className="profile-tabs__sr-only">
-                {t('profile.tabs.friendsWithIncoming', { count: incomingCount })}
-              </span>
+              <VisuallyHidden>{t('profile.tabs.friendsWithIncoming', { count: incomingCount })}</VisuallyHidden>
             </>
           ) : (
             t('profile.tabs.friends')
@@ -54,7 +56,7 @@ export const ProfileTabs: FC<ProfileTabsProps> = ({ stats, isLoading, error, onR
         icon={<Icon name="users" />}
         count={incomingCount > 0 ? incomingCount : undefined}
       >
-        <ProfileFriendsContent userId={userId} />
+        <ProfileFriendsContent userId={userId} onOpenOnlineLobby={onOpenOnlineLobby} />
       </Tab>
     </Tabs>
   );

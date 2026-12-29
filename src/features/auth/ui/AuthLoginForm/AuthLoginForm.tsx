@@ -1,4 +1,4 @@
-import type { FC, FormEvent } from 'react';
+import type { ChangeEvent, FC, FormEvent } from 'react';
 
 import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Button, Checkbox, Input, PasswordInput } from '@/shared/ui';
@@ -49,6 +49,18 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
     }
   };
 
+  const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setEmail(event.target.value);
+  };
+
+  const handlePasswordChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setPassword(event.target.value);
+  };
+
+  const handleRememberMeChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setRememberMe(event.target.checked);
+  };
+
   return (
     <AuthForm
       title={t('auth.login.title')}
@@ -76,7 +88,7 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
         autoComplete="email"
         autoFocus
         value={email}
-        onChange={(event) => setEmail(event.target.value)}
+        onChange={handleEmailChange}
       />
 
       <PasswordInput
@@ -84,14 +96,14 @@ export const AuthLoginForm: FC<AuthLoginFormProps> = ({ onSuccess, onRegister, o
         name="password"
         autoComplete="current-password"
         value={password}
-        onChange={(event) => setPassword(event.target.value)}
+        onChange={handlePasswordChange}
       />
 
       <Checkbox
         label={t('auth.field.rememberMe')}
         name="rememberMe"
         checked={rememberMe}
-        onChange={(event) => setRememberMe(event.target.checked)}
+        onChange={handleRememberMeChange}
       />
     </AuthForm>
   );

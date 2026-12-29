@@ -15,6 +15,7 @@ vi.mock('../../prisma.js', () => {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
       update: vi.fn(),
+      updateMany: vi.fn(),
       delete: vi.fn(),
       deleteMany: vi.fn(),
     },
@@ -792,10 +793,10 @@ describe('joinGame', () => {
     vi.mocked(prisma.game.findUnique).mockResolvedValue(
       createRoomGame({ expiresAt: new Date(Date.now() - 1000) }) as never,
     );
-    vi.mocked(prisma.game.delete).mockResolvedValue(createRoomGame() as never);
+    vi.mocked(prisma.game.deleteMany).mockResolvedValue({ count: 1 });
 
     await expect(joinGame('ABC23456', 'p2')).rejects.toThrow('Room has expired');
-    expect(prisma.game.delete).toHaveBeenCalledWith({ where: { id: 'game-1' } });
+    expect(prisma.game.deleteMany).toHaveBeenCalledWith({ where: { id: 'game-1' } });
   });
 
   it('returns the room for an existing participant', async () => {
@@ -803,6 +804,7 @@ describe('joinGame', () => {
 
     await expect(joinGame('ABC23456', 'p1')).resolves.toMatchObject({ roomCode: 'ABC23456' });
     expect(prisma.game.update).not.toHaveBeenCalled();
+    expect(prisma.game.updateMany).not.toHaveBeenCalled();
   });
 
   it('rejects a full room', async () => {
@@ -817,6 +819,7 @@ describe('joinGame', () => {
 
     await expect(joinGame('ABC23456', 'p2')).rejects.toThrow(new ApiError('Player already has an active game', 409));
     expect(prisma.game.update).not.toHaveBeenCalled();
+    expect(prisma.game.updateMany).not.toHaveBeenCalled();
     expect(prisma.game.findFirst).toHaveBeenCalledWith({
       where: {
         status: { in: ['PENDING', 'IN_PROGRESS'] },
@@ -827,14 +830,74 @@ describe('joinGame', () => {
     });
   });
 
-  it('adds the second player', async () => {
-    vi.mocked(prisma.game.findUnique).mockResolvedValue(createRoomGame() as never);
-    vi.mocked(prisma.game.update).mockResolvedValue(createRoomGame({ player2Id: 'p2' }) as never);
+  it('adds the second player via atomic conditional updateMany', async () => {
+    vi.mocked(prisma.game.findUnique)
+      .mockResolvedValueOnce(createRoomGame() as never)
+      .mockResolvedValueOnce(createRoomGame({ player2Id: 'p2' }) as never);
+    vi.mocked(prisma.game.updateMany).mockResolvedValue({ count: 1 });
 
     await expect(joinGame('ABC23456', 'p2')).resolves.toMatchObject({ player2Id: 'p2' });
-    expect(prisma.game.update).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: 'game-1' }, data: { player2Id: 'p2' } }),
-    );
+    expect(prisma.game.updateMany).toHaveBeenCalledWith({
+      where: {
+        id: 'game-1',
+        status: 'PENDING',
+        player2Id: null,
+        OR: [{ expiresAt: null }, { expiresAt: { gt: expect.any(Date) } }],
+      },
+      data: { player2Id: 'p2' },
+    });
+  });
+
+  it('handles lost join CAS race: full room, already joined self, room deleted, non-pending and expired', async () => {
+    // 1. Another player took the slot concurrently -> Room is full (409).
+    vi.mocked(prisma.game.findUnique)
+      .mockResolvedValueOnce(createRoomGame() as never)
+      .mockResolvedValueOnce(createRoomGame({ player2Id: 'p-other' }) as never);
+    vi.mocked(prisma.game.updateMany).mockResolvedValueOnce({ count: 0 });
+    await expect(joinGame('ABC23456', 'p2')).rejects.toMatchObject({ statusCode: 409, message: 'Room is full' });
+
+    // 2. Parallel request of the same player already joined -> idempotent success.
+    vi.mocked(prisma.game.findUnique)
+      .mockResolvedValueOnce(createRoomGame() as never)
+      .mockResolvedValueOnce(createRoomGame({ player2Id: 'p2' }) as never);
+    vi.mocked(prisma.game.updateMany).mockResolvedValueOnce({ count: 0 });
+    await expect(joinGame('ABC23456', 'p2')).resolves.toMatchObject({ player2Id: 'p2' });
+
+    // 3. Room was deleted concurrently (host left) -> 404.
+    vi.mocked(prisma.game.findUnique)
+      .mockResolvedValueOnce(createRoomGame() as never)
+      .mockResolvedValueOnce(null);
+    vi.mocked(prisma.game.updateMany).mockResolvedValueOnce({ count: 0 });
+    await expect(joinGame('ABC23456', 'p2')).rejects.toMatchObject({ statusCode: 404, message: 'Room not found' });
+
+    // 4. Room transitioned out of PENDING concurrently -> 409 not accepting.
+    vi.mocked(prisma.game.findUnique)
+      .mockResolvedValueOnce(createRoomGame() as never)
+      .mockResolvedValueOnce(createRoomGame({ status: 'IN_PROGRESS', player2Id: 'p-other' }) as never);
+    vi.mocked(prisma.game.updateMany).mockResolvedValueOnce({ count: 0 });
+    await expect(joinGame('ABC23456', 'p2')).rejects.toMatchObject({
+      statusCode: 409,
+      message: 'Room is not accepting players',
+    });
+
+    // 5. Room expired concurrently -> cleaned up via deleteMany and 410.
+    vi.mocked(prisma.game.findUnique)
+      .mockResolvedValueOnce(createRoomGame() as never)
+      .mockResolvedValueOnce(createRoomGame({ expiresAt: new Date(Date.now() - 50) }) as never);
+    vi.mocked(prisma.game.updateMany).mockResolvedValueOnce({ count: 0 });
+    vi.mocked(prisma.game.deleteMany).mockResolvedValueOnce({ count: 1 });
+    await expect(joinGame('ABC23456', 'p2')).rejects.toMatchObject({ statusCode: 410, message: 'Room has expired' });
+    expect(prisma.game.deleteMany).toHaveBeenCalledWith({ where: { id: 'game-1' } });
+
+    // 6. Defensive fallback: slot still free but update failed -> 409 not accepting.
+    vi.mocked(prisma.game.findUnique)
+      .mockResolvedValueOnce(createRoomGame() as never)
+      .mockResolvedValueOnce(createRoomGame({ expiresAt: null }) as never);
+    vi.mocked(prisma.game.updateMany).mockResolvedValueOnce({ count: 0 });
+    await expect(joinGame('ABC23456', 'p2')).rejects.toMatchObject({
+      statusCode: 409,
+      message: 'Room is not accepting players',
+    });
   });
 });
 

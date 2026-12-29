@@ -1,3 +1,4 @@
+import type { PreparedPlacement } from '@seabattle/game-core';
 import type { FC } from 'react';
 
 import { OnlineGame } from '@/features/online-game';
@@ -56,6 +57,22 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
     onBack();
   };
 
+  const handleLeaveClick = () => {
+    void handleLeave();
+  };
+
+  const handlePlacementReady = (placement: PreparedPlacement) => {
+    void submitPlacement(placement);
+  };
+
+  const handleRoomCodeChange = (value: string) => {
+    setRoomCode(value.toUpperCase());
+  };
+
+  const handleReadyToggle = (ready: boolean) => {
+    void setReady(ready);
+  };
+
   if (room !== null && room.status !== 'PENDING' && gameView !== null) {
     const canShoot =
       isOnline &&
@@ -69,7 +86,7 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
         view={gameView}
         currentUserId={currentUserId}
         onShot={canShoot ? takeShot : undefined}
-        onBack={() => void handleLeave()}
+        onBack={handleLeaveClick}
         backPending={pendingAction === 'leave'}
       />
     );
@@ -102,7 +119,7 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
             />
           }
           secondaryAction={
-            <Button variant="secondary" onClick={() => void handleLeave()}>
+            <Button variant="secondary" onClick={handleLeaveClick}>
               {t('online.room.leave')}
             </Button>
           }
@@ -118,7 +135,7 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
         isSubmitting={isPlacementPending}
         error={error}
         placementDeadline={room.placement.deadline}
-        onReady={(placement) => void submitPlacement(placement)}
+        onReady={handlePlacementReady}
       />
     );
   }
@@ -132,13 +149,13 @@ export const OnlineLobbyScreen: FC<OnlineLobbyScreenProps> = ({ onBack }) => {
       pendingAction={pendingAction}
       currentUserId={currentUserId}
       roomCode={roomCode}
-      onRoomCodeChange={(value) => setRoomCode(value.toUpperCase())}
-      onCreateRoom={() => void createRoom()}
+      onRoomCodeChange={handleRoomCodeChange}
+      onCreateRoom={createRoom}
       onJoinRoom={handleJoin}
-      onReadyToggle={(ready) => void setReady(ready)}
-      onStartRoom={() => void startRoom()}
-      onLeaveRoom={() => void handleLeave()}
-      onReconnectRoom={() => void reconnectRoom()}
+      onReadyToggle={handleReadyToggle}
+      onStartRoom={startRoom}
+      onLeaveRoom={handleLeaveClick}
+      onReconnectRoom={reconnectRoom}
       onDismissRestore={dismissRestore}
       onRetryConnection={retryConnection}
     />

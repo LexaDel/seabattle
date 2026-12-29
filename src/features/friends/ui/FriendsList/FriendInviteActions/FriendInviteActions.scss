@@ -1,0 +1,39 @@
+@use 'shared/styles/variables' as *;
+
+.friends-list__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.friends-list__action .ui-button__icon {
+  display: none;
+}
+
+.friends-list__invite-status {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+@media (width <= $breakpoint-sm) {
+  .friends-list__actions {
+    flex-shrink: 0;
+    flex-wrap: nowrap;
+  }
+
+  .friends-list__actions .friends-list__action {
+    height: 40px;
+    min-width: 40px;
+    padding: 0;
+    width: 40px;
+  }
+
+  .friends-list__action .ui-button__icon {
+    display: inline-flex;
+  }
+
+  .friends-list__action .ui-button__label {
+    display: none;
+  }
+}

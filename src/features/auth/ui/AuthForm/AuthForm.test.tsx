@@ -38,7 +38,7 @@ function renderForm(options: RenderOptions = {}) {
 
 describe('AuthForm', () => {
   it('renders the form, submit button and links', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSubmit } = renderForm();
 
     expect(screen.getByRole('heading', { name: 'Заголовок' })).toBeTruthy();

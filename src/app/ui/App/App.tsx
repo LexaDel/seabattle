@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { AuthProvider } from '@/features/auth';
-import { FriendsRealtimeBridge } from '@/features/friends';
+import { FriendsRealtimeBridge, InvitesRealtimeBridge } from '@/features/friends';
 import { OnlineLobbyRealtimeBridge } from '@/features/online-lobby';
 import { I18nProvider } from '@/shared/i18n';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -21,6 +21,7 @@ export const App: FC = () => {
           <SocketSessionSync>
             <OnlineLobbyRealtimeBridge />
             <FriendsRealtimeBridge />
+            <InvitesRealtimeBridge />
             <AppRouter />
           </SocketSessionSync>
         </AuthProvider>

@@ -36,7 +36,7 @@ describe('AuthForgotPasswordForm', () => {
   });
 
   it('validates the email and requests a reset link', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSuccess } = renderForm();
     const submit = screen.getByRole('button', { name: 'Отправить ссылку' });
 
@@ -57,7 +57,7 @@ describe('AuthForgotPasswordForm', () => {
   });
 
   it('shows a request error', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSuccess } = renderForm();
     api.forgotPassword.mockRejectedValue(new ApiError('Too many requests', 429));
 
@@ -69,7 +69,7 @@ describe('AuthForgotPasswordForm', () => {
   });
 
   it('returns to the login form', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onLogin } = renderForm();
 
     await user.click(screen.getByRole('button', { name: 'Ко входу' }));
@@ -78,7 +78,7 @@ describe('AuthForgotPasswordForm', () => {
   });
 
   it('re-renders a visible error in the new locale after switching language', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     api.forgotPassword.mockRejectedValue(new ApiError('Too many requests', 429));
     renderWithAuth(
       <>

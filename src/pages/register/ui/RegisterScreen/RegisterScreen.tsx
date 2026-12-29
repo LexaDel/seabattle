@@ -14,6 +14,9 @@ interface RegisterScreenProps {
 export const RegisterScreen: FC<RegisterScreenProps> = ({ onBack, onLogin }) => {
   const t = useTranslation();
   const [registered, setRegistered] = useState(false);
+  const handleSuccess = () => {
+    setRegistered(true);
+  };
 
   return (
     <AuthLayout onBack={onBack}>
@@ -29,7 +32,7 @@ export const RegisterScreen: FC<RegisterScreenProps> = ({ onBack, onLogin }) => 
           {t('auth.register.checkEmailText')}
         </AuthNotice>
       ) : (
-        <AuthRegisterForm onSuccess={() => setRegistered(true)} onLogin={onLogin} />
+        <AuthRegisterForm onSuccess={handleSuccess} onLogin={onLogin} />
       )}
     </AuthLayout>
   );

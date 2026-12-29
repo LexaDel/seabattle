@@ -1,10 +1,10 @@
 ﻿import type { IShip } from '@seabattle/game-core';
 import type { FC, PointerEvent as ReactPointerEvent } from 'react';
 
-import { ShipRow } from '@/entities/ship';
 import { useTranslation, type MessageKey } from '@/shared/i18n';
 
 import { STANDARD_PLACEMENT_FLEET, usePlacementCounts } from '../../model';
+import { TrayShipRow } from './TrayShipRow';
 
 type PlacementTrayProps = {
   ships: Map<number, IShip>;
@@ -47,15 +47,16 @@ export const Tray: FC<PlacementTrayProps> = ({
         const name = nameKey === undefined ? t('game.ships.nameN', { size: group.size }) : t(nameKey);
 
         return (
-          <ShipRow
+          <TrayShipRow
             key={group.size}
+            shipId={shipId}
             name={name}
             size={group.size}
             count={remaining}
             placed={remaining === 0}
             selected={isSelected}
-            onClick={shipId === undefined ? undefined : () => onSelectShip(shipId)}
-            onPointerDown={shipId === undefined ? undefined : (event) => onShipPointerDown(event, shipId)}
+            onSelectShip={onSelectShip}
+            onShipPointerDown={onShipPointerDown}
           />
         );
       })}

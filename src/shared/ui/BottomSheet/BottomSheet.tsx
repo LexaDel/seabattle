@@ -1,4 +1,4 @@
-import { useEscapeKey, useFocusTrap, useLockAppContainer, useModalFocus } from '@/shared/lib';
+import { useEscapeKey, useFocusTrap, useLockAppContainer, useModalFocus, useRegisterOpenModal } from '@/shared/lib';
 import clsx from 'clsx';
 import { useEffect, useId, useRef, type FC, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -33,6 +33,7 @@ export const BottomSheet: FC<BottomSheetProps> = ({
   useLockAppContainer(undefined, isOpen);
   useEscapeKey(onClose, isOpen);
   useFocusTrap(panelRef, isOpen);
+  useRegisterOpenModal(titleId, isOpen);
 
   useEffect(() => {
     if (!isOpen) {

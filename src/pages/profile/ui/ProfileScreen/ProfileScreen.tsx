@@ -12,14 +12,21 @@ import './ProfileScreen.scss';
 
 interface ProfileScreenProps {
   onBack: () => void;
+  onOpenOnlineLobby?: () => void;
 }
 
-export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
+export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack, onOpenOnlineLobby }) => {
   const t = useTranslation();
   const { user, logout } = useAuth();
   const { data, error, isLoading, refetch } = useProfileQuery();
   const { data: friendsOverview } = useFriendsQuery();
   const incomingCount = friendsOverview?.incoming.length ?? 0;
+  const handleRetry = () => {
+    void refetch();
+  };
+  const handleLogout = () => {
+    void logout();
+  };
 
   return (
     <section className="profile-screen">
@@ -50,20 +57,14 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
           stats={data}
           isLoading={isLoading}
           error={error}
-          onRetry={() => {
-            void refetch();
-          }}
+          onRetry={handleRetry}
           incomingCount={incomingCount}
           userId={user?.id ?? ''}
+          onOpenOnlineLobby={onOpenOnlineLobby}
         />
 
         <div className="profile-screen__actions">
-          <Button
-            variant="danger"
-            onClick={() => {
-              void logout();
-            }}
-          >
+          <Button variant="danger" onClick={handleLogout}>
             {t('userMenu.logout')}
           </Button>
         </div>

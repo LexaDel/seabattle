@@ -4,6 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { LanguagePicker } from './LanguagePicker';
 
+const noop = vi.fn();
+
 const LOCALES = [
   { code: 'ru', label: 'Русский' },
   { code: 'en', label: 'English' },
@@ -11,7 +13,7 @@ const LOCALES = [
 
 describe('LanguagePicker', () => {
   it('renders locales and marks active one', () => {
-    render(<LanguagePicker locales={LOCALES} activeLocale="ru" onSelect={() => {}} variant="popover" />);
+    render(<LanguagePicker locales={LOCALES} activeLocale="ru" onSelect={noop} variant="popover" />);
 
     expect(screen.getByRole('menuitemradio', { name: /Русский/ }).getAttribute('aria-checked')).toBe('true');
     expect(screen.getByRole('menuitemradio', { name: /English/ }).getAttribute('aria-checked')).toBe('false');

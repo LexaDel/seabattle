@@ -1,3 +1,4 @@
+// @vitest-environment node
 import type { PreparedPlacement } from '@seabattle/game-core';
 
 import { createField, createShips, listOfShip, ORIENTATION, placeShip, SIZE_FIELD } from '@seabattle/game-core';

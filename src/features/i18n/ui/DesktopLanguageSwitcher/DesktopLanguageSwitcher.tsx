@@ -9,6 +9,9 @@ import './DesktopLanguageSwitcher.scss';
 export const DesktopLanguageSwitcher: FC = () => {
   const t = useTranslation();
   const { locale, preference, setPreference } = useI18n();
+  const handleSelectLanguage = (code: string) => {
+    setPreference(code as LocalePreference);
+  };
   const options = [
     { code: 'system', label: t('language.system') },
     { code: 'ru', label: LOCALE_LABELS.ru },
@@ -28,14 +31,7 @@ export const DesktopLanguageSwitcher: FC = () => {
       triggerAriaLabel={locale.toUpperCase()}
       align="end"
     >
-      <LanguagePicker
-        locales={options}
-        activeLocale={preference}
-        onSelect={(code) => {
-          setPreference(code as LocalePreference);
-        }}
-        variant="popover"
-      />
+      <LanguagePicker locales={options} activeLocale={preference} onSelect={handleSelectLanguage} variant="popover" />
     </Popover>
   );
 };

@@ -16,6 +16,8 @@ vi.mock('@/features/friends', () => ({
   FriendsList: (() => null) satisfies FC,
 }));
 
+const noop = vi.fn();
+
 const renderTabs = (props: Partial<ComponentProps<typeof ProfileTabs>> = {}) =>
   render(
     <I18nTestProvider>
@@ -23,7 +25,7 @@ const renderTabs = (props: Partial<ComponentProps<typeof ProfileTabs>> = {}) =>
         stats={{ wins: 7, losses: 3 }}
         isLoading={false}
         error={null}
-        onRetry={() => {}}
+        onRetry={noop}
         incomingCount={0}
         userId="user-1"
         {...props}
