@@ -226,7 +226,7 @@ export const KeyboardRemoveFlow: Story = {
     );
 
     await expect(listRegion).toHaveFocus();
-    const liveRegion = canvasElement.querySelector('p.friends-list__sr-only');
+    const liveRegion = canvasElement.querySelector('p[aria-live="polite"]');
     await waitFor(() => expect(liveRegion?.textContent).toBe('Друг удалён: Боцман'), { timeout: 3000 });
   },
 };

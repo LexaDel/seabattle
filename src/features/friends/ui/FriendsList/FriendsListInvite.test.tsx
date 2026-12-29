@@ -50,7 +50,7 @@ const makeInvite = (overrides: Partial<BattleInviteView> = {}): BattleInviteView
   ...overrides,
 });
 
-const getInviteLiveRegion = () => document.querySelector('.friends-list__invite-live')?.textContent;
+const getInviteLiveRegion = () => document.querySelectorAll('p[aria-live="polite"]')[1]?.textContent;
 const getStatusRowText = () => document.querySelector('.friends-list__invite-status')?.textContent;
 
 describe('FriendsList container battle invite integration', () => {

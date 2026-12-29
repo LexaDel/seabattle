@@ -105,7 +105,7 @@ describe('FriendsListView (presentational)', () => {
     });
 
     expect(screen.getByText('Приглашение отправлено (00:45)')).toBeTruthy();
-    expect(document.querySelector('.friends-list__invite-live')?.textContent).toBe(
+    expect(document.querySelectorAll('p[aria-live="polite"]')[1]?.textContent).toBe(
       'Приглашение отправлено игроку Морской_Волк',
     );
 
@@ -130,7 +130,7 @@ describe('FriendsListView (presentational)', () => {
     for (const [status, text] of cases) {
       const view = renderView({ outgoingInvite: makeInvite({ status }), remainingSecondsOverride: 0 });
       expect(document.querySelector('.friends-list__invite-status')?.textContent).toBe(text);
-      expect(document.querySelector('.friends-list__invite-live')?.textContent).toBe(text);
+      expect(document.querySelectorAll('p[aria-live="polite"]')[1]?.textContent).toBe(text);
       view.unmount();
     }
   });
@@ -162,7 +162,7 @@ describe('FriendsListView (presentational)', () => {
 
     renderView({ inviteError: null, announcement: 'Друг удалён' });
     expect(screen.queryByRole('alert')).toBeNull();
-    expect(document.querySelector('p.friends-list__sr-only')?.textContent).toBe('Друг удалён');
+    expect(document.querySelector('p[aria-live="polite"]')?.textContent).toBe('Друг удалён');
   });
 
   it('renders empty state with and without add-friend callback', async () => {

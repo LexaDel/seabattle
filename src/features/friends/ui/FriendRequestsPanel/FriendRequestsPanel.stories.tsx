@@ -228,7 +228,7 @@ export const KeyboardAcceptAndDecline: Story = {
 
     const incomingSection = await canvas.findByRole('region', { name: 'Входящие заявки' }, { timeout: 3000 });
     await canvas.findByRole('region', { name: 'Исходящие заявки' }, { timeout: 3000 });
-    const liveRegion = canvasElement.querySelector('.friend-requests__sr-only');
+    const liveRegion = canvasElement.querySelector('p[aria-live="polite"]');
     expect(liveRegion).not.toBeNull();
 
     const bobRow = canvas.getByText('Морской_Волк').closest('li') as HTMLElement;

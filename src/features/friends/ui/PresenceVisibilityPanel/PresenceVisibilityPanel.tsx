@@ -2,7 +2,7 @@ import type { MessageKey } from '@/shared/i18n';
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Alert, Button, Switch, Typography } from '@/shared/ui';
+import { Alert, Button, Switch, Typography, VisuallyHidden } from '@/shared/ui';
 import { useId, useState } from 'react';
 
 import type { PresenceMode } from '../../model';
@@ -96,9 +96,9 @@ export const PresenceVisibilityPanel: FC<PresenceVisibilityPanelProps> = ({ user
         </Typography>
       )}
 
-      <Typography as="p" variant="small" aria-live="polite" aria-atomic="true" className="friends-visibility__sr-only">
+      <VisuallyHidden as="p" aria-live="polite" aria-atomic="true">
         {announcement}
-      </Typography>
+      </VisuallyHidden>
 
       {errorMessage !== null && (
         <Alert variant="error" className="friends-visibility__error">

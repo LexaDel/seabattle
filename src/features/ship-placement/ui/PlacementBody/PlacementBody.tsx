@@ -5,6 +5,7 @@ import type { FC, KeyboardEvent, PointerEvent as ReactPointerEvent, RefObject } 
 
 import { Field } from '@/entities/field';
 import { useTranslation } from '@/shared/i18n';
+import { VisuallyHidden } from '@/shared/ui';
 
 import type { PlacementPreview } from '../../model';
 import type { PlacementStatusMessage } from '../../model/placementBoardUtils';
@@ -108,11 +109,11 @@ export const PlacementBody: FC<PlacementBodyProps> = ({
           onShipPointerDown={onShipPointerDown}
         />
       </div>
-      <p className="placement-screen__sr-only" role="status" aria-live="polite" aria-atomic="true">
+      <VisuallyHidden as="p" role="status" aria-live="polite" aria-atomic="true">
         {statusMessage === null
           ? null
           : `${t(statusMessage.key, statusMessage.values)}${statusMessage.repeated === true ? '\u00A0' : ''}`}
-      </p>
+      </VisuallyHidden>
     </div>
   );
 };

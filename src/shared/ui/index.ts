@@ -50,6 +50,8 @@ export { Tabs, Tab } from './Tabs';
 export type { TabProps, TabsProps } from './Tabs';
 export { Typography } from './Typography';
 export type { TypographyColor, TypographyProps, TypographyVariant, TypographyWeight } from './Typography';
+export { VisuallyHidden } from './VisuallyHidden';
+export type { VisuallyHiddenProps } from './VisuallyHidden';
 export { WinRateRing } from './WinRateRing';
 export type { WinRateRingLegendItem, WinRateRingProps } from './WinRateRing';
 export { Input, type InputProps } from './Input';

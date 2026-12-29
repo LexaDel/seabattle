@@ -2,7 +2,7 @@ import type { FC } from 'react';
 
 import { type TurnIndicatorOwner, TurnIndicator } from '@/entities/game';
 import { useTranslation } from '@/shared/i18n';
-import { Button, Typography } from '@/shared/ui';
+import { Button, Typography, VisuallyHidden } from '@/shared/ui';
 import clsx from 'clsx';
 
 import './PlayerInfoBarItem.scss';
@@ -39,7 +39,7 @@ export const PlayerInfoBarItem: FC<PlayerInfoBarItemProps> = ({ player, active, 
       >
         {player.name}
       </Typography>
-      {active && <span className="battle-players-bar__sr-only">{t('game.battle.turn')}</span>}
+      {active && <VisuallyHidden>{t('game.battle.turn')}</VisuallyHidden>}
       <Button
         variant="secondary"
         size="small"

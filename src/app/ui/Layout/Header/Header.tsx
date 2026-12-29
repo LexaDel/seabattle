@@ -3,7 +3,7 @@
 import { useAuth } from '@/features/auth';
 import { DesktopLanguageSwitcher } from '@/features/i18n';
 import { useTranslation } from '@/shared/i18n';
-import { Avatar, Icon, Typography } from '@/shared/ui';
+import { Avatar, Icon, Typography, VisuallyHidden } from '@/shared/ui';
 import { MobileMenu } from '@/widgets/mobile-menu';
 import { MainNav } from '@/widgets/navigation';
 import { useState } from 'react';
@@ -74,7 +74,7 @@ export const Header: FC = () => {
                 }}
               >
                 <Avatar size="sm" name={user.displayName} />
-                <span className="layout-header__avatar-name">{user.displayName}</span>
+                <VisuallyHidden>{user.displayName}</VisuallyHidden>
               </button>
             ) : !isAuthPage ? (
               <button

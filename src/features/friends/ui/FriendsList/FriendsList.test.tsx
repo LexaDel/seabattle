@@ -31,7 +31,7 @@ const createOverview = (friends: FriendView[] = FRIENDS): FriendsOverview => ({
   outgoing: [],
 });
 
-const getLiveRegion = () => document.querySelector('p.friends-list__sr-only')?.textContent;
+const getLiveRegion = () => document.querySelector('p[aria-live="polite"]')?.textContent;
 
 describe('FriendsList', () => {
   let queryClient: QueryClient;

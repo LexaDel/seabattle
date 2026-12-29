@@ -40,7 +40,7 @@ const createOverview = (partial: Partial<FriendsOverview> = {}): FriendsOverview
   ...partial,
 });
 
-const getAnnouncement = () => document.querySelector('.friend-requests__sr-only')?.textContent;
+const getAnnouncement = () => document.querySelector('p[aria-live="polite"]')?.textContent;
 
 describe('FriendRequestsPanel', () => {
   let queryClient: QueryClient;

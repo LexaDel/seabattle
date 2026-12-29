@@ -3,7 +3,7 @@ import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { formatCountdown, useCountdown } from '@/shared/lib';
-import { Button, Icon, Typography } from '@/shared/ui';
+import { Button, Icon, Typography, VisuallyHidden } from '@/shared/ui';
 
 import { getBattleInviteStatusMessageKey } from '../../../model';
 
@@ -104,11 +104,7 @@ export const FriendInviteActions: FC<FriendInviteActionsProps> = ({
         </Button>
       </div>
 
-      {!isRowActivePending && isInviteDisabled && (
-        <span id={reasonId} className="friends-list__sr-only">
-          {disabledReason}
-        </span>
-      )}
+      {!isRowActivePending && isInviteDisabled && <VisuallyHidden id={reasonId}>{disabledReason}</VisuallyHidden>}
 
       {inviteStatusText !== null && (
         <Typography as="p" variant="caption" color="muted" className="friends-list__invite-status">

@@ -3,7 +3,7 @@ import type { BattleInviteView } from '@seabattle/game-protocol';
 import type { FC, RefObject } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Typography } from '@/shared/ui';
+import { VisuallyHidden } from '@/shared/ui';
 
 import type { FriendView, OutgoingInviteError } from '../../model';
 
@@ -83,18 +83,12 @@ export const FriendsListView: FC<FriendsListViewProps> = ({
         />
       )}
 
-      <Typography as="p" variant="small" aria-live="polite" aria-atomic="true" className="friends-list__sr-only">
+      <VisuallyHidden as="p" aria-live="polite" aria-atomic="true">
         {announcement}
-      </Typography>
-      <Typography
-        as="p"
-        variant="small"
-        aria-live="polite"
-        aria-atomic="true"
-        className="friends-list__invite-live friends-list__sr-only"
-      >
+      </VisuallyHidden>
+      <VisuallyHidden as="p" aria-live="polite" aria-atomic="true">
         {inviteLiveText}
-      </Typography>
+      </VisuallyHidden>
     </>
   );
 };
