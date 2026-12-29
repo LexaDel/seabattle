@@ -14,7 +14,7 @@ describe('LoginForm', () => {
 
   it('falls back to the input id when the name is empty', async () => {
     const onLogin = vi.fn();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<LoginForm onLogin={onLogin} />);
 
     await user.click(screen.getByRole('button', { name: 'Начать игру' }));
@@ -24,7 +24,7 @@ describe('LoginForm', () => {
 
   it('returns the entered player name', async () => {
     const onLogin = vi.fn();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<LoginForm onLogin={onLogin} />);
 
     await user.type(screen.getByLabelText('Введите имя игрока 1'), 'Alice');
@@ -35,7 +35,7 @@ describe('LoginForm', () => {
 
   it('shows a second form and returns both names for two players', async () => {
     const onLogin = vi.fn();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<LoginForm onLogin={onLogin} />);
 
     await user.click(screen.getByRole('button', { name: /2 игрока/i }));

@@ -26,10 +26,10 @@ vi.mock('../../model/useLocalBattleShip', () => ({
   useLocalBattleShip: vi.fn(() => ({ gameView: mockGameView, onShot: mockOnShot })),
 }));
 
-vi.mock('@/widgets/battleship', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/widgets/battleship')>();
+vi.mock('@/widgets/battleship', async () => {
+  const model = await vi.importActual<typeof import('@/widgets/battleship/model')>('@/widgets/battleship/model');
   return {
-    ...actual,
+    ...model,
     BattleShip: (props: { gameView: BattleShipGameView; onShot?: () => void; onBack?: () => void }) => (
       <div data-testid="battle-ship-mock">
         {props.gameView.players.map((player) => player.name).join(',')}

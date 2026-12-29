@@ -51,7 +51,7 @@ function renderPlacementScreen() {
 
 describe('PlacementScreen', () => {
   it('renders placement screen and starts battle when fleet is placed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onReady = vi.fn();
     const onPlayersChange = vi.fn();
 
@@ -73,7 +73,7 @@ describe('PlacementScreen', () => {
   });
 
   it('edits player names', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
 
     render(<StatefulPlacementScreen />);
 
@@ -86,7 +86,7 @@ describe('PlacementScreen', () => {
   });
 
   it('toggles ship orientation on repeated click and announces it with direction', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
 
     renderPlacementScreen();
 
@@ -102,7 +102,7 @@ describe('PlacementScreen', () => {
   });
 
   it('selects and places a ship on the field', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByText('4-палубный'));
@@ -112,7 +112,7 @@ describe('PlacementScreen', () => {
   });
 
   it('shows a valid preview after selecting a ship and follows hover', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     const shipRow = screen.getByRole('button', { name: /4-палубный/ });
@@ -130,7 +130,7 @@ describe('PlacementScreen', () => {
   });
 
   it('shows an invalid preview and rejects placement outside the field', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /4-палубный/ }));
@@ -149,7 +149,7 @@ describe('PlacementScreen', () => {
   });
 
   it('rotates the selected ship on repeated click', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     const shipRow = screen.getByRole('button', { name: /4-палубный/ });
@@ -166,7 +166,7 @@ describe('PlacementScreen', () => {
   });
 
   it('clears selection after placement', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     const shipRow = screen.getByRole('button', { name: /3-палубный/ });
@@ -181,7 +181,7 @@ describe('PlacementScreen', () => {
   });
 
   it('keeps only one ship selected when choosing another one', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     const fourDeck = screen.getByRole('button', { name: /4-палубный/ });
@@ -197,7 +197,7 @@ describe('PlacementScreen', () => {
   });
 
   it('rotates a placed ship by clicking it', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -216,7 +216,7 @@ describe('PlacementScreen', () => {
   });
 
   it('moves focus to the preview cell after selecting a ship', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /4-палубный/ }));
@@ -233,7 +233,7 @@ describe('PlacementScreen', () => {
   });
 
   it('skip link moves focus to the first available ship in the tray', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     const skipLink = screen.getByRole('link', { name: 'Перейти к расстановке кораблей' });
@@ -244,7 +244,7 @@ describe('PlacementScreen', () => {
   });
 
   it('supports keyboard placement with arrow preview movement', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     const shipRow = screen.getByRole('button', { name: /4-палубный/ });
@@ -267,7 +267,7 @@ describe('PlacementScreen', () => {
   });
 
   it('keeps focus on the placed cell, shows skip link on Tab, then continues to next cell', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     const shipRow = screen.getByRole('button', { name: /3-палубный/ });
@@ -290,7 +290,7 @@ describe('PlacementScreen', () => {
   });
 
   it('shows skip link only once when tabbing across the same ship', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /4-палубный/ }));
@@ -313,7 +313,7 @@ describe('PlacementScreen', () => {
   });
 
   it('moves focus across empty board cells with arrow keys', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     const cell = screen.getByRole('button', { name: 'Клетка А1' });
@@ -327,7 +327,7 @@ describe('PlacementScreen', () => {
   });
 
   it('moves focus to next cell on Tab from an empty board cell', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     const cell = screen.getByRole('button', { name: 'Клетка Д5' });
@@ -338,7 +338,7 @@ describe('PlacementScreen', () => {
   });
 
   it('does not jump to board on Shift+Tab from tray when nothing was placed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     const shipRow = screen.getByRole('button', { name: /4-палубный/ });
@@ -349,7 +349,7 @@ describe('PlacementScreen', () => {
   });
 
   it('moves a placed ship with arrow keys and commits with Enter', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -375,7 +375,7 @@ describe('PlacementScreen', () => {
   });
 
   it('rejects an invalid keyboard move and cancels with Escape restoring focus', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -405,7 +405,7 @@ describe('PlacementScreen', () => {
   });
 
   it('rotates a placed ship with Enter when it is not being moved', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -419,7 +419,7 @@ describe('PlacementScreen', () => {
   });
 
   it('cancels selection with Escape', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     const shipRow = screen.getByRole('button', { name: /4-палубный/ });
@@ -440,7 +440,7 @@ describe('PlacementScreen', () => {
       return seed / 4294967296;
     });
 
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     const shipCells = () => container.querySelectorAll('.cell[class*="ship-"]');
@@ -456,7 +456,7 @@ describe('PlacementScreen', () => {
   });
 
   it('moves a placed ship with a mouse drag and suppresses the click after it', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -490,7 +490,7 @@ describe('PlacementScreen', () => {
   });
 
   it('keeps the orientation of a dragged ship regardless of the movement direction', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -513,7 +513,7 @@ describe('PlacementScreen', () => {
   });
 
   it('rejects an invalid drag and keeps the ship in place', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -539,7 +539,7 @@ describe('PlacementScreen', () => {
   });
 
   it('removes a placed ship with Delete and allows placing it again', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /4-палубный/ }));
@@ -560,7 +560,7 @@ describe('PlacementScreen', () => {
   });
 
   it('removes a placed ship with Backspace and ignores Delete on empty cell', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -579,7 +579,7 @@ describe('PlacementScreen', () => {
   });
 
   it('moves focus to the first remaining ship in reading order after deletion', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /4-палубный/ }));
@@ -596,7 +596,7 @@ describe('PlacementScreen', () => {
   });
 
   it('does not remove a ship with Delete while placing a new ship', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -612,7 +612,7 @@ describe('PlacementScreen', () => {
   });
 
   it('does not rotate existing ship when placing another ship on it', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -627,7 +627,7 @@ describe('PlacementScreen', () => {
   });
 
   it('moves Tab from last empty board cell to tray', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     const cell = screen.getByRole('button', { name: 'Клетка К10' });
@@ -638,7 +638,7 @@ describe('PlacementScreen', () => {
   });
 
   it('wraps Tab from end of row to next row on empty board', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     const cell = screen.getByRole('button', { name: 'Клетка К1' });
@@ -649,7 +649,7 @@ describe('PlacementScreen', () => {
   });
 
   it('focuses tray container via skip link when all ships are placed', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: 'Авторасстановка' }));
@@ -662,7 +662,7 @@ describe('PlacementScreen', () => {
   });
 
   it('ignores board keydown when target is not a cell', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
     const board = container.querySelector('.placement-screen__board') as HTMLElement;
 
@@ -675,7 +675,7 @@ describe('PlacementScreen', () => {
   });
 
   it('removes a placed ship when dragged outside the field', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -721,7 +721,7 @@ describe('PlacementScreen', () => {
   });
 
   it('keeps normal click behavior below the drag threshold', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPlacementScreen();
 
     const threeDeck = screen.getByRole('button', { name: /3-палубный/ });
@@ -745,7 +745,7 @@ describe('PlacementScreen', () => {
   });
 
   it('cancels a drag with Escape and with pointercancel', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -774,7 +774,7 @@ describe('PlacementScreen', () => {
   });
 
   it('supports touch pointer drags and cancels on lost pointer capture', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -803,7 +803,7 @@ describe('PlacementScreen', () => {
   });
 
   it('drags the selected ship preview from the board to a new cell', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { container } = renderPlacementScreen();
 
     await user.click(screen.getByRole('button', { name: /3-палубный/ }));
@@ -825,7 +825,7 @@ describe('PlacementScreen', () => {
   });
 
   it('re-renders the visible placement status in the new locale after switching language', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(
       <>
         <LocaleSwitchButton locale="en" />

@@ -23,10 +23,10 @@ vi.mock('../../../../features/auth/model/useAuth', () => ({
   useAuth: () => ({ user: authState.user }),
 }));
 
-vi.mock('@/widgets/battleship', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/widgets/battleship')>();
+vi.mock('@/widgets/battleship', async () => {
+  const model = await vi.importActual<typeof import('@/widgets/battleship/model')>('@/widgets/battleship/model');
   return {
-    ...actual,
+    ...model,
     BattleShip: ({ gameView, onBack }: { gameView: BattleShipGameView; onBack?: () => void }) => (
       <div>
         <div data-testid="battle-ship">{gameView.players.map((player) => player.name).join(',')}</div>
@@ -65,7 +65,7 @@ describe('MainScreen', () => {
   });
 
   it('starts a game against the computer for one player', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderScreen(LOCAL_GAME_MODE.VS_COMPUTER);
 
     expect(screen.getByText('Против компьютера')).toBeTruthy();
@@ -82,7 +82,7 @@ describe('MainScreen', () => {
   });
 
   it('starts a two-player game', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderScreen(LOCAL_GAME_MODE.HOT_SEAT);
 
     expect(screen.getByText('Расстановка кораблей')).toBeTruthy();
@@ -106,7 +106,7 @@ describe('MainScreen', () => {
   });
 
   it('returns to the main menu from a local battle', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onBack = vi.fn();
 
     renderScreen(LOCAL_GAME_MODE.VS_COMPUTER, onBack);
@@ -126,7 +126,7 @@ describe('MainScreen', () => {
       displayName: ' Alice ',
       emailVerified: true,
     };
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderScreen(LOCAL_GAME_MODE.VS_COMPUTER);
 
     await user.click(screen.getByRole('button', { name: /Средне/ }));
@@ -165,7 +165,7 @@ describe('MainScreen', () => {
       displayName: 'Alice',
       emailVerified: true,
     };
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderScreen(LOCAL_GAME_MODE.VS_COMPUTER);
 
     await user.click(screen.getByRole('button', { name: /Средне/ }));

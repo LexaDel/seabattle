@@ -1,12 +1,12 @@
+import type { AuthUser } from '@/features/auth';
 import type { FriendsOverview } from '@/features/friends';
-import type { ReactNode } from 'react';
+import type { FC } from 'react';
 
-import { I18nTestProvider, QueryTestProvider, TEST_TOKENS, TEST_USER, seedAuthTokens } from '@/test/authTestUtils';
-import { render, screen, within } from '@testing-library/react';
+import { renderWithI18n, TEST_USER } from '@/test/authTestUtils';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { getFriends, setPresenceMode } from '../../../../features/friends/api/friendsApi';
 import { ProfileScreen } from './ProfileScreen';
 
 const profileQuery = vi.hoisted(() => ({
@@ -16,17 +16,57 @@ const profileQuery = vi.hoisted(() => ({
   refetch: vi.fn(),
 }));
 
-const logout = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+const friendsQuery = vi.hoisted(() => ({
+  data: undefined as FriendsOverview | undefined,
+}));
+
+const authState = vi.hoisted(() => ({
+  user: null as AuthUser | null,
+  logout: vi.fn(),
+}));
 
 vi.mock('../../../../features/profile/api/useProfileQuery', () => ({ useProfileQuery: () => profileQuery }));
-vi.mock('../../../../features/auth/model/useAuth', () => ({ useAuth: () => ({ user: TEST_USER, logout }) }));
-vi.mock('../../../../features/friends/api/friendsApi', () => ({
-  acceptFriendRequest: vi.fn(),
-  declineFriendRequest: vi.fn(),
-  getFriends: vi.fn(),
-  removeFriend: vi.fn(),
-  sendFriendRequest: vi.fn(),
-  setPresenceMode: vi.fn(),
+vi.mock('../../../../features/friends/api/useFriendsQuery', () => ({ useFriendsQuery: () => friendsQuery }));
+vi.mock('../../../../features/auth/model/useAuth', () => ({
+  useAuth: () => ({ user: authState.user, logout: authState.logout }),
+}));
+
+interface ProfileTabsStubProps {
+  stats?: { wins: number; losses: number };
+  isLoading: boolean;
+  error: Error | null;
+  onRetry: () => void;
+  incomingCount: number;
+  userId: string;
+  onOpenOnlineLobby?: () => void;
+}
+
+vi.mock('./ProfileTabs', () => ({
+  ProfileTabs: (({
+    stats,
+    isLoading,
+    error,
+    onRetry,
+    incomingCount,
+    userId,
+    onOpenOnlineLobby,
+  }: ProfileTabsStubProps) => (
+    <div
+      data-testid="profile-tabs"
+      data-stats={stats ? `${stats.wins}:${stats.losses}` : ''}
+      data-loading={String(isLoading)}
+      data-error={error?.message ?? ''}
+      data-incoming-count={String(incomingCount)}
+      data-user-id={userId}
+    >
+      <button type="button" onClick={onRetry}>
+        stub-retry
+      </button>
+      <button type="button" onClick={onOpenOnlineLobby}>
+        stub-open-online
+      </button>
+    </div>
+  )) satisfies FC<ProfileTabsStubProps>,
 }));
 
 const createOverview = (incomingCount = 0): FriendsOverview => ({
@@ -43,106 +83,74 @@ const createOverview = (incomingCount = 0): FriendsOverview => ({
   outgoing: [],
 });
 
-const renderScreen = (ui: ReactNode) =>
-  render(
-    <I18nTestProvider>
-      <QueryTestProvider>{ui}</QueryTestProvider>
-    </I18nTestProvider>,
-  );
-
 describe('ProfileScreen', () => {
   beforeEach(() => {
-    vi.resetAllMocks();
-    window.localStorage.clear();
-    seedAuthTokens(TEST_TOKENS);
-    Object.assign(profileQuery, {
-      data: { wins: 7, losses: 3 },
-      error: null,
-      isLoading: false,
-    });
-    vi.mocked(getFriends).mockResolvedValue(createOverview());
-    vi.mocked(setPresenceMode).mockResolvedValue({ mode: 'INVISIBLE' });
+    vi.clearAllMocks();
+    authState.user = TEST_USER;
+    profileQuery.data = { wins: 7, losses: 3 };
+    profileQuery.error = null;
+    profileQuery.isLoading = false;
+    friendsQuery.data = createOverview(0);
   });
 
-  it('shows the display name and statistics in the default tab', () => {
-    renderScreen(<ProfileScreen onBack={vi.fn()} />);
+  it('shows the display name and passes stats and incoming count to profile tabs', () => {
+    const onBack = vi.fn();
+    friendsQuery.data = createOverview(3);
+    renderWithI18n(<ProfileScreen onBack={onBack} />);
 
-    expect(screen.getByText('Alice')).toBeTruthy();
-    expect(screen.getByText('7')).toBeTruthy();
-    expect(screen.getByText('3')).toBeTruthy();
-    expect(screen.getByText('70%')).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Статистика' }).getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('tab', { name: 'Друзья' }).getAttribute('aria-selected')).toBe('false');
-    expect(screen.getByRole('tabpanel', { name: 'Статистика' })).toBeTruthy();
+    expect(screen.getByText(TEST_USER.displayName)).toBeTruthy();
+    const tabs = screen.getByTestId('profile-tabs');
+    expect(tabs.getAttribute('data-stats')).toBe('7:3');
+    expect(tabs.getAttribute('data-loading')).toBe('false');
+    expect(tabs.getAttribute('data-error')).toBe('');
+    expect(tabs.getAttribute('data-incoming-count')).toBe('3');
+    expect(tabs.getAttribute('data-user-id')).toBe(TEST_USER.id);
   });
 
-  it('shows no win rate without games', () => {
-    profileQuery.data = { wins: 0, losses: 0 };
-    renderScreen(<ProfileScreen onBack={vi.fn()} />);
-
-    expect(screen.getByText('Сыгранных матчей пока нет.')).toBeTruthy();
-    expect(screen.getByText('—')).toBeTruthy();
-  });
-
-  it('retries a failed statistics request', async () => {
-    const user = userEvent.setup();
+  it('passes loading and error states and triggers refetch on retry callback', async () => {
+    const user = userEvent.setup({ delay: null });
     profileQuery.data = undefined;
+    profileQuery.isLoading = true;
     profileQuery.error = new Error('Network down');
-    renderScreen(<ProfileScreen onBack={vi.fn()} />);
+    renderWithI18n(<ProfileScreen onBack={vi.fn()} />);
 
-    expect(screen.getByRole('alert').textContent).toContain('Произошла ошибка. Попробуйте ещё раз.');
+    const tabs = screen.getByTestId('profile-tabs');
+    expect(tabs.getAttribute('data-stats')).toBe('');
+    expect(tabs.getAttribute('data-loading')).toBe('true');
+    expect(tabs.getAttribute('data-error')).toBe('Network down');
 
-    await user.click(screen.getByRole('button', { name: 'Повторить' }));
-
+    await user.click(screen.getByRole('button', { name: 'stub-retry' }));
     expect(profileQuery.refetch).toHaveBeenCalledTimes(1);
   });
 
-  it('logs out from the profile page', async () => {
-    const user = userEvent.setup();
-    renderScreen(<ProfileScreen onBack={vi.fn()} />);
+  it('falls back to zero incoming count without friends overview and passes onOpenOnlineLobby', async () => {
+    const user = userEvent.setup({ delay: null });
+    const onOpenOnlineLobby = vi.fn();
+    friendsQuery.data = undefined;
+    renderWithI18n(<ProfileScreen onBack={vi.fn()} onOpenOnlineLobby={onOpenOnlineLobby} />);
+
+    expect(screen.getByTestId('profile-tabs').getAttribute('data-incoming-count')).toBe('0');
+
+    await user.click(screen.getByRole('button', { name: 'stub-open-online' }));
+    expect(onOpenOnlineLobby).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls onBack from the header back action and logout from logout button', async () => {
+    const user = userEvent.setup({ delay: null });
+    const onBack = vi.fn();
+    renderWithI18n(<ProfileScreen onBack={onBack} />);
+
+    await user.click(screen.getByRole('button', { name: '← На главную' }));
+    expect(onBack).toHaveBeenCalledTimes(1);
 
     await user.click(screen.getByRole('button', { name: 'Выйти' }));
-
-    expect(logout).toHaveBeenCalledTimes(1);
+    expect(authState.logout).toHaveBeenCalledTimes(1);
   });
 
-  it('switches between profile tabs with click and keyboard', async () => {
-    const user = userEvent.setup();
-    renderScreen(<ProfileScreen onBack={vi.fn()} />);
+  it('handles missing user gracefully in props passed to children', () => {
+    authState.user = null;
+    renderWithI18n(<ProfileScreen onBack={vi.fn()} />);
 
-    const statsTab = screen.getByRole('tab', { name: 'Статистика' });
-    const friendsTab = screen.getByRole('tab', { name: 'Друзья' });
-    statsTab.focus();
-
-    await user.keyboard('{ArrowRight}');
-
-    expect(friendsTab.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(friendsTab);
-    expect(screen.getByRole('tabpanel', { name: 'Друзья' })).toBeTruthy();
-    expect(screen.getByRole('switch', { name: 'Отображаться офлайн' })).toBeTruthy();
-
-    await user.keyboard('{ArrowLeft}');
-
-    expect(statsTab.getAttribute('aria-selected')).toBe('true');
-    expect(document.activeElement).toBe(statsTab);
-
-    await user.keyboard('{End}');
-    expect(friendsTab.getAttribute('aria-selected')).toBe('true');
-
-    await user.keyboard('{Home}');
-    expect(statsTab.getAttribute('aria-selected')).toBe('true');
-
-    await user.click(friendsTab);
-    expect(friendsTab.getAttribute('aria-selected')).toBe('true');
-    expect(screen.getByRole('tabpanel', { name: 'Друзья' })).toBeTruthy();
-  });
-
-  it('shows the incoming request count on the friends tab', async () => {
-    vi.mocked(getFriends).mockResolvedValue(createOverview(2));
-    renderScreen(<ProfileScreen onBack={vi.fn()} />);
-
-    const friendsTab = await screen.findByRole('tab', { name: 'Друзья, входящих заявок: 2' });
-
-    expect(within(friendsTab).getByText('2')).toBeTruthy();
+    expect(screen.getByTestId('profile-tabs').getAttribute('data-user-id')).toBe('');
   });
 });

@@ -19,7 +19,7 @@ describe('PasswordInput', () => {
   });
 
   it('toggles password visibility by click and keyboard', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
 
     renderPasswordInput(<PasswordInput id="password" label="Пароль" name="password" />);
 

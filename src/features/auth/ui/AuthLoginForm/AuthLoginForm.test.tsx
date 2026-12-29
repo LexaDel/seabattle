@@ -38,7 +38,7 @@ describe('AuthLoginForm', () => {
   });
 
   it('validates email and password before submitting', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderForm();
     const submit = screen.getByRole('button', { name: 'Войти' });
 
@@ -57,7 +57,7 @@ describe('AuthLoginForm', () => {
   });
 
   it('shows the pending state and logs in with remember me enabled by default', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSuccess } = renderForm();
     const deferred = createDeferred<{ user: typeof TEST_USER; tokens: typeof TEST_TOKENS }>();
     api.login.mockReturnValue(deferred.promise);
@@ -80,7 +80,7 @@ describe('AuthLoginForm', () => {
   });
 
   it('stores tokens in sessionStorage when remember me is disabled', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSuccess } = renderForm();
     api.login.mockResolvedValue({ user: TEST_USER, tokens: TEST_TOKENS });
 
@@ -97,7 +97,7 @@ describe('AuthLoginForm', () => {
   });
 
   it('shows a translated login error', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSuccess } = renderForm();
     api.login.mockRejectedValue(new ApiError('Invalid email or password', 401));
 
@@ -111,7 +111,7 @@ describe('AuthLoginForm', () => {
   });
 
   it('focuses email on mount, submits from keyboard, and allows retry after error', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSuccess } = renderForm();
 
     expect(document.activeElement).toBe(screen.getByLabelText('Email'));
@@ -136,7 +136,7 @@ describe('AuthLoginForm', () => {
   });
 
   it('navigates to registration and password recovery', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onRegister, onForgotPassword } = renderForm();
 
     await user.click(screen.getByRole('button', { name: 'Зарегистрироваться' }));
@@ -147,7 +147,7 @@ describe('AuthLoginForm', () => {
   });
 
   it('re-renders a visible error in the new locale after switching language', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     api.login.mockRejectedValue(new ApiError('Invalid email or password', 401));
     renderWithAuth(
       <>

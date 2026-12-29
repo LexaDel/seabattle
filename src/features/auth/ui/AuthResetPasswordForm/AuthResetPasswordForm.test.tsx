@@ -36,7 +36,7 @@ describe('AuthResetPasswordForm', () => {
   });
 
   it('validates the new password and confirmation', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderForm();
     const submit = screen.getByRole('button', { name: 'Сохранить пароль' });
 
@@ -58,7 +58,7 @@ describe('AuthResetPasswordForm', () => {
   });
 
   it('resets the password and clears the session', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSuccess } = renderForm();
     api.resetPassword.mockResolvedValue({ message: 'ok' });
 
@@ -72,7 +72,7 @@ describe('AuthResetPasswordForm', () => {
   });
 
   it('shows a translated reset-token error', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onSuccess } = renderForm();
     api.resetPassword.mockRejectedValue(new ApiError('Invalid or expired password reset token', 400));
 
@@ -85,7 +85,7 @@ describe('AuthResetPasswordForm', () => {
   });
 
   it('returns to the login form', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onLogin } = renderForm();
 
     await user.click(screen.getByRole('button', { name: 'Ко входу' }));
@@ -94,7 +94,7 @@ describe('AuthResetPasswordForm', () => {
   });
 
   it('re-renders a visible error in the new locale after switching language', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     api.resetPassword.mockRejectedValue(new ApiError('Invalid or expired password reset token', 400));
     renderWithAuth(
       <>

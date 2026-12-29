@@ -21,11 +21,11 @@ function createPlacementWithEmptyCorner(startSeed: number): PreparedPlacement {
   throw new Error('Failed to generate placement with empty (0,0)');
 }
 
-vi.mock('@/widgets/battleship', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/widgets/battleship')>();
+vi.mock('@/widgets/battleship', async () => {
+  const model = await vi.importActual<typeof import('@/widgets/battleship/model')>('@/widgets/battleship/model');
 
   return {
-    ...actual,
+    ...model,
     BattleShip: ({ gameView, onShot }: { gameView: BattleShipGameView; onShot?: (x: number, y: number) => void }) => {
       const handleShot = () => onShot?.(0, 0);
       return (

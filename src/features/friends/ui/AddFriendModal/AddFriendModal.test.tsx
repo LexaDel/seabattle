@@ -94,7 +94,7 @@ describe('AddFriendModal', () => {
   });
 
   it('validates empty, whitespace-only and too-long names locally without calling API', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal();
     const input = screen.getByRole('textbox', { name: 'Имя игрока (displayName)' }) as HTMLInputElement;
     const submit = screen.getByRole('button', { name: 'Отправить заявку' });
@@ -120,7 +120,7 @@ describe('AddFriendModal', () => {
   it('submits trimmed name, shows loading without focus loss and ignores repeated submits', async () => {
     const deferred = createDeferred<{ request: FriendRequestView }>();
     vi.mocked(sendFriendRequest).mockReturnValue(deferred.promise);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal();
 
     const input = screen.getByRole('textbox', { name: 'Имя игрока (displayName)' }) as HTMLInputElement;
@@ -157,7 +157,7 @@ describe('AddFriendModal', () => {
   it('accepts a 30-character name at the boundary', async () => {
     const name = 'a'.repeat(30);
     vi.mocked(sendFriendRequest).mockResolvedValue({ request: createRequest() });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal();
 
     await user.type(screen.getByRole('textbox', { name: 'Имя игрока (displayName)' }), name);
@@ -175,7 +175,7 @@ describe('AddFriendModal', () => {
     vi.mocked(sendFriendRequest).mockResolvedValue({
       request: createRequest({ id: 'req-existing', status: 'PENDING' }),
     });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal();
 
     await user.type(screen.getByRole('textbox', { name: 'Имя игрока (displayName)' }), 'Bob');
@@ -191,7 +191,7 @@ describe('AddFriendModal', () => {
         receiver: { userId: 'user-2', displayName: 'Bobby' },
       }),
     });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal();
 
     await user.type(screen.getByRole('textbox', { name: 'Имя игрока (displayName)' }), 'bobby');
@@ -205,7 +205,7 @@ describe('AddFriendModal', () => {
     ['status 404 fallback', new ApiError('Not found', 404, ERROR_CODES.NOT_FOUND)],
   ])('shows «ничего не найдено» inline on input and keeps field active (%s)', async (_label, error) => {
     vi.mocked(sendFriendRequest).mockRejectedValue(error);
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal();
 
     const input = screen.getByRole('textbox', { name: 'Имя игрока (displayName)' }) as HTMLInputElement;
@@ -249,7 +249,7 @@ describe('AddFriendModal', () => {
   ])('shows mapped Alert error without closing the modal (%s)', async (_label, error, expectedText) => {
     vi.mocked(sendFriendRequest).mockRejectedValue(error);
     const onClose = vi.fn();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal(onClose);
 
     await user.type(screen.getByRole('textbox', { name: 'Имя игрока (displayName)' }), 'Bob');
@@ -265,7 +265,7 @@ describe('AddFriendModal', () => {
     vi.mocked(sendFriendRequest)
       .mockRejectedValueOnce(new Error('network fail'))
       .mockResolvedValueOnce({ request: createRequest() });
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal();
     const input = screen.getByRole('textbox', { name: 'Имя игрока (displayName)' }) as HTMLInputElement;
     const submit = screen.getByRole('button', { name: 'Отправить заявку' });
@@ -289,7 +289,7 @@ describe('AddFriendModal', () => {
   });
 
   it('closes on Escape, close buttons and backdrop click but not dialog click', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onClose = vi.fn();
     renderModal(onClose);
 
@@ -313,7 +313,7 @@ describe('AddFriendModal', () => {
   });
 
   it('restores focus to the trigger element after modal closes', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     render(<TriggerHarness />, { wrapper: Wrapper });
 
     await user.click(screen.getByRole('button', { name: 'Добавить друга' }));

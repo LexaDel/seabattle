@@ -7,6 +7,10 @@ import { clearRoomCode } from '../features/online-lobby/model/restoreRoomStorage
 
 afterEach(async () => {
   cleanup();
+  if (typeof window === 'undefined') {
+    return;
+  }
+
   const { socketSessionManager } = await import('../shared/api/socketSession/socketSessionManager');
   socketSessionManager.setSession(null, null);
   useAuthStore.getState().clearTokens();

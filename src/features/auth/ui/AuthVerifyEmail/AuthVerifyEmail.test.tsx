@@ -23,7 +23,7 @@ describe('AuthVerifyEmail', () => {
   });
 
   it('reports a missing token', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const onLogin = vi.fn();
     renderWithQuery(<AuthVerifyEmail token="   " onLogin={onLogin} />);
 
@@ -98,7 +98,7 @@ describe('AuthVerifyEmail', () => {
   });
 
   it('re-renders a visible error in the new locale after switching language', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     api.verifyEmail.mockRejectedValue(new ApiError('Invalid or expired verification token', 400));
     renderWithQuery(
       <>

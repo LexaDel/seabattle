@@ -67,7 +67,7 @@ describe('RemoveFriendModal', () => {
     vi.mocked(removeFriend).mockReturnValueOnce(deferred.promise);
     const onClose = vi.fn();
     const onRemoved = vi.fn();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal({ onClose, onRemoved });
 
     await user.click(screen.getByRole('button', { name: 'Удалить' }));
@@ -87,7 +87,7 @@ describe('RemoveFriendModal', () => {
 
   it('works when optional onRemoved is not passed', async () => {
     const onClose = vi.fn();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal({ onClose });
 
     await user.click(screen.getByRole('button', { name: 'Удалить' }));
@@ -98,7 +98,7 @@ describe('RemoveFriendModal', () => {
     const deferred = createDeferred<void>();
     vi.mocked(removeFriend).mockReturnValueOnce(deferred.promise);
     const { onClose } = renderModal();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
 
     await user.click(screen.getByRole('button', { name: 'Удалить' }));
 
@@ -131,7 +131,7 @@ describe('RemoveFriendModal', () => {
       .mockResolvedValueOnce(undefined);
     const onClose = vi.fn();
     const onRemoved = vi.fn();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal({ onClose, onRemoved });
 
     await user.click(screen.getByRole('button', { name: 'Удалить' }));
@@ -154,7 +154,7 @@ describe('RemoveFriendModal', () => {
 
   it('closes via Cancel button, Escape, close icon and backdrop when idle without calling removeFriend', async () => {
     const onClose = vi.fn();
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal({ onClose });
 
     await user.click(screen.getByRole('button', { name: 'Отмена' }));
@@ -181,7 +181,7 @@ describe('RemoveFriendModal', () => {
 
   it('shows generic fallback message for non-ApiError failures', async () => {
     vi.mocked(removeFriend).mockRejectedValue(new Error('unexpected'));
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderModal();
 
     await user.click(screen.getByRole('button', { name: 'Удалить' }));

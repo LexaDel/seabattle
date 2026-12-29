@@ -35,7 +35,7 @@ describe('RegisterScreen', () => {
   });
 
   it('shows a confirmation after registration and returns to login', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onLogin } = renderScreen();
     api.register.mockResolvedValue({ message: 'ok' });
 
@@ -53,7 +53,7 @@ describe('RegisterScreen', () => {
   });
 
   it('returns to the main menu', async () => {
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     const { onBack } = renderScreen();
 
     await user.click(screen.getByRole('button', { name: '← На главную' }));

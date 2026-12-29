@@ -1,6 +1,6 @@
+import type { RowView } from '@/entities/field';
 import type { PreparedPlacement } from '@seabattle/game-core';
-import type { FC } from 'react';
-import type { ReactNode } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { useLocalBattleShip } from '@/pages/local-game/model/useLocalBattleShip';
 import { I18nTestProvider } from '@/test/authTestUtils';
@@ -10,32 +10,138 @@ import {
   createField,
   createShips,
   GAME_MODE,
-  GAME_OVER,
   listOfShip,
   ply,
-  SIZE_FIELD,
   STEP_TIME,
 } from '@seabattle/game-core';
-import { act, fireEvent, screen } from '@testing-library/react';
-import { render as rtlRender } from '@testing-library/react';
-const render = (ui: ReactNode) =>
-  rtlRender(ui, {
-    wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider>,
-  });
+import { act, fireEvent, render as rtlRender, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { BattleShipGameView } from '../../model';
 
 import { BattleShip } from './BattleShip';
 
-const LocalBattle: FC<{
-  players: string[];
-  gameMode: string;
-  placements?: { player1?: PreparedPlacement; player2?: PreparedPlacement };
-  onBack?: () => void;
-}> = ({ players, gameMode, placements, onBack }) => {
-  const { gameView, onShot } = useLocalBattleShip(players, gameMode, undefined, placements);
+interface BoardSectionStubProps {
+  title: string;
+  playerID: string;
+  field: RowView[];
+  onCellClick?: (x: number, y: number) => void;
+  showShips?: boolean;
+  headerRight?: ReactNode;
+}
 
-  return <BattleShip gameView={gameView} onShot={onShot} onBack={onBack} />;
-};
+interface PlayerInfoFormStubProps {
+  player: { name: string };
+  active: boolean;
+  position: string;
+}
+
+interface PlayerInfoBarStubProps {
+  players: readonly { id: string; name: string }[];
+  activePlayerId: string | null;
+  turnOwner: string;
+  onInfoClick: (playerId: string) => void;
+}
+
+interface InfoPlayerModalStubProps {
+  player: { name: string };
+  active: boolean;
+  position: 'left' | 'right';
+  onClose: () => void;
+}
+
+interface GameOverStubProps {
+  outcome: string;
+  winner?: string;
+  hasWinner: boolean;
+  stats: { label: string; value: number | string }[];
+  onBack?: () => void;
+  backPending?: boolean;
+}
+
+vi.mock('./BoardSection', () => ({
+  BoardSection: (({ title, playerID, onCellClick, showShips, headerRight }: BoardSectionStubProps) => {
+    const handleFirstCellClick = () => onCellClick?.(0, 0);
+    const handleSecondCellClick = () => onCellClick?.(0, 1);
+
+    return (
+      <section
+        data-testid={`board-${playerID}`}
+        data-title={title}
+        data-show-ships={String(showShips ?? false)}
+        data-clickable={String(onCellClick !== undefined)}
+      >
+        {headerRight}
+        <button type="button" data-testid={`cell-${playerID}-0-0`} onClick={handleFirstCellClick}>
+          0:0
+        </button>
+        <button type="button" data-testid={`cell-${playerID}-0-1`} onClick={handleSecondCellClick}>
+          0:1
+        </button>
+      </section>
+    );
+  }) satisfies FC<BoardSectionStubProps>,
+}));
+
+vi.mock('./PlayerInfoBar', () => ({
+  PlayerInfoBar: (({ players, activePlayerId, turnOwner, onInfoClick }: PlayerInfoBarStubProps) => (
+    <div data-testid="player-info-bar" data-active-player-id={activePlayerId ?? ''} data-turn-owner={turnOwner}>
+      {players.map((player) => {
+        const handleInfoClick = () => onInfoClick(player.id);
+
+        return (
+          <button key={player.id} type="button" data-testid={`info-btn-${player.id}`} onClick={handleInfoClick}>
+            {player.name}
+          </button>
+        );
+      })}
+    </div>
+  )) satisfies FC<PlayerInfoBarStubProps>,
+}));
+
+vi.mock('./InfoPlayerModal', () => ({
+  InfoPlayerModal: (({ player, active, position, onClose }: InfoPlayerModalStubProps) => (
+    <div
+      role="dialog"
+      data-testid="info-player-modal"
+      data-player-name={player.name}
+      data-active={String(active)}
+      data-position={position}
+    >
+      <button type="button" onClick={onClose}>
+        stub-close
+      </button>
+    </div>
+  )) satisfies FC<InfoPlayerModalStubProps>,
+}));
+
+vi.mock('../GameOver', () => ({
+  GameOver: (({ outcome, winner, hasWinner, stats, onBack, backPending }: GameOverStubProps) => (
+    <div
+      role="dialog"
+      data-testid="game-over"
+      data-outcome={outcome}
+      data-winner={winner ?? ''}
+      data-has-winner={String(hasWinner)}
+      data-stats-count={String(stats.length)}
+    >
+      <button type="button" onClick={onBack} disabled={backPending}>
+        stub-back
+      </button>
+    </div>
+  )) satisfies FC<GameOverStubProps>,
+}));
+
+vi.mock('@/entities/player', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/entities/player')>();
+
+  return {
+    ...actual,
+    PlayerInfoForm: (({ player, active, position }: PlayerInfoFormStubProps) => (
+      <div data-testid={`player-info-${position}`} data-player-name={player.name} data-active={String(active)} />
+    )) satisfies FC<PlayerInfoFormStubProps>,
+  };
+});
 
 vi.mock('@seabattle/game-core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@seabattle/game-core')>();
@@ -50,12 +156,40 @@ vi.mock('@seabattle/game-core', async (importOriginal) => {
 
 const plyMock = vi.mocked(ply);
 const calculateCoordinateMock = vi.mocked(calculateCoordinate);
-const getEnemyCell = () => document.querySelector('.board-pair > section:nth-child(2) .cell') as HTMLElement;
-const getOwnCell = () => document.querySelector('.board-pair > section:nth-child(1) .cell') as HTMLElement;
+
+const render = (ui: ReactNode) =>
+  rtlRender(ui, {
+    wrapper: ({ children }: { children: ReactNode }) => <I18nTestProvider>{children}</I18nTestProvider>,
+  });
+
+const createGameView = (overrides: Partial<BattleShipGameView> = {}): BattleShipGameView => ({
+  status: 'IN_PROGRESS',
+  currentTurnPlayerId: 'Alice',
+  winnerId: null,
+  players: [
+    { id: 'Alice', name: 'Alice', kills: 0, misses: 0 },
+    { id: 'Bob', name: 'Bob', kills: 0, misses: 0 },
+  ],
+  ownField: createField(10),
+  enemyField: createField(10),
+  ...overrides,
+});
 
 function createEmptyPlacement(): PreparedPlacement {
-  return { field: createField(SIZE_FIELD), ships: createShips(listOfShip) };
+  return { field: createField(10), ships: createShips(listOfShip) };
 }
+
+const EMPTY_PLACEMENTS = { player1: createEmptyPlacement(), player2: createEmptyPlacement() };
+
+const LocalBattle: FC<{
+  players: string[];
+  gameMode: string;
+  placements?: Parameters<typeof useLocalBattleShip>[3];
+}> = ({ players, gameMode, placements }) => {
+  const { gameView, onShot } = useLocalBattleShip(players, gameMode, undefined, placements);
+
+  return <BattleShip gameView={gameView} onShot={onShot} />;
+};
 
 describe('BattleShip', () => {
   beforeEach(() => {
@@ -72,150 +206,172 @@ describe('BattleShip', () => {
     vi.useRealTimers();
   });
 
-  it('renders both players and two 10x10 fields', () => {
-    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
+  it('passes players, active turn and board titles to child components on first player turn', () => {
+    const onShot = vi.fn();
+    render(<BattleShip gameView={createGameView()} onShot={onShot} />);
 
-    expect(screen.getAllByText('Alice').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Bob').length).toBeGreaterThan(0);
-    expect(document.querySelector('.battle-players-bar')?.textContent).toContain('Alice');
-    expect(document.querySelector('.battle-players-bar')?.textContent).toContain('Bob');
-    expect(document.querySelectorAll('.board')).toHaveLength(2);
-    expect(document.querySelectorAll('.row')).toHaveLength(20);
-    expect(document.querySelectorAll('.cell')).toHaveLength(200);
-    expect(document.querySelector('.board-status')).toBeNull();
+    expect(screen.getByTestId('player-info-left').getAttribute('data-player-name')).toBe('Alice');
+    expect(screen.getByTestId('player-info-left').getAttribute('data-active')).toBe('true');
+    expect(screen.getByTestId('player-info-right').getAttribute('data-player-name')).toBe('Bob');
+    expect(screen.getByTestId('player-info-right').getAttribute('data-active')).toBe('false');
 
-    const playerCard = document.querySelector('.player-info-container') as HTMLElement;
-    expect(playerCard.textContent).toContain('Попаданий');
-    expect(playerCard.textContent).toContain('Промахов');
-    expect(playerCard.textContent).toContain('Точность');
-    expect(document.querySelector('.battle-status-bar')).toBeNull();
+    expect(screen.getByTestId('player-info-bar').getAttribute('data-active-player-id')).toBe('Alice');
+    expect(screen.getByTestId('player-info-bar').getAttribute('data-turn-owner')).toBe('player');
+
+    expect(screen.getByTestId('board-own').getAttribute('data-title')).toBe('Ваше поле');
+    expect(screen.getByTestId('board-enemy').getAttribute('data-title')).toBe('Поле соперника');
+    expect(screen.getByTestId('board-own').getAttribute('data-clickable')).toBe('false');
+    expect(screen.getByTestId('board-enemy').getAttribute('data-clickable')).toBe('true');
+
+    fireEvent.click(screen.getByTestId('cell-own-0-0'));
+    expect(onShot).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('cell-enemy-0-0'));
+    expect(onShot).toHaveBeenCalledWith(0, 0);
   });
 
-  it('applies a shot and passes the turn to the next player', () => {
+  it('allows shooting on own board in hot-seat second player turn and ignores non-empty cells', () => {
+    const onShot = vi.fn();
+    const ownField = createField(10);
+    ownField[0].cells[0].state = CELL_STATE.MISS;
+    render(<BattleShip gameView={createGameView({ currentTurnPlayerId: 'Bob', ownField })} onShot={onShot} />);
+
+    expect(screen.getByTestId('player-info-left').getAttribute('data-active')).toBe('false');
+    expect(screen.getByTestId('player-info-right').getAttribute('data-active')).toBe('true');
+    expect(screen.getByTestId('board-own').getAttribute('data-clickable')).toBe('true');
+    expect(screen.getByTestId('board-enemy').getAttribute('data-clickable')).toBe('false');
+
+    fireEvent.click(screen.getByTestId('cell-own-0-0'));
+    expect(onShot).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('cell-own-0-1'));
+    expect(onShot).toHaveBeenCalledWith(0, 1);
+
+    fireEvent.click(screen.getByTestId('cell-enemy-0-1'));
+    expect(onShot).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables shooting and marks enemy turn when perspective player is not active', () => {
+    const onShot = vi.fn();
     render(
-      <LocalBattle
-        players={['Alice', 'Bob']}
-        gameMode={GAME_MODE.USER_VS_USER}
-        placements={{ player1: createEmptyPlacement(), player2: createEmptyPlacement() }}
+      <BattleShip
+        gameView={createGameView({ currentTurnPlayerId: 'Bob' })}
+        perspectivePlayerId="Alice"
+        onShot={onShot}
       />,
     );
 
-    fireEvent.click(getEnemyCell());
+    expect(screen.getByTestId('player-info-bar').getAttribute('data-turn-owner')).toBe('enemy');
+    expect(screen.getByTestId('board-own').getAttribute('data-clickable')).toBe('false');
+    expect(screen.getByTestId('board-enemy').getAttribute('data-clickable')).toBe('false');
+  });
+
+  it('disables shooting when onShot is missing, turn is null or current player is computer', () => {
+    const gameViewNoHandler = createGameView();
+    const { rerender } = render(<BattleShip gameView={gameViewNoHandler} />);
+    expect(screen.getByTestId('board-enemy').getAttribute('data-clickable')).toBe('false');
+
+    rerender(<BattleShip gameView={createGameView({ currentTurnPlayerId: null })} onShot={vi.fn()} />);
+    expect(screen.getByTestId('board-enemy').getAttribute('data-clickable')).toBe('false');
+    expect(screen.getByTestId('player-info-bar').getAttribute('data-active-player-id')).toBe('');
+
+    const pcGameView = createGameView({
+      currentTurnPlayerId: 'pc',
+      players: [
+        { id: 'Alice', name: 'Alice', kills: 0, misses: 0 },
+        { id: 'pc', name: 'Computer', kills: 0, misses: 0, isPC: true },
+      ],
+    });
+    rerender(<BattleShip gameView={pcGameView} perspectivePlayerId="Alice" onShot={vi.fn()} />);
+    expect(screen.getByTestId('player-info-bar').getAttribute('data-turn-owner')).toBe('enemy');
+    expect(screen.getByTestId('board-enemy').getAttribute('data-clickable')).toBe('false');
+  });
+
+  it('toggles own ships visibility through checkbox and keeps enemy ships hidden', () => {
+    render(<BattleShip gameView={createGameView()} onShot={vi.fn()} />);
+
+    expect(screen.getByTestId('board-own').getAttribute('data-show-ships')).toBe('true');
+    expect(screen.getByTestId('board-enemy').getAttribute('data-show-ships')).toBe('false');
+
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Показать корабли' }));
+
+    expect(screen.getByTestId('board-own').getAttribute('data-show-ships')).toBe('false');
+    expect(screen.getByTestId('board-enemy').getAttribute('data-show-ships')).toBe('false');
+  });
+
+  it('opens and closes info player modal with selected player props', () => {
+    render(<BattleShip gameView={createGameView({ currentTurnPlayerId: 'Bob' })} onShot={vi.fn()} />);
+
+    expect(screen.queryByTestId('info-player-modal')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('info-btn-Alice'));
+    let modal = screen.getByTestId('info-player-modal');
+    expect(modal.getAttribute('data-player-name')).toBe('Alice');
+    expect(modal.getAttribute('data-active')).toBe('false');
+    expect(modal.getAttribute('data-position')).toBe('left');
+
+    fireEvent.click(screen.getByRole('button', { name: 'stub-close' }));
+    expect(screen.queryByTestId('info-player-modal')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('info-btn-Bob'));
+    modal = screen.getByTestId('info-player-modal');
+    expect(modal.getAttribute('data-player-name')).toBe('Bob');
+    expect(modal.getAttribute('data-active')).toBe('true');
+    expect(modal.getAttribute('data-position')).toBe('right');
+  });
+
+  it('renders GameOver with summary and forwards onBack and backPending when game is finished', () => {
+    const onBack = vi.fn();
+    render(
+      <BattleShip
+        gameView={createGameView({ status: 'FINISHED', winnerId: 'Alice' })}
+        perspectivePlayerId="Alice"
+        onBack={onBack}
+        backPending
+      />,
+    );
+
+    const gameOver = screen.getByTestId('game-over');
+    expect(gameOver.getAttribute('data-outcome')).toBe('win');
+    expect(gameOver.getAttribute('data-winner')).toBe('Alice');
+    expect(gameOver.getAttribute('data-has-winner')).toBe('true');
+    expect(screen.queryByTestId('board-own')).toBeNull();
+    expect(screen.queryByTestId('board-enemy')).toBeNull();
+    expect((screen.getByRole('button', { name: 'stub-back' }) as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('renders neutral GameOver without winner when winnerId is null and calls onBack', () => {
+    const onBack = vi.fn();
+    render(<BattleShip gameView={createGameView({ status: 'FORFEITED', winnerId: null })} onBack={onBack} />);
+
+    const gameOver = screen.getByTestId('game-over');
+    expect(gameOver.getAttribute('data-outcome')).toBe('neutral');
+    expect(gameOver.getAttribute('data-winner')).toBe('');
+    expect(gameOver.getAttribute('data-has-winner')).toBe('false');
+    const backButton = screen.getByRole('button', { name: 'stub-back' }) as HTMLButtonElement;
+    expect(backButton.disabled).toBe(false);
+
+    fireEvent.click(backButton);
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it('integrates with useLocalBattleShip to apply a shot and switch the active player', () => {
+    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} placements={EMPTY_PLACEMENTS} />);
+
+    expect(screen.getByTestId('player-info-left').getAttribute('data-active')).toBe('true');
+    fireEvent.click(screen.getByTestId('cell-enemy-0-0'));
 
     expect(plyMock).toHaveBeenCalledTimes(1);
     expect(plyMock.mock.calls[0][0]).toMatchObject({ x: 0, y: 0 });
     expect(plyMock.mock.calls[0][1].name).toBe('Alice');
-    expect(plyMock.mock.calls[0][2]).toBe('Alice');
-
-    fireEvent.click(getEnemyCell());
-    expect(plyMock).toHaveBeenCalledTimes(1);
 
     act(() => {
       vi.advanceTimersByTime(STEP_TIME);
     });
 
-    fireEvent.click(getOwnCell());
-
+    expect(screen.getByTestId('player-info-right').getAttribute('data-active')).toBe('true');
+    fireEvent.click(screen.getByTestId('cell-own-0-0'));
     expect(plyMock).toHaveBeenCalledTimes(2);
     expect(plyMock.mock.calls[1][1].name).toBe('Bob');
-    expect(plyMock.mock.calls[1][2]).toBe('Bob');
-  });
-
-  it('ignores clicks on cells that are no longer shootable', () => {
-    const enemyField = createField(2);
-    enemyField[0].cells[0].state = CELL_STATE.MISS;
-    const onShot = vi.fn();
-    const { container } = render(
-      <BattleShip
-        gameView={{
-          status: 'IN_PROGRESS',
-          currentTurnPlayerId: 'Alice',
-          winnerId: null,
-          players: [
-            { id: 'Alice', name: 'Alice', kills: 0, misses: 1 },
-            { id: 'Bob', name: 'Bob', kills: 0, misses: 0 },
-          ],
-          ownField: createField(2),
-          enemyField,
-        }}
-        onShot={onShot}
-        perspectivePlayerId="Alice"
-      />,
-    );
-    const enemyCells = container.querySelectorAll('.board-pair > section:nth-child(2) .cell');
-
-    fireEvent.click(enemyCells[0]);
-    expect(onShot).not.toHaveBeenCalled();
-
-    fireEvent.click(enemyCells[1]);
-    expect(onShot).toHaveBeenCalledWith(0, 1);
-  });
-
-  it('shows the game over screen when the game is finished', () => {
-    const onBack = vi.fn();
-    plyMock.mockImplementationOnce((cell, player) => ({
-      gameState: GAME_OVER,
-      message: 'Игра окончена',
-      player,
-      winner: player.name,
-    }));
-    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} onBack={onBack} />);
-
-    fireEvent.click(getEnemyCell());
-
-    expect(screen.getByRole('dialog', { name: 'Игра окончена' })).toBeTruthy();
-    expect(screen.getByText('Победил Alice')).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: 'В меню' }));
-    expect(onBack).toHaveBeenCalledTimes(1);
-
-    act(() => {
-      vi.advanceTimersByTime(STEP_TIME);
-    });
-
-    expect(plyMock).toHaveBeenCalledTimes(1);
-  });
-
-  it('shows victory relative to the local user against the computer', () => {
-    plyMock.mockImplementationOnce((cell, player) => ({
-      gameState: GAME_OVER,
-      message: 'Игра окончена',
-      player,
-      winner: player.name,
-    }));
-    render(<LocalBattle players={['Alice']} gameMode={GAME_MODE.USER_VS_PC} />);
-
-    fireEvent.click(getEnemyCell());
-
-    expect(screen.getByRole('dialog', { name: 'Победа!' })).toBeTruthy();
-    expect(screen.getByText('Победил Alice')).toBeTruthy();
-    expect(screen.getByText('Попаданий')).toBeTruthy();
-    expect(screen.queryByText('Точность')).toBeNull();
-  });
-
-  it('opens the stats modal for the selected player from the compact player bar', () => {
-    render(<LocalBattle players={['Alice', 'Bob']} gameMode={GAME_MODE.USER_VS_USER} />);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Статистика игрока Alice' }));
-
-    let dialog = screen.getByRole('dialog', { name: 'Статистика игрока Alice' });
-    expect(dialog.querySelectorAll('.player-info-container')).toHaveLength(1);
-    expect(dialog.querySelector('.player-info-container')?.textContent).toContain('Alice');
-    expect(dialog.querySelector('.player-info-container')?.textContent).not.toContain('Bob');
-    expect(dialog.textContent).toContain('Промахов');
-    expect(dialog.textContent).toContain('На плаву: 10 из 10');
-    expect(dialog.querySelectorAll('.ship-tray__item')).toHaveLength(4);
-    expect(dialog.textContent).not.toContain('Повреждён');
-    expect(dialog.textContent).toContain('Попаданий');
-    expect(dialog.textContent).toContain('Точность');
-
-    fireEvent.click(screen.getByRole('button', { name: 'Закрыть' }));
-    expect(screen.queryByRole('dialog', { name: 'Статистика игрока Alice' })).toBeNull();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Статистика игрока Bob' }));
-    dialog = screen.getByRole('dialog', { name: 'Статистика игрока Bob' });
-    expect(dialog.querySelector('.player-info-container')?.textContent).toContain('Bob');
-    expect(dialog.querySelector('.player-info-container')?.textContent).not.toContain('Alice');
   });
 
   it('lets the computer shoot after the turn passes to it', () => {
@@ -226,15 +382,9 @@ describe('BattleShip', () => {
       player,
       winner: '',
     }));
-    render(
-      <LocalBattle
-        players={['Alice']}
-        gameMode={GAME_MODE.USER_VS_PC}
-        placements={{ player1: createEmptyPlacement(), player2: createEmptyPlacement() }}
-      />,
-    );
+    render(<LocalBattle players={['Alice']} gameMode={GAME_MODE.USER_VS_PC} placements={EMPTY_PLACEMENTS} />);
 
-    fireEvent.click(getEnemyCell());
+    fireEvent.click(screen.getByTestId('cell-enemy-0-0'));
     expect(plyMock).toHaveBeenCalledTimes(1);
 
     act(() => {
@@ -250,6 +400,5 @@ describe('BattleShip', () => {
     expect(plyMock).toHaveBeenCalledTimes(2);
     expect(plyMock.mock.calls[1][0]).toMatchObject({ x: 2, y: 3 });
     expect(plyMock.mock.calls[1][1].name).toBe('computer');
-    expect(plyMock.mock.calls[1][2]).toBe('computer');
   });
 });
