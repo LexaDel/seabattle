@@ -17,6 +17,7 @@ export interface UserDto {
   email: string;
   displayName: string;
   emailVerified: boolean;
+  presenceMode: 'AUTO' | 'INVISIBLE';
 }
 
 export interface UserStatsDto {
@@ -103,6 +104,7 @@ export async function registerUser(input: RegisterUserInput): Promise<UserDto | 
       email: user.email,
       displayName: user.displayName,
       emailVerified: user.emailVerifiedAt !== null,
+      presenceMode: user.presenceMode,
     };
   } catch (error) {
     if (isUniqueConstraintError(error)) {

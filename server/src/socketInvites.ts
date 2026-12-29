@@ -7,6 +7,7 @@ import {
   isErrorCode,
   parseInviteIdPayload,
   parseInviteSendPayload,
+  parseInviteSyncPayload,
   ROOM_EVENTS,
 } from '@seabattle/game-protocol';
 
@@ -78,6 +79,13 @@ export function registerInviteSocketHandlers(
     void executeInviteAck(socket, ackValue, async () => {
       const { inviteId } = parseInviteIdPayload(payload);
       return inviteService.cancelInvite(userId, inviteId);
+    });
+  });
+
+  socket.on(INVITE_EVENTS.SYNC, (payload: unknown, ackValue?: unknown) => {
+    void executeInviteAck(socket, ackValue, async () => {
+      parseInviteSyncPayload(payload);
+      return inviteService.listPendingForSync(userId);
     });
   });
 }

@@ -121,6 +121,40 @@ export const Disabled: Story = {
   },
 };
 
+export const Light: Story = {
+  globals: {
+    theme: 'light',
+  },
+  render: (args) => (
+    <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
+      <Button {...args} variant="primary">
+        Primary
+      </Button>
+      <Button {...args} variant="danger">
+        Danger
+      </Button>
+      <Button {...args} variant="secondary">
+        Secondary
+      </Button>
+      <Button {...args} variant="ghost">
+        Ghost
+      </Button>
+    </div>
+  ),
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+    const primary = canvas.getByRole('button', { name: 'Primary' });
+
+    await expect(primary).toBeEnabled();
+    await expect(canvas.getByRole('button', { name: 'Danger' })).toBeEnabled();
+    await expect(canvas.getByRole('button', { name: 'Secondary' })).toBeEnabled();
+    await expect(canvas.getByRole('button', { name: 'Ghost' })).toBeEnabled();
+
+    await userEvent.click(primary);
+    await expect(args.onClick).toHaveBeenCalledTimes(1);
+  },
+};
+
 export const LongText: Story = {
   args: {
     variant: 'primary',

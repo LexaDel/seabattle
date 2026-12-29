@@ -276,9 +276,7 @@ export const KeyboardSubmit: Story = {
 };
 
 export const LongNameMobile: Story = {
-  parameters: {
-    viewport: { defaultViewport: 'mobile320' },
-  },
+  globals: { viewport: 'mobile320' },
   play: async ({ canvasElement }) => {
     const canvas = getBodyCanvas(canvasElement);
     const longName = 'VeryLongPlayerName123456789012';

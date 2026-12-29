@@ -1,5 +1,6 @@
+import { ERROR_CODES } from '@seabattle/game-protocol';
 import jwt from 'jsonwebtoken';
-import { io as ClientIo } from 'socket.io-client';
+import { io as ClientIo, type Socket as ClientSocket } from 'socket.io-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('./config/env.js', () => ({
@@ -37,6 +38,39 @@ import { prisma } from './prisma.js';
 import { createServerInstance } from './server.js';
 
 const JWT_ACCESS_SECRET = 'socket-test-secret-at-least-32-characters';
+
+interface SocketHandshakeError extends Error {
+  data?: { code?: string };
+}
+
+function expectHandshakeRejected(url: string, auth?: Record<string, unknown>): Promise<SocketHandshakeError> {
+  return new Promise<SocketHandshakeError>((resolve, reject) => {
+    const client: ClientSocket = ClientIo(url, {
+      ...(auth !== undefined ? { auth } : {}),
+      autoConnect: false,
+      reconnection: false,
+    });
+    const timer = setTimeout(() => {
+      client.removeAllListeners();
+      client.disconnect();
+      reject(new Error('Timed out waiting for socket handshake rejection'));
+    }, 5_000);
+
+    client.once('connect', () => {
+      clearTimeout(timer);
+      client.removeAllListeners();
+      client.disconnect();
+      reject(new Error('Expected socket handshake to be rejected, but it connected'));
+    });
+    client.once('connect_error', (error: SocketHandshakeError) => {
+      clearTimeout(timer);
+      client.removeAllListeners();
+      client.disconnect();
+      resolve(error);
+    });
+    client.connect();
+  });
+}
 
 describe('socket auth', () => {
   let server: ReturnType<typeof createServerInstance>;
@@ -173,5 +207,50 @@ describe('socket auth', () => {
         });
       }),
     ).resolves.toBeUndefined();
+  });
+
+  it('exposes error.data.code UNAUTHORIZED on handshake errors for missing, invalid, wrong-secret and expired tokens', async () => {
+    const url = `http://localhost:${port}`;
+    const unsignedNoneAlgToken = 'eyJhbGciOiJub25lIn0.eyJ1c2VySWQiOiJ1c2VyLTEifQ.';
+    const unauthorizedAuths: Array<Record<string, unknown> | undefined> = [
+      undefined,
+      { token: 12_345 },
+      { token: 'garbage-token' },
+      { token: unsignedNoneAlgToken },
+      { token: jwt.sign({ userId: 'user-1' }, 'wrong-secret-at-least-32-characters-long', { expiresIn: '1h' }) },
+      { token: jwt.sign({ userId: 'user-1' }, JWT_ACCESS_SECRET, { expiresIn: -60 }) },
+    ];
+
+    for (const auth of unauthorizedAuths) {
+      const error = await expectHandshakeRejected(url, auth);
+      expect(error.message).toBe('Unauthorized');
+      expect(error.data?.code).toBe(ERROR_CODES.UNAUTHORIZED);
+    }
+
+    // Bad or missing JWT must be rejected before any user DB lookup runs.
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('exposes error.data.code EMAIL_NOT_VERIFIED for unverified email and for valid-format JWT of nonexistent user', async () => {
+    const url = `http://localhost:${port}`;
+
+    vi.mocked(prisma.user.findUnique).mockResolvedValue({ emailVerifiedAt: null, presenceMode: 'AUTO' } as never);
+    const unverifiedToken = jwt.sign({ userId: 'unverified-user' }, JWT_ACCESS_SECRET, { expiresIn: '1h' });
+    const unverifiedError = await expectHandshakeRejected(url, { token: unverifiedToken });
+    expect(unverifiedError.data?.code).toBe(ERROR_CODES.EMAIL_NOT_VERIFIED);
+    expect(unverifiedError.message).toBe('Email verification is required for online play and statistics');
+
+    // For a valid JWT whose user row does not exist in DB, prisma.user.findUnique returns null and
+    // isEmailVerified() returns false (user?.emailVerifiedAt != null), so socket.ts rejects with
+    // EMAIL_NOT_VERIFIED (same as HTTP verifiedEmailMiddleware). UNAUTHORIZED is reserved for failed
+    // token verification (missing/bad signature/expired token), covered above.
+    vi.mocked(prisma.user.findUnique).mockResolvedValue(null as never);
+    const ghostToken = jwt.sign({ userId: 'nonexistent-user-id' }, JWT_ACCESS_SECRET, { expiresIn: '1h' });
+    const ghostError = await expectHandshakeRejected(url, { token: ghostToken });
+    expect(ghostError.data?.code).toBe(ERROR_CODES.EMAIL_NOT_VERIFIED);
+    expect(ghostError.message).toBe('Email verification is required for online play and statistics');
+    expect(prisma.user.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: 'nonexistent-user-id' } }),
+    );
   });
 });

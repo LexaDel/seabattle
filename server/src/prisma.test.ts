@@ -4,6 +4,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { createField, createShips, listOfShip, ORIENTATION, placeShip, SIZE_FIELD } from '@seabattle/game-core';
 import {
   battleInviteEventPayloadSchema,
+  battleInviteSyncResultSchema,
   type BattleInviteView,
   ERROR_CODES,
   FRIENDS_EVENTS,
@@ -19,9 +20,12 @@ import {
   type ShotResult,
   type SocketAck,
   toPlacementPayload,
+  userRoom,
 } from '@seabattle/game-protocol';
 import jwt from 'jsonwebtoken';
+import { createServer as createHttpServer } from 'node:http';
 import { Pool } from 'pg';
+import { Server as IoServer } from 'socket.io';
 import { io as ClientIo, type Socket as ClientSocket } from 'socket.io-client';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -55,6 +59,7 @@ import { PresenceService } from './services/presence/index.js';
 import { getRatingLeaderboard } from './services/rating/getRatingLeaderboard.js';
 import { calculateRatingDeltas } from './services/rating/rating.js';
 import { RoomService } from './services/room/room.service.js';
+import { registerSocketHandlers } from './socket.js';
 
 function signSocketToken(userId: string): string {
   return jwt.sign({ userId }, env.JWT_ACCESS_SECRET, { expiresIn: '5m' });
@@ -662,6 +667,66 @@ function expectNoPrivateFriendFields(value: unknown, path = 'payload'): void {
       expectNoPrivateFriendFields(child, `${path}.${key}`);
     }
   }
+}
+
+async function befriendUsers(aId: string, bId: string): Promise<void> {
+  const [userLowId, userHighId] = aId < bId ? [aId, bId] : [bId, aId];
+  await prisma.friendship.create({ data: { userLowId, userHighId } });
+}
+
+async function progressRoomToInProgress(
+  roomCode: string,
+  hostClient: ClientSocket,
+  guestClient: ClientSocket,
+): Promise<RoomView> {
+  unwrapSocketOk(await emitSocketAck<RoomView>(hostClient, ROOM_EVENTS.READY, { roomCode, ready: true }));
+  unwrapSocketOk(await emitSocketAck<RoomView>(guestClient, ROOM_EVENTS.READY, { roomCode, ready: true }));
+  const started = unwrapSocketOk(await emitSocketAck<RoomView>(hostClient, ROOM_EVENTS.START, { roomCode }));
+  expect(started.placement).not.toBeNull();
+
+  unwrapSocketOk(
+    await emitSocketAck<RoomView>(
+      hostClient,
+      ROOM_EVENTS.PLACEMENT,
+      toPlacementPayload(roomCode, makeStage5PreparedPlacement()),
+    ),
+  );
+  const placed = unwrapSocketOk(
+    await emitSocketAck<RoomView>(
+      guestClient,
+      ROOM_EVENTS.PLACEMENT,
+      toPlacementPayload(roomCode, makeStage5PreparedPlacement()),
+    ),
+  );
+  expect(placed.status).toBe('IN_PROGRESS');
+  return placed;
+}
+
+async function fetchFriendsHttp<T>(
+  port: number,
+  method: string,
+  path: string,
+  userId: string,
+  body?: unknown,
+): Promise<{ status: number; cacheControl: string | null; data: T; raw: unknown }> {
+  const headers: Record<string, string> = { Authorization: `Bearer ${signSocketToken(userId)}` };
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const res = await fetch(`http://127.0.0.1:${port}/api/v1${path}`, {
+    method,
+    headers,
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const text = await res.text();
+  const raw: unknown = text ? JSON.parse(text) : null;
+  const envelope = raw as ApiEnvelope<T> | null;
+  return {
+    status: res.status,
+    cacheControl: res.headers.get('cache-control'),
+    data: envelope?.data as T,
+    raw,
+  };
 }
 
 describe('prisma', { timeout: 30_000 }, () => {
@@ -4186,6 +4251,1090 @@ describe('prisma', { timeout: 30_000 }, () => {
         client.removeAllListeners();
         client.disconnect();
       }
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('keeps invitee IN_PROGRESS battle, Socket.IO room membership and live game flow intact on invite:accept CONFLICT', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 10_000, BATTLE_INVITE_TTL_MS: 60_000 });
+
+    const uB = await createUser('st5-busy-b');
+    const uD = await createUser('st5-busy-opp-d');
+    const uC = await createUser('st5-busy-host-c');
+    await befriendUsers(uB.id, uC.id);
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const open = async (uid: string) => {
+      const c = await openAuthedSocket(port, uid);
+      clients.push(c);
+      return c;
+    };
+
+    try {
+      const clientB = await open(uB.id);
+      const clientD = await open(uD.id);
+      const clientC = await open(uC.id);
+
+      // Real IN_PROGRESS battle in roomB where B is player1 and D is player2.
+      const roomB = unwrapSocketOk(await emitSocketAck<RoomView>(clientB, ROOM_EVENTS.CREATE, {}));
+      const roomBCode = roomB.roomCode;
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientD, ROOM_EVENTS.JOIN, { roomCode: roomBCode }));
+      const placedB = await progressRoomToInProgress(roomBCode, clientB, clientD);
+      expect(placedB.players.map((p) => p.id).toSorted()).toEqual([uB.id, uD.id].toSorted());
+      const initialTurnUserId = placedB.game?.currentTurnUserId;
+      expect(initialTurnUserId).toBeTruthy();
+
+      const gameStatesB = trackGameStates(clientB);
+      const roomStatesB: RoomView[] = [];
+      const inviteNewB: BattleInviteView[] = [];
+      const inviteUpdatedB: BattleInviteView[] = [];
+      clientB.on(ROOM_EVENTS.STATE, (v: RoomView) => roomStatesB.push(v));
+      clientB.on(INVITE_EVENTS.NEW, (p: unknown) => inviteNewB.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientB.on(INVITE_EVENTS.UPDATED, (p: unknown) =>
+        inviteUpdatedB.push(battleInviteEventPayloadSchema.parse(p).invite),
+      );
+
+      const gameBBefore = await prisma.game.findUniqueOrThrow({ where: { roomCode: roomBCode } });
+      const sidB = clientB.id!;
+      expect(server.io.sockets.adapter.rooms.get(roomBCode)?.has(sidB)).toBe(true);
+
+      // Initiator C (friend of B) has own PENDING room roomC and invites B while B is in battle (allowed).
+      const roomC = unwrapSocketOk(await emitSocketAck<RoomView>(clientC, ROOM_EVENTS.CREATE, {}));
+      const roomCCode = roomC.roomCode;
+      const sendRaw = await emitSocketAck<{ invite: BattleInviteView }>(clientC, INVITE_EVENTS.SEND, {
+        roomCode: roomCCode,
+        inviteeId: uB.id,
+      });
+      expect(sendRaw.success).toBe(true);
+      expectNoPrivateFriendFields(sendRaw, 'sendToBusyInviteeAck');
+      const sent = unwrapSocketOk(sendRaw);
+      expect(sent.invite.status).toBe('PENDING');
+
+      await vi.waitFor(() => expect(inviteNewB.map((i) => i.id)).toContain(sent.invite.id));
+      const inviteBefore = await readInviteStatus(sent.invite.id);
+      expect(inviteBefore).toMatchObject({ status: 'PENDING', version: 0, respondedAt: null });
+
+      // B accepts C's invite -> CONFLICT, current game and invite untouched.
+      const acceptAck = await emitSocketAck<RoomView>(clientB, INVITE_EVENTS.ACCEPT, { inviteId: sent.invite.id });
+      const conflictErr = expectSocketError(acceptAck, ERROR_CODES.CONFLICT);
+      expect(conflictErr.message).toBe('Player already has an active game');
+
+      const inviteAfter = await readInviteStatus(sent.invite.id);
+      expect(inviteAfter).toEqual(inviteBefore);
+
+      const gameCAfter = await prisma.game.findUniqueOrThrow({ where: { roomCode: roomCCode } });
+      expect(gameCAfter).toMatchObject({ status: 'PENDING', player1Id: uC.id, player2Id: null });
+
+      const gameBAfter = await prisma.game.findUniqueOrThrow({ where: { roomCode: roomBCode } });
+      expect(gameBAfter).toMatchObject({
+        id: gameBBefore.id,
+        status: 'IN_PROGRESS',
+        player1Id: uB.id,
+        player2Id: uD.id,
+      });
+      expect(gameBAfter.startedAt?.getTime()).toBe(gameBBefore.startedAt?.getTime());
+      expect(await prisma.battleInvite.count({ where: { status: { in: ['ACCEPTED', 'CANCELLED'] } } })).toBe(0);
+      expect(inviteUpdatedB.filter((i) => i.id === sent.invite.id)).toHaveLength(0);
+
+      // Socket.IO adapter room membership unchanged: still in roomB, never joined roomC.
+      expect(server.io.sockets.adapter.rooms.get(roomBCode)?.has(sidB)).toBe(true);
+      expect(server.io.sockets.adapter.rooms.get(roomCCode)?.has(sidB) ?? false).toBe(false);
+      expect(server.io.sockets.adapter.rooms.get(userRoom(uB.id))?.has(sidB)).toBe(true);
+
+      // Live battle actions still work and game:state reaches B's socket after failed accept.
+      const targets = getStage5TargetCoordinates();
+      let missIndex = 0;
+      const shootMiss = async (client: ClientSocket) => {
+        const cell = targets.safeMissCells[missIndex++]!;
+        return unwrapSocketOk(
+          await emitSocketAck<ShotResult>(client, GAME_EVENTS.SHOT, { roomCode: roomBCode, x: cell.x, y: cell.y }),
+        );
+      };
+
+      if (initialTurnUserId !== uB.id) {
+        const oppShot = await shootMiss(clientD);
+        expect(oppShot.view.game.status).toBe('IN_PROGRESS');
+        expect(oppShot.view.game.currentTurnUserId).toBe(uB.id);
+      }
+      const bShot = await shootMiss(clientB);
+      expect(bShot.view.game.status).toBe('IN_PROGRESS');
+      expect(bShot.view.game.currentTurnUserId).toBe(uD.id);
+
+      await vi.waitFor(() => {
+        expect(gameStatesB.some((g) => g.game.status === 'IN_PROGRESS' && g.game.currentTurnUserId === uD.id)).toBe(
+          true,
+        );
+      });
+
+      // B can also room:reconnect into the same IN_PROGRESS battle and receives room:state.
+      const reconnectedB = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB, ROOM_EVENTS.RECONNECT, { roomCode: roomBCode }),
+      );
+      expect(reconnectedB.status).toBe('IN_PROGRESS');
+      expect(reconnectedB.roomCode).toBe(roomBCode);
+      expect(reconnectedB.players.find((p) => p.id === uB.id)?.connected).toBe(true);
+      await vi.waitFor(() => {
+        expect(roomStatesB.some((v) => v.roomCode === roomBCode && v.status === 'IN_PROGRESS')).toBe(true);
+      });
+
+      expect((await prisma.game.findUniqueOrThrow({ where: { roomCode: roomBCode } })).status).toBe('IN_PROGRESS');
+      expect(await readInviteStatus(sent.invite.id)).toEqual(inviteBefore);
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await sleepMs(80);
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('delivers EXPIRED invite push over real sockets on TTL timer and on lazy overdue invite:accept (410 code)', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 10_000, BATTLE_INVITE_TTL_MS: 400 });
+
+    const uA = await createUser('st5-ttl-a');
+    const uB = await createUser('st5-ttl-b');
+    await befriendUsers(uA.id, uB.id);
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const open = async (uid: string) => {
+      const c = await openAuthedSocket(port, uid);
+      clients.push(c);
+      return c;
+    };
+
+    try {
+      const clientA = await open(uA.id);
+      const clientB = await open(uB.id);
+      const updatedA: BattleInviteView[] = [];
+      const updatedB: BattleInviteView[] = [];
+      const newB: BattleInviteView[] = [];
+      clientA.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedA.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientB.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedB.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientB.on(INVITE_EVENTS.NEW, (p: unknown) => newB.push(battleInviteEventPayloadSchema.parse(p).invite));
+
+      const roomA = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+
+      // (a1) Scheduled TTL expiry pushes invite:updated EXPIRED to BOTH connected sockets.
+      const sendRaw = await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+        roomCode: roomA.roomCode,
+        inviteeId: uB.id,
+      });
+      expect(sendRaw.success).toBe(true);
+      expectNoPrivateFriendFields(sendRaw, 'ttlSendAck');
+      const sent1 = unwrapSocketOk(sendRaw);
+      await vi.waitFor(() => expect(newB.map((i) => i.id)).toContain(sent1.invite.id));
+
+      await vi.waitFor(
+        () => {
+          expect(updatedA.some((i) => i.id === sent1.invite.id && i.status === 'EXPIRED')).toBe(true);
+          expect(updatedB.some((i) => i.id === sent1.invite.id && i.status === 'EXPIRED')).toBe(true);
+        },
+        { timeout: 3_000, interval: 25 },
+      );
+      const expired1 = await readInviteStatus(sent1.invite.id);
+      expect(expired1?.status).toBe('EXPIRED');
+      expect(expired1?.version).toBe(1);
+      expect(expired1?.respondedAt).not.toBeNull();
+
+      const acceptExpiredAck = await emitSocketAck<RoomView>(clientB, INVITE_EVENTS.ACCEPT, {
+        inviteId: sent1.invite.id,
+      });
+      expectSocketError(acceptExpiredAck, ERROR_CODES.INVITE_EXPIRED);
+      await sleepMs(60);
+      expect(updatedA.filter((i) => i.id === sent1.invite.id && i.status === 'EXPIRED')).toHaveLength(1);
+      expect(updatedB.filter((i) => i.id === sent1.invite.id && i.status === 'EXPIRED')).toHaveLength(1);
+      expect((await readInviteStatus(sent1.invite.id))?.version).toBe(1);
+
+      // (a2) Lazy invite:accept on an overdue PENDING row (inserted directly, so no expiry timer scheduled
+      // and 60s periodic cleanup cannot pre-empt it): transitions DB to EXPIRED and pushes both parties.
+      const gameA = await prisma.game.findUniqueOrThrow({ where: { roomCode: roomA.roomCode } });
+      const overdue = await prisma.battleInvite.create({
+        data: {
+          initiatorId: uA.id,
+          inviteeId: uB.id,
+          gameId: gameA.id,
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() - 10_000),
+        },
+      });
+      updatedA.length = 0;
+      updatedB.length = 0;
+
+      const lazyAcceptAck = await emitSocketAck<RoomView>(clientB, INVITE_EVENTS.ACCEPT, { inviteId: overdue.id });
+      expectSocketError(lazyAcceptAck, ERROR_CODES.INVITE_EXPIRED);
+      expect(lazyAcceptAck).toMatchObject({
+        success: false,
+        code: ERROR_CODES.INVITE_EXPIRED,
+        message: 'Invite has expired',
+      });
+
+      const overdueAfter = await readInviteStatus(overdue.id);
+      expect(overdueAfter?.status).toBe('EXPIRED');
+      expect(overdueAfter?.version).toBe(1);
+      expect(overdueAfter?.respondedAt).not.toBeNull();
+
+      await vi.waitFor(() => {
+        expect(updatedA.filter((i) => i.id === overdue.id && i.status === 'EXPIRED')).toHaveLength(1);
+        expect(updatedB.filter((i) => i.id === overdue.id && i.status === 'EXPIRED')).toHaveLength(1);
+      });
+      expectNoPrivateFriendFields(updatedA, 'lazyExpiredPushesA');
+      expectNoPrivateFriendFields(updatedB, 'lazyExpiredPushesB');
+
+      // Service-level check confirms HTTP status code 410 on InviteService error and no duplicate push.
+      const serverInviteService = server.app.get('inviteService') as InviteService;
+      await expect(
+        serverInviteService.acceptInvite(uB.id, overdue.id, async (code) => {
+          throw new Error(`unexpected enterRoom for ${code}`);
+        }),
+      ).rejects.toMatchObject({ statusCode: 410, code: ERROR_CODES.INVITE_EXPIRED });
+      await sleepMs(60);
+      expect(updatedA.filter((i) => i.id === overdue.id)).toHaveLength(1);
+      expect(updatedB.filter((i) => i.id === overdue.id)).toHaveLength(1);
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await sleepMs(50);
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('rejects initiator self-accept identically to foreign 404, blocks spoofed invite:send and keeps acks private-field free', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 10_000, BATTLE_INVITE_TTL_MS: 60_000 });
+
+    const uA = await createUser('st5-priv-a');
+    const uB = await createUser('st5-priv-b');
+    const uF = await createUser('st5-priv-f');
+    const uOut = await createUser('st5-priv-out');
+    await befriendUsers(uA.id, uB.id);
+    await befriendUsers(uA.id, uF.id);
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const open = async (uid: string) => {
+      const c = await openAuthedSocket(port, uid);
+      clients.push(c);
+      return c;
+    };
+
+    try {
+      const clientA = await open(uA.id);
+      const clientB = await open(uB.id);
+      const clientF = await open(uF.id);
+      const clientOut = await open(uOut.id);
+
+      const newB: BattleInviteView[] = [];
+      const newF: BattleInviteView[] = [];
+      const updatedA: BattleInviteView[] = [];
+      const updatedB: BattleInviteView[] = [];
+      clientB.on(INVITE_EVENTS.NEW, (p: unknown) => newB.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientF.on(INVITE_EVENTS.NEW, (p: unknown) => newF.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientA.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedA.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientB.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedB.push(battleInviteEventPayloadSchema.parse(p).invite));
+
+      const roomA = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+      const roomACode = roomA.roomCode;
+
+      const sendRaw = await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+        roomCode: roomACode,
+        inviteeId: uB.id,
+      });
+      expect(sendRaw.success).toBe(true);
+      expectNoPrivateFriendFields(sendRaw, 'inviteSendAck');
+      const inviteId = unwrapSocketOk(sendRaw).invite.id;
+      await vi.waitFor(() => expect(newB).toHaveLength(1));
+
+      // Spoofed userId/initiatorId fields inside invite:send are rejected by strict Zod before any service logic:
+      // even the non-host clientB gets VALIDATION_ERROR (not FORBIDDEN) and never impersonates host A.
+      expectSocketError(
+        await emitSocketAck(clientB, INVITE_EVENTS.SEND, {
+          roomCode: roomACode,
+          inviteeId: uB.id,
+          initiatorId: uA.id,
+        }),
+        ERROR_CODES.VALIDATION_ERROR,
+      );
+      expectSocketError(
+        await emitSocketAck(clientA, INVITE_EVENTS.SEND, {
+          roomCode: roomACode,
+          inviteeId: uF.id,
+          userId: uB.id,
+          initiatorId: uB.id,
+        }),
+        ERROR_CODES.VALIDATION_ERROR,
+      );
+      await sleepMs(60);
+      expect(await prisma.battleInvite.count()).toBe(1);
+      expect(newB).toHaveLength(1);
+      expect(newF).toHaveLength(0);
+
+      // Initiator A self-accept and foreign third party accept get byte-identical 404 NOT_FOUND.
+      const selfErr = expectSocketError(
+        await emitSocketAck(clientA, INVITE_EVENTS.ACCEPT, { inviteId }),
+        ERROR_CODES.NOT_FOUND,
+      );
+      const foreignErr = expectSocketError(
+        await emitSocketAck(clientOut, INVITE_EVENTS.ACCEPT, { inviteId }),
+        ERROR_CODES.NOT_FOUND,
+      );
+      expect(selfErr).toEqual({ code: ERROR_CODES.NOT_FOUND, message: 'Invite not found' });
+      expect(foreignErr).toEqual(selfErr);
+
+      expect(await readInviteStatus(inviteId)).toEqual({ status: 'PENDING', version: 0, respondedAt: null });
+      expect(updatedA).toHaveLength(0);
+      expect(updatedB).toHaveLength(0);
+
+      // decline / cancel / accept ack payloads carry no private fields anywhere.
+      const declineRaw = await emitSocketAck<{ invite: BattleInviteView }>(clientB, INVITE_EVENTS.DECLINE, {
+        inviteId,
+      });
+      expect(declineRaw.success).toBe(true);
+      expect(unwrapSocketOk(declineRaw).invite.status).toBe('DECLINED');
+      expectNoPrivateFriendFields(declineRaw, 'inviteDeclineAck');
+
+      const sent2 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+          roomCode: roomACode,
+          inviteeId: uB.id,
+        }),
+      );
+      const cancelRaw = await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.CANCEL, {
+        inviteId: sent2.invite.id,
+      });
+      expect(cancelRaw.success).toBe(true);
+      expect(unwrapSocketOk(cancelRaw).invite.status).toBe('CANCELLED');
+      expectNoPrivateFriendFields(cancelRaw, 'inviteCancelAck');
+
+      const sent3 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+          roomCode: roomACode,
+          inviteeId: uF.id,
+        }),
+      );
+      const acceptRaw = await emitSocketAck<RoomView>(clientF, INVITE_EVENTS.ACCEPT, { inviteId: sent3.invite.id });
+      expect(acceptRaw.success).toBe(true);
+      expectNoPrivateFriendFields(acceptRaw, 'inviteAcceptAck');
+      const acceptView = unwrapSocketOk(acceptRaw);
+      expect(acceptView.roomCode).toBe(roomACode);
+      expect(acceptView.players.map((p) => p.id).toSorted()).toEqual([uA.id, uF.id].toSorted());
+      expectNoPrivateFriendFields(acceptView.players, 'inviteAcceptPlayers');
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await sleepMs(50);
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('replays invite:accept on ACCEPTED invite in IN_PROGRESS without version/respondedAt change or duplicate push', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 10_000, BATTLE_INVITE_TTL_MS: 60_000 });
+
+    const uA = await createUser('st5-replay-a');
+    const uB = await createUser('st5-replay-b');
+    await befriendUsers(uA.id, uB.id);
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const open = async (uid: string) => {
+      const c = await openAuthedSocket(port, uid);
+      clients.push(c);
+      return c;
+    };
+
+    try {
+      const clientA = await open(uA.id);
+      const clientB = await open(uB.id);
+      const updatedA: BattleInviteView[] = [];
+      const updatedB: BattleInviteView[] = [];
+      const roomStatesB: RoomView[] = [];
+      clientA.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedA.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientB.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedB.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientB.on(ROOM_EVENTS.STATE, (v: RoomView) => roomStatesB.push(v));
+
+      const roomA = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+      const roomACode = roomA.roomCode;
+      const sent = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+          roomCode: roomACode,
+          inviteeId: uB.id,
+        }),
+      );
+      expectNoPrivateFriendFields(sent, 'replaySendData');
+
+      const acceptedView = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB, INVITE_EVENTS.ACCEPT, { inviteId: sent.invite.id }),
+      );
+      expect(acceptedView.status).toBe('PENDING');
+      expectNoPrivateFriendFields(acceptedView, 'firstAcceptView');
+
+      const placed = await progressRoomToInProgress(roomACode, clientA, clientB);
+      expect(placed.status).toBe('IN_PROGRESS');
+      await vi.waitFor(() => {
+        expect(updatedA.filter((i) => i.id === sent.invite.id && i.status === 'ACCEPTED')).toHaveLength(1);
+        expect(updatedB.filter((i) => i.id === sent.invite.id && i.status === 'ACCEPTED')).toHaveLength(1);
+      });
+
+      const storedBefore = await readInviteStatus(sent.invite.id);
+      expect(storedBefore).toMatchObject({ status: 'ACCEPTED', version: 1 });
+      const countsBefore = { a: updatedA.length, b: updatedB.length };
+      const roomStatesBefore = roomStatesB.length;
+
+      // Replay on same socket after battle started -> reconnect path returns IN_PROGRESS RoomView of same room.
+      const replayAck = await emitSocketAck<RoomView>(clientB, INVITE_EVENTS.ACCEPT, { inviteId: sent.invite.id });
+      expect(replayAck.success).toBe(true);
+      expectNoPrivateFriendFields(replayAck, 'replayAcceptAck');
+      const replayView = unwrapSocketOk(replayAck);
+      expect(replayView.roomCode).toBe(roomACode);
+      expect(replayView.status).toBe('IN_PROGRESS');
+      expect(replayView.players.map((p) => p.id).toSorted()).toEqual([uA.id, uB.id].toSorted());
+
+      // Socket still attached to Socket.IO room and receives room:state broadcast from replay.
+      await vi.waitFor(() => expect(roomStatesB.length).toBeGreaterThan(roomStatesBefore));
+      expect(server.io.sockets.adapter.rooms.get(roomACode)?.has(clientB.id!)).toBe(true);
+
+      // Replay from a second tab of B also returns same room IN_PROGRESS without touching invite state.
+      const clientB2 = await open(uB.id);
+      const replaySecondTabAck = await emitSocketAck<RoomView>(clientB2, INVITE_EVENTS.ACCEPT, {
+        inviteId: sent.invite.id,
+      });
+      expect(replaySecondTabAck.success).toBe(true);
+      const replaySecondTab = unwrapSocketOk(replaySecondTabAck);
+      expect(replaySecondTab.roomCode).toBe(roomACode);
+      expect(replaySecondTab.status).toBe('IN_PROGRESS');
+      expect(server.io.sockets.adapter.rooms.get(roomACode)?.has(clientB2.id!)).toBe(true);
+
+      await sleepMs(100);
+      const afterReplay = await readInviteStatus(sent.invite.id);
+      expect(afterReplay?.version).toBe(storedBefore?.version);
+      expect(afterReplay?.status).toBe('ACCEPTED');
+      expect(afterReplay?.respondedAt?.getTime()).toBe(storedBefore?.respondedAt?.getTime());
+      expect(updatedA).toHaveLength(countsBefore.a);
+      expect(updatedB).toHaveLength(countsBefore.b);
+      expect(await prisma.battleInvite.count()).toBe(1);
+      expect((await prisma.game.findUniqueOrThrow({ where: { roomCode: roomACode } })).status).toBe('IN_PROGRESS');
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await sleepMs(80);
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('cancels pending invites with DB CANCELLED transition and real socket push on room TTL cleanup and lazy expiry', async () => {
+    const savedEnv = { AUTH_BYPASS: env.AUTH_BYPASS };
+    Object.assign(env, { AUTH_BYPASS: false });
+
+    const uA = await createUser('st5-rtc-a');
+    const uC = await createUser('st5-rtc-c');
+    const uB = await createUser('st5-rtc-b');
+    await befriendUsers(uA.id, uB.id);
+    await befriendUsers(uC.id, uB.id);
+
+    const httpServer = createHttpServer();
+    const io = new IoServer(httpServer, { cors: { origin: '*' } });
+    const emitToUser = (targetUserId: string, event: string, payload: unknown) => {
+      io.to(userRoom(targetUserId)).emit(event, payload);
+    };
+    const presenceService = new PresenceService({ gracePeriodMs: 10_000, emitToUser });
+    const inviteService = new InviteService({ client: prisma, presenceService, emitToUser, ttlMs: 60_000 });
+    const roomService = new RoomService(800, 50);
+    const lazyRoomService = new RoomService(600, 60_000);
+
+    // Snapshot DB rows inside the close listener AFTER cancelPendingForRoom and BEFORE cleanupExpiredRooms
+    // deletes the Game (and cascades BattleInvite), proving invites were persisted CANCELLED, not merely deleted.
+    const cancelledSnapshots: Array<{
+      roomCode: string;
+      rows: Array<{ status: string; version: number; respondedAt: Date | null }>;
+    }> = [];
+    const wireCloseListener = (rs: RoomService) => {
+      rs.setBeforePendingRoomCloseListener(async (roomCode) => {
+        await inviteService.cancelPendingForRoom(roomCode);
+        const rows = await prisma.battleInvite.findMany({
+          where: { game: { roomCode } },
+          select: { status: true, version: true, respondedAt: true },
+        });
+        cancelledSnapshots.push({ roomCode, rows });
+      });
+    };
+    wireCloseListener(roomService);
+    wireCloseListener(lazyRoomService);
+
+    registerSocketHandlers(io, roomService, presenceService, inviteService);
+
+    const clients: ClientSocket[] = [];
+
+    try {
+      await new Promise<void>((resolve) => httpServer.listen(0, '127.0.0.1', () => resolve()));
+      const port = (httpServer.address() as { port: number }).port;
+      const open = async (uid: string) => {
+        const c = await openAuthedSocket(port, uid);
+        clients.push(c);
+        return c;
+      };
+
+      const clientA = await open(uA.id);
+      const clientB = await open(uB.id);
+      const clientC = await open(uC.id);
+      await vi.waitFor(() => expect(presenceService.isPresent(uB.id)).toBe(true));
+
+      const newB: BattleInviteView[] = [];
+      const updatedA: BattleInviteView[] = [];
+      const updatedB: BattleInviteView[] = [];
+      const updatedC: BattleInviteView[] = [];
+      clientB.on(INVITE_EVENTS.NEW, (p: unknown) => newB.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientA.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedA.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientB.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedB.push(battleInviteEventPayloadSchema.parse(p).invite));
+      clientC.on(INVITE_EVENTS.UPDATED, (p: unknown) => updatedC.push(battleInviteEventPayloadSchema.parse(p).invite));
+
+      // 1) Periodic RoomService.cleanup() TTL expiry -> CANCELLED in DB and push to both sockets.
+      const room1 = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+      const room1Code = room1.roomCode;
+      const game1 = await prisma.game.findUniqueOrThrow({ where: { roomCode: room1Code } });
+      const sent1 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+          roomCode: room1Code,
+          inviteeId: uB.id,
+        }),
+      );
+      // Keep invite's own expiresAt far in the future so its TTL timer cannot race room TTL cleanup.
+      await prisma.battleInvite.update({
+        where: { id: sent1.invite.id },
+        data: { expiresAt: new Date(Date.now() + 120_000) },
+      });
+      await vi.waitFor(() => expect(newB.map((i) => i.id)).toContain(sent1.invite.id));
+      expect((await readInviteStatus(sent1.invite.id))?.status).toBe('PENDING');
+
+      roomService.startCleanup();
+
+      await vi.waitFor(
+        () => {
+          expect(updatedA.some((i) => i.id === sent1.invite.id && i.status === 'CANCELLED')).toBe(true);
+          expect(updatedB.some((i) => i.id === sent1.invite.id && i.status === 'CANCELLED')).toBe(true);
+        },
+        { timeout: 4_000, interval: 20 },
+      );
+
+      const snap1 = cancelledSnapshots.find((s) => s.roomCode === room1Code);
+      expect(snap1?.rows).toHaveLength(1);
+      expect(snap1?.rows[0]).toMatchObject({ status: 'CANCELLED', version: 1 });
+      expect(snap1?.rows[0]?.respondedAt).not.toBeNull();
+
+      await vi.waitFor(
+        async () => {
+          expect(await prisma.game.findUnique({ where: { roomCode: room1Code } })).toBeNull();
+        },
+        { timeout: 3_000, interval: 25 },
+      );
+      expect(await prisma.battleInvite.count({ where: { id: sent1.invite.id } })).toBe(0);
+      expect(await prisma.battleInvite.count({ where: { gameId: game1.id, status: 'PENDING' } })).toBe(0);
+      roomService.stopCleanup();
+
+      // 2) Lazy getActiveMeta room TTL expiry (no periodic cleanup timer on lazyRoomService) -> same behaviour.
+      const room2View = await lazyRoomService.createRoom(uC.id, 'lazy-host-sock-c');
+      const room2Code = room2View.roomCode;
+      const sent2 = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientC, INVITE_EVENTS.SEND, {
+          roomCode: room2Code,
+          inviteeId: uB.id,
+        }),
+      );
+      await prisma.battleInvite.update({
+        where: { id: sent2.invite.id },
+        data: { expiresAt: new Date(Date.now() + 120_000) },
+      });
+      await vi.waitFor(() => expect(newB.map((i) => i.id)).toContain(sent2.invite.id));
+
+      const room2Row = await prisma.game.findUniqueOrThrow({ where: { roomCode: room2Code } });
+      const room2ExpiresMs = room2Row.expiresAt!.getTime();
+      await sleepMs(Math.max(0, room2ExpiresMs - Date.now()) + 150);
+      // Invite itself is still PENDING (its own TTL did not fire) — only room TTL expired.
+      expect((await readInviteStatus(sent2.invite.id))?.status).toBe('PENDING');
+
+      await expect(lazyRoomService.setReady(room2Code, uC.id, true)).rejects.toMatchObject({
+        statusCode: 410,
+        message: 'Room has expired',
+      });
+
+      await vi.waitFor(() => {
+        expect(updatedB.some((i) => i.id === sent2.invite.id && i.status === 'CANCELLED')).toBe(true);
+        expect(updatedC.some((i) => i.id === sent2.invite.id && i.status === 'CANCELLED')).toBe(true);
+      });
+      const snap2 = cancelledSnapshots.find((s) => s.roomCode === room2Code);
+      expect(snap2?.rows).toHaveLength(1);
+      expect(snap2?.rows[0]).toMatchObject({ status: 'CANCELLED', version: 1 });
+      expect(snap2?.rows[0]?.respondedAt).not.toBeNull();
+
+      expect(await prisma.game.findUnique({ where: { roomCode: room2Code } })).toBeNull();
+      expect(await prisma.battleInvite.count({ where: { id: sent2.invite.id } })).toBe(0);
+      expect(await prisma.battleInvite.count({ where: { status: 'PENDING' } })).toBe(0);
+      expectNoPrivateFriendFields(updatedB, 'roomTtlCancelPushesB');
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await sleepMs(60);
+      roomService.stopCleanup();
+      lazyRoomService.stopCleanup();
+      inviteService.stop();
+      presenceService.stop();
+      await new Promise<void>((resolve) => {
+        const timer = setTimeout(resolve, 2_000);
+        void io.close(() => {
+          clearTimeout(timer);
+          resolve();
+        });
+      });
+      if (httpServer.listening) {
+        await new Promise<void>((resolve) => httpServer.close(() => resolve()));
+      }
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('enforces account invite:send 10/min shared across two sockets of one account while sparing other users', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 10_000, BATTLE_INVITE_TTL_MS: 60_000 });
+
+    const uA = await createUser('st5-send-rl-a');
+    const friends = await Promise.all(Array.from({ length: 11 }, (_, index) => createUser(`st5-send-rl-f${index}`)));
+    for (const friend of friends) {
+      await befriendUsers(uA.id, friend.id);
+    }
+    const uOther = await createUser('st5-send-rl-other');
+    await befriendUsers(uOther.id, friends[0]!.id);
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const open = async (uid: string) => {
+      const c = await openAuthedSocket(port, uid);
+      clients.push(c);
+      return c;
+    };
+
+    try {
+      const sockA1 = await open(uA.id);
+      const sockA2 = await open(uA.id);
+      const clientOther = await open(uOther.id);
+      const friendClients: ClientSocket[] = [];
+      for (const friend of friends) {
+        friendClients.push(await open(friend.id));
+      }
+      const serverPresence = server.app.get('presenceService') as PresenceService;
+      await vi.waitFor(() => expect(friends.every((f) => serverPresence.isPresent(f.id))).toBe(true));
+
+      const roomA = unwrapSocketOk(await emitSocketAck<RoomView>(sockA1, ROOM_EVENTS.CREATE, {}));
+      const roomACode = roomA.roomCode;
+      const gameA = await prisma.game.findUniqueOrThrow({ where: { roomCode: roomACode } });
+
+      const newFriend11: unknown[] = [];
+      friendClients[10]!.on(INVITE_EVENTS.NEW, (p) => newFriend11.push(p));
+
+      // First 5 invites from socket 1, next 5 from socket 2 — 10 distinct friends (pair limit 5/min never hit).
+      for (let i = 0; i < 10; i += 1) {
+        const senderSocket = i < 5 ? sockA1 : sockA2;
+        const ack = await emitSocketAck<{ invite: BattleInviteView }>(senderSocket, INVITE_EVENTS.SEND, {
+          roomCode: roomACode,
+          inviteeId: friends[i]!.id,
+        });
+        expect(ack.success).toBe(true);
+        expectNoPrivateFriendFields(ack, `sendAck${i}`);
+        const invite = unwrapSocketOk(ack).invite;
+        expect(invite.status).toBe('PENDING');
+        expect(invite.invitee.userId).toBe(friends[i]!.id);
+      }
+
+      const rowsAfter10 = await prisma.battleInvite.findMany({ where: { initiatorId: uA.id } });
+      expect(rowsAfter10).toHaveLength(10);
+      expect(new Set(rowsAfter10.map((r) => r.inviteeId)).size).toBe(10);
+      expect(rowsAfter10.every((r) => r.status === 'PENDING' && r.gameId === gameA.id)).toBe(true);
+
+      // 11th new invite to an untouched 11th friend from either socket of A is RATE_LIMITED and creates no row.
+      const eleventhFromSock2 = await emitSocketAck(sockA2, INVITE_EVENTS.SEND, {
+        roomCode: roomACode,
+        inviteeId: friends[10]!.id,
+      });
+      expectSocketError(eleventhFromSock2, ERROR_CODES.RATE_LIMITED);
+      expect(eleventhFromSock2).toMatchObject({ success: false, code: 'RATE_LIMITED' });
+
+      const eleventhFromSock1 = await emitSocketAck(sockA1, INVITE_EVENTS.SEND, {
+        roomCode: roomACode,
+        inviteeId: friends[10]!.id,
+      });
+      expectSocketError(eleventhFromSock1, ERROR_CODES.RATE_LIMITED);
+
+      // Even a repeat to an already-PENDING friend is rejected once account send budget is exhausted.
+      const repeatBlocked = await emitSocketAck(sockA1, INVITE_EVENTS.SEND, {
+        roomCode: roomACode,
+        inviteeId: friends[0]!.id,
+      });
+      expectSocketError(repeatBlocked, ERROR_CODES.RATE_LIMITED);
+
+      await sleepMs(80);
+      expect(await prisma.battleInvite.count({ where: { initiatorId: uA.id } })).toBe(10);
+      expect(newFriend11).toHaveLength(0);
+
+      // Another user with its own spare quota sends to a shared friend without interference.
+      const roomOther = unwrapSocketOk(await emitSocketAck<RoomView>(clientOther, ROOM_EVENTS.CREATE, {}));
+      const otherSend = await emitSocketAck<{ invite: BattleInviteView }>(clientOther, INVITE_EVENTS.SEND, {
+        roomCode: roomOther.roomCode,
+        inviteeId: friends[0]!.id,
+      });
+      expect(otherSend.success).toBe(true);
+      expect(unwrapSocketOk(otherSend).invite.status).toBe('PENDING');
+      expect(await prisma.battleInvite.count({ where: { initiatorId: uOther.id, status: 'PENDING' } })).toBe(1);
+      expect(await prisma.battleInvite.count({ where: { initiatorId: uA.id, status: 'PENDING' } })).toBe(10);
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await sleepMs(60);
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('keeps IN_PROGRESS battle and socket alive when friend goes INVISIBLE and restores visibility on AUTO and last-tab grace', async () => {
+    const savedEnv = {
+      AUTH_BYPASS: env.AUTH_BYPASS,
+      PRESENCE_GRACE_PERIOD_MS: env.PRESENCE_GRACE_PERIOD_MS,
+      BATTLE_INVITE_TTL_MS: env.BATTLE_INVITE_TTL_MS,
+    };
+    Object.assign(env, { AUTH_BYPASS: false, PRESENCE_GRACE_PERIOD_MS: 200, BATTLE_INVITE_TTL_MS: 60_000 });
+
+    const uA = await createUser('st5-inv-a');
+    const uB = await createUser('st5-inv-b');
+    await befriendUsers(uA.id, uB.id);
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const open = async (uid: string) => {
+      const c = await openAuthedSocket(port, uid);
+      clients.push(c);
+      return c;
+    };
+
+    try {
+      const presenceA: Array<{ userId: string; online: boolean }> = [];
+      const presenceB: Array<{ userId: string; online: boolean }> = [];
+      const clientA = await open(uA.id);
+      clientA.on(FRIENDS_EVENTS.PRESENCE_UPDATED, (p: unknown) =>
+        presenceA.push(friendsPresenceUpdatedSchema.parse(p)),
+      );
+
+      const clientB1 = await open(uB.id);
+      clientB1.on(FRIENDS_EVENTS.PRESENCE_UPDATED, (p: unknown) =>
+        presenceB.push(friendsPresenceUpdatedSchema.parse(p)),
+      );
+
+      const roomA = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+      const roomACode = roomA.roomCode;
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientB1, ROOM_EVENTS.JOIN, { roomCode: roomACode }));
+      const placed = await progressRoomToInProgress(roomACode, clientA, clientB1);
+      expect(placed.status).toBe('IN_PROGRESS');
+
+      // B connects a second tab while in battle: multi-tab state stable, no self presence echo to B.
+      const clientB2 = await open(uB.id);
+      const serverPresence = server.app.get('presenceService') as PresenceService;
+      await vi.waitFor(() => expect(serverPresence.activeSocketCount(uB.id)).toBe(2));
+      await serverPresence.whenIdle();
+      await sleepMs(80);
+      presenceA.length = 0;
+
+      const getFriendB = async () => {
+        const res = await fetchFriendsHttp<Stage5FriendsOverview>(port, 'GET', '/friends', uA.id);
+        expect(res.status).toBe(200);
+        expect(res.cacheControl).toContain('no-store');
+        expectNoPrivateFriendFields(res.raw, 'friendsOverview');
+        return res.data.friends.find((f) => f.userId === uB.id);
+      };
+
+      expect((await getFriendB())?.online).toBe(true);
+
+      // Closing one of two tabs does not produce offline push or GET /friends offline even after grace passes.
+      clientB2.disconnect();
+      await vi.waitFor(() => expect(serverPresence.activeSocketCount(uB.id)).toBe(1));
+      await sleepMs(350);
+      expect(presenceA.filter((p) => p.userId === uB.id && !p.online)).toEqual([]);
+      expect((await getFriendB())?.online).toBe(true);
+      expect(clientB1.connected).toBe(true);
+
+      // Switch B to INVISIBLE via real HTTP PATCH during the active battle.
+      const gameStatesA = trackGameStates(clientA);
+      const gameStatesB = trackGameStates(clientB1);
+      presenceA.length = 0;
+
+      const patchInvisible = await fetchFriendsHttp<{ mode: string }>(port, 'PATCH', '/friends/presence-mode', uB.id, {
+        mode: 'INVISIBLE',
+      });
+      expect(patchInvisible.status).toBe(200);
+      expect(patchInvisible.data).toEqual({ mode: 'INVISIBLE' });
+      expectNoPrivateFriendFields(patchInvisible.raw, 'patchInvisible');
+
+      await vi.waitFor(() => expect(presenceA).toContainEqual({ userId: uB.id, online: false }));
+      expect(presenceA.some((p) => p.userId === uB.id && p.online)).toBe(false);
+      expect((await getFriendB())?.online).toBe(false);
+
+      // B's socket and Socket.IO game room membership remain intact.
+      expect(clientB1.connected).toBe(true);
+      expect(serverPresence.activeSocketCount(uB.id)).toBe(1);
+      expect(serverPresence.isPresent(uB.id)).toBe(true);
+      expect(server.io.sockets.adapter.rooms.get(roomACode)?.has(clientB1.id!)).toBe(true);
+
+      // Both players continue exchanging shots and game:state pushes while B is INVISIBLE.
+      const targets = getStage5TargetCoordinates();
+      const initialTurn = placed.game?.currentTurnUserId;
+      const order: Array<[ClientSocket, number]> =
+        initialTurn === uA.id
+          ? [
+              [clientA, 0],
+              [clientB1, 1],
+            ]
+          : [
+              [clientB1, 0],
+              [clientA, 1],
+            ];
+      for (const [client, cellIdx] of order) {
+        const cell = targets.safeMissCells[cellIdx]!;
+        const shot = unwrapSocketOk(
+          await emitSocketAck<ShotResult>(client, GAME_EVENTS.SHOT, {
+            roomCode: roomACode,
+            x: cell.x,
+            y: cell.y,
+          }),
+        );
+        expect(shot.view.game.status).toBe('IN_PROGRESS');
+      }
+      await vi.waitFor(() => {
+        expect(gameStatesA.length).toBeGreaterThanOrEqual(2);
+        expect(gameStatesB.length).toBeGreaterThanOrEqual(2);
+      });
+
+      const reconnInvisible = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB1, ROOM_EVENTS.RECONNECT, { roomCode: roomACode }),
+      );
+      expect(reconnInvisible.status).toBe('IN_PROGRESS');
+      await sleepMs(60);
+      expect((await getFriendB())?.online).toBe(false);
+      expect(presenceA.some((p) => p.userId === uB.id && p.online)).toBe(false);
+
+      // Switch back to AUTO -> A receives online: true and GET /friends shows B online again.
+      await serverPresence.whenIdle();
+      await sleepMs(50);
+      presenceA.length = 0;
+      const patchAuto = await fetchFriendsHttp<{ mode: string }>(port, 'PATCH', '/friends/presence-mode', uB.id, {
+        mode: 'AUTO',
+      });
+      expect(patchAuto.status).toBe(200);
+      expect(patchAuto.data).toEqual({ mode: 'AUTO' });
+      await vi.waitFor(() => expect(presenceA).toContainEqual({ userId: uB.id, online: true }));
+      expect((await getFriendB())?.online).toBe(true);
+
+      // Disconnecting the last remaining tab transitions to offline only after grace on real DB.
+      await serverPresence.whenIdle();
+      await sleepMs(50);
+      presenceA.length = 0;
+      clientB1.disconnect();
+      await vi.waitFor(() => expect(serverPresence.activeSocketCount(uB.id)).toBe(0));
+      expect(serverPresence.isPresent(uB.id)).toBe(true);
+      await vi.waitFor(() => expect(presenceA).toContainEqual({ userId: uB.id, online: false }), { timeout: 3_000 });
+      expect((await getFriendB())?.online).toBe(false);
+
+      // Game itself was never terminated by INVISIBLE or disconnects within grace.
+      const gameRowEnd = await prisma.game.findUniqueOrThrow({ where: { roomCode: roomACode } });
+      expect(gameRowEnd.status).toBe('IN_PROGRESS');
+      expect(gameRowEnd.player1Id).toBe(uA.id);
+      expect(gameRowEnd.player2Id).toBe(uB.id);
+      expect(presenceB.every((p) => p.userId !== uB.id)).toBe(true);
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await sleepMs(80);
+      await server.stop();
+      Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('serves invite:sync over real socket+DB with exact own live PENDING lists, strict schema and outsider isolation', async () => {
+    const savedEnv = { AUTH_BYPASS: env.AUTH_BYPASS };
+    Object.assign(env, { AUTH_BYPASS: false });
+
+    const uA = await createUser('st5-sync-a');
+    const uB = await createUser('st5-sync-b');
+    const uF = await createUser('st5-sync-f');
+    const uC = await createUser('st5-sync-c-nonfriend');
+    await befriendUsers(uA.id, uB.id);
+    await befriendUsers(uA.id, uF.id);
+    await befriendUsers(uB.id, uC.id); // C is friend of B, NOT friend of A.
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+    const open = async (uid: string) => {
+      const c = await openAuthedSocket(port, uid);
+      clients.push(c);
+      return c;
+    };
+
+    try {
+      const clientA = await open(uA.id);
+      const clientB = await open(uB.id);
+      await open(uF.id); // F must be online to receive liveOutgoing invite.
+      const clientC = await open(uC.id);
+
+      const roomA = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+      const roomB = unwrapSocketOk(await emitSocketAck<RoomView>(clientB, ROOM_EVENTS.CREATE, {}));
+      const roomC = unwrapSocketOk(await emitSocketAck<RoomView>(clientC, ROOM_EVENTS.CREATE, {}));
+
+      // Historical non-PENDING invites for A (must be excluded from sync).
+      const declinedOut = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+          roomCode: roomA.roomCode,
+          inviteeId: uB.id,
+        }),
+      ).invite;
+      unwrapSocketOk(await emitSocketAck(clientB, INVITE_EVENTS.DECLINE, { inviteId: declinedOut.id }));
+
+      const declinedIn = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientB, INVITE_EVENTS.SEND, {
+          roomCode: roomB.roomCode,
+          inviteeId: uA.id,
+        }),
+      ).invite;
+      unwrapSocketOk(await emitSocketAck(clientA, INVITE_EVENTS.DECLINE, { inviteId: declinedIn.id }));
+
+      // Live PENDING invites of A: one incoming from B, one outgoing to F.
+      const liveIncoming = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientB, INVITE_EVENTS.SEND, {
+          roomCode: roomB.roomCode,
+          inviteeId: uA.id,
+        }),
+      ).invite;
+      const liveOutgoing = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientA, INVITE_EVENTS.SEND, {
+          roomCode: roomA.roomCode,
+          inviteeId: uF.id,
+        }),
+      ).invite;
+
+      // Overdue PENDING row in DB for A (must be excluded by expiresAt > now).
+      const gameBRow = await prisma.game.findUniqueOrThrow({ where: { roomCode: roomB.roomCode } });
+      const expiredPendingA = await prisma.battleInvite.create({
+        data: {
+          initiatorId: uF.id,
+          inviteeId: uA.id,
+          gameId: gameBRow.id,
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() - 5_000),
+        },
+      });
+
+      // Foreign invites not involving A: B->C and C->B (C is a non-friend of A).
+      const invBtoC = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientB, INVITE_EVENTS.SEND, {
+          roomCode: roomB.roomCode,
+          inviteeId: uC.id,
+        }),
+      ).invite;
+      const invCtoB = unwrapSocketOk(
+        await emitSocketAck<{ invite: BattleInviteView }>(clientC, INVITE_EVENTS.SEND, {
+          roomCode: roomC.roomCode,
+          inviteeId: uB.id,
+        }),
+      ).invite;
+
+      const cPushes: unknown[] = [];
+      clientC.on(INVITE_EVENTS.NEW, (p) => cPushes.push(p));
+      clientC.on(INVITE_EVENTS.UPDATED, (p) => cPushes.push(p));
+
+      // A's sync snapshot matches protocol schema, has no private fields and returns exactly A's two live rows.
+      const syncAck = await emitSocketAck<unknown>(clientA, INVITE_EVENTS.SYNC, {});
+      const data = battleInviteSyncResultSchema.parse(unwrapSocketOk(syncAck));
+      expect(data.incoming).toEqual([liveIncoming]);
+      expect(data.outgoing).toEqual([liveOutgoing]);
+      expectNoPrivateFriendFields(data, 'inviteSyncResult');
+      const rawSync = JSON.stringify(data);
+      expect(rawSync).not.toContain('email');
+      expect(rawSync).not.toContain('presenceMode');
+      expect(rawSync).not.toContain('passwordHash');
+      expect(rawSync).not.toContain('emailVerified');
+
+      const returnedIds = [...data.incoming, ...data.outgoing].map((i) => i.id);
+      for (const excludedId of [declinedOut.id, declinedIn.id, expiredPendingA.id, invBtoC.id, invCtoB.id]) {
+        expect(returnedIds).not.toContain(excludedId);
+      }
+
+      // Spoofed userId key on invite:sync is rejected with VALIDATION_ERROR over real socket.
+      expectSocketError(
+        await emitSocketAck(clientA, INVITE_EVENTS.SYNC, { userId: uC.id }),
+        ERROR_CODES.VALIDATION_ERROR,
+      );
+
+      // C's own sync snapshot only contains C's invites and never A's or F's.
+      const cSyncRaw = await emitSocketAck<unknown>(clientC, INVITE_EVENTS.SYNC, {});
+      const cData = battleInviteSyncResultSchema.parse(unwrapSocketOk(cSyncRaw));
+      expect(cData.incoming.map((i) => i.id)).toEqual([invBtoC.id]);
+      expect(cData.outgoing.map((i) => i.id)).toEqual([invCtoB.id]);
+      expectNoPrivateFriendFields(cData, 'inviteSyncC');
+
+      // C's socket push stream only ever contained invites where C is a party (no A/F private invites).
+      await sleepMs(80);
+      for (const payload of cPushes) {
+        const { invite } = battleInviteEventPayloadSchema.parse(payload);
+        expect([invite.initiator.userId, invite.invitee.userId]).toContain(uC.id);
+      }
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await sleepMs(50);
       await server.stop();
       Object.assign(env, savedEnv);
     }

@@ -246,9 +246,7 @@ export const Light: Story = {
 };
 
 export const Mobile: Story = {
-  parameters: {
-    viewport: { defaultViewport: 'mobile360' },
-  },
+  globals: { viewport: 'mobile360' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('switch', { name: 'Отображаться офлайн' })).toBeVisible();

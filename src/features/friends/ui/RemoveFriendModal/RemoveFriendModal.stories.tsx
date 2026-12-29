@@ -190,9 +190,7 @@ export const Mobile: Story = {
   args: {
     friend: { userId: 'friend-mobile-long', displayName: 'AnotherLongPlayerName123456789', online: false },
   },
-  parameters: {
-    viewport: { defaultViewport: 'mobile360' },
-  },
+  globals: { viewport: 'mobile360' },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole('dialog', { name: 'Удалить друга?' });
@@ -207,5 +205,20 @@ export const Mobile: Story = {
 export const Light: Story = {
   globals: {
     theme: 'light',
+  },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+
+    const dialog = await body.findByRole('dialog', { name: 'Удалить друга?' });
+    await expect(dialog.querySelector('strong')).toHaveTextContent('Морской_Волк');
+    const cancel = body.getByRole('button', { name: 'Отмена' });
+    await waitFor(() => expect(cancel).toHaveFocus());
+
+    await userEvent.click(body.getByRole('button', { name: 'Удалить' }));
+
+    await waitFor(() => {
+      expect(args.onRemoved).toHaveBeenCalledTimes(1);
+      expect(args.onClose).toHaveBeenCalledTimes(1);
+    });
   },
 };

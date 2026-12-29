@@ -55,19 +55,24 @@ export type { SocketAck, SocketAckError, SocketAckSuccess } from './socketAck';
 export {
   inviteIdPayloadSchema,
   inviteSendPayloadSchema,
+  inviteSyncPayloadSchema,
   battleInviteEventPayloadSchema,
   battleInviteStatusSchema,
+  battleInviteSyncResultSchema,
   battleInviteUserRefSchema,
   battleInviteViewSchema,
   parseInviteIdPayload,
   parseInviteSendPayload,
+  parseInviteSyncPayload,
 } from './invites/invite.schemas';
 export type {
   BattleInviteEventPayload,
   BattleInviteStatusView,
+  BattleInviteSyncResult,
   BattleInviteView,
   InviteIdPayload,
   InviteSendPayload,
+  InviteSyncPayload,
 } from './invites/invite.schemas';
 
 export {

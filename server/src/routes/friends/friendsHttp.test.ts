@@ -415,6 +415,73 @@ describe('friends HTTP endpoints (real JWT, middlewares, Zod and services)', () 
     expect(otherUser.status).toBe(201);
   });
 
+  it('enforces shared 60/min friendMutationRateLimiter across accept, decline, delete and presence-mode per user', async () => {
+    const limitedUserId = 'mutation-rate-limit-shared-user';
+    const otherUserId = 'mutation-rate-limit-other-user';
+    const requestId = 'req-accept-shared-mutation';
+    const declineId = 'req-decline-shared-mutation';
+    const pair =
+      limitedUserId < 'sender-shared'
+        ? { userLowId: limitedUserId, userHighId: 'sender-shared' }
+        : { userLowId: 'sender-shared', userHighId: limitedUserId };
+
+    db.friendRequest.findFirst.mockImplementation(async (args?: { where?: { id?: string } }) =>
+      args?.where?.id === requestId
+        ? requestRow({ id: requestId, status: 'ACCEPTED', senderId: 'sender-shared', receiverId: limitedUserId })
+        : requestRow({ id: declineId, status: 'DECLINED', senderId: 'sender-shared', receiverId: limitedUserId }),
+    );
+    db.friendship.findUnique.mockResolvedValue({
+      id: 'fs-shared-mutation',
+      ...pair,
+      createdAt: new Date('2026-12-20T10:00:00.000Z'),
+      lowUser: { id: pair.userLowId, displayName: 'LowUser' },
+      highUser: { id: pair.userHighId, displayName: 'HighUser' },
+    });
+
+    const endpoints: Array<{ method: string; path: string; body?: unknown; expectedStatus: number }> = [
+      { method: 'POST', path: `/api/v1/friends/requests/${requestId}/accept`, expectedStatus: 200 },
+      { method: 'POST', path: `/api/v1/friends/requests/${declineId}/decline`, expectedStatus: 200 },
+      { method: 'DELETE', path: '/api/v1/friends/friend-shared-mutation-target', expectedStatus: 204 },
+      { method: 'PATCH', path: '/api/v1/friends/presence-mode', body: { mode: 'AUTO' }, expectedStatus: 200 },
+    ];
+
+    // 15 calls per endpoint = 60 total across all 4 endpoints sharing friendMutationRateLimiter.
+    for (const endpoint of endpoints) {
+      for (let index = 0; index < 15; index += 1) {
+        const result = await call(endpoint.method, endpoint.path, limitedUserId, endpoint.body);
+        expect(result.status).toBe(endpoint.expectedStatus);
+        expect(result.cacheControl).toBe('no-store');
+        if (endpoint.expectedStatus === 200) {
+          expect(result.body?.success).toBe(true);
+        }
+      }
+    }
+
+    const callsBefore = {
+      update: db.user.update.mock.calls.length,
+      deleteMany: db.friendship.deleteMany.mock.calls.length,
+      tx: db.$transaction.mock.calls.length,
+    };
+
+    // 61st+ request of each endpoint type on the same account is rejected before controller/service execution.
+    for (const endpoint of endpoints) {
+      const limited = await call(endpoint.method, endpoint.path, limitedUserId, endpoint.body);
+      expect(limited.status).toBe(429);
+      expect(limited.body.code).toBe('RATE_LIMITED');
+      expect(limited.body.success).toBe(false);
+      expect(limited.cacheControl).toBe('no-store');
+    }
+    expect(db.user.update.mock.calls.length).toBe(callsBefore.update);
+    expect(db.friendship.deleteMany.mock.calls.length).toBe(callsBefore.deleteMany);
+    expect(db.$transaction.mock.calls.length).toBe(callsBefore.tx);
+
+    // Another userId (even from the same IP) has its own bucket and still succeeds on all 4 routes.
+    for (const endpoint of endpoints) {
+      const ok = await call(endpoint.method, endpoint.path, otherUserId, endpoint.body);
+      expect(ok.status).toBe(endpoint.expectedStatus);
+    }
+  });
+
   it('returns JSON 404 NOT_FOUND with no-store for unknown friends sub-routes', async () => {
     const result = await call('GET', '/api/v1/friends/unknown/nested', 'some-user');
     expect(result.status).toBe(404);

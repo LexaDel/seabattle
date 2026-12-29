@@ -126,9 +126,7 @@ export const LongNameMobile: Story = {
     invite: makeInvite('ОченьДлинноеИмяИгрокаДляПроверкиПереносаСтрокВМодальномОкне'),
     remainingSeconds: 9,
   },
-  parameters: {
-    viewport: { defaultViewport: 'mobile360' },
-  },
+  globals: { viewport: 'mobile360' },
   play: async ({ canvasElement }) => {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole('dialog', { name: 'Приглашение в бой' });

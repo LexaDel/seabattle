@@ -32,14 +32,14 @@
 }
 
 .ui-button--primary {
-  background-color: var(--accent-cyan);
-  border-color: var(--accent-cyan);
+  background-color: var(--accent-cyan-solid);
+  border-color: var(--accent-cyan-solid);
   color: var(--on-accent);
 
   &:hover:not(:disabled),
   &:active:not(:disabled) {
-    background-color: var(--accent-cyan-fg);
-    border-color: var(--accent-cyan-fg);
+    background-color: var(--accent-cyan-solid-hover);
+    border-color: var(--accent-cyan-solid-hover);
     box-shadow: var(--shadow-focus);
   }
 }
@@ -56,8 +56,8 @@
 }
 
 .ui-button--danger {
-  background-color: var(--accent-coral);
-  border-color: var(--accent-coral);
+  background-color: var(--accent-coral-solid);
+  border-color: var(--accent-coral-solid);
   color: var(--on-accent);
 
   &:hover:not(:disabled),

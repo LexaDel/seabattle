@@ -3,7 +3,7 @@ import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { Icon, Tab, Tabs, VisuallyHidden } from '@/shared/ui';
-import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 import { ProfileFriendsContent } from './ProfileFriendsContent';
 import { ProfileStatsContent } from './ProfileStatsContent';
@@ -30,9 +30,20 @@ export const ProfileTabs: FC<ProfileTabsProps> = ({
   onOpenOnlineLobby,
 }) => {
   const t = useTranslation();
-  const [activeTab, setActiveTab] = useState<ProfileTab>('stats');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: ProfileTab = searchParams.get('tab') === 'friends' ? 'friends' : 'stats';
   const handleTabChange = (value: string) => {
-    setActiveTab(value as ProfileTab);
+    if (value !== 'stats' && value !== 'friends') {
+      return;
+    }
+
+    const next = new URLSearchParams(searchParams);
+    if (value === 'friends') {
+      next.set('tab', 'friends');
+    } else {
+      next.delete('tab');
+    }
+    setSearchParams(next, { replace: true });
   };
 
   return (

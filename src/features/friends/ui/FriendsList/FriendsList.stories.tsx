@@ -248,8 +248,8 @@ export const Empty: Story = {
 export const LongNamesMobile: Story = {
   parameters: {
     friendsFixture: LONG_NAME_FRIENDS,
-    viewport: { defaultViewport: 'mobile360' },
   },
+  globals: { viewport: 'mobile360' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('region', { name: 'Список друзей' });

@@ -31,6 +31,7 @@ export const INVITE_EVENTS = {
   CANCEL: 'invite:cancel',
   NEW: 'invite:new',
   UPDATED: 'invite:updated',
+  SYNC: 'invite:sync',
 } as const;
 
 export function userRoom(userId: string): string {

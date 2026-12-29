@@ -3,18 +3,27 @@ import type { FakeSocket } from '@/test/socketTestUtils';
 import type { BattleInviteView } from '@seabattle/game-protocol';
 
 import { socketSessionManager } from '@/shared/api';
-import { TEST_TOKENS, TEST_USER } from '@/test/authTestUtils';
+import { TEST_TOKENS, TEST_USER, createDeferred } from '@/test/authTestUtils';
 import { FakeSocket as FakeSocketClass } from '@/test/socketTestUtils';
 import { INVITE_EVENTS } from '@seabattle/game-protocol';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render } from '@testing-library/react';
+import { act, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BATTLE_INVITES_QUERY_KEY, EMPTY_BATTLE_INVITES_CACHE } from './battleInvitesCache';
+import {
+  BATTLE_INVITES_QUERY_KEY,
+  EMPTY_BATTLE_INVITES_CACHE,
+  applyIncomingBattleInvite,
+  applyOutgoingBattleInvite,
+} from './battleInvitesCache';
 import { InvitesRealtimeBridge } from './InvitesRealtimeBridge';
 
 const socketApi = vi.hoisted(() => ({
   createSocket: vi.fn(),
+}));
+
+const syncApi = vi.hoisted(() => ({
+  syncBattleInvites: vi.fn(),
 }));
 
 const authState = vi.hoisted(() => ({
@@ -23,6 +32,7 @@ const authState = vi.hoisted(() => ({
 }));
 
 vi.mock('../../../shared/api/socket', () => socketApi);
+vi.mock('../api/syncBattleInvites', () => ({ syncBattleInvites: syncApi.syncBattleInvites }));
 vi.mock('../../auth/model/useAuth', () => ({
   useAuth: () => ({ status: authState.status, user: authState.user }),
 }));
@@ -50,6 +60,7 @@ describe('InvitesRealtimeBridge', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    syncApi.syncBattleInvites.mockResolvedValue({ incoming: [], outgoing: [] });
     socketSessionManager.setSession(null, null);
     queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false, staleTime: Infinity } },
@@ -184,5 +195,104 @@ describe('InvitesRealtimeBridge', () => {
       inactiveSocket.fire(INVITE_EVENTS.NEW, { invite: makeInvite({ id: 'for-inactive' }) });
     });
     expect(readCache()?.incoming['for-inactive']).toBeUndefined();
+  });
+
+  it('syncs authoritative incoming and outgoing snapshot on connect removing stale offline-cancelled entries', async () => {
+    applyIncomingBattleInvite(queryClient, makeInvite({ id: 'stale-offline-cancelled' }));
+    applyIncomingBattleInvite(queryClient, makeInvite({ id: 'still-active-in' }));
+
+    const myOutgoingBase = {
+      initiator: { userId: USER_ID, displayName: TEST_USER.displayName },
+      invitee: { userId: 'friend-1', displayName: 'Alice' },
+    };
+    applyOutgoingBattleInvite(queryClient, makeInvite({ ...myOutgoingBase, id: 'stale-out-pending' }));
+    applyOutgoingBattleInvite(
+      queryClient,
+      makeInvite({ ...myOutgoingBase, id: 'recent-declined', status: 'DECLINED', version: 1 }),
+    );
+
+    syncApi.syncBattleInvites.mockResolvedValue({
+      incoming: [makeInvite({ id: 'still-active-in' })],
+      outgoing: [makeInvite({ ...myOutgoingBase, id: 'restored-out-pending' })],
+    });
+
+    renderBridge();
+    connectSession();
+
+    await waitFor(() => {
+      expect(Object.keys(readCache()?.incoming ?? {})).toEqual(['still-active-in']);
+    });
+    const cache = readCache()!;
+    expect(Object.keys(cache.outgoing).toSorted()).toEqual(['recent-declined', 'restored-out-pending']);
+    expect(cache.outgoing['restored-out-pending'].status).toBe('PENDING');
+  });
+
+  it('does not let in-flight snapshot override real-time pushes received after request started and aborts on logout', async () => {
+    const deferred = createDeferred<{ incoming: BattleInviteView[]; outgoing: BattleInviteView[] }>();
+    syncApi.syncBattleInvites.mockReturnValueOnce(deferred.promise);
+    const { rerender } = renderBridge();
+    const socket = connectSession();
+
+    const cancelledDuringSync = makeInvite({ id: 'cancelled-during-sync' });
+    const arrivedAfterSync = makeInvite({ id: 'arrived-during-sync' });
+    act(() => {
+      socket.fire(INVITE_EVENTS.NEW, { invite: cancelledDuringSync });
+      socket.fire(INVITE_EVENTS.UPDATED, {
+        invite: { ...cancelledDuringSync, status: 'CANCELLED', version: 1, respondedAt: '2026-12-29T10:00:10.000Z' },
+      });
+      socket.fire(INVITE_EVENTS.NEW, { invite: arrivedAfterSync });
+    });
+
+    await act(async () => {
+      deferred.resolve({ incoming: [cancelledDuringSync], outgoing: [] });
+      await deferred.promise;
+    });
+
+    expect(readCache()?.incoming['cancelled-during-sync']).toBeUndefined();
+    expect(readCache()?.incoming['arrived-during-sync']).toBeDefined();
+
+    const secondDeferred = createDeferred<{ incoming: BattleInviteView[]; outgoing: BattleInviteView[] }>();
+    syncApi.syncBattleInvites.mockReturnValueOnce(secondDeferred.promise);
+    act(() => {
+      socket.fire('connect');
+    });
+    act(() => {
+      authState.status = 'guest';
+      authState.user = null;
+      rerender(
+        <QueryClientProvider client={queryClient}>
+          <InvitesRealtimeBridge />
+        </QueryClientProvider>,
+      );
+      socketSessionManager.setSession(null, null);
+    });
+    await act(async () => {
+      secondDeferred.resolve({ incoming: [makeInvite({ id: 'after-logout' })], outgoing: [] });
+      await secondDeferred.promise;
+    });
+    expect(readCache()?.incoming?.['after-logout']).toBeUndefined();
+
+    const thirdDeferred = createDeferred<{ incoming: BattleInviteView[]; outgoing: BattleInviteView[] }>();
+    syncApi.syncBattleInvites.mockReturnValueOnce(thirdDeferred.promise);
+    authState.status = 'authenticated';
+    authState.user = TEST_USER;
+    act(() => {
+      rerender(
+        <QueryClientProvider client={queryClient}>
+          <InvitesRealtimeBridge />
+        </QueryClientProvider>,
+      );
+      socket.fire('connect');
+      socketSessionManager.setSession(null, null);
+    });
+    syncApi.syncBattleInvites.mockRejectedValueOnce(new Error('network down'));
+    act(() => {
+      socket.fire('connect');
+    });
+    await act(async () => {
+      thirdDeferred.resolve({ incoming: [makeInvite({ id: 'ignored-after-clear' })], outgoing: [] });
+      await thirdDeferred.promise;
+    });
+    expect(readCache()?.incoming?.['ignored-after-clear']).toBeUndefined();
   });
 });

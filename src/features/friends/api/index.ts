@@ -8,6 +8,7 @@ export { cancelBattleInvite } from './cancelBattleInvite';
 export { declineBattleInvite } from './declineBattleInvite';
 export { resolveInviteRoomForInvite } from './resolveInviteRoomForInvite';
 export { sendBattleInviteToFriend } from './sendBattleInviteToFriend';
+export { syncBattleInvites } from './syncBattleInvites';
 export {
   acceptFriendRequest,
   declineFriendRequest,

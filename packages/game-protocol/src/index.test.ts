@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   battleInviteEventPayloadSchema,
+  battleInviteSyncResultSchema,
   ERROR_CODES,
   errorCodeSchema,
   extractErrorCode,
@@ -13,6 +14,7 @@ import {
   INVITE_EVENTS,
   parseInviteIdPayload,
   parseInviteSendPayload,
+  parseInviteSyncPayload,
   isErrorCode,
   parsePlacementPayload,
   parseReadyPayload,
@@ -44,6 +46,41 @@ describe('game protocol', () => {
     expect(friendsPresenceUpdatedSchema.safeParse({ userId: 'user-1', online: true, email: 'a@b.c' }).success).toBe(
       false,
     );
+  });
+
+  it('validates invite sync request and snapshot payloads with strict keys', () => {
+    expect(INVITE_EVENTS.SYNC).toBe('invite:sync');
+    expect(parseInviteSyncPayload(undefined)).toEqual({});
+    expect(parseInviteSyncPayload({})).toEqual({});
+
+    for (const bad of [{ userId: 'spoof' }, { roomCode: 'ABC23456' }, 'x']) {
+      try {
+        parseInviteSyncPayload(bad);
+        throw new Error('should reject');
+      } catch (error) {
+        expect((error as Error & { code?: string }).code).toBe(ERROR_CODES.VALIDATION_ERROR);
+      }
+    }
+
+    const view = {
+      id: 'inv-1',
+      roomCode: 'ABC23456',
+      initiator: { userId: 'u-a', displayName: 'A' },
+      invitee: { userId: 'u-b', displayName: 'B' },
+      status: 'PENDING',
+      createdAt: '2026-12-29T10:00:00.000Z',
+      expiresAt: '2026-12-29T10:01:00.000Z',
+      respondedAt: null,
+      version: 0,
+    };
+    expect(battleInviteSyncResultSchema.parse({ incoming: [view], outgoing: [view] })).toEqual({
+      incoming: [view],
+      outgoing: [view],
+    });
+    expect(battleInviteSyncResultSchema.safeParse({ incoming: [view], outgoing: [], extra: 1 }).success).toBe(false);
+    expect(
+      battleInviteSyncResultSchema.safeParse({ incoming: [{ ...view, email: 'a@b.c' }], outgoing: [] }).success,
+    ).toBe(false);
   });
 
   it('validates invite and friend push payloads and exposes stable invite error codes and events', () => {

@@ -116,6 +116,44 @@ describe('FriendsRealtimeBridge', () => {
     expect(queryClient.getQueryData(FRIENDS_QUERY_KEY)).toBe(unchanged);
   });
 
+  it('invalidates friends overview on accepted request update so passive sender and other tabs see new friend', () => {
+    const overview = createOverview({
+      outgoing: [createRequest()],
+      incoming: [createRequest({ id: 'req-in', sender: { userId: 'other-sender', displayName: 'Sender' } })],
+    });
+    queryClient.setQueryData(FRIENDS_QUERY_KEY, overview);
+    renderBridge(queryClient);
+    const socket = startSession();
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+
+    act(() => {
+      socket.fire(FRIENDS_EVENTS.REQUEST_UPDATED, { request: createRequest({ status: 'PENDING' }) });
+      socket.fire(FRIENDS_EVENTS.REQUEST_UPDATED, { request: createRequest({ status: 'DECLINED' }) });
+    });
+    expect(invalidateSpy).not.toHaveBeenCalled();
+    expect(queryClient.getQueryData<FriendsOverview>(FRIENDS_QUERY_KEY)?.outgoing).toEqual([]);
+
+    act(() => {
+      socket.fire(FRIENDS_EVENTS.REQUEST_UPDATED, {
+        request: createRequest({ status: 'ACCEPTED', respondedAt: '2026-12-28T10:05:00.000Z' }),
+      });
+    });
+    expect(invalidateSpy).toHaveBeenCalledTimes(1);
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: FRIENDS_QUERY_KEY });
+
+    act(() => {
+      socket.fire(FRIENDS_EVENTS.REQUEST_UPDATED, {
+        request: createRequest({
+          id: 'req-in',
+          status: 'ACCEPTED',
+          sender: { userId: 'other-sender', displayName: 'Sender' },
+          receiver: { userId: USER_ID, displayName: 'Me' },
+        }),
+      });
+    });
+    expect(invalidateSpy).toHaveBeenCalledTimes(2);
+  });
+
   it('ignores invalid presence payloads and malformed cached data', () => {
     const overview = createOverview();
     queryClient.setQueryData(FRIENDS_QUERY_KEY, overview);
@@ -246,6 +284,33 @@ describe('FriendsRealtimeBridge', () => {
       socket.fire(FRIENDS_EVENTS.FRIEND_REMOVED, { friendId: FRIEND_TWO.userId, extra: true });
     });
     expect(queryClient.getQueryData(FRIENDS_QUERY_KEY)).toBe(unchanged);
+  });
+
+  it('invalidates the friends query on accepted request updates but not on declined ones', () => {
+    const incomingRequest = createRequest({
+      id: 'incoming-accept',
+      sender: { userId: FRIEND_ONE.userId, displayName: FRIEND_ONE.displayName },
+      receiver: { userId: USER_ID, displayName: 'Me' },
+    });
+    queryClient.setQueryData<FriendsOverview>(FRIENDS_QUERY_KEY, createOverview());
+    renderBridge(queryClient);
+    const socket = startSession();
+
+    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
+    act(() => {
+      socket.fire(FRIENDS_EVENTS.REQUEST_UPDATED, {
+        request: { ...incomingRequest, status: 'ACCEPTED' },
+      });
+    });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: FRIENDS_QUERY_KEY });
+
+    invalidateSpy.mockClear();
+    act(() => {
+      socket.fire(FRIENDS_EVENTS.REQUEST_UPDATED, {
+        request: { ...incomingRequest, status: 'DECLINED' },
+      });
+    });
+    expect(invalidateSpy).not.toHaveBeenCalled();
   });
 
   it('refetches the friends query after a reconnect, but not on the first connect', () => {

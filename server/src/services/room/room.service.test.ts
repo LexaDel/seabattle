@@ -15,6 +15,7 @@ vi.mock('../game/game.service.js', () => ({
 
 import type { RoomMeta } from './room.model.js';
 
+import { logger } from '../../logger.js';
 import {
   cleanupExpiredRooms,
   closeGame,
@@ -80,6 +81,9 @@ async function flushPromises(): Promise<void> {
     await Promise.resolve();
   }
 }
+
+const hasRoomInStore = (service: RoomService, roomCode: string): boolean =>
+  (service as unknown as { store: { get(code: string): unknown } }).store.get(roomCode) !== undefined;
 
 async function startBattle(service: RoomService): Promise<void> {
   await startPlacementPhase(service);
@@ -1379,5 +1383,124 @@ describe('RoomService', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('notifies beforePendingRoomCloseListener before deleting expired PENDING rooms during periodic cleanup', async () => {
+    vi.useFakeTimers();
+    const listener = vi.fn(async () => {});
+
+    try {
+      vi.mocked(createGame).mockResolvedValue(createGameState({ expiresAt: new Date(Date.now() + 500) }) as never);
+      service.setBeforePendingRoomCloseListener(listener);
+      await service.createRoom('user-1', 'socket-1');
+      service.startCleanup();
+
+      await vi.advanceTimersByTimeAsync(300);
+      expect(listener).not.toHaveBeenCalled();
+      expect(hasRoomInStore(service, 'ABC23456')).toBe(true);
+
+      await vi.advanceTimersByTimeAsync(700);
+      await flushPromises();
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener).toHaveBeenCalledWith('ABC23456');
+      expect(cleanupExpiredRooms).toHaveBeenCalledTimes(1);
+      expect(listener.mock.invocationCallOrder[0]!).toBeLessThan(
+        vi.mocked(cleanupExpiredRooms).mock.invocationCallOrder[0]!,
+      );
+      expect(hasRoomInStore(service, 'ABC23456')).toBe(false);
+    } finally {
+      service.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not call beforePendingRoomCloseListener on cleanup for unexpired or IN_PROGRESS rooms', async () => {
+    vi.useFakeTimers();
+    const listener = vi.fn(async () => {});
+    const battleService = new RoomService(60_000, 1_000);
+    battleService.setBeforePendingRoomCloseListener(listener);
+
+    try {
+      service.setBeforePendingRoomCloseListener(listener);
+      await service.createRoom('user-1', 'socket-1');
+
+      vi.mocked(createGame).mockResolvedValue(
+        withPlayers({ status: 'IN_PROGRESS', expiresAt: new Date(Date.now() - 10_000) }) as never,
+      );
+      await battleService.createRoom('user-1', 'socket-1');
+
+      service.startCleanup();
+      battleService.startCleanup();
+      await vi.advanceTimersByTimeAsync(2_000);
+
+      // Two services each ticked twice on their 1000ms cleanup intervals.
+      expect(cleanupExpiredRooms).toHaveBeenCalledTimes(4);
+      expect(listener).not.toHaveBeenCalled();
+      expect(hasRoomInStore(service, 'ABC23456')).toBe(true);
+      expect(hasRoomInStore(battleService, 'ABC23456')).toBe(true);
+    } finally {
+      service.stopCleanup();
+      battleService.stopCleanup();
+      vi.useRealTimers();
+    }
+  });
+
+  it('notifies beforePendingRoomCloseListener on lazy getActiveMeta expiry for cached and DB-restored rooms', async () => {
+    const listener = vi.fn(async () => {});
+    service.setBeforePendingRoomCloseListener(listener);
+    vi.mocked(createGame).mockResolvedValue(createGameState({ expiresAt: new Date(Date.now() - 1_000) }) as never);
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.setReady('ABC23456', 'user-1', true)).rejects.toMatchObject({
+      statusCode: 410,
+      message: 'Room has expired',
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith('ABC23456');
+    expect(listener.mock.invocationCallOrder[0]!).toBeLessThan(
+      vi.mocked(cleanupExpiredRooms).mock.invocationCallOrder[0]!,
+    );
+    expect(cleanupExpiredRooms).toHaveBeenCalledTimes(1);
+    expect(hasRoomInStore(service, 'ABC23456')).toBe(false);
+
+    // Room absent from in-memory store is restored from DB and still goes through lazy expiry hook.
+    const restoredService = new RoomService(60_000, 1_000);
+    const restoredListener = vi.fn(async () => {});
+    restoredService.setBeforePendingRoomCloseListener(restoredListener);
+    vi.mocked(getGameByRoomCode).mockResolvedValue(
+      createGameState({ expiresAt: new Date(Date.now() - 1_000) }) as never,
+    );
+    vi.mocked(cleanupExpiredRooms).mockClear();
+
+    await expect(restoredService.takeShot('ABC23456', 'user-1', { x: 0, y: 0 })).rejects.toMatchObject({
+      statusCode: 410,
+    });
+    expect(getGameByRoomCode).toHaveBeenCalledWith('ABC23456');
+    expect(restoredListener).toHaveBeenCalledTimes(1);
+    expect(restoredListener).toHaveBeenCalledWith('ABC23456');
+    expect(cleanupExpiredRooms).toHaveBeenCalledTimes(1);
+    expect(hasRoomInStore(restoredService, 'ABC23456')).toBe(false);
+  });
+
+  it('still cleans up and throws Room has expired on lazy expiry when close listener rejects', async () => {
+    const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const listener = vi.fn(async () => {
+      throw new Error('invite cancel store unavailable');
+    });
+    service.setBeforePendingRoomCloseListener(listener);
+    vi.mocked(createGame).mockResolvedValue(createGameState({ expiresAt: new Date(Date.now() - 1_000) }) as never);
+    await service.createRoom('user-1', 'socket-1');
+
+    await expect(service.setReady('ABC23456', 'user-1', true)).rejects.toMatchObject({
+      statusCode: 410,
+      message: 'Room has expired',
+    });
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(cleanupExpiredRooms).toHaveBeenCalledTimes(1);
+    expect(hasRoomInStore(service, 'ABC23456')).toBe(false);
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Failed to cancel battle invites before closing pending room',
+      expect.objectContaining({ roomCode: 'ABC23456', error: 'invite cancel store unavailable' }),
+    );
   });
 });

@@ -373,8 +373,8 @@ export const Empty: Story = {
 export const LongNamesMobile: Story = {
   parameters: {
     friendRequestsScenario: 'long-names' satisfies Scenario,
-    viewport: { defaultViewport: 'mobile360' },
   },
+  globals: { viewport: 'mobile360' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('region', { name: 'Входящие заявки' });
