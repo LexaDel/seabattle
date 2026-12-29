@@ -79,6 +79,8 @@
   "friends.invite.incoming.declining": "Отклоняем…",
   "friends.invite.incoming.queuePosition": "Приглашение {current} из {total}",
   "friends.invite.incoming.deferredAnnouncement": "Новое приглашение в бой от {name}. Появится после закрытия текущего окна.",
+  "friends.invite.incoming.liveSingle": "Приглашение в бой от {name}.",
+  "friends.invite.incoming.liveQueue": "Приглашение в бой от {name}. В очереди: {count}.",
   "friends.invite.incoming.deferredAnnouncementMultiple": "Новые приглашения в бой, начиная от {name}. В очереди: {count}. Появятся после закрытия текущего окна.",
   "friends.remove.title": "Удалить друга?",
   "friends.remove.description": "Удалить <b>{name}</b> из друзей? Дружба будет удалена для обеих сторон. Текущая партия и история матчей не изменятся.",

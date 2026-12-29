@@ -10,7 +10,7 @@ import { TEST_USER } from '@/test/authTestUtils';
 import { I18nTestProvider } from '@/test/authTestUtils';
 import { ERROR_CODES, INVITE_EVENTS } from '@seabattle/game-protocol';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -48,6 +48,10 @@ function makeInvite(id: string, name: string, createdAt = '2026-12-29T10:00:00.0
     respondedAt: null,
     version: 0,
   };
+}
+
+function getActiveInviteLiveText(): string | null | undefined {
+  return document.querySelector('p[aria-live="polite"]')?.textContent;
 }
 
 function makeRoom(): RoomView {
@@ -243,6 +247,115 @@ describe('IncomingBattleInviteModal container', () => {
     expect(screen.getByRole('dialog', { name: 'Приглашение в бой' })).toBeTruthy();
     expect(onOpenOnlineLobby).not.toHaveBeenCalled();
     expect(getCurrentLobbyRoom()).toBeNull();
+  });
+
+  it('announces active invite and queue updates in aria-live region and clears it when queue empties', async () => {
+    const user = userEvent.setup();
+    const first = makeInvite('inv-1', 'Алиса', '2026-12-29T10:00:00.000Z');
+    const second = makeInvite('inv-2', 'Борис', '2026-12-29T10:00:10.000Z');
+
+    act(() => {
+      applyIncomingBattleInvite(queryClient, first);
+    });
+    apiMocks.emitWithAck
+      .mockResolvedValueOnce({ invite: { ...first, status: 'DECLINED', version: 1 } })
+      .mockResolvedValueOnce({ invite: { ...second, status: 'DECLINED', version: 1 } });
+
+    renderModal();
+    await screen.findByRole('dialog', { name: 'Приглашение в бой' });
+    expect(getActiveInviteLiveText()).toBe('Приглашение в бой от Алиса.');
+    expect(document.querySelector('p[aria-live="polite"]')?.getAttribute('aria-atomic')).toBe('true');
+
+    // New invite arrives while modal is already open -> live-region announces updated queue
+    act(() => {
+      applyIncomingBattleInvite(queryClient, second);
+    });
+    expect(getActiveInviteLiveText()).toBe('Приглашение в бой от Алиса. В очереди: 2.');
+
+    // Keyboard activation of focused Decline button (Enter) advances queue and announces next initiator
+    const declineButton = screen.getByRole('button', { name: 'Отклонить' });
+    declineButton.focus();
+    fireEvent.keyDown(declineButton, { key: 'Enter' });
+    await user.click(declineButton);
+    await waitFor(() => {
+      const dialogs = screen.getAllByRole('dialog', { name: 'Приглашение в бой' });
+      expect(dialogs).toHaveLength(1);
+      expect(dialogs[0]?.textContent).toContain('Борис');
+    });
+    expect(getActiveInviteLiveText()).toBe('Приглашение в бой от Борис.');
+
+    await user.click(screen.getByRole('button', { name: 'Отклонить' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(getActiveInviteLiveText()).toBe('');
+  });
+
+  it('ignores Escape at container level without accepting or closing, restores focus to trigger after close', async () => {
+    const user = userEvent.setup();
+    const outside = document.createElement('button');
+    outside.type = 'button';
+    outside.textContent = 'page-trigger';
+    document.body.appendChild(outside);
+    outside.focus();
+
+    act(() => {
+      applyIncomingBattleInvite(queryClient, makeInvite('inv-1', 'Алиса'));
+    });
+    apiMocks.emitWithAck.mockResolvedValueOnce({
+      invite: { ...makeInvite('inv-1', 'Алиса'), status: 'DECLINED', version: 1 },
+    });
+
+    const view = renderModal();
+    await screen.findByRole('dialog', { name: 'Приглашение в бой' });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Принять' }));
+
+    await user.keyboard('{Escape}');
+    expect(screen.getByRole('dialog', { name: 'Приглашение в бой' })).toBeTruthy();
+    expect(apiMocks.emitWithAck).not.toHaveBeenCalled();
+    expect(getCurrentLobbyRoom()).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'Отклонить' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(document.activeElement).toBe(outside);
+
+    view.unmount();
+    outside.remove();
+  });
+
+  it('returns focus to Accept button after failed accept ack when focus fell out of dialog during pending', async () => {
+    const user = userEvent.setup();
+    act(() => {
+      applyIncomingBattleInvite(queryClient, makeInvite('inv-1', 'Алиса'));
+    });
+
+    let rejectAck!: (error: unknown) => void;
+    apiMocks.emitWithAck.mockImplementationOnce(
+      () =>
+        new Promise<RoomView>((_resolve, reject) => {
+          rejectAck = reject;
+        }),
+    );
+
+    renderModal();
+    await screen.findByRole('dialog', { name: 'Приглашение в бой' });
+    const accept = screen.getByRole('button', { name: 'Принять' });
+    await user.click(accept);
+    await screen.findByRole('button', { name: 'Принимаем…' });
+
+    // Simulate browser dropping focus to body while button is disabled
+    const outside = document.createElement('button');
+    outside.type = 'button';
+    document.body.appendChild(outside);
+    outside.focus();
+    outside.blur();
+    expect(document.activeElement).toBe(document.body);
+
+    await act(async () => {
+      rejectAck(new SocketRequestError('Player already has an active game', ERROR_CODES.CONFLICT));
+    });
+
+    await screen.findByRole('alert');
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Принять' }));
+    outside.remove();
   });
 
   it('shows unobtrusive status notice after decline closes the last invite window', async () => {

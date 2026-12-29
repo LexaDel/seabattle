@@ -5,7 +5,7 @@ import type { FC, ReactNode } from 'react';
 import { useRichTranslation, useTranslation } from '@/shared/i18n';
 import { formatCountdown } from '@/shared/lib';
 import { Alert, Modal, ModalActions, ModalContent, ModalHeader, Typography } from '@/shared/ui';
-import { useId, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 
 import './IncomingBattleInviteModalView.scss';
 
@@ -40,6 +40,29 @@ export const IncomingBattleInviteModalView: FC<IncomingBattleInviteModalViewProp
   const descriptionId = useId();
   const acceptButtonRef = useRef<HTMLButtonElement>(null);
   const isBusy = isAccepting || isDeclining;
+  const wasBusyRef = useRef(false);
+
+  // Browsers drop focus to body when the focused button becomes disabled during ack.
+  // Once the action finishes and the modal is still open, bring keyboard focus back into the dialog.
+  useEffect(() => {
+    if (isBusy) {
+      wasBusyRef.current = true;
+      return;
+    }
+
+    if (!wasBusyRef.current) {
+      return;
+    }
+    wasBusyRef.current = false;
+
+    const acceptButton = acceptButtonRef.current;
+    const dialog = acceptButton?.closest('[role="dialog"]') ?? null;
+    const activeElement = document.activeElement;
+
+    if (acceptButton !== null && dialog !== null && (!dialog.contains(activeElement) || activeElement === dialog)) {
+      acceptButton.focus();
+    }
+  }, [isBusy]);
 
   return (
     <Modal

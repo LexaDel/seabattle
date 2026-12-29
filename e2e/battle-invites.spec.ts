@@ -599,3 +599,74 @@ test('defers invite modal behind user AddFriend modal and opens it after user cl
     await server.close();
   }
 });
+
+test('supports keyboard-only flow: focus trap, aria names, Escape never accepts, live-region and focus restore', async ({
+  browser,
+}) => {
+  const server = await startInviteServer();
+  const guestContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+
+  try {
+    const guest = await guestContext.newPage();
+    await seedUser(guest, BOB, ALICE);
+    await openHome(guest);
+
+    const trigger = guest.getByRole('button', { name: BOB.displayName, exact: true }).first();
+    await expect(trigger).toBeVisible();
+    await trigger.focus();
+    await expect(trigger).toBeFocused();
+
+    server.pushInvite('Клавиатурный Мастер', 0);
+
+    const dialog = guest.getByRole('dialog', { name: 'Приглашение в бой' });
+    await expect(dialog).toBeVisible();
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+
+    const labelledBy = await dialog.getAttribute('aria-labelledby');
+    const describedBy = await dialog.getAttribute('aria-describedby');
+    expect(labelledBy).toBeTruthy();
+    expect(describedBy).toBeTruthy();
+    await expect(guest.locator(`[id="${labelledBy}"]`)).toHaveText('Приглашение в бой');
+    await expect(guest.locator(`[id="${describedBy}"]`)).toContainText('Клавиатурный Мастер');
+
+    const acceptButton = dialog.getByRole('button', { name: 'Принять' });
+    const declineButton = dialog.getByRole('button', { name: 'Отклонить' });
+    await expect(acceptButton).toBeFocused();
+
+    await guest.keyboard.press('Tab');
+    await expect(declineButton).toBeFocused();
+    await guest.keyboard.press('Tab');
+    await expect(acceptButton).toBeFocused();
+    await guest.keyboard.press('Shift+Tab');
+    await expect(declineButton).toBeFocused();
+
+    // Escape never silently accepts or dismisses the invitation.
+    await guest.keyboard.press('Escape');
+    await expect(dialog).toBeVisible();
+    await expect(guest).toHaveURL(/\/$/);
+    await expect(guest.locator('.incoming-battle-invite-notice')).toHaveCount(0);
+
+    // New queued invite while modal is open -> queue badge and aria-live announcement.
+    server.pushInvite('Второй в Очередь', 10_000);
+    await expect(dialog).toContainText('Приглашение 1 из 2');
+    const liveRegion = guest.locator('p[aria-live="polite"]');
+    await expect.poll(() => liveRegion.textContent()).toBe('Приглашение в бой от Клавиатурный Мастер. В очереди: 2.');
+
+    // Activate Decline with keyboard Enter -> advances to next invite with focus kept inside dialog.
+    await declineButton.focus();
+    await guest.keyboard.press('Enter');
+    await expect(dialog).toContainText('Второй в Очередь');
+    await expect(dialog).not.toContainText('Приглашение 1 из');
+    await expect.poll(() => dialog.evaluate((el) => el.contains(document.activeElement))).toBe(true);
+
+    // Activate remaining Decline with Space -> modal closes and focus returns to page trigger.
+    await declineButton.focus();
+    await guest.keyboard.press('Space');
+    await expect(guest.getByRole('dialog', { name: 'Приглашение в бой' })).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await expect.poll(() => liveRegion.textContent()).toBe('');
+  } finally {
+    await guestContext.close();
+    await server.close();
+  }
+});

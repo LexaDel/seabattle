@@ -44,15 +44,19 @@ export const IncomingBattleInviteModal: FC<IncomingBattleInviteModalProps> = ({ 
     return null;
   }
 
-  const deferredAnnouncement =
-    invite !== null && hasOtherModalOpen
-      ? queueSize > 1
-        ? t('friends.invite.incoming.deferredAnnouncementMultiple', {
-            name: invite.initiator.displayName,
-            count: queueSize,
-          })
-        : t('friends.invite.incoming.deferredAnnouncement', { name: invite.initiator.displayName })
-      : '';
+  const liveAnnouncement =
+    invite === null
+      ? ''
+      : hasOtherModalOpen
+        ? queueSize > 1
+          ? t('friends.invite.incoming.deferredAnnouncementMultiple', {
+              name: invite.initiator.displayName,
+              count: queueSize,
+            })
+          : t('friends.invite.incoming.deferredAnnouncement', { name: invite.initiator.displayName })
+        : queueSize > 1
+          ? t('friends.invite.incoming.liveQueue', { name: invite.initiator.displayName, count: queueSize })
+          : t('friends.invite.incoming.liveSingle', { name: invite.initiator.displayName });
 
   return (
     <>
@@ -71,12 +75,12 @@ export const IncomingBattleInviteModal: FC<IncomingBattleInviteModalProps> = ({ 
       )}
 
       <VisuallyHidden as="p" aria-live="polite" aria-atomic="true">
-        {deferredAnnouncement}
+        {liveAnnouncement}
       </VisuallyHidden>
 
       {noticeMessageKey !== null && (
         <div className="incoming-battle-invite-notice">
-          <Alert variant="warning" role="status">
+          <Alert variant="warning" role="status" aria-atomic="true">
             {t(noticeMessageKey, noticeValues ?? undefined)}
           </Alert>
         </div>

@@ -79,6 +79,8 @@
   "friends.invite.incoming.declining": "Declining…",
   "friends.invite.incoming.queuePosition": "Invitation {current} of {total}",
   "friends.invite.incoming.deferredAnnouncement": "New battle invitation from {name}. It will appear after the current dialog closes.",
+  "friends.invite.incoming.liveSingle": "Battle invitation from {name}.",
+  "friends.invite.incoming.liveQueue": "Battle invitation from {name}. {count} in queue.",
   "friends.invite.incoming.deferredAnnouncementMultiple": "New battle invitations starting with {name}. {count} in queue. They will appear after the current dialog closes.",
   "friends.remove.title": "Remove friend?",
   "friends.remove.description": "Remove <b>{name}</b> from friends? The friendship will be removed for both sides. Your current game and match history will not change.",

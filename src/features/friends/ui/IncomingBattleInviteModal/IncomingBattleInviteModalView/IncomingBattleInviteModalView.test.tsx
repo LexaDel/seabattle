@@ -21,6 +21,16 @@ function makeInvite(name = 'Капитан_Немо'): BattleInviteView {
   };
 }
 
+type ViewProps = Parameters<typeof IncomingBattleInviteModalView>[0];
+
+function renderTree(props: ViewProps) {
+  return (
+    <I18nTestProvider>
+      <IncomingBattleInviteModalView {...props} />
+    </I18nTestProvider>
+  );
+}
+
 function renderView(overrides: Partial<Parameters<typeof IncomingBattleInviteModalView>[0]> = {}) {
   const props: Parameters<typeof IncomingBattleInviteModalView>[0] = {
     invite: makeInvite(),
@@ -90,6 +100,65 @@ describe('IncomingBattleInviteModalView', () => {
 
     view.unmount();
     expect(document.activeElement).toBe(outside);
+    outside.remove();
+  });
+
+  it('exposes aria names and restores focus inside dialog after busy if focus dropped outside or on dialog', () => {
+    const outside = document.createElement('button');
+    outside.type = 'button';
+    outside.textContent = 'outside-trigger';
+    document.body.appendChild(outside);
+    outside.focus();
+
+    const baseProps: ViewProps = {
+      invite: makeInvite(),
+      remainingSeconds: 40,
+      isAccepting: false,
+      isDeclining: false,
+      onAccept: vi.fn(),
+      onDecline: vi.fn(),
+    };
+
+    const view = render(renderTree(baseProps));
+    const dialog = screen.getByRole('dialog', { name: 'Приглашение в бой' });
+    const accept = screen.getByRole('button', { name: 'Принять' });
+
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    expect(dialog.getAttribute('aria-labelledby')).toBe(
+      document.getElementById(dialog.getAttribute('aria-labelledby') ?? '')?.id,
+    );
+    const describedById = dialog.getAttribute('aria-describedby') ?? '';
+    expect(document.getElementById(describedById)?.textContent).toContain('Капитан_Немо');
+    expect(accept.getAttribute('aria-label')).toBe('Принять');
+    expect(screen.getByRole('button', { name: 'Отклонить' }).getAttribute('aria-label')).toBe('Отклонить');
+    expect(document.activeElement).toBe(accept);
+
+    // Focus stays on a control already inside dialog -> not forced away
+    view.rerender(renderTree({ ...baseProps, isAccepting: true }));
+    view.rerender(renderTree(baseProps));
+    expect(document.activeElement).toBe(accept);
+
+    // Browser dropped focus to body on disabled -> restored to Accept after busy ends
+    view.rerender(renderTree({ ...baseProps, isDeclining: true }));
+    outside.focus();
+    outside.blur();
+    expect(document.activeElement).toBe(document.body);
+    view.rerender(renderTree(baseProps));
+    expect(document.activeElement).toBe(accept);
+
+    // Focus on dialog container itself -> moved to Accept action
+    view.rerender(renderTree({ ...baseProps, isAccepting: true }));
+    dialog.focus();
+    view.rerender(renderTree(baseProps));
+    expect(document.activeElement).toBe(accept);
+
+    // Focus escaped to outside element -> brought back inside dialog
+    view.rerender(renderTree({ ...baseProps, isDeclining: true }));
+    outside.focus();
+    view.rerender(renderTree(baseProps));
+    expect(document.activeElement).toBe(accept);
+
+    view.unmount();
     outside.remove();
   });
 

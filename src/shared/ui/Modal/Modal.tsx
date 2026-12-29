@@ -44,8 +44,9 @@ export const Modal: FC<ModalProps> = ({
   const generatedInstanceId = useId();
   const modalInstanceId = instanceId ?? generatedInstanceId;
 
-  useModalFocus(dialogRef, initialFocusRef);
+  // Lock app container first so its cleanup removes `inert` before useModalFocus restores focus on unmount.
   useLockAppContainer();
+  useModalFocus(dialogRef, initialFocusRef);
   useRegisterOpenModal(modalInstanceId);
   useEscapeKey(onClose, closeOnEscape);
   useFocusTrap(dialogRef);

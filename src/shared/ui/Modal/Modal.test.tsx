@@ -37,6 +37,36 @@ describe('Modal', () => {
     expect(screen.getByText('Содержимое')).toBeTruthy();
   });
 
+  it('removes inert from app container before restoring focus to trigger on close', () => {
+    const root = document.createElement('div');
+    root.id = 'container';
+    const trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.textContent = 'trigger';
+    root.appendChild(trigger);
+    document.body.appendChild(root);
+
+    const inertFlagsOnFocus: boolean[] = [];
+    trigger.addEventListener('focus', () => {
+      inertFlagsOnFocus.push(root.inert);
+    });
+    trigger.focus();
+
+    const view = renderModal(
+      <Modal ariaLabel="Возврат фокуса" showCloseButton onClose={vi.fn()}>
+        <p>Тело</p>
+      </Modal>,
+    );
+    expect(root.inert).toBe(true);
+
+    view.unmount();
+    expect(root.inert).toBe(false);
+    expect(document.activeElement).toBe(trigger);
+    expect(inertFlagsOnFocus.at(-1)).toBe(false);
+
+    root.remove();
+  });
+
   it('renders a dialog labelled by an external element', () => {
     renderModal(
       <Modal ariaLabelledBy="title-id" ariaDescribedBy="desc-id">

@@ -44,6 +44,9 @@ export const Default: Story = {
     const body = within(canvasElement.ownerDocument.body);
     const dialog = await body.findByRole('dialog', { name: 'Приглашение в бой' });
 
+    await expect(dialog).toHaveAttribute('aria-modal', 'true');
+    await expect(dialog.getAttribute('aria-labelledby')).toBeTruthy();
+    await expect(dialog.getAttribute('aria-describedby')).toBeTruthy();
     await expect(dialog).toHaveTextContent('Морской_Волк');
     await expect(dialog).toHaveTextContent('00:45');
 
