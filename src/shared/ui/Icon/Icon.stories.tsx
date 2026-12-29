@@ -31,6 +31,7 @@ const meta = {
         'check',
         'logout',
         'users',
+        'trash',
       ],
     },
     size: {
@@ -70,6 +71,7 @@ const ICON_NAMES: IconName[] = [
   'check',
   'logout',
   'users',
+  'trash',
 ];
 
 export const AllIcons: Story = {

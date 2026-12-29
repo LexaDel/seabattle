@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import type { FC, ReactNode } from 'react';
 
 import { getAuthTokens, useAuthTokens } from '@/features/auth';
-import { useEffect } from 'react';
+import { installStoryFetchMock } from '@/test/storyFetchMock';
+import { useLayoutEffect } from 'react';
 import { fn, userEvent, waitFor, within } from 'storybook/test';
 import { expect } from 'storybook/test';
 
@@ -26,14 +27,13 @@ const LONG_NAME_FRIENDS: FriendView[] = [
 const FriendsOverviewMockProvider: FC<{ friends: FriendView[]; children: ReactNode }> = ({ friends, children }) => {
   const { setTokens } = useAuthTokens();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previousTokens = getAuthTokens();
     setTokens(STORY_TOKENS);
-    const originalFetch = window.fetch;
 
     let currentFriends = friends.map((friend) => ({ ...friend }));
 
-    window.fetch = async (input, init) => {
+    const cleanupFetchMock = installStoryFetchMock(async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       const method = (init?.method ?? 'GET').toUpperCase();
 
@@ -52,11 +52,11 @@ const FriendsOverviewMockProvider: FC<{ friends: FriendView[]; children: ReactNo
         return new Response(null, { status: 204 });
       }
 
-      return originalFetch(input, init);
-    };
+      return null;
+    });
 
     return () => {
-      window.fetch = originalFetch;
+      cleanupFetchMock();
       if (previousTokens !== null) {
         setTokens(previousTokens);
       }
@@ -197,7 +197,7 @@ export const Light: Story = {
     const canvas = within(canvasElement);
     await canvas.findByRole('region', { name: 'Список друзей' });
 
-    await expect(canvas.getByText('В сети')).toBeTruthy();
+    await expect(canvas.getAllByText('В сети')).toHaveLength(2);
     await expect(canvas.getByText('Не в сети')).toBeVisible();
   },
 };

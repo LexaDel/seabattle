@@ -2,7 +2,7 @@ import type { MessageKey } from '@/shared/i18n';
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Alert, Avatar, Button, Typography } from '@/shared/ui';
+import { Alert, Avatar, Button, Icon, Typography } from '@/shared/ui';
 import { useState } from 'react';
 
 import type { FriendRequestView } from '../../model';
@@ -66,6 +66,8 @@ export const FriendRequestItem: FC<FriendRequestItemProps> = ({ request, onAnnou
           size="small"
           primary
           className="friend-requests__action"
+          icon={<Icon name="check" />}
+          aria-label={t('friends.requests.accept')}
           aria-disabled={isBusy || undefined}
           onClick={() => {
             void handleAccept();
@@ -77,6 +79,8 @@ export const FriendRequestItem: FC<FriendRequestItemProps> = ({ request, onAnnou
           size="small"
           variant="secondary"
           className="friend-requests__action"
+          icon={<Icon name="close" />}
+          aria-label={t('friends.requests.decline')}
           aria-disabled={isBusy || undefined}
           onClick={() => {
             void handleDecline();

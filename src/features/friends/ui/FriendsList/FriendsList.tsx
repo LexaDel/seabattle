@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Avatar, Button, Typography } from '@/shared/ui';
+import { Avatar, Button, Icon, Typography } from '@/shared/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 
 import type { FriendView } from '../../model';
@@ -118,7 +118,9 @@ export const FriendsList: FC<FriendsListProps> = ({ onInvite, onAddFriend, activ
                     <Button
                       size="small"
                       variant="secondary"
-                      className="friends-list__invite"
+                      className="friends-list__invite friends-list__action"
+                      icon={<Icon name="gamepad" />}
+                      aria-label={t('friends.list.invite')}
                       disabled={isInviteDisabled}
                       title={isInviteDisabled ? disabledReason : undefined}
                       aria-describedby={isInviteDisabled ? reasonId : undefined}
@@ -131,7 +133,9 @@ export const FriendsList: FC<FriendsListProps> = ({ onInvite, onAddFriend, activ
                     <Button
                       size="small"
                       variant="secondary"
-                      className="friends-list__remove"
+                      className="friends-list__remove friends-list__action"
+                      icon={<Icon name="trash" />}
+                      aria-label={t('friends.list.remove')}
                       onClick={() => {
                         setFriendToRemove(friend);
                       }}

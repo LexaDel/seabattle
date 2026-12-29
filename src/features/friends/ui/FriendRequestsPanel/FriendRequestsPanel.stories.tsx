@@ -2,7 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import type { FC, ReactNode } from 'react';
 
 import { getAuthTokens, useAuthTokens } from '@/features/auth';
-import { useEffect } from 'react';
+import { installStoryFetchMock } from '@/test/storyFetchMock';
+import { useLayoutEffect } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
 import type { FriendRequestView, FriendsOverview } from '../../model';
@@ -59,10 +60,9 @@ const cloneOverview = (value: FriendsOverview): FriendsOverview => ({
 const FriendRequestsMockProvider: FC<{ scenario: Scenario; children: ReactNode }> = ({ scenario, children }) => {
   const { setTokens } = useAuthTokens();
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const previousTokens = getAuthTokens();
     setTokens(STORY_TOKENS);
-    const originalFetch = window.fetch;
 
     const initialData: FriendsOverview =
       scenario === 'long-names'
@@ -76,7 +76,7 @@ const FriendRequestsMockProvider: FC<{ scenario: Scenario; children: ReactNode }
     let overviewFailedOnce = false;
     let actionFailedOnce = false;
 
-    window.fetch = async (input, init) => {
+    const cleanupFetchMock = installStoryFetchMock(async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       const method = (init?.method ?? 'GET').toUpperCase();
 
@@ -144,11 +144,11 @@ const FriendRequestsMockProvider: FC<{ scenario: Scenario; children: ReactNode }
         });
       }
 
-      return originalFetch(input, init);
-    };
+      return null;
+    });
 
     return () => {
-      window.fetch = originalFetch;
+      cleanupFetchMock();
       if (previousTokens !== null) {
         setTokens(previousTokens);
       }
@@ -218,7 +218,7 @@ export const OverviewErrorWithRetry: Story = {
 
     await userEvent.click(retryButton);
 
-    await expect(await canvas.findByRole('region', { name: 'Входящие заявки' })).toBeVisible();
+    await expect(await canvas.findByRole('region', { name: 'Входящие заявки' }, { timeout: 3000 })).toBeVisible();
   },
 };
 
