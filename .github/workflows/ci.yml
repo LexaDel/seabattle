@@ -46,7 +46,6 @@ jobs:
 
   unit:
     name: Unit tests
-    needs: checks
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
 
@@ -61,9 +60,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
 
     env:
       DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
@@ -116,9 +115,9 @@ jobs:
           - 5432:5432
         options: >-
           --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
 
     env:
       DATABASE_URL: postgresql://seabattle:seabattle@localhost:5432/seabattle
@@ -195,7 +194,6 @@ jobs:
 
   storybook:
     name: Storybook build and tests
-    needs: checks
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     container:
@@ -226,12 +224,6 @@ jobs:
 
   build:
     name: Build
-    needs: [checks, unit, storybook]
-    if: >-
-      !cancelled() &&
-      (needs.checks.result == 'success' || needs.checks.result == 'skipped') &&
-      (needs.unit.result == 'success' || needs.unit.result == 'skipped') &&
-      (needs.storybook.result == 'success' || needs.storybook.result == 'skipped')
     runs-on: ubuntu-latest
 
     steps:
@@ -254,6 +246,7 @@ jobs:
   e2e:
     name: End-to-end
     needs: build
+    if: success() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
@@ -288,6 +281,7 @@ jobs:
   visual:
     name: Visual regression
     needs: build
+    if: success() && github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     container:
       image: mcr.microsoft.com/playwright:v1.66.0-noble
@@ -318,3 +312,36 @@ jobs:
             test-results
           retention-days: 7
           if-no-files-found: ignore
+
+  gate:
+    name: CI Gate
+    if: always()
+    needs: [checks, unit, storybook, build, e2e, visual]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Verify CI results
+        shell: bash
+        run: |
+          results="${{ needs.checks.result }} ${{ needs.unit.result }} ${{ needs.storybook.result }} ${{ needs.build.result }} ${{ needs.e2e.result }} ${{ needs.visual.result }}"
+          echo "CI job results: $results"
+          fail=0
+          for r in $results; do
+            if [ "$r" = "failure" ] || [ "$r" = "cancelled" ] || [ "$r" = "timed_out" ]; then
+              fail=1
+            fi
+          done
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            for r in $results; do
+              if [ "$r" != "success" ]; then
+                fail=1
+              fi
+            done
+          elif [ "${{ needs.build.result }}" != "success" ]; then
+            fail=1
+          fi
+          if [ "$fail" -ne 0 ]; then
+            echo "CI Gate failed" >&2
+            exit 1
+          fi
+          echo "CI Gate passed"

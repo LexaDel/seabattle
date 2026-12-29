@@ -58,7 +58,7 @@ test.describe('desktop HUD menu', () => {
         });
         return;
       }
-      if (pathname === '/api/v1/profile/stats') {
+      if (pathname === '/api/v1/profile/stats' || pathname === '/api/v1/auth/me/stats') {
         await route.fulfill({
           status: 200,
           headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
@@ -74,7 +74,19 @@ test.describe('desktop HUD menu', () => {
         });
         return;
       }
-      await route.continue();
+      if (pathname === '/api/v1/health') {
+        await route.fulfill({
+          status: 200,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'ok' }),
+        });
+        return;
+      }
+      await route.fulfill({
+        status: 404,
+        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ success: false, status: 404, code: 'NOT_FOUND', message: 'Not found' }),
+      });
     });
 
     await page.addInitScript(
@@ -147,7 +159,7 @@ test.describe('mobile menu', () => {
         });
         return;
       }
-      if (pathname === '/api/v1/profile/stats') {
+      if (pathname === '/api/v1/profile/stats' || pathname === '/api/v1/auth/me/stats') {
         await route.fulfill({
           status: 200,
           headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
@@ -172,8 +184,20 @@ test.describe('mobile menu', () => {
         });
         return;
       }
+      if (pathname === '/api/v1/health') {
+        await route.fulfill({
+          status: 200,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ status: 'ok' }),
+        });
+        return;
+      }
 
-      await route.continue();
+      await route.fulfill({
+        status: 404,
+        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ success: false, status: 404, code: 'NOT_FOUND', message: 'Not found' }),
+      });
     });
 
     await page.addInitScript(

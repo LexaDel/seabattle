@@ -6,7 +6,7 @@ export default defineConfig({
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
-  workers: 1,
+  workers: process.env.CI ? 2 : 6,
   reporter: [['html', { open: 'never' }], ['list']],
   use: {
     baseURL: 'http://127.0.0.1:4173',
@@ -30,6 +30,7 @@ export default defineConfig({
       name: 'e2e',
       testMatch: 'e2e/**/*.spec.ts',
       testIgnore: 'e2e/visual/**',
+      workers: process.env.CI ? 2 : 6,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },
@@ -38,6 +39,7 @@ export default defineConfig({
     {
       name: 'chromium',
       testMatch: ['e2e/visual/**/*.spec.ts', 'src/shared/ui/**/*.visual.spec.ts'],
+      workers: 1,
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1280, height: 800 },

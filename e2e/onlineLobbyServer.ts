@@ -7,7 +7,7 @@ import { Server } from 'socket.io';
 
 import { createFieldView, createPlayerGameView, LOBBY_GUEST, LOBBY_HOST } from '../src/test/onlineLobbyTestUtils';
 
-const PORT = 3002;
+const DEFAULT_WS_URL = 'ws://127.0.0.1:3002';
 
 declare global {
   interface Window {
@@ -39,16 +39,16 @@ type User = typeof ONLINE_HOST;
 type Ack = (response: SocketAck<RoomView>) => void;
 type ShotAck = (response: SocketAck<ShotResult>) => void;
 
-export async function seedOnlineUser(page: Page, user: User): Promise<void> {
+export async function seedOnlineUser(page: Page, user: User, wsUrl: string = DEFAULT_WS_URL): Promise<void> {
   await page.addInitScript(
-    ({ key, tokens, wsUrl }) => {
+    ({ key, tokens, wsUrl: socketUrl }) => {
       window.localStorage.setItem(key, JSON.stringify(tokens));
-      window.seabattleWsUrl = wsUrl;
+      window.seabattleWsUrl = socketUrl;
     },
     {
       key: STORAGE_KEY,
       tokens: { accessToken: user.id, refreshToken: `refresh-${user.id}` },
-      wsUrl: 'ws://localhost:3002',
+      wsUrl,
     },
   );
 
@@ -66,7 +66,9 @@ export async function seedOnlineUser(page: Page, user: User): Promise<void> {
   });
 }
 
-export async function startOnlineLobbyServer(placementTimeoutMs = 60_000): Promise<{ close: () => Promise<void> }> {
+export async function startOnlineLobbyServer(
+  placementTimeoutMs = 60_000,
+): Promise<{ close: () => Promise<void>; wsUrl: string }> {
   const httpServer = createServer();
   const io = new Server(httpServer, {
     cors: { origin: '*', methods: ['GET', 'POST'] },
@@ -235,10 +237,13 @@ export async function startOnlineLobbyServer(placementTimeoutMs = 60_000): Promi
 
   await new Promise<void>((resolve, reject) => {
     httpServer.once('error', reject);
-    httpServer.listen(PORT, '127.0.0.1', () => resolve());
+    httpServer.listen(0, '127.0.0.1', () => resolve());
   });
 
+  const address = httpServer.address() as { port: number };
+
   return {
+    wsUrl: `ws://127.0.0.1:${address.port}`,
     close: () =>
       new Promise<void>((resolve) => {
         if (placementTimeout !== null) {

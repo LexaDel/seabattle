@@ -11,6 +11,14 @@ runs:
         cache: yarn
         cache-dependency-path: yarn.lock
 
+    - name: Restore node_modules cache
+      uses: actions/cache@v4
+      with:
+        path: node_modules
+        key: node-modules-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.nvmrc', 'yarn.lock') }}
+        restore-keys: |
+          node-modules-${{ runner.os }}-${{ runner.arch }}-
+
     - name: Install dependencies
       shell: bash
-      run: yarn install --frozen-lockfile
+      run: yarn install --frozen-lockfile --prefer-offline

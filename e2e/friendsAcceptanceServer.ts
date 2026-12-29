@@ -96,7 +96,7 @@ export interface RawClientHandle {
 }
 
 export interface FriendsAcceptanceServerOptions {
-  port: number;
+  port?: number;
   inviteTtlMs?: number;
   presenceGraceMs?: number;
   placementTimeoutMs?: number;
@@ -1590,13 +1590,14 @@ export async function startFriendsAcceptanceServer(
 
   await new Promise<void>((resolve, reject) => {
     httpServer.once('error', reject);
-    httpServer.listen(options.port, '127.0.0.1', () => resolve());
+    httpServer.listen(options.port ?? 0, '127.0.0.1', () => resolve());
   });
 
-  const wsUrl = `ws://127.0.0.1:${options.port}`;
+  const boundPort = (httpServer.address() as { port: number }).port;
+  const wsUrl = `ws://127.0.0.1:${boundPort}`;
 
   return {
-    port: options.port,
+    port: boundPort,
     wsUrl,
 
     close: () => {

@@ -49,7 +49,7 @@ test('online lobby waiting for an opponent', async ({ page }) => {
   const server = await startOnlineLobbyServer();
 
   try {
-    await seedOnlineUser(page, ONLINE_HOST);
+    await seedOnlineUser(page, ONLINE_HOST, server.wsUrl);
     await openHome(page);
     await page.getByRole('button', { name: /Онлайн/ }).click();
     await page.getByRole('button', { name: 'Создать комнату' }).click();
@@ -71,7 +71,10 @@ test('online game board', async ({ browser }) => {
     const host = await hostContext.newPage();
     const guest = await guestContext.newPage();
 
-    await Promise.all([seedOnlineUser(host, ONLINE_HOST), seedOnlineUser(guest, ONLINE_GUEST)]);
+    await Promise.all([
+      seedOnlineUser(host, ONLINE_HOST, server.wsUrl),
+      seedOnlineUser(guest, ONLINE_GUEST, server.wsUrl),
+    ]);
     await Promise.all([openHome(host), openHome(guest)]);
 
     await host.getByRole('button', { name: /Онлайн/ }).click();
