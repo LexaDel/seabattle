@@ -22,7 +22,12 @@ vi.mock('@/shared/api', async (importOriginal) => {
   return { ...actual, emitWithAck: apiMocks.emitWithAck };
 });
 
-function makeInvite(id: string, createdAt: string, name = 'Инициатор'): BattleInviteView {
+function makeInvite(
+  id: string,
+  createdAt: string,
+  name = 'Инициатор',
+  expiresAt: string = new Date(Date.now() + 60_000).toISOString(),
+): BattleInviteView {
   return {
     id,
     roomCode: 'ABCDEFGH',
@@ -30,7 +35,7 @@ function makeInvite(id: string, createdAt: string, name = 'Инициатор'):
     invitee: { userId: 'me', displayName: 'Я' },
     status: 'PENDING',
     createdAt,
-    expiresAt: new Date(Date.parse(createdAt) + 60_000).toISOString(),
+    expiresAt,
     respondedAt: null,
     version: 0,
   };
@@ -191,7 +196,140 @@ describe('useIncomingBattleInvite', () => {
     await act(async () => {
       await result.current.accept();
     });
-    expect(result.current.errorMessageKey).toBe('friends.invite.error.notFriendsAccept');
+    // NOT_FRIENDS on accept is terminal: invite is removed from queue, next one becomes active, notice shown
+    expect(result.current.invite?.id).toBe('inv-1');
+    expect(result.current.errorMessageKey).toBeNull();
+    expect(result.current.noticeMessageKey).toBe('friends.invite.error.notFriendsAccept');
+  });
+
+  it('exposes queue size and removes expired invites from UI by local TTL timer before server push', () => {
+    vi.useFakeTimers();
+    try {
+      const baseNow = Date.now();
+      vi.setSystemTime(baseNow);
+
+      const first = makeInvite(
+        'inv-first',
+        '2026-12-29T10:00:00.000Z',
+        'Первый',
+        new Date(baseNow + 3000).toISOString(),
+      );
+      const second = makeInvite(
+        'inv-second',
+        '2026-12-29T10:00:10.000Z',
+        'Второй',
+        new Date(baseNow + 60_000).toISOString(),
+      );
+      const invalidDate = {
+        ...makeInvite('inv-invalid', '2026-12-29T10:00:20.000Z'),
+        expiresAt: 'not-a-date',
+      };
+      seed(first, second, invalidDate);
+
+      const { result } = renderHook(() => useIncomingBattleInvite(), { wrapper });
+
+      expect(result.current.invite?.id).toBe('inv-first');
+      expect(result.current.queueSize).toBe(2);
+
+      act(() => {
+        vi.advanceTimersByTime(3500);
+      });
+
+      expect(result.current.invite?.id).toBe('inv-second');
+      expect(result.current.queueSize).toBe(1);
+      // Server cache is still PENDING until authoritative invite:updated arrives
+      const cached = queryClient.getQueryData<{ incoming: Record<string, BattleInviteView> }>(BATTLE_INVITES_QUERY_KEY);
+      expect(cached?.incoming['inv-first']?.status).toBe('PENDING');
+
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+      expect(result.current.invite).toBeNull();
+      expect(result.current.queueSize).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not run TTL timer when disabled or cache has no PENDING entries', () => {
+    vi.useFakeTimers();
+    try {
+      seed(makeInvite('inv-1', '2026-12-29T10:00:00.000Z'));
+      const { result, rerender } = renderHook(
+        ({ enabled }: { enabled: boolean }) => useIncomingBattleInvite({ enabled }),
+        {
+          wrapper,
+          initialProps: { enabled: false },
+        },
+      );
+      expect(result.current.invite).toBeNull();
+      expect(result.current.queueSize).toBe(0);
+      act(() => {
+        vi.advanceTimersByTime(10_000);
+      });
+      rerender({ enabled: true });
+      expect(result.current.invite?.id).toBe('inv-1');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('removes handled invite on terminal decline error, advances queue and auto-dismisses notice', async () => {
+    vi.useFakeTimers();
+    try {
+      seed(makeInvite('inv-1', '2026-12-29T10:00:00.000Z'), makeInvite('inv-2', '2026-12-29T10:00:10.000Z'));
+      apiMocks.emitWithAck.mockRejectedValueOnce(new SocketRequestError('Expired', ERROR_CODES.INVITE_EXPIRED));
+
+      const { result } = renderHook(() => useIncomingBattleInvite(), { wrapper });
+
+      await act(async () => {
+        await result.current.decline();
+      });
+
+      expect(result.current.invite?.id).toBe('inv-2');
+      expect(result.current.queueSize).toBe(1);
+      expect(result.current.noticeMessageKey).toBe('friends.invite.error.expired');
+      expect(
+        queryClient.getQueryData<{ incoming: Record<string, BattleInviteView> }>(BATTLE_INVITES_QUERY_KEY)?.incoming[
+          'inv-1'
+        ],
+      ).toBeUndefined();
+
+      act(() => {
+        vi.advanceTimersByTime(6100);
+      });
+      expect(result.current.noticeMessageKey).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('removes invite from queue on all terminal accept codes without leaving ghost modal', async () => {
+    const codes = [
+      ERROR_CODES.INVITE_NOT_PENDING,
+      ERROR_CODES.GONE,
+      ERROR_CODES.INVITE_ROOM_UNAVAILABLE,
+      ERROR_CODES.NOT_FOUND,
+    ];
+
+    for (const code of codes) {
+      const singleId = `inv-single-${code}`;
+      seed(makeInvite(singleId, '2026-12-29T10:00:00.000Z'));
+      apiMocks.emitWithAck.mockRejectedValueOnce(new SocketRequestError('gone', code));
+
+      const view = renderHook(() => useIncomingBattleInvite(), { wrapper });
+      await act(async () => {
+        await view.result.current.accept();
+      });
+
+      expect(view.result.current.invite).toBeNull();
+      expect(view.result.current.queueSize).toBe(0);
+      expect(view.result.current.noticeMessageKey).not.toBeNull();
+      view.unmount();
+      act(() => {
+        queryClient.removeQueries({ queryKey: BATTLE_INVITES_QUERY_KEY });
+      });
+    }
   });
 
   it('declines invite via socket, removes it from cache and handles decline errors', async () => {

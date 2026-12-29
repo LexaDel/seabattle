@@ -104,6 +104,15 @@ describe('IncomingBattleInviteModalView', () => {
     expect(screen.getByRole('button', { name: 'Отклоняем…' })).toHaveProperty('disabled', true);
   });
 
+  it('shows queue position label only when multiple invites are queued', () => {
+    const multi = renderView({ queueSize: 3 });
+    expect(screen.getByText('Приглашение 1 из 3')).toBeTruthy();
+    multi.unmount();
+
+    renderView({ queueSize: 1 });
+    expect(screen.queryByText('Приглашение 1 из 1')).toBeNull();
+  });
+
   it('renders localized error Alert and supports long initiator names', () => {
     renderView({
       invite: makeInvite('ОченьДлинноеИмяИгрокаБезПробеловКотороеНеПомещаетсяВСтроку'),

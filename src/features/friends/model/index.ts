@@ -5,6 +5,7 @@ export {
   removeIncomingBattleInvite,
 } from './battleInvitesCache';
 export { getBattleInviteErrorMessage } from './battleInviteErrors';
+export { isTerminalBattleInviteActionError } from './isTerminalBattleInviteActionError';
 export type { BattleInviteErrorContext } from './battleInviteErrors';
 export { getFriendsErrorMessage } from './errors';
 export { FriendsRealtimeBridge } from './FriendsRealtimeBridge';

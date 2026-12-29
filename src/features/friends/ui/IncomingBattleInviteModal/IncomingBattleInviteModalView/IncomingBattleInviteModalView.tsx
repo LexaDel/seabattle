@@ -14,6 +14,8 @@ export interface IncomingBattleInviteModalViewProps {
   remainingSeconds: number;
   isAccepting: boolean;
   isDeclining: boolean;
+  queueSize?: number;
+  modalInstanceId?: string;
   errorMessageKey?: MessageKey | null;
   onAccept: () => void;
   onDecline: () => void;
@@ -26,6 +28,8 @@ export const IncomingBattleInviteModalView: FC<IncomingBattleInviteModalViewProp
   remainingSeconds,
   isAccepting,
   isDeclining,
+  queueSize = 1,
+  modalInstanceId,
   errorMessageKey = null,
   onAccept,
   onDecline,
@@ -47,6 +51,7 @@ export const IncomingBattleInviteModalView: FC<IncomingBattleInviteModalViewProp
       closeOnBackdropClick={false}
       showCloseButton={false}
       initialFocusRef={acceptButtonRef}
+      instanceId={modalInstanceId}
     >
       <ModalHeader
         title={t('friends.invite.incoming.title')}
@@ -59,6 +64,11 @@ export const IncomingBattleInviteModalView: FC<IncomingBattleInviteModalViewProp
       />
 
       <ModalContent>
+        {queueSize > 1 && (
+          <Typography variant="caption" color="secondary">
+            {t('friends.invite.incoming.queuePosition', { current: 1, total: queueSize })}
+          </Typography>
+        )}
         <Typography variant="caption" color="muted">
           {t('friends.invite.incoming.expiresIn', { time: formatCountdown(remainingSeconds) })}
         </Typography>

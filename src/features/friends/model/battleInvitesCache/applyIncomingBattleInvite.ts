@@ -5,6 +5,13 @@ import { updateBattleInvitesCache } from './updateBattleInvitesCache';
 
 export function applyIncomingBattleInvite(queryClient: QueryClient, invite: BattleInviteView): void {
   updateBattleInvitesCache(queryClient, (current) => {
+    if (invite.status === 'PENDING') {
+      const existing = current.incoming[invite.id];
+      if (existing !== undefined && existing.version > invite.version) {
+        return current;
+      }
+    }
+
     const incoming = { ...current.incoming };
 
     if (invite.status === 'PENDING') {

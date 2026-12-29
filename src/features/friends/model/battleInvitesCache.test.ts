@@ -65,6 +65,25 @@ describe('battleInvitesCache helpers', () => {
     expect(qc.getQueryData(BATTLE_INVITES_QUERY_KEY)).toBeDefined();
   });
 
+  it('applyIncomingBattleInvite ignores stale PENDING pushes with lower version after reconnect', () => {
+    const qc = new QueryClient();
+    const newer = { ...makeInvite('i1'), version: 3, initiator: { userId: 'u-a', displayName: 'Newer' } };
+    applyIncomingBattleInvite(qc, newer);
+
+    const stale = { ...makeInvite('i1'), version: 1, initiator: { userId: 'u-a', displayName: 'Stale' } };
+    applyIncomingBattleInvite(qc, stale);
+
+    const cache = qc.getQueryData<typeof EMPTY_BATTLE_INVITES_CACHE>(BATTLE_INVITES_QUERY_KEY);
+    expect(cache?.incoming.i1.version).toBe(3);
+    expect(cache?.incoming.i1.initiator.displayName).toBe('Newer');
+    expect(Object.keys(cache?.incoming ?? {})).toHaveLength(1);
+
+    applyIncomingBattleInvite(qc, { ...newer, version: 3 });
+    expect(
+      qc.getQueryData<typeof EMPTY_BATTLE_INVITES_CACHE>(BATTLE_INVITES_QUERY_KEY)?.incoming.i1.initiator.displayName,
+    ).toBe('Newer');
+  });
+
   it('removeIncomingBattleInvite removes only the target id and is a noop for missing id', () => {
     const qc = new QueryClient();
     applyIncomingBattleInvite(qc, makeInvite('keep'));

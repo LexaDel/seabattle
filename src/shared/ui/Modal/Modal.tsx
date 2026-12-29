@@ -1,9 +1,9 @@
 import type { FC, MouseEvent, ReactNode, RefObject } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { useEscapeKey, useFocusTrap, useLockAppContainer, useModalFocus } from '@/shared/lib';
+import { useEscapeKey, useFocusTrap, useLockAppContainer, useModalFocus, useRegisterOpenModal } from '@/shared/lib';
 import clsx from 'clsx';
-import { useRef } from 'react';
+import { useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
 import './Modal.scss';
@@ -21,6 +21,7 @@ export interface ModalProps {
   showCloseButton?: boolean;
   closeButtonLabel?: string;
   initialFocusRef?: RefObject<HTMLElement | null>;
+  instanceId?: string;
 }
 
 export const Modal: FC<ModalProps> = ({
@@ -36,12 +37,16 @@ export const Modal: FC<ModalProps> = ({
   showCloseButton = false,
   closeButtonLabel,
   initialFocusRef,
+  instanceId,
 }) => {
   const t = useTranslation();
   const dialogRef = useRef<HTMLDivElement>(null);
+  const generatedInstanceId = useId();
+  const modalInstanceId = instanceId ?? generatedInstanceId;
 
   useModalFocus(dialogRef, initialFocusRef);
   useLockAppContainer();
+  useRegisterOpenModal(modalInstanceId);
   useEscapeKey(onClose, closeOnEscape);
   useFocusTrap(dialogRef);
 

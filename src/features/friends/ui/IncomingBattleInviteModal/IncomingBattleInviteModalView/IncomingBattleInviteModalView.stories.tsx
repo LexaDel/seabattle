@@ -63,6 +63,18 @@ export const Default: Story = {
   },
 };
 
+export const QueueMultiple: Story = {
+  args: {
+    queueSize: 3,
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole('dialog', { name: 'Приглашение в бой' });
+
+    await expect(dialog).toHaveTextContent('Приглашение 1 из 3');
+  },
+};
+
 export const ErrorState: Story = {
   args: {
     errorMessageKey: 'friends.invite.error.acceptActiveGame',

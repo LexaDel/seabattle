@@ -97,7 +97,13 @@ async function seedUser(page: Page, user: User, friend: User): Promise<void> {
 
 const userRoom = (userId: string) => `user:${userId}`;
 
-async function startInviteServer(): Promise<{ close: () => Promise<void> }> {
+interface InviteServerHandle {
+  close: () => Promise<void>;
+  pushInvite: (initiatorName: string, createdOffsetMs?: number) => BattleInviteView;
+  pushStatus: (inviteId: string, status: 'CANCELLED' | 'EXPIRED') => void;
+}
+
+async function startInviteServer(): Promise<InviteServerHandle> {
   const httpServer = createServer();
   const io = new Server(httpServer, {
     cors: { origin: '*', methods: ['GET', 'POST'] },
@@ -207,6 +213,38 @@ async function startInviteServer(): Promise<{ close: () => Promise<void> }> {
       new Promise<void>((resolve) => {
         io.close(() => resolve());
       }),
+    pushInvite: (initiatorName: string, createdOffsetMs = 0) => {
+      sequence += 1;
+      const nowMs = Date.now();
+      const invite: BattleInviteView = {
+        id: `server-push-${sequence}`,
+        roomCode: ROOM_CODE,
+        initiator: { userId: `extra-user-${sequence}`, displayName: initiatorName },
+        invitee: { userId: BOB.id, displayName: BOB.displayName },
+        status: 'PENDING',
+        createdAt: new Date(nowMs + createdOffsetMs).toISOString(),
+        expiresAt: new Date(nowMs + 60_000).toISOString(),
+        respondedAt: null,
+        version: 0,
+      };
+      invites.set(invite.id, invite);
+      io.to(userRoom(BOB.id)).emit(INVITE_EVENTS.NEW, { invite });
+      return invite;
+    },
+    pushStatus: (inviteId: string, status: 'CANCELLED' | 'EXPIRED') => {
+      const current = invites.get(inviteId);
+      if (current === undefined) {
+        return;
+      }
+      const updated: BattleInviteView = {
+        ...current,
+        status,
+        respondedAt: new Date().toISOString(),
+        version: current.version + 1,
+      };
+      invites.set(inviteId, updated);
+      io.to(userRoom(BOB.id)).emit(INVITE_EVENTS.UPDATED, { invite: updated });
+    },
   };
 }
 
@@ -308,6 +346,89 @@ test('accepting global modal navigates both players to the same online lobby roo
     await expect(host.getByRole('button', { name: 'Я готов' })).toBeEnabled();
   } finally {
     await Promise.all([hostContext.close(), guestContext.close()]);
+    await server.close();
+  }
+});
+
+test('queues multiple incoming invites in one window and handles decline and cancel pushes in order', async ({
+  browser,
+}) => {
+  const server = await startInviteServer();
+  const guestContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+
+  try {
+    const guest = await guestContext.newPage();
+    await seedUser(guest, BOB, ALICE);
+    await openHome(guest);
+
+    server.pushInvite('Первый Игрок', 0);
+    const firstDialog = guest.getByRole('dialog', { name: 'Приглашение в бой' });
+    await expect(firstDialog).toBeVisible();
+    await expect(firstDialog).toContainText('Первый Игрок');
+    await expect(firstDialog).not.toContainText('Приглашение 1 из');
+
+    const second = server.pushInvite('Второй Игрок', 10_000);
+    await expect(guest.getByRole('dialog')).toHaveCount(1);
+    await expect(firstDialog).toContainText('Первый Игрок');
+    await expect(firstDialog).toContainText('Приглашение 1 из 2');
+
+    await firstDialog.getByRole('button', { name: 'Отклонить' }).click();
+    await expect(firstDialog).toContainText('Второй Игрок');
+    await expect(firstDialog).not.toContainText('Приглашение 1 из');
+
+    const third = server.pushInvite('Третий Игрок', 20_000);
+    await expect(firstDialog).toContainText('Приглашение 1 из 2');
+    await expect(firstDialog).toContainText('Второй Игрок');
+
+    // Cancel second invite from server side -> queue advances to third without user action
+    server.pushStatus(second.id, 'CANCELLED');
+    await expect(firstDialog).toContainText('Третий Игрок');
+    await expect(firstDialog).not.toContainText('Приглашение 1 из');
+
+    // Expire third invite -> modal closes cleanly
+    server.pushStatus(third.id, 'EXPIRED');
+    await expect(guest.getByRole('dialog', { name: 'Приглашение в бой' })).toHaveCount(0);
+  } finally {
+    await guestContext.close();
+    await server.close();
+  }
+});
+
+test('defers invite modal behind user AddFriend modal and opens it after user closes their modal', async ({
+  browser,
+}) => {
+  const server = await startInviteServer();
+  const guestContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+
+  try {
+    const guest = await guestContext.newPage();
+    await seedUser(guest, BOB, ALICE);
+    await openHome(guest);
+
+    await guest.getByRole('button', { name: BOB.displayName, exact: true }).click();
+    await expect(guest).toHaveURL(/\/profile$/);
+    await guest.getByRole('tab', { name: 'Друзья' }).click();
+    await guest.getByRole('button', { name: 'Добавить друга', exact: true }).first().click();
+
+    const addFriendDialog = guest.getByRole('dialog', { name: 'Добавить друга' });
+    await expect(addFriendDialog).toBeVisible();
+
+    server.pushInvite('Отложенный Игрок', 0);
+
+    // Invite stays queued behind user's modal, does not stack another modal on top
+    await expect(guest.getByRole('dialog', { name: 'Приглашение в бой' })).toHaveCount(0);
+    await expect(guest.getByRole('dialog')).toHaveCount(1);
+    await expect(addFriendDialog).toBeVisible();
+
+    // Close user's modal -> queued invite modal appears automatically
+    await guest.keyboard.press('Escape');
+    await expect(addFriendDialog).toHaveCount(0);
+
+    const inviteDialog = guest.getByRole('dialog', { name: 'Приглашение в бой' });
+    await expect(inviteDialog).toBeVisible();
+    await expect(inviteDialog).toContainText('Отложенный Игрок');
+  } finally {
+    await guestContext.close();
     await server.close();
   }
 });

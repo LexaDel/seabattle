@@ -5,6 +5,7 @@ import type { Socket } from 'socket.io-client';
 
 import { getCurrentLobbyRoom } from '@/features/online-lobby';
 import { socketSessionManager, SocketRequestError } from '@/shared/api';
+import { BottomSheet, Modal } from '@/shared/ui';
 import { TEST_USER } from '@/test/authTestUtils';
 import { I18nTestProvider } from '@/test/authTestUtils';
 import { ERROR_CODES, INVITE_EVENTS } from '@seabattle/game-protocol';
@@ -200,6 +201,92 @@ describe('IncomingBattleInviteModal container', () => {
     expect(screen.getByRole('dialog', { name: 'Приглашение в бой' })).toBeTruthy();
     expect(onOpenOnlineLobby).not.toHaveBeenCalled();
     expect(getCurrentLobbyRoom()).toBeNull();
+  });
+
+  it('shows unobtrusive non-modal notice when handled invite fails with terminal error and advances queue', async () => {
+    const user = userEvent.setup();
+    const first = makeInvite('inv-1', 'Алиса', '2026-12-29T10:00:00.000Z');
+    const second = makeInvite('inv-2', 'Борис', '2026-12-29T10:00:10.000Z');
+    act(() => {
+      applyIncomingBattleInvite(queryClient, first);
+      applyIncomingBattleInvite(queryClient, second);
+    });
+    apiMocks.emitWithAck.mockRejectedValueOnce(new SocketRequestError('Expired', ERROR_CODES.INVITE_EXPIRED));
+
+    renderModal();
+    await screen.findByRole('dialog', { name: 'Приглашение в бой' });
+    await user.click(screen.getByRole('button', { name: 'Принять' }));
+
+    const notice = await screen.findByRole('status');
+    expect(notice.textContent).toContain('Приглашение истекло.');
+    await waitFor(() => {
+      const dialogs = screen.getAllByRole('dialog', { name: 'Приглашение в бой' });
+      expect(dialogs).toHaveLength(1);
+      expect(dialogs[0]?.textContent).toContain('Борис');
+    });
+  });
+
+  it('queues behind other open Modal/BottomSheet, announces via aria-live and resumes with queue position after close', async () => {
+    act(() => {
+      applyIncomingBattleInvite(queryClient, makeInvite('inv-1', 'Алиса', '2026-12-29T10:00:00.000Z'));
+    });
+
+    const onSheetClose = vi.fn();
+    const view = render(
+      <>
+        <IncomingBattleInviteModal />
+        <Modal instanceId="user-modal" ariaLabel="Другое окно">
+          body
+        </Modal>
+      </>,
+      { wrapper },
+    );
+
+    expect(screen.queryByRole('dialog', { name: 'Приглашение в бой' })).toBeNull();
+    expect(screen.getByRole('dialog', { name: 'Другое окно' })).toBeTruthy();
+    expect(document.querySelector('p[aria-live="polite"]')?.textContent).toBe(
+      'Новое приглашение в бой от Алиса. Появится после закрытия текущего окна.',
+    );
+
+    act(() => {
+      applyIncomingBattleInvite(queryClient, makeInvite('inv-2', 'Борис', '2026-12-29T10:00:10.000Z'));
+    });
+    expect(document.querySelector('p[aria-live="polite"]')?.textContent).toContain('2');
+
+    act(() => {
+      applyIncomingBattleInvite(queryClient, makeInvite('inv-3', 'Виктор', '2026-12-29T10:00:20.000Z'));
+    });
+    expect(document.querySelector('p[aria-live="polite"]')?.textContent).toContain('3');
+
+    // Close the other Modal -> invite modal appears showing queue position and oldest invite
+    view.rerender(
+      <>
+        <IncomingBattleInviteModal />
+      </>,
+    );
+    const inviteDialog = await screen.findByRole('dialog', { name: 'Приглашение в бой' });
+    expect(inviteDialog.textContent).toContain('Приглашение 1 из 3');
+    expect(inviteDialog.textContent).toContain('Алиса');
+
+    // Open BottomSheet -> invite modal defers again without overlapping
+    view.rerender(
+      <>
+        <IncomingBattleInviteModal />
+        <BottomSheet isOpen onClose={onSheetClose} title="Шторка языка">
+          content
+        </BottomSheet>
+      </>,
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Приглашение в бой' })).toBeNull());
+    expect(screen.getByRole('dialog', { name: 'Шторка языка' })).toBeTruthy();
+
+    // Close BottomSheet -> invite modal returns
+    view.rerender(
+      <>
+        <IncomingBattleInviteModal />
+      </>,
+    );
+    await screen.findByRole('dialog', { name: 'Приглашение в бой' });
   });
 
   it('closes dialog automatically when invite leaves PENDING in realtime cache', async () => {
