@@ -13,7 +13,7 @@ export {
   useSetPresenceModeMutation,
 } from './api';
 export { FRIENDS_QUERY_KEY, FriendsRealtimeBridge, getFriendsErrorMessage } from './model';
-export { AddFriendModal, PresenceVisibilityPanel } from './ui';
+export { AddFriendModal, FriendRequestsPanel, PresenceVisibilityPanel } from './ui';
 export type { AddFriendModalProps, PresenceVisibilityPanelProps } from './ui';
 export type {
   AcceptFriendRequestResponse,

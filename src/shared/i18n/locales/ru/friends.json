@@ -31,5 +31,13 @@
   "friends.add.nameInvalid": "Введите имя игрока от 1 до 30 символов.",
   "friends.add.sent": "Заявка отправлена пользователю {name}",
   "friends.add.alreadySent": "Заявка уже отправлена",
-  "friends.add.mutualFriends": "Вы теперь друзья с {name}"
+  "friends.add.mutualFriends": "Вы теперь друзья с {name}",
+  "friends.requests.loading": "Загружаем заявки…",
+  "friends.requests.incomingTitle": "Входящие заявки",
+  "friends.requests.outgoingTitle": "Исходящие заявки",
+  "friends.requests.accept": "Принять",
+  "friends.requests.decline": "Отклонить",
+  "friends.requests.waiting": "Ожидает ответа",
+  "friends.requests.accepted": "Вы приняли заявку от {name}",
+  "friends.requests.declined": "Заявка от {name} отклонена"
 }

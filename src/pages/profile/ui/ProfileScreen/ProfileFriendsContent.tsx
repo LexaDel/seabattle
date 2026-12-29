@@ -1,6 +1,6 @@
 import type { FC } from 'react';
 
-import { AddFriendModal, PresenceVisibilityPanel } from '@/features/friends';
+import { AddFriendModal, FriendRequestsPanel, PresenceVisibilityPanel } from '@/features/friends';
 import { useTranslation } from '@/shared/i18n';
 import { Button } from '@/shared/ui';
 import { useState } from 'react';
@@ -29,6 +29,8 @@ export const ProfileFriendsContent: FC<ProfileFriendsContentProps> = ({ userId }
           {t('friends.add.title')}
         </Button>
       </div>
+
+      <FriendRequestsPanel />
 
       {isAddModalOpen && (
         <AddFriendModal

@@ -31,5 +31,13 @@
   "friends.add.nameInvalid": "Enter a player name from 1 to 30 characters.",
   "friends.add.sent": "Friend request sent to {name}",
   "friends.add.alreadySent": "Friend request already sent",
-  "friends.add.mutualFriends": "You are now friends with {name}"
+  "friends.add.mutualFriends": "You are now friends with {name}",
+  "friends.requests.loading": "Loading friend requests…",
+  "friends.requests.incomingTitle": "Incoming requests",
+  "friends.requests.outgoingTitle": "Outgoing requests",
+  "friends.requests.accept": "Accept",
+  "friends.requests.decline": "Decline",
+  "friends.requests.waiting": "Awaiting response",
+  "friends.requests.accepted": "You accepted the friend request from {name}",
+  "friends.requests.declined": "Friend request from {name} declined"
 }
