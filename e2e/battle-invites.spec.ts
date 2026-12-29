@@ -8,7 +8,6 @@ import { Server } from 'socket.io';
 
 import { openHome } from './helpers';
 
-const WS_PORT = 3006;
 const STORAGE_KEY = 'seabattle.auth.tokens';
 const ROOM_CODE = 'ABC23456';
 const BOB_ROOM_CODE = 'BCD23456';
@@ -35,16 +34,16 @@ const BOB = {
 type User = typeof ALICE;
 type Ack<T> = (response: SocketAck<T>) => void;
 
-async function seedUser(page: Page, user: User, friend: User): Promise<void> {
+async function seedUser(page: Page, user: User, friend: User, wsUrl: string): Promise<void> {
   await page.addInitScript(
-    ({ key, tokens, wsUrl }) => {
+    ({ key, tokens, wsUrl: socketUrl }) => {
       window.localStorage.setItem(key, JSON.stringify(tokens));
-      window.seabattleWsUrl = wsUrl;
+      window.seabattleWsUrl = socketUrl;
     },
     {
       key: STORAGE_KEY,
       tokens: { accessToken: user.id, refreshToken: `refresh-${user.id}` },
-      wsUrl: `ws://localhost:${WS_PORT}`,
+      wsUrl,
     },
   );
 
@@ -99,6 +98,7 @@ async function seedUser(page: Page, user: User, friend: User): Promise<void> {
 const userRoom = (userId: string) => `user:${userId}`;
 
 interface InviteServerHandle {
+  wsUrl: string;
   close: () => Promise<void>;
   pushInvite: (initiatorName: string, createdOffsetMs?: number, ttlMs?: number) => BattleInviteView;
   pushStatus: (inviteId: string, status: 'CANCELLED' | 'EXPIRED') => void;
@@ -236,10 +236,13 @@ async function startInviteServer(): Promise<InviteServerHandle> {
 
   await new Promise<void>((resolve, reject) => {
     httpServer.once('error', reject);
-    httpServer.listen(WS_PORT, '127.0.0.1', () => resolve());
+    httpServer.listen(0, '127.0.0.1', () => resolve());
   });
 
+  const address = httpServer.address() as { port: number };
+
   return {
+    wsUrl: `ws://127.0.0.1:${address.port}`,
     close: () =>
       new Promise<void>((resolve) => {
         io.close(() => resolve());
@@ -328,7 +331,7 @@ test('shows global invite modal on home page, ignores Escape and declines with s
   try {
     const host = await hostContext.newPage();
     const guest = await guestContext.newPage();
-    await Promise.all([seedUser(host, ALICE, BOB), seedUser(guest, BOB, ALICE)]);
+    await Promise.all([seedUser(host, ALICE, BOB, server.wsUrl), seedUser(guest, BOB, ALICE, server.wsUrl)]);
     await openHome(guest);
 
     await openFriendsAndInvite(host);
@@ -373,7 +376,7 @@ test('accepting global modal navigates both players to the same online lobby roo
   try {
     const host = await hostContext.newPage();
     const guest = await guestContext.newPage();
-    await Promise.all([seedUser(host, ALICE, BOB), seedUser(guest, BOB, ALICE)]);
+    await Promise.all([seedUser(host, ALICE, BOB, server.wsUrl), seedUser(guest, BOB, ALICE, server.wsUrl)]);
     await openHome(guest);
 
     await openFriendsAndInvite(host);
@@ -404,7 +407,7 @@ test('shows accept pending until ack and then opens the invite room lobby even i
 
   try {
     const guest = await guestContext.newPage();
-    await seedUser(guest, BOB, ALICE);
+    await seedUser(guest, BOB, ALICE, server.wsUrl);
     await guest.goto('/online');
     await expect(guest).toHaveURL(/\/online$/);
     const createRoomButton = guest.getByRole('button', { name: 'Создать комнату' });
@@ -443,7 +446,7 @@ test('keeps invitee in current online lobby and room on accept CONFLICT error an
 
   try {
     const guest = await guestContext.newPage();
-    await seedUser(guest, BOB, ALICE);
+    await seedUser(guest, BOB, ALICE, server.wsUrl);
     await guest.goto('/online');
 
     const createRoomButton = guest.getByRole('button', { name: 'Создать комнату' });
@@ -485,7 +488,7 @@ test('queues multiple incoming invites in one window and handles decline and can
 
   try {
     const guest = await guestContext.newPage();
-    await seedUser(guest, BOB, ALICE);
+    await seedUser(guest, BOB, ALICE, server.wsUrl);
     await openHome(guest);
 
     server.pushInvite('Первый Игрок', 0);
@@ -540,7 +543,7 @@ test('closes expired invite by local TTL timer before server push and shows unob
 
   try {
     const guest = await guestContext.newPage();
-    await seedUser(guest, BOB, ALICE);
+    await seedUser(guest, BOB, ALICE, server.wsUrl);
     await openHome(guest);
 
     // No invite:updated EXPIRED is emitted by the test server — only local expiry clock removes it from UI.
@@ -569,7 +572,7 @@ test('defers invite modal behind user AddFriend modal and opens it after user cl
 
   try {
     const guest = await guestContext.newPage();
-    await seedUser(guest, BOB, ALICE);
+    await seedUser(guest, BOB, ALICE, server.wsUrl);
     await openHome(guest);
 
     await guest.getByRole('button', { name: BOB.displayName, exact: true }).click();
@@ -608,7 +611,7 @@ test('supports keyboard-only flow: focus trap, aria names, Escape never accepts,
 
   try {
     const guest = await guestContext.newPage();
-    await seedUser(guest, BOB, ALICE);
+    await seedUser(guest, BOB, ALICE, server.wsUrl);
     await openHome(guest);
 
     const trigger = guest.getByRole('button', { name: BOB.displayName, exact: true }).first();

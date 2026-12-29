@@ -8,7 +8,6 @@ import type { AcceptanceUser, FriendsAcceptanceServerHandle, RawClientHandle } f
 import { ACCEPTANCE_USERS, seedAcceptanceContext, startFriendsAcceptanceServer } from './friendsAcceptanceServer';
 import { openHome } from './helpers';
 
-const WS_PORT = 3013;
 const BASE_URL = 'http://127.0.0.1:4173';
 const A = ACCEPTANCE_USERS.A;
 const B = ACCEPTANCE_USERS.B;
@@ -121,7 +120,7 @@ async function isContainerInert(page: Page): Promise<boolean> {
 }
 
 test.beforeAll(async () => {
-  server = await startFriendsAcceptanceServer({ port: WS_PORT, inviteTtlMs: 120_000 });
+  server = await startFriendsAcceptanceServer({ inviteTtlMs: 120_000 });
 });
 
 test.beforeEach(() => {

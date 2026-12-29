@@ -12,7 +12,10 @@ async function setupOnlineClients(browser: Browser) {
   const host = await hostContext.newPage();
   const guest = await guestContext.newPage();
 
-  await Promise.all([seedOnlineUser(host, ONLINE_HOST), seedOnlineUser(guest, ONLINE_GUEST)]);
+  await Promise.all([
+    seedOnlineUser(host, ONLINE_HOST, server.wsUrl),
+    seedOnlineUser(guest, ONLINE_GUEST, server.wsUrl),
+  ]);
   await Promise.all([openHome(host), openHome(guest)]);
 
   return { server, hostContext, guestContext, host, guest };
@@ -94,7 +97,10 @@ test('auto-starts the battle when the placement deadline expires', async ({ brow
     const host = await hostContext.newPage();
     const guest = await guestContext.newPage();
 
-    await Promise.all([seedOnlineUser(host, ONLINE_HOST), seedOnlineUser(guest, ONLINE_GUEST)]);
+    await Promise.all([
+      seedOnlineUser(host, ONLINE_HOST, server.wsUrl),
+      seedOnlineUser(guest, ONLINE_GUEST, server.wsUrl),
+    ]);
     await Promise.all([openHome(host), openHome(guest)]);
 
     await joinLobby(host, guest);

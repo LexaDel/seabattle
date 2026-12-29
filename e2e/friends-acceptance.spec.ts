@@ -14,7 +14,6 @@ import {
 } from './friendsAcceptanceServer';
 import { openHome } from './helpers';
 
-const WS_PORT = 3012;
 const BASE_URL = 'http://127.0.0.1:4173';
 const A = ACCEPTANCE_USERS.A;
 const B = ACCEPTANCE_USERS.B;
@@ -100,7 +99,7 @@ async function inviteFriendViaRow(page: Page, friendName: string): Promise<void>
 }
 
 test.beforeAll(async () => {
-  server = await startFriendsAcceptanceServer({ port: WS_PORT, presenceGraceMs: 1500 });
+  server = await startFriendsAcceptanceServer({ presenceGraceMs: 1500 });
 });
 
 test.beforeEach(() => {
@@ -308,7 +307,7 @@ test('item 155: initiator cancel and invitee decline update row statuses and clo
 });
 
 test('item 155: invite expires via real server TTL timer and notifies both users', async ({ browser }) => {
-  server.setInviteTtlMs(3500);
+  server.setInviteTtlMs(2500);
   server.makeFriends(A.id, B.id);
   const pageA = await openUserFriendsPage(browser, A);
   const ctxB = await browser.newContext({ baseURL: BASE_URL });

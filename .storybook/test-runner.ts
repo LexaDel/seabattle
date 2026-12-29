@@ -1,6 +1,6 @@
 ﻿import type { TestRunnerConfig } from '@storybook/test-runner';
 
-import { getStoryContext, waitForPageReady } from '@storybook/test-runner';
+import { getStoryContext } from '@storybook/test-runner';
 import { checkA11y, injectAxe } from 'axe-playwright';
 
 interface ViewportSize {
@@ -81,14 +81,19 @@ const config: TestRunnerConfig = {
     await injectAxe(page);
   },
   async postVisit(page) {
-    await waitForPageReady(page);
-    // Wait for story content to be rendered (SB 11 root).
+    // Story render and play have already completed before postVisit; only settle layout frames and fonts.
     await page
       .locator('#storybook-root')
       .first()
       .waitFor({ state: 'attached', timeout: 10000 })
       .catch(() => {});
-    await page.waitForTimeout(100);
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve) => {
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+        }),
+    );
+    await page.evaluate(() => document.fonts.ready);
 
     // Modals portal to document.body, leaving #storybook-root empty — check open dialogs explicitly.
     if ((await page.locator(DIALOG_SELECTOR).count()) > 0) {

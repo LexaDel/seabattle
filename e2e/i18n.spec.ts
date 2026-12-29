@@ -54,7 +54,17 @@ async function mockAuthApi(page: Page): Promise<void> {
       return;
     }
 
-    await route.continue();
+    if (pathname === '/api/v1/auth/me/stats') {
+      await respondOk(route, { wins: 0, losses: 0 });
+      return;
+    }
+
+    if (pathname === '/api/v1/health') {
+      await respondJson(route, 200, { status: 'ok' });
+      return;
+    }
+
+    await respondJson(route, 404, { success: false, status: 404, code: 'NOT_FOUND', message: 'Not found' });
   });
 }
 
