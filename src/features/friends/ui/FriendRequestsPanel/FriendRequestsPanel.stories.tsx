@@ -222,6 +222,48 @@ export const Default: Story = {
   },
 };
 
+export const KeyboardAcceptAndDecline: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    const incomingSection = await canvas.findByRole('region', { name: 'Входящие заявки' }, { timeout: 3000 });
+    await canvas.findByRole('region', { name: 'Исходящие заявки' }, { timeout: 3000 });
+    const liveRegion = canvasElement.querySelector('.friend-requests__sr-only');
+    expect(liveRegion).not.toBeNull();
+
+    const bobRow = canvas.getByText('Морской_Волк').closest('li') as HTMLElement;
+    const acceptButton = within(bobRow).getByRole('button', { name: 'Принять' });
+    acceptButton.focus();
+    await expect(acceptButton).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+
+    await waitFor(
+      () => {
+        expect(within(incomingSection).queryByText('Морской_Волк')).toBeNull();
+        expect(liveRegion?.textContent).toBe('Вы приняли заявку от Морской_Волк');
+      },
+      { timeout: 3000 },
+    );
+
+    const carolRow = canvas.getByText('Капитан_Немо').closest('li') as HTMLElement;
+    const declineButton = within(carolRow).getByRole('button', { name: 'Отклонить' });
+    declineButton.focus();
+    await expect(declineButton).toHaveFocus();
+
+    await userEvent.keyboard(' ');
+
+    await waitFor(
+      () => {
+        expect(canvas.queryByRole('region', { name: 'Входящие заявки' })).toBeNull();
+        expect(liveRegion?.textContent).toBe('Заявка от Капитан_Немо отклонена');
+      },
+      { timeout: 3000 },
+    );
+    await expect(canvas.getByRole('region', { name: 'Исходящие заявки' })).toBeVisible();
+  },
+};
+
 export const OverviewErrorWithRetry: Story = {
   parameters: {
     friendRequestsScenario: 'overview-error' satisfies Scenario,

@@ -250,8 +250,28 @@ export const KeyboardNavigation: Story = {
       expect(dialog.contains(document.activeElement)).toBe(true);
     }
 
+    for (let index = 0; index < 3; index += 1) {
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+      expect(dialog.contains(document.activeElement)).toBe(true);
+    }
+
     await userEvent.keyboard('{Escape}');
     await expect(args.onClose).toHaveBeenCalled();
+  },
+};
+
+export const KeyboardSubmit: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = getBodyCanvas(canvasElement);
+    const input = canvas.getByRole('textbox', { name: 'Имя игрока (displayName)' });
+
+    await waitFor(() => expect(input).toHaveFocus());
+
+    await userEvent.keyboard('  Kate  ');
+    await userEvent.keyboard('{Enter}');
+
+    await expect(await canvas.findByRole('status')).toHaveTextContent('Заявка отправлена пользователю Kate');
+    await expect(input).toHaveValue('');
   },
 };
 

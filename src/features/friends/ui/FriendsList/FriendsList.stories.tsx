@@ -199,6 +199,43 @@ export const LongNamesDesktop: Story = {
   },
 };
 
+export const KeyboardRemoveFlow: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+
+    const listRegion = await canvas.findByRole('region', { name: 'Список друзей' }, { timeout: 3000 });
+    const offlineRow = canvas.getByText('Боцман').closest('li') as HTMLElement;
+    const trigger = within(offlineRow).getByRole('button', { name: 'Удалить' });
+    trigger.focus();
+    await expect(trigger).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+
+    const dialog = await body.findByRole('dialog', { name: 'Удалить друга?' });
+    const cancel = within(dialog).getByRole('button', { name: 'Отмена' });
+    await waitFor(() => expect(cancel).toHaveFocus());
+
+    await userEvent.tab();
+    const confirm = within(dialog).getByRole('button', { name: 'Удалить' });
+    await expect(confirm).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+
+    await waitFor(
+      () => {
+        expect(body.queryByRole('dialog', { name: 'Удалить друга?' })).toBeNull();
+        expect(within(listRegion).queryByText('Боцман')).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+
+    await expect(listRegion).toHaveFocus();
+    const liveRegion = canvasElement.querySelector('p.friends-list__sr-only');
+    await waitFor(() => expect(liveRegion?.textContent).toBe('Друг удалён: Боцман'), { timeout: 3000 });
+  },
+};
+
 export const InviteInProgress: Story = {
   args: {
     activeInviteUserId: 'friend-1',

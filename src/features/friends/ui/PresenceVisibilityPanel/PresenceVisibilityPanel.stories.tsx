@@ -148,7 +148,8 @@ export const Saving: Story = {
     const canvas = within(canvasElement);
     const switchEl = canvas.getByRole('switch', { name: 'Отображаться офлайн' });
 
-    await userEvent.click(switchEl);
+    switchEl.focus();
+    await userEvent.keyboard(' ');
 
     await expect(await canvas.findByRole('status')).toHaveTextContent('Сохраняем настройку…');
     await expect(switchEl).toHaveAttribute('aria-busy', 'true');
@@ -198,6 +199,39 @@ export const ErrorWithRetry: Story = {
       },
       { timeout: 3000 },
     );
+  },
+};
+
+export const KeyboardToggle: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const switchEl = canvas.getByRole('switch', { name: 'Отображаться офлайн' });
+
+    await userEvent.tab();
+    await expect(switchEl).toHaveFocus();
+    await expect(switchEl).toHaveAttribute('aria-checked', 'false');
+
+    await userEvent.keyboard(' ');
+
+    await waitFor(
+      () => {
+        expect(switchEl).toHaveAttribute('aria-checked', 'true');
+        expect(window.localStorage.getItem(STORAGE_KEY)).toBe('INVISIBLE');
+      },
+      { timeout: 3000 },
+    );
+    await expect(switchEl).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+
+    await waitFor(
+      () => {
+        expect(switchEl).toHaveAttribute('aria-checked', 'false');
+        expect(window.localStorage.getItem(STORAGE_KEY)).toBe('AUTO');
+      },
+      { timeout: 3000 },
+    );
+    await expect(switchEl).toHaveFocus();
   },
 };
 

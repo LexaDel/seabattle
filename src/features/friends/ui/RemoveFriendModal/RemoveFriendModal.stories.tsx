@@ -127,6 +127,48 @@ export const ErrorWithoutFalseClose: Story = {
   },
 };
 
+export const KeyboardSafeCancel: Story = {
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+
+    await body.findByRole('dialog', { name: 'Удалить друга?' });
+    const cancel = body.getByRole('button', { name: 'Отмена' });
+    await waitFor(() => expect(cancel).toHaveFocus());
+
+    await userEvent.keyboard('{Enter}');
+
+    await expect(args.onClose).toHaveBeenCalledTimes(1);
+    await expect(args.onRemoved).not.toHaveBeenCalled();
+  },
+};
+
+export const KeyboardConfirm: Story = {
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+
+    const dialog = await body.findByRole('dialog', { name: 'Удалить друга?' });
+    const cancel = body.getByRole('button', { name: 'Отмена' });
+    await waitFor(() => expect(cancel).toHaveFocus());
+
+    for (let index = 0; index < 5; index += 1) {
+      await userEvent.tab();
+      expect(dialog.contains(document.activeElement)).toBe(true);
+    }
+
+    cancel.focus();
+    await userEvent.tab();
+    const confirm = body.getByRole('button', { name: 'Удалить' });
+    await expect(confirm).toHaveFocus();
+
+    await userEvent.keyboard('{Enter}');
+
+    await waitFor(() => {
+      expect(args.onRemoved).toHaveBeenCalledTimes(1);
+      expect(args.onClose).toHaveBeenCalledTimes(1);
+    });
+  },
+};
+
 export const LongName: Story = {
   args: {
     friend: { userId: 'friend-long', displayName: 'VeryLongPlayerDisplayName12345', online: true },
