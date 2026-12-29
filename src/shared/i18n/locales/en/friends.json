@@ -71,6 +71,7 @@
   "friends.invite.incoming.expiresIn": "Invitation expires in {time}",
   "friends.invite.incoming.accept": "Accept",
   "friends.invite.incoming.accepting": "Accepting…",
+  "friends.invite.incoming.acceptingStatus": "Accepting the invitation and connecting you to the room…",
   "friends.invite.incoming.decline": "Decline",
   "friends.invite.incoming.declining": "Declining…",
   "friends.invite.incoming.queuePosition": "Invitation {current} of {total}",

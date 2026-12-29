@@ -71,6 +71,7 @@
   "friends.invite.incoming.expiresIn": "Приглашение действует ещё {time}",
   "friends.invite.incoming.accept": "Принять",
   "friends.invite.incoming.accepting": "Принимаем…",
+  "friends.invite.incoming.acceptingStatus": "Принимаем приглашение и подключаем вас к комнате…",
   "friends.invite.incoming.decline": "Отклонить",
   "friends.invite.incoming.declining": "Отклоняем…",
   "friends.invite.incoming.queuePosition": "Приглашение {current} из {total}",

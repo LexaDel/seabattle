@@ -72,6 +72,11 @@ export const IncomingBattleInviteModalView: FC<IncomingBattleInviteModalViewProp
         <Typography variant="caption" color="muted">
           {t('friends.invite.incoming.expiresIn', { time: formatCountdown(remainingSeconds) })}
         </Typography>
+        {isAccepting && (
+          <Typography variant="small" color="secondary" role="status">
+            {t('friends.invite.incoming.acceptingStatus')}
+          </Typography>
+        )}
         {errorMessageKey !== null && <Alert variant="error">{t(errorMessageKey)}</Alert>}
       </ModalContent>
 

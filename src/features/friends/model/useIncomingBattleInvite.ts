@@ -1,13 +1,16 @@
 import type { MessageKey } from '@/shared/i18n';
-import type { RoomView } from '@seabattle/game-protocol';
+import type { BattleInviteView, RoomView } from '@seabattle/game-protocol';
 
-import { storeLobbyRoomView } from '@/features/online-lobby';
+import { getCurrentLobbyRoom, storeLobbyRoomView } from '@/features/online-lobby';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
+import type { BattleInvitesCache } from './types';
+
 import { useAcceptBattleInviteMutation, useDeclineBattleInviteMutation } from '../api';
 import { getBattleInviteErrorMessage } from './battleInviteErrors';
-import { removeIncomingBattleInvite } from './battleInvitesCache';
+import { BATTLE_INVITES_QUERY_KEY, removeIncomingBattleInvite } from './battleInvitesCache';
+import { findRecoverableJoinedRoom } from './findRecoverableJoinedRoom';
 import { isTerminalBattleInviteActionError } from './isTerminalBattleInviteActionError';
 import { useBattleInvitesCache } from './useBattleInvitesCache';
 
@@ -29,8 +32,14 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [errorState, setErrorState] = useState<{ inviteId: string; messageKey: MessageKey } | null>(null);
   const [noticeState, setNoticeState] = useState<{ id: number; messageKey: MessageKey } | null>(null);
+  const [acceptingInvite, setAcceptingInvite] = useState<BattleInviteView | null>(null);
   const noticeIdRef = useRef(0);
   const inFlightRef = useRef(false);
+  const enabledRef = useRef(enabled);
+
+  useEffect(() => {
+    enabledRef.current = enabled;
+  }, [enabled]);
 
   const pendingIncoming = enabled
     ? Object.values(cache.incoming)
@@ -70,12 +79,18 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     return () => clearTimeout(timerId);
   }, [noticeState]);
 
-  const queue = enabled
+  const pendingQueue = enabled
     ? pendingIncoming.filter((item) => {
         const expiresMs = Date.parse(item.expiresAt);
         return Number.isFinite(expiresMs) && expiresMs > nowMs;
       })
     : [];
+  // Pin modal to the accepting invite: server emits room:state and invite:updated (ACCEPTED) before ack,
+  // so without pinning the dialog would switch to the next queued invite while still in pending.
+  const queue =
+    enabled && acceptingInvite !== null
+      ? [acceptingInvite, ...pendingQueue.filter((item) => item.id !== acceptingInvite.id)]
+      : pendingQueue;
   const invite = queue[0] ?? null;
   const queueSize = queue.length;
 
@@ -93,23 +108,49 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
       return;
     }
 
-    const targetId = invite.id;
+    const targetInvite = invite;
+    const targetId = targetInvite.id;
     inFlightRef.current = true;
     setErrorState(null);
+    setAcceptingInvite(targetInvite);
 
     try {
       const room = await acceptInviteById(targetId);
-      storeLobbyRoomView(room);
-      onAccepted?.(room);
+      removeIncomingBattleInvite(queryClient, targetId);
+      if (enabledRef.current) {
+        storeLobbyRoomView(room);
+        onAccepted?.(room);
+      }
     } catch (error) {
-      if (isTerminalBattleInviteActionError(error)) {
+      // Server joins socket to room (room:state) before sending ack: if ack is lost on the network
+      // after the room was already joined, treat it idempotently as success and open that room's lobby.
+      const recoverableRoom = findRecoverableJoinedRoom(error, targetInvite.roomCode, getCurrentLobbyRoom());
+
+      if (recoverableRoom !== null) {
+        removeIncomingBattleInvite(queryClient, targetId);
+        if (enabledRef.current) {
+          storeLobbyRoomView(recoverableRoom);
+          onAccepted?.(recoverableRoom);
+        }
+      } else if (isTerminalBattleInviteActionError(error)) {
         removeIncomingBattleInvite(queryClient, targetId);
         showNotice(getBattleInviteErrorMessage(error, 'accept'));
       } else {
-        setErrorState({ inviteId: targetId, messageKey: getBattleInviteErrorMessage(error, 'accept') });
+        const messageKey = getBattleInviteErrorMessage(error, 'accept');
+        const stillPending =
+          queryClient.getQueryData<BattleInvitesCache>(BATTLE_INVITES_QUERY_KEY)?.incoming[targetId]?.status ===
+          'PENDING';
+
+        if (stillPending) {
+          setErrorState({ inviteId: targetId, messageKey });
+        } else {
+          removeIncomingBattleInvite(queryClient, targetId);
+          showNotice(messageKey);
+        }
       }
     } finally {
       inFlightRef.current = false;
+      setAcceptingInvite(null);
     }
   }
 

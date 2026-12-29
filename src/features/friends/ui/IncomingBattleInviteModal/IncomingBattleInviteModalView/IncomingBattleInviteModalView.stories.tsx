@@ -99,7 +99,9 @@ export const AcceptingPending: Story = {
     await body.findByRole('dialog', { name: 'Приглашение в бой' });
 
     await expect(body.getByRole('button', { name: 'Принимаем…' })).toBeDisabled();
+    await expect(body.getByRole('button', { name: 'Принимаем…' })).toHaveAttribute('aria-busy', 'true');
     await expect(body.getByRole('button', { name: 'Отклонить' })).toBeDisabled();
+    await expect(body.getByRole('status')).toHaveTextContent('Принимаем приглашение и подключаем вас к комнате…');
   },
 };
 

@@ -96,7 +96,9 @@ describe('IncomingBattleInviteModalView', () => {
   it('shows pending states and disables both buttons while busy', () => {
     const accepting = renderView({ isAccepting: true });
     expect(screen.getByRole('button', { name: 'Принимаем…' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('button', { name: 'Принимаем…' }).getAttribute('aria-busy')).toBe('true');
     expect(screen.getByRole('button', { name: 'Отклонить' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('status').textContent).toBe('Принимаем приглашение и подключаем вас к комнате…');
     accepting.unmount();
 
     renderView({ isDeclining: true });

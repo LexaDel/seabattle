@@ -5,6 +5,7 @@ export {
   removeIncomingBattleInvite,
 } from './battleInvitesCache';
 export { getBattleInviteErrorMessage } from './battleInviteErrors';
+export { findRecoverableJoinedRoom } from './findRecoverableJoinedRoom';
 export { isTerminalBattleInviteActionError } from './isTerminalBattleInviteActionError';
 export type { BattleInviteErrorContext } from './battleInviteErrors';
 export { getFriendsErrorMessage } from './errors';

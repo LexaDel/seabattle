@@ -2,7 +2,7 @@ import type { BattleInviteView, RoomView } from '@seabattle/game-protocol';
 import type { ReactNode } from 'react';
 import type { Socket } from 'socket.io-client';
 
-import { getCurrentLobbyRoom, getCurrentLobbyRestoreCode } from '@/features/online-lobby';
+import { getCurrentLobbyRoom, getCurrentLobbyRestoreCode, storeLobbyRoomView } from '@/features/online-lobby';
 import { socketSessionManager, SocketRequestError } from '@/shared/api';
 import { ERROR_CODES, INVITE_EVENTS } from '@seabattle/game-protocol';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -10,7 +10,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useOnlineLobbyStore } from '../../online-lobby/model/onlineLobbyStore';
-import { applyIncomingBattleInvite, BATTLE_INVITES_QUERY_KEY } from './battleInvitesCache';
+import { applyIncomingBattleInvite, BATTLE_INVITES_QUERY_KEY, removeIncomingBattleInvite } from './battleInvitesCache';
 import { useIncomingBattleInvite } from './useIncomingBattleInvite';
 
 const apiMocks = vi.hoisted(() => ({
@@ -355,6 +355,164 @@ describe('useIncomingBattleInvite', () => {
     });
     expect(result.current.errorMessageKey).toBeNull();
     expect(result.current.invite?.id).toBe('inv-2');
+  });
+
+  it('keeps modal pinned to accepting invite even when ACCEPTED push removes it before ack', async () => {
+    seed(makeInvite('inv-1', '2026-12-29T10:00:00.000Z'), makeInvite('inv-2', '2026-12-29T10:00:10.000Z'));
+    const deferred = createDeferred<RoomView>();
+    apiMocks.emitWithAck.mockReturnValueOnce(deferred.promise);
+    const onAccepted = vi.fn();
+
+    const { result } = renderHook(() => useIncomingBattleInvite({ onAccepted }), { wrapper });
+
+    let pendingAccept!: Promise<void>;
+    act(() => {
+      pendingAccept = result.current.accept();
+    });
+    await waitFor(() => expect(result.current.isAccepting).toBe(true));
+    expect(result.current.invite?.id).toBe('inv-1');
+
+    // Server emits invite:updated ACCEPTED before ack -> cache entry removed while ack is still in flight
+    act(() => {
+      applyIncomingBattleInvite(queryClient, {
+        ...makeInvite('inv-1', '2026-12-29T10:00:00.000Z'),
+        status: 'ACCEPTED',
+        version: 1,
+      });
+    });
+
+    expect(result.current.invite?.id).toBe('inv-1');
+    expect(result.current.queueSize).toBe(2);
+    expect(onAccepted).not.toHaveBeenCalled();
+    expect(getCurrentLobbyRoom()).toBeNull();
+
+    await act(async () => {
+      deferred.resolve(makeRoom());
+      await pendingAccept;
+    });
+
+    expect(onAccepted).toHaveBeenCalledTimes(1);
+    expect(result.current.invite?.id).toBe('inv-2');
+    expect(result.current.queueSize).toBe(1);
+    expect(result.current.errorMessageKey).toBeNull();
+  });
+
+  it('treats lost ack (NETWORK_ERROR) as success when room:state already joined invite room', async () => {
+    const target = makeInvite('inv-1', '2026-12-29T10:00:00.000Z');
+    seed(target);
+    const onAccepted = vi.fn();
+
+    apiMocks.emitWithAck.mockImplementationOnce(async () => {
+      // room:state broadcast arrives via OnlineLobbyRealtimeBridge before the ack packet is lost
+      storeLobbyRoomView(makeRoom());
+      throw new SocketRequestError('timeout', ERROR_CODES.NETWORK_ERROR);
+    });
+
+    const { result } = renderHook(() => useIncomingBattleInvite({ onAccepted }), { wrapper });
+
+    await act(async () => {
+      await result.current.accept();
+    });
+
+    expect(onAccepted).toHaveBeenCalledTimes(1);
+    expect(onAccepted.mock.calls[0]?.[0].roomCode).toBe('ABCDEFGH');
+    expect(result.current.invite).toBeNull();
+    expect(result.current.errorMessageKey).toBeNull();
+    expect(result.current.noticeMessageKey).toBeNull();
+  });
+
+  it('stays on current screen with inline error on NETWORK_ERROR when room was not joined', async () => {
+    seed(makeInvite('inv-1', '2026-12-29T10:00:00.000Z'));
+    const onAccepted = vi.fn();
+    apiMocks.emitWithAck.mockRejectedValueOnce(new SocketRequestError('timeout', ERROR_CODES.NETWORK_ERROR));
+
+    const { result } = renderHook(() => useIncomingBattleInvite({ onAccepted }), { wrapper });
+
+    await act(async () => {
+      await result.current.accept();
+    });
+
+    expect(onAccepted).not.toHaveBeenCalled();
+    expect(getCurrentLobbyRoom()).toBeNull();
+    expect(result.current.invite?.id).toBe('inv-1');
+    expect(result.current.errorMessageKey).toBe('friends.error.network');
+  });
+
+  it('closes failed invite without forcing navigation when terminal push removes it during non-terminal ack error', async () => {
+    seed(makeInvite('inv-1', '2026-12-29T10:00:00.000Z'), makeInvite('inv-2', '2026-12-29T10:00:10.000Z'));
+    const onAccepted = vi.fn();
+
+    apiMocks.emitWithAck.mockImplementationOnce(async () => {
+      removeIncomingBattleInvite(queryClient, 'inv-1');
+      throw new SocketRequestError('Player already has an active game', ERROR_CODES.CONFLICT);
+    });
+
+    const { result } = renderHook(() => useIncomingBattleInvite({ onAccepted }), { wrapper });
+
+    await act(async () => {
+      await result.current.accept();
+    });
+
+    expect(onAccepted).not.toHaveBeenCalled();
+    expect(result.current.invite?.id).toBe('inv-2');
+    expect(result.current.errorMessageKey).toBeNull();
+    expect(result.current.noticeMessageKey).toBe('friends.invite.error.acceptActiveGame');
+  });
+
+  it('does not store room or navigate after logout (enabled=false) during in-flight accept', async () => {
+    seed(makeInvite('inv-1', '2026-12-29T10:00:00.000Z'));
+    const deferred = createDeferred<RoomView>();
+    apiMocks.emitWithAck.mockReturnValueOnce(deferred.promise);
+    const onAccepted = vi.fn();
+
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => useIncomingBattleInvite({ enabled, onAccepted }),
+      { wrapper, initialProps: { enabled: true } },
+    );
+
+    let pendingAccept!: Promise<void>;
+    act(() => {
+      pendingAccept = result.current.accept();
+    });
+    await waitFor(() => expect(result.current.isAccepting).toBe(true));
+
+    rerender({ enabled: false });
+    await act(async () => {
+      deferred.resolve(makeRoom());
+      await pendingAccept;
+    });
+
+    expect(onAccepted).not.toHaveBeenCalled();
+    expect(getCurrentLobbyRoom()).toBeNull();
+  });
+
+  it('does not navigate after logout (enabled=false) even on recoverable joined-room error path', async () => {
+    seed(makeInvite('inv-1', '2026-12-29T10:00:00.000Z'));
+    const deferred = createDeferred<RoomView>();
+    apiMocks.emitWithAck.mockReturnValueOnce(deferred.promise);
+    const onAccepted = vi.fn();
+
+    const { result, rerender } = renderHook(
+      ({ enabled }: { enabled: boolean }) => useIncomingBattleInvite({ enabled, onAccepted }),
+      { wrapper, initialProps: { enabled: true } },
+    );
+
+    let pendingAccept!: Promise<void>;
+    act(() => {
+      pendingAccept = result.current.accept();
+    });
+    await waitFor(() => expect(result.current.isAccepting).toBe(true));
+
+    storeLobbyRoomView(makeRoom());
+    rerender({ enabled: false });
+    await act(async () => {
+      deferred.reject(new SocketRequestError('timeout', ERROR_CODES.NETWORK_ERROR));
+      await pendingAccept;
+    });
+
+    expect(onAccepted).not.toHaveBeenCalled();
+    expect(result.current.errorMessageKey).toBeNull();
+    expect(result.current.noticeMessageKey).toBeNull();
   });
 
   it('maps missing socket to network error', async () => {

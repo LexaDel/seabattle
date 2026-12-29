@@ -153,6 +153,48 @@ describe('IncomingBattleInviteModal container', () => {
     expect(onOpenOnlineLobby).toHaveBeenCalledTimes(1);
   });
 
+  it('shows pending status and stays on page until accept ack resolves, without closing on early ACCEPTED push', async () => {
+    const user = userEvent.setup();
+    const first = makeInvite('inv-1', 'Алиса');
+    act(() => {
+      applyIncomingBattleInvite(queryClient, first);
+    });
+
+    let resolveAck!: (room: RoomView) => void;
+    apiMocks.emitWithAck.mockImplementationOnce(
+      () =>
+        new Promise<RoomView>((resolve) => {
+          resolveAck = resolve;
+        }),
+    );
+
+    const onOpenOnlineLobby = vi.fn();
+    renderModal(onOpenOnlineLobby);
+
+    await screen.findByRole('dialog', { name: 'Приглашение в бой' });
+    await user.click(screen.getByRole('button', { name: 'Принять' }));
+
+    expect(await screen.findByRole('button', { name: 'Принимаем…' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Отклонить' })).toHaveProperty('disabled', true);
+    expect(screen.getByRole('status').textContent).toContain('подключаем вас к комнате');
+    expect(onOpenOnlineLobby).not.toHaveBeenCalled();
+
+    // Early invite:updated ACCEPTED push (server sends it before ack) must not unmount pending modal
+    act(() => {
+      applyIncomingBattleInvite(queryClient, { ...first, status: 'ACCEPTED', version: 1 });
+    });
+    expect(screen.getByRole('dialog', { name: 'Приглашение в бой' }).textContent).toContain('Алиса');
+
+    const room = makeRoom();
+    await act(async () => {
+      resolveAck(room);
+    });
+
+    await waitFor(() => expect(onOpenOnlineLobby).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Приглашение в бой' })).toBeNull());
+    expect(getCurrentLobbyRoom()?.roomCode).toBe('ABCDEFGH');
+  });
+
   it('declines current invite via button and shows next queued invite', async () => {
     const user = userEvent.setup();
     const first = makeInvite('inv-1', 'Алиса', '2026-12-29T10:00:00.000Z');

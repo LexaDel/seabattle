@@ -11,6 +11,7 @@ import { openHome } from './helpers';
 const WS_PORT = 3006;
 const STORAGE_KEY = 'seabattle.auth.tokens';
 const ROOM_CODE = 'ABC23456';
+const BOB_ROOM_CODE = 'BCD23456';
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization,content-type,accept',
@@ -101,6 +102,8 @@ interface InviteServerHandle {
   close: () => Promise<void>;
   pushInvite: (initiatorName: string, createdOffsetMs?: number) => BattleInviteView;
   pushStatus: (inviteId: string, status: 'CANCELLED' | 'EXPIRED') => void;
+  setAcceptAckDelay: (ms: number) => void;
+  failNextAcceptWithConflict: () => void;
 }
 
 async function startInviteServer(): Promise<InviteServerHandle> {
@@ -110,8 +113,12 @@ async function startInviteServer(): Promise<InviteServerHandle> {
   });
 
   const invites = new Map<string, BattleInviteView>();
+  const rooms = new Map<string, RoomView>([
+    [ROOM_CODE, createRoom([{ id: ALICE.id, displayName: ALICE.displayName, ready: false, connected: true }])],
+  ]);
   let sequence = 0;
-  let room: RoomView = createRoom([{ id: ALICE.id, displayName: ALICE.displayName, ready: false, connected: true }]);
+  let acceptAckDelayMs = 0;
+  let failNextAccept = false;
 
   io.use((socket, next) => {
     const token = socket.handshake.auth.token;
@@ -128,10 +135,16 @@ async function startInviteServer(): Promise<InviteServerHandle> {
     socket.join(userRoom(userId));
 
     socket.on(ROOM_EVENTS.CREATE, (_payload: unknown, ack: Ack<RoomView>) => {
-      room = createRoom([{ id: ALICE.id, displayName: ALICE.displayName, ready: false, connected: true }]);
-      void socket.join(room.roomCode);
-      ack({ success: true, data: room });
-      io.to(room.roomCode).emit(ROOM_EVENTS.STATE, room);
+      const creator = userId === BOB.id ? BOB : ALICE;
+      const code = userId === BOB.id ? BOB_ROOM_CODE : ROOM_CODE;
+      const created: RoomView = {
+        ...createRoom([{ id: creator.id, displayName: creator.displayName, ready: false, connected: true }]),
+        roomCode: code,
+      };
+      rooms.set(code, created);
+      void socket.join(code);
+      ack({ success: true, data: created });
+      io.to(code).emit(ROOM_EVENTS.STATE, created);
     });
 
     socket.on(
@@ -175,16 +188,28 @@ async function startInviteServer(): Promise<InviteServerHandle> {
     });
 
     socket.on(INVITE_EVENTS.ACCEPT, (payload: { inviteId: string }, ack: Ack<RoomView>) => {
+      if (failNextAccept) {
+        failNextAccept = false;
+        // Same as production server on active-game conflict: invite stays PENDING, room untouched.
+        ack({ success: false, code: 'CONFLICT', message: 'Player already has an active game' });
+        return;
+      }
+
       const current = invites.get(payload.inviteId);
       if (current === undefined || current.status !== 'PENDING') {
         ack({ success: false, code: 'INVITE_NOT_PENDING', message: 'Invite is not pending' });
         return;
       }
 
-      room = createRoom([
-        { id: ALICE.id, displayName: ALICE.displayName, ready: false, connected: true },
-        { id: BOB.id, displayName: BOB.displayName, ready: false, connected: true },
-      ]);
+      const targetRoom = rooms.get(current.roomCode) ?? createRoom([]);
+      const joinedRoom: RoomView = {
+        ...targetRoom,
+        players: [
+          { id: ALICE.id, displayName: ALICE.displayName, ready: false, connected: true },
+          { id: BOB.id, displayName: BOB.displayName, ready: false, connected: true },
+        ],
+      };
+      rooms.set(joinedRoom.roomCode, joinedRoom);
       const accepted: BattleInviteView = {
         ...current,
         status: 'ACCEPTED',
@@ -194,11 +219,17 @@ async function startInviteServer(): Promise<InviteServerHandle> {
       invites.set(accepted.id, accepted);
 
       void (async () => {
-        await socket.join(room.roomCode);
-        io.to(room.roomCode).emit(ROOM_EVENTS.STATE, room);
-        ack({ success: true, data: room });
+        await socket.join(joinedRoom.roomCode);
+        // Production order: room:state and invite:updated ACCEPTED are emitted BEFORE the ack packet.
+        io.to(joinedRoom.roomCode).emit(ROOM_EVENTS.STATE, joinedRoom);
         io.to(userRoom(accepted.initiator.userId)).emit(INVITE_EVENTS.UPDATED, { invite: accepted });
         io.to(userRoom(accepted.invitee.userId)).emit(INVITE_EVENTS.UPDATED, { invite: accepted });
+        if (acceptAckDelayMs > 0) {
+          await new Promise((resolve) => {
+            setTimeout(resolve, acceptAckDelayMs);
+          });
+        }
+        ack({ success: true, data: joinedRoom });
       })();
     });
   });
@@ -213,6 +244,12 @@ async function startInviteServer(): Promise<InviteServerHandle> {
       new Promise<void>((resolve) => {
         io.close(() => resolve());
       }),
+    setAcceptAckDelay: (ms: number) => {
+      acceptAckDelayMs = ms;
+    },
+    failNextAcceptWithConflict: () => {
+      failNextAccept = true;
+    },
     pushInvite: (initiatorName: string, createdOffsetMs = 0) => {
       sequence += 1;
       const nowMs = Date.now();
@@ -346,6 +383,87 @@ test('accepting global modal navigates both players to the same online lobby roo
     await expect(host.getByRole('button', { name: 'Я готов' })).toBeEnabled();
   } finally {
     await Promise.all([hostContext.close(), guestContext.close()]);
+    await server.close();
+  }
+});
+
+test('shows accept pending until ack and then opens the invite room lobby even if invitee was already on /online', async ({
+  browser,
+}) => {
+  const server = await startInviteServer();
+  const guestContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+
+  try {
+    const guest = await guestContext.newPage();
+    await seedUser(guest, BOB, ALICE);
+    await guest.goto('/online');
+    await expect(guest).toHaveURL(/\/online$/);
+    const createRoomButton = guest.getByRole('button', { name: 'Создать комнату' });
+    await expect(createRoomButton).toBeEnabled();
+
+    server.setAcceptAckDelay(900);
+    server.pushInvite(ALICE.displayName, 0);
+
+    const dialog = guest.getByRole('dialog', { name: 'Приглашение в бой' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Принять' }).click();
+
+    // Server already sent room:state and invite:updated ACCEPTED, but ack is still pending.
+    await expect(dialog.getByRole('button', { name: 'Принимаем…' })).toBeDisabled();
+    await expect(dialog.getByRole('button', { name: 'Отклонить' })).toBeDisabled();
+    await expect(dialog.getByRole('status').filter({ hasText: 'подключаем вас к комнате' })).toBeVisible();
+    await expect(dialog).toContainText(ALICE.displayName);
+    await expect(guest.getByRole('dialog')).toHaveCount(1);
+
+    // After ack modal closes and the lobby shows the invited room (both players, ready button enabled).
+    await expect(guest.getByRole('dialog', { name: 'Приглашение в бой' })).toHaveCount(0);
+    await expect(guest).toHaveURL(/\/online$/);
+    await expect(guest.getByText(ROOM_CODE)).toBeVisible();
+    await expect(guest.getByRole('button', { name: 'Я готов' })).toBeEnabled();
+  } finally {
+    await guestContext.close();
+    await server.close();
+  }
+});
+
+test('keeps invitee in current online lobby and room on accept CONFLICT error and allows decline without leaving', async ({
+  browser,
+}) => {
+  const server = await startInviteServer();
+  const guestContext = await browser.newContext({ baseURL: 'http://127.0.0.1:4173' });
+
+  try {
+    const guest = await guestContext.newPage();
+    await seedUser(guest, BOB, ALICE);
+    await guest.goto('/online');
+
+    const createRoomButton = guest.getByRole('button', { name: 'Создать комнату' });
+    await expect(createRoomButton).toBeEnabled();
+    await createRoomButton.click();
+    await expect(guest.getByText(BOB_ROOM_CODE)).toBeVisible();
+
+    server.failNextAcceptWithConflict();
+    server.pushInvite(ALICE.displayName, 0);
+
+    const dialog = guest.getByRole('dialog', { name: 'Приглашение в бой' });
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole('button', { name: 'Принять' }).click();
+
+    // Error shown inline, invite stays PENDING, user is NOT navigated away from their own lobby/room.
+    await expect(dialog.getByRole('alert')).toContainText(
+      'У вас уже есть активная партия или комната. Завершите её, чтобы принять приглашение.',
+    );
+    await expect(guest).toHaveURL(/\/online$/);
+    await expect(guest.getByText(BOB_ROOM_CODE)).toBeVisible();
+    await expect(dialog.getByRole('button', { name: 'Принять' })).toBeEnabled();
+
+    // Declining the failed invite closes modal but keeps the user in their own room.
+    await dialog.getByRole('button', { name: 'Отклонить' }).click();
+    await expect(guest.getByRole('dialog', { name: 'Приглашение в бой' })).toHaveCount(0);
+    await expect(guest).toHaveURL(/\/online$/);
+    await expect(guest.getByText(BOB_ROOM_CODE)).toBeVisible();
+  } finally {
+    await guestContext.close();
     await server.close();
   }
 });
