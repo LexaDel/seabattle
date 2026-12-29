@@ -36,17 +36,34 @@ export function registerInviteSocketHandlers(
   socket.on(INVITE_EVENTS.ACCEPT, (payload: unknown, ackValue?: unknown) => {
     void executeInviteAck(socket, ackValue, async () => {
       const { inviteId } = parseInviteIdPayload(payload);
-      return inviteService.acceptInvite(userId, inviteId, async (roomCode, mode) => {
-        const view =
-          mode === 'reconnect'
-            ? await roomService.reconnectRoom(roomCode, userId, socket.id)
-            : await roomService.joinRoom(roomCode, userId, socket.id);
+      return inviteService.acceptInvite(
+        userId,
+        inviteId,
+        async (roomCode, mode) => {
+          const view =
+            mode === 'reconnect'
+              ? await roomService.reconnectRoom(roomCode, userId, socket.id)
+              : await roomService.joinRoom(roomCode, userId, socket.id);
 
-        // Same Socket.IO room attach + room:state broadcast as room:join / room:reconnect.
-        await socket.join(view.roomCode);
-        io.to(view.roomCode).emit(ROOM_EVENTS.STATE, view);
-        return view;
-      });
+          // Same Socket.IO room attach + room:state broadcast as room:join / room:reconnect.
+          await socket.join(view.roomCode);
+          io.to(view.roomCode).emit(ROOM_EVENTS.STATE, view);
+          return view;
+        },
+        async (roomCode) => {
+          // Roll back a join whose invite transition lost a concurrent cancel/unfriend/close.
+          try {
+            const result = await roomService.leaveRoom(roomCode, userId, socket.id);
+            if (result.closed) {
+              io.to(roomCode).emit(ROOM_EVENTS.CLOSED, { roomCode, reason: 'Host left the room' });
+            } else {
+              io.to(roomCode).emit(ROOM_EVENTS.STATE, result.view);
+            }
+          } finally {
+            await socket.leave(roomCode);
+          }
+        },
+      );
     });
   });
 

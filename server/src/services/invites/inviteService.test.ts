@@ -51,7 +51,15 @@ function makeRoomView(roomCode: string): RoomView {
   };
 }
 
-function createHarness(options: { ttlMs?: number; nowMs?: () => number } = {}) {
+function createHarness(
+  options: {
+    ttlMs?: number;
+    nowMs?: () => number;
+    pairSendRateLimit?: { windowMs: number; max: number };
+    cleanupIntervalMs?: number;
+    terminalRetentionMs?: number;
+  } = {},
+) {
   const users: MemUser[] = [];
   const games: MemGame[] = [];
   const invites: MemInvite[] = [];
@@ -81,19 +89,21 @@ function createHarness(options: { ttlMs?: number; nowMs?: () => number } = {}) {
           return false;
         }
       } else if (key === 'status') {
-        if (row.status !== value) return false;
+        if (value && typeof value === 'object' && 'in' in (value as Record<string, unknown>)) {
+          if (!(value as { in: string[] }).in.includes(row.status)) return false;
+        } else if (row.status !== value) {
+          return false;
+        }
       } else if (key === 'version') {
         if (row.version !== value) return false;
       } else if (key === 'initiatorId' || key === 'inviteeId') {
         if (row[key] !== value) return false;
-      } else if (
-        key === 'expiresAt' &&
-        value &&
-        typeof value === 'object' &&
-        'gt' in (value as Record<string, unknown>)
-      ) {
-        const gt = (value as { gt: Date }).gt;
-        if (row.expiresAt.getTime() <= gt.getTime()) return false;
+      } else if (key === 'expiresAt' && value && typeof value === 'object') {
+        const cond = value as { gt?: Date; gte?: Date; lt?: Date; lte?: Date };
+        if (cond.gt && row.expiresAt.getTime() <= cond.gt.getTime()) return false;
+        if (cond.gte && row.expiresAt.getTime() < cond.gte.getTime()) return false;
+        if (cond.lt && row.expiresAt.getTime() >= cond.lt.getTime()) return false;
+        if (cond.lte && row.expiresAt.getTime() > cond.lte.getTime()) return false;
       } else if (key === 'game' && value && typeof value === 'object') {
         const game = games.find((g) => g.id === row.gameId);
         const roomCode = (value as { roomCode?: string }).roomCode;
@@ -193,6 +203,14 @@ function createHarness(options: { ttlMs?: number; nowMs?: () => number } = {}) {
         }
         return { count: matched.length };
       }),
+      deleteMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) => {
+        const matched = invites.filter((r) => matchWhere(r, where));
+        for (const row of matched) {
+          const idx = invites.findIndex((r) => r.id === row.id);
+          if (idx >= 0) invites.splice(idx, 1);
+        }
+        return { count: matched.length };
+      }),
     },
   };
 
@@ -210,6 +228,9 @@ function createHarness(options: { ttlMs?: number; nowMs?: () => number } = {}) {
     emitToUser,
     ...(options.ttlMs !== undefined ? { ttlMs: options.ttlMs } : {}),
     ...(options.nowMs ? { nowMs: options.nowMs } : {}),
+    ...(options.pairSendRateLimit ? { pairSendRateLimit: options.pairSendRateLimit } : {}),
+    ...(options.cleanupIntervalMs !== undefined ? { cleanupIntervalMs: options.cleanupIntervalMs } : {}),
+    ...(options.terminalRetentionMs !== undefined ? { terminalRetentionMs: options.terminalRetentionMs } : {}),
   });
 
   const addUser = (id: string, opts: { verified?: boolean; mode?: 'AUTO' | 'INVISIBLE' } = {}): MemUser => {
@@ -914,5 +935,239 @@ describe('InviteService unit (in-memory prisma store + fake timers)', () => {
       code: ERROR_CODES.RATE_LIMITED,
     });
     h.service.stop();
+  });
+
+  it('enforces pair send rate limit on new invites while keeping idempotent repeats and other pairs allowed', async () => {
+    const h = createHarness({ ttlMs: 120_000 });
+    h.addUser('u-a');
+    h.addUser('u-b');
+    h.addUser('u-c');
+    h.befriend('u-a', 'u-b');
+    h.befriend('u-a', 'u-c');
+    h.onlineIds.add('u-b');
+    h.onlineIds.add('u-c');
+    const game = h.addGame('g-50', 'u-a');
+
+    // Default pair limit is 5 newly created invites per minute per (initiator, invitee) pair.
+    for (let i = 0; i < 5; i += 1) {
+      const sent = await h.service.sendInvite('u-a', game.roomCode, 'u-b');
+      expect(sent.created).toBe(true);
+      if (i === 0) {
+        // Idempotent repeat of active PENDING does not consume pair budget and creates no row.
+        const repeat = await h.service.sendInvite('u-a', game.roomCode, 'u-b');
+        expect(repeat.created).toBe(false);
+        expect(repeat.invite.id).toBe(sent.invite.id);
+      }
+      await h.service.declineInvite('u-b', sent.invite.id);
+    }
+
+    // 6th new invite to the same friend within the window -> RATE_LIMITED (account limit 10 not exceeded).
+    await expect(h.service.sendInvite('u-a', game.roomCode, 'u-b')).rejects.toMatchObject({
+      statusCode: 429,
+      code: ERROR_CODES.RATE_LIMITED,
+    });
+
+    // Another friend pair is unaffected.
+    const otherPair = await h.service.sendInvite('u-a', game.roomCode, 'u-c');
+    expect(otherPair.created).toBe(true);
+    await h.service.cancelInvite('u-a', otherPair.invite.id);
+
+    // After pair window passes, new invite to u-b is allowed again.
+    vi.advanceTimersByTime(60_000);
+    const afterWindow = await h.service.sendInvite('u-a', game.roomCode, 'u-b');
+    expect(afterWindow.created).toBe(true);
+    h.service.stop();
+  });
+
+  it('rolls back room join and rejects if invite is cancelled or deleted during enterRoom, and snapshots CANCELLED on 404', async () => {
+    const h = createHarness();
+    const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    h.addUser('u-a');
+    h.addUser('u-b');
+    h.befriend('u-a', 'u-b');
+    h.onlineIds.add('u-b');
+    const game = h.addGame('g-51', 'u-a');
+
+    // A. Concurrent unfriend/cancel commits CANCELLED while enterRoom joins -> rollback join + INVITE_NOT_PENDING.
+    const sA = await h.service.sendInvite('u-a', game.roomCode, 'u-b');
+    h.emitted.length = 0;
+    const leaveA = vi.fn(async () => {});
+    await expect(
+      h.service.acceptInvite(
+        'u-b',
+        sA.invite.id,
+        async () => {
+          const row = h.invites.find((r) => r.id === sA.invite.id)!;
+          row.status = 'CANCELLED';
+          row.version += 1;
+          row.respondedAt = new Date();
+          return h.makeRoomView(game.roomCode);
+        },
+        leaveA,
+      ),
+    ).rejects.toMatchObject({ statusCode: 409, code: ERROR_CODES.INVITE_NOT_PENDING });
+    expect(leaveA).toHaveBeenCalledWith(game.roomCode);
+    expect(h.updatedPayloadsFor('u-a').some((v) => v.status === 'ACCEPTED')).toBe(false);
+
+    // B. Concurrent room deletion cascade-deletes row during enterRoom -> rollback join + INVITE_ROOM_UNAVAILABLE and CANCELLED fallback (never ACCEPTED).
+    const sB = await h.service.sendInvite('u-a', game.roomCode, 'u-b');
+    h.emitted.length = 0;
+    const leaveB = vi.fn(async () => {
+      throw new Error('room already gone');
+    });
+    await expect(
+      h.service.acceptInvite(
+        'u-b',
+        sB.invite.id,
+        async () => {
+          const idx = h.invites.findIndex((r) => r.id === sB.invite.id);
+          if (idx >= 0) h.invites.splice(idx, 1);
+          return h.makeRoomView(game.roomCode);
+        },
+        leaveB,
+      ),
+    ).rejects.toMatchObject({ statusCode: 409, code: ERROR_CODES.INVITE_ROOM_UNAVAILABLE });
+    expect(leaveB).toHaveBeenCalledWith(game.roomCode);
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Failed to roll back room join after lost invite transition',
+      expect.objectContaining({ inviteId: sB.invite.id }),
+    );
+    expect(h.updatedPayloadsFor('u-a').some((v) => v.status === 'ACCEPTED')).toBe(false);
+    expect(h.updatedPayloadsFor('u-a').some((v) => v.id === sB.invite.id && v.status === 'CANCELLED')).toBe(true);
+    expect(h.updatedPayloadsFor('u-b').some((v) => v.id === sB.invite.id && v.status === 'CANCELLED')).toBe(true);
+
+    // C. enterRoom itself fails with 404 (room closed before join) -> snapshot CANCELLED to both + original error.
+    const sC = await h.service.sendInvite('u-a', game.roomCode, 'u-b');
+    h.emitted.length = 0;
+    await expect(
+      h.service.acceptInvite('u-b', sC.invite.id, async () => {
+        throw new ApiError('Room not found', 404);
+      }),
+    ).rejects.toMatchObject({ statusCode: 404 });
+    expect(h.updatedPayloadsFor('u-a').some((v) => v.id === sC.invite.id && v.status === 'CANCELLED')).toBe(true);
+    expect(h.updatedPayloadsFor('u-b').some((v) => v.id === sC.invite.id && v.status === 'CANCELLED')).toBe(true);
+
+    // D. Concurrent expiry commits EXPIRED during enterRoom -> rollback join + 410 INVITE_EXPIRED.
+    const sD = await h.service.sendInvite('u-a', game.roomCode, 'u-b');
+    const leaveD = vi.fn(async () => {});
+    await expect(
+      h.service.acceptInvite(
+        'u-b',
+        sD.invite.id,
+        async () => {
+          const row = h.invites.find((r) => r.id === sD.invite.id)!;
+          row.status = 'EXPIRED';
+          row.version += 1;
+          row.respondedAt = new Date();
+          return h.makeRoomView(game.roomCode);
+        },
+        leaveD,
+      ),
+    ).rejects.toMatchObject({ statusCode: 410, code: ERROR_CODES.INVITE_EXPIRED });
+    expect(leaveD).toHaveBeenCalledWith(game.roomCode);
+
+    h.service.stop();
+  });
+
+  it('cancelPendingForRoom does not emit stale CANCELLED for invites concurrently ACCEPTED before updateMany', async () => {
+    const h = createHarness();
+    h.addUser('u-a');
+    h.addUser('u-b');
+    h.addUser('u-c');
+    h.befriend('u-a', 'u-b');
+    h.befriend('u-a', 'u-c');
+    h.onlineIds.add('u-b');
+    h.onlineIds.add('u-c');
+    const gameA = h.addGame('g-52', 'u-a', { roomCode: 'ROOMRACE' });
+
+    const invB = await h.service.sendInvite('u-a', gameA.roomCode, 'u-b');
+    const invC = await h.service.sendInvite('u-a', gameA.roomCode, 'u-c');
+    h.emitted.length = 0;
+
+    const originalUpdateMany = h.db.battleInvite.updateMany.getMockImplementation()!;
+    h.db.battleInvite.updateMany.mockImplementationOnce(async (args) => {
+      // Concurrent accept commits ACCEPTED on invB right before room-cancel updateMany runs.
+      const rowB = h.invites.find((r) => r.id === invB.invite.id)!;
+      rowB.status = 'ACCEPTED';
+      rowB.version += 1;
+      rowB.respondedAt = new Date();
+      return originalUpdateMany(args);
+    });
+
+    await h.service.cancelPendingForRoom(gameA.roomCode);
+
+    expect(h.invites.find((r) => r.id === invB.invite.id)?.status).toBe('ACCEPTED');
+    expect(h.invites.find((r) => r.id === invC.invite.id)?.status).toBe('CANCELLED');
+    expect(h.updatedPayloadsFor('u-a').some((v) => v.id === invB.invite.id)).toBe(false);
+    expect(h.updatedPayloadsFor('u-a').some((v) => v.id === invC.invite.id && v.status === 'CANCELLED')).toBe(true);
+    h.service.stop();
+  });
+
+  it('cleanupExpired expires overdue PENDING, deletes old terminal rows by retention, runs on interval and stops cleanly', async () => {
+    const now = Date.now();
+    const h = createHarness({ cleanupIntervalMs: 5_000, terminalRetentionMs: 10_000, ttlMs: 120_000 });
+    h.addUser('u-a');
+    h.addUser('u-b');
+    const game = h.addGame('g-60', 'u-a');
+    const base = {
+      initiatorId: 'u-a',
+      inviteeId: 'u-b',
+      gameId: game.id,
+      respondedAt: null as Date | null,
+      version: 0,
+    };
+    h.invites.push(
+      { ...base, id: 'overdue-p', status: 'PENDING', createdAt: new Date(now - 70_000), expiresAt: new Date(now - 10) },
+      {
+        ...base,
+        id: 'old-term',
+        status: 'DECLINED',
+        respondedAt: new Date(now - 25_000),
+        createdAt: new Date(now - 30_000),
+        expiresAt: new Date(now - 20_000),
+        version: 1,
+      },
+      {
+        ...base,
+        id: 'recent-term',
+        status: 'DECLINED',
+        respondedAt: new Date(now - 2_000),
+        createdAt: new Date(now - 3_000),
+        expiresAt: new Date(now - 1_000),
+        version: 1,
+      },
+      { ...base, id: 'active-p', status: 'PENDING', createdAt: new Date(now), expiresAt: new Date(now + 60_000) },
+    );
+
+    const result = await h.service.cleanupExpired();
+    expect(result).toEqual({ expiredCount: 1, deletedCount: 1 });
+    expect(h.invites.map((r) => r.id).toSorted()).toEqual(['active-p', 'overdue-p', 'recent-term']);
+    expect(h.invites.find((r) => r.id === 'overdue-p')?.status).toBe('EXPIRED');
+    expect(h.updatedPayloadsFor('u-b').some((v) => v.id === 'overdue-p' && v.status === 'EXPIRED')).toBe(true);
+
+    // start() installs a single interval; repeated start() does not stack intervals; stop() cancels it.
+    await h.service.start();
+    await h.service.start();
+    h.db.battleInvite.deleteMany.mockClear();
+    await vi.advanceTimersByTimeAsync(5_000);
+    expect(h.db.battleInvite.deleteMany).toHaveBeenCalledTimes(1);
+
+    h.service.stop();
+    h.db.battleInvite.deleteMany.mockClear();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(h.db.battleInvite.deleteMany).not.toHaveBeenCalled();
+    expect(await h.service.cleanupExpired()).toEqual({ expiredCount: 0, deletedCount: 0 });
+
+    // Interval error path logs and does not throw unhandled.
+    const errorSpy = vi.spyOn(logger, 'error').mockImplementation(() => {});
+    const h2 = createHarness({ cleanupIntervalMs: 1_000 });
+    await h2.service.start();
+    h2.db.battleInvite.findMany.mockRejectedValueOnce('cleanup-string-error');
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(errorSpy).toHaveBeenCalledWith(
+      'Failed to clean up battle invites',
+      expect.objectContaining({ error: 'cleanup-string-error' }),
+    );
+    h2.service.stop();
   });
 });
