@@ -127,6 +127,41 @@ export const ErrorWithoutFalseClose: Story = {
   },
 };
 
+export const LongName: Story = {
+  args: {
+    friend: { userId: 'friend-long', displayName: 'VeryLongPlayerDisplayName12345', online: true },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole('dialog', { name: 'Удалить друга?' });
+    const strong = dialog.querySelector('strong');
+
+    await expect(strong).toHaveTextContent('VeryLongPlayerDisplayName12345');
+    expect(getComputedStyle(strong as HTMLElement).fontWeight).toBe('700');
+    expect(dialog.getBoundingClientRect().width).toBeLessThanOrEqual(
+      canvasElement.ownerDocument.defaultView?.innerWidth ?? 1280,
+    );
+  },
+};
+
+export const Mobile: Story = {
+  args: {
+    friend: { userId: 'friend-mobile-long', displayName: 'AnotherLongPlayerName123456789', online: false },
+  },
+  parameters: {
+    viewport: { defaultViewport: 'mobile360' },
+  },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole('dialog', { name: 'Удалить друга?' });
+    const cancel = body.getByRole('button', { name: 'Отмена' });
+
+    await expect(dialog).toBeVisible();
+    await waitFor(() => expect(cancel).toHaveFocus());
+    await expect(body.getByRole('button', { name: 'Удалить' })).toBeEnabled();
+  },
+};
+
 export const Light: Story = {
   globals: {
     theme: 'light',

@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/features/auth/model/authStore';
+import { ApiError } from '@/shared/api';
 import { QueryTestProvider, TEST_TOKENS, seedAuthTokens } from '@/test/authTestUtils';
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -38,5 +39,24 @@ describe('useFriendsQuery', () => {
 
     expect(result.current.fetchStatus).toBe('idle');
     expect(getFriends).not.toHaveBeenCalled();
+  });
+
+  it('exposes error state and recovers via refetch', async () => {
+    vi.mocked(getFriends).mockRejectedValueOnce(new ApiError('Network down', 0)).mockResolvedValueOnce(OVERVIEW);
+    const { result } = renderHook(() => useFriendsQuery(), { wrapper: QueryTestProvider });
+
+    await waitFor(() => {
+      expect(result.current.error).not.toBeNull();
+    });
+    expect(result.current.data).toBeUndefined();
+    expect(result.current.isLoading).toBe(false);
+
+    await result.current.refetch();
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(OVERVIEW);
+    });
+    expect(result.current.error).toBeNull();
+    expect(getFriends).toHaveBeenCalledTimes(2);
   });
 });

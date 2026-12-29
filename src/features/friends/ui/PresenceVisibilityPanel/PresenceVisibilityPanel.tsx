@@ -49,10 +49,6 @@ export const PresenceVisibilityPanel: FC<PresenceVisibilityPanelProps> = ({ user
   };
 
   const handleToggle = () => {
-    if (isPending) {
-      return;
-    }
-
     const nextMode: PresenceMode = isInvisible ? 'AUTO' : 'INVISIBLE';
     void applyMode(nextMode, mode);
   };

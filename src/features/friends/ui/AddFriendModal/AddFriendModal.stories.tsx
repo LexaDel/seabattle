@@ -274,6 +274,33 @@ export const LongNameMobile: Story = {
   },
 };
 
+export const ValidationError: Story = {
+  play: async ({ canvasElement, args }) => {
+    const canvas = getBodyCanvas(canvasElement);
+    const input = canvas.getByRole('textbox', { name: 'Имя игрока (displayName)' });
+
+    await userEvent.click(canvas.getByRole('button', { name: 'Отправить заявку' }));
+
+    await expect(await canvas.findByRole('alert')).toHaveTextContent('Введите имя игрока от 1 до 30 символов.');
+    await expect(input).toHaveAttribute('aria-invalid', 'true');
+    await expect(input).toBeEnabled();
+    await expect(args.onClose).not.toHaveBeenCalled();
+  },
+};
+
+export const LongNameDesktop: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = getBodyCanvas(canvasElement);
+    const input = canvas.getByRole('textbox', { name: 'Имя игрока (displayName)' });
+    const longName = 'VeryLongPlayerName123456789012';
+
+    await userEvent.type(input, longName);
+    await userEvent.click(canvas.getByRole('button', { name: 'Отправить заявку' }));
+
+    await expect(await canvas.findByRole('status')).toHaveTextContent(`Заявка отправлена пользователю ${longName}`);
+  },
+};
+
 export const Light: Story = {
   globals: {
     theme: 'light',

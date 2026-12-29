@@ -117,6 +117,42 @@ describe('friends mutations', () => {
     expect(invalidate).toHaveBeenCalledWith({ queryKey: FRIENDS_QUERY_KEY });
   });
 
+  it('removes only the deleted friend from cached overview after 204', async () => {
+    queryClient.setQueryData(FRIENDS_QUERY_KEY, {
+      friends: [
+        { userId: 'friend-1', displayName: 'Bob', online: true },
+        { userId: 'friend-2', displayName: 'Carol', online: false },
+      ],
+      incoming: [],
+      outgoing: [],
+    });
+    const { result } = renderHook(() => useRemoveFriendMutation(), { wrapper });
+
+    await act(async () => {
+      await result.current.mutateAsync('friend-1');
+    });
+
+    const cached = queryClient.getQueryData<{ friends: { userId: string }[] }>(FRIENDS_QUERY_KEY);
+    expect(cached?.friends.map((friend) => friend.userId)).toEqual(['friend-2']);
+  });
+
+  it('does not remove friend from cached overview when remove fails', async () => {
+    queryClient.setQueryData(FRIENDS_QUERY_KEY, {
+      friends: [{ userId: 'friend-1', displayName: 'Bob', online: true }],
+      incoming: [],
+      outgoing: [],
+    });
+    vi.mocked(removeFriend).mockRejectedValue(new Error('network'));
+    const { result } = renderHook(() => useRemoveFriendMutation(), { wrapper });
+
+    await act(async () => {
+      await expect(result.current.mutateAsync('friend-1')).rejects.toThrow('network');
+    });
+
+    const cached = queryClient.getQueryData<{ friends: { userId: string }[] }>(FRIENDS_QUERY_KEY);
+    expect(cached?.friends.map((friend) => friend.userId)).toEqual(['friend-1']);
+  });
+
   it('updates the presence mode and invalidates the friends query', async () => {
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
     const { result } = renderHook(() => useSetPresenceModeMutation(), { wrapper });

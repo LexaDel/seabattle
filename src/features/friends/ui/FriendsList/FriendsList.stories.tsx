@@ -24,7 +24,11 @@ const LONG_NAME_FRIENDS: FriendView[] = [
   { userId: 'friend-long-2', displayName: 'AnotherExtremelyLongPlayerName', online: false },
 ];
 
-const FriendsOverviewMockProvider: FC<{ friends: FriendView[]; children: ReactNode }> = ({ friends, children }) => {
+const FriendsOverviewMockProvider: FC<{
+  friends: FriendView[];
+  failDeleteOnce?: boolean;
+  children: ReactNode;
+}> = ({ friends, failDeleteOnce = false, children }) => {
   const { setTokens } = useAuthTokens();
 
   useLayoutEffect(() => {
@@ -32,6 +36,7 @@ const FriendsOverviewMockProvider: FC<{ friends: FriendView[]; children: ReactNo
     setTokens(STORY_TOKENS);
 
     let currentFriends = friends.map((friend) => ({ ...friend }));
+    let deleteFailed = false;
 
     const cleanupFetchMock = installStoryFetchMock(async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
@@ -46,6 +51,10 @@ const FriendsOverviewMockProvider: FC<{ friends: FriendView[]; children: ReactNo
       }
 
       if (url.includes('/friends/') && method === 'DELETE') {
+        if (failDeleteOnce && !deleteFailed) {
+          deleteFailed = true;
+          throw new TypeError('Failed to fetch');
+        }
         const friendId = decodeURIComponent(url.split('/').pop() ?? '');
         await new Promise((resolve) => setTimeout(resolve, 150));
         currentFriends = currentFriends.filter((friend) => friend.userId !== friendId);
@@ -61,7 +70,7 @@ const FriendsOverviewMockProvider: FC<{ friends: FriendView[]; children: ReactNo
         setTokens(previousTokens);
       }
     };
-  }, [friends, setTokens]);
+  }, [friends, failDeleteOnce, setTokens]);
 
   return <>{children}</>;
 };
@@ -78,7 +87,10 @@ const meta = {
   },
   decorators: [
     (Story, context) => (
-      <FriendsOverviewMockProvider friends={(context.parameters.friendsFixture as FriendView[]) ?? MIXED_FRIENDS}>
+      <FriendsOverviewMockProvider
+        friends={(context.parameters.friendsFixture as FriendView[]) ?? MIXED_FRIENDS}
+        failDeleteOnce={Boolean(context.parameters.friendsFailDeleteOnce)}
+      >
         <div style={{ maxWidth: 760 }}>
           <Story />
         </div>
@@ -139,6 +151,51 @@ export const RemoveFriendConfirmed: Story = {
       expect(canvas.queryByText('Боцман')).toBeNull();
     });
     await expect(canvas.getByText('Морской_Волк')).toBeVisible();
+  },
+};
+
+export const RemoveFriendErrorAndRetry: Story = {
+  parameters: {
+    friendsFailDeleteOnce: true,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+
+    await canvas.findByRole('region', { name: 'Список друзей' });
+    const offlineRow = canvas.getByText('Боцман').closest('li') as HTMLElement;
+    await userEvent.click(within(offlineRow).getByRole('button', { name: 'Удалить' }));
+
+    const dialog = await body.findByRole('dialog', { name: 'Удалить друга?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Удалить' }));
+
+    await expect(await body.findByRole('alert')).toHaveTextContent('Не удалось подключиться к серверу');
+    await expect(dialog).toBeVisible();
+    await expect(offlineRow).toBeVisible();
+    await expect(canvas.getByText('Боцман')).toBeVisible();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Удалить' }));
+
+    await waitFor(
+      () => {
+        expect(body.queryByRole('dialog', { name: 'Удалить друга?' })).toBeNull();
+        expect(canvas.queryByText('Боцман')).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+  },
+};
+
+export const LongNamesDesktop: Story = {
+  parameters: {
+    friendsFixture: LONG_NAME_FRIENDS,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('region', { name: 'Список друзей' });
+
+    await expect(canvas.getByText('ОченьДлинноеИмяИгрокаДляПроверки')).toBeVisible();
+    await expect(canvas.getByText('AnotherExtremelyLongPlayerName')).toBeVisible();
   },
 };
 
