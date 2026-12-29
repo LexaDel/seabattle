@@ -1,3 +1,22 @@
 export { FriendsRealtimeBridge } from './FriendsRealtimeBridge';
-export { FRIENDS_QUERY_KEY } from './friendsCache';
-export type { FriendRequestView, FriendsOverview, FriendView } from './friendsCache';
+export {
+  applyFriendPresenceUpdate,
+  applyFriendRequestUpdate,
+  FRIENDS_QUERY_KEY,
+  removeFriendFromCache,
+  updateFriendsCache,
+} from './friendsCache';
+export type {
+  AcceptFriendRequestResponse,
+  DeclineFriendRequestResponse,
+  FriendRequestStatusView,
+  FriendRequestView,
+  FriendshipView,
+  FriendsOverview,
+  FriendUserRef,
+  FriendView,
+  PresenceMode,
+  SendFriendRequestInput,
+  SendFriendRequestResponse,
+  SetPresenceModeResponse,
+} from './types';

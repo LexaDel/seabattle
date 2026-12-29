@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import type { FriendRequestView } from './friendRequestView';
+import type { FriendRequestView } from '../types';
 
 import { updateFriendsCache } from './updateFriendsCache';
 

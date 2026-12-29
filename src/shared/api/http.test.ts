@@ -66,6 +66,48 @@ describe('apiRequest', () => {
     });
   });
 
+  it('supports PATCH requests with a JSON body and bearer token', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ success: true, data: { mode: 'INVISIBLE' } }));
+
+    const result = await apiRequest<{ mode: string }>('/friends/presence-mode', {
+      method: 'PATCH',
+      body: { mode: 'INVISIBLE' },
+      accessToken: 'access',
+    });
+
+    expect(result).toEqual({ mode: 'INVISIBLE' });
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:3001/api/v1/friends/presence-mode', {
+      method: 'PATCH',
+      headers: {
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer access',
+      },
+      body: JSON.stringify({ mode: 'INVISIBLE' }),
+    });
+  });
+
+  it('supports DELETE requests and returns undefined for 204 No Content', async () => {
+    const json = vi.fn();
+    fetchMock.mockResolvedValue({ ok: true, status: 204, json } as unknown as Response);
+
+    const result = await apiRequest<void>('/friends/user-1', {
+      method: 'DELETE',
+      accessToken: 'access',
+    });
+
+    expect(result).toBeUndefined();
+    expect(json).not.toHaveBeenCalled();
+    expect(fetchMock).toHaveBeenCalledWith('http://localhost:3001/api/v1/friends/user-1', {
+      method: 'DELETE',
+      headers: {
+        Accept: 'application/json',
+        Authorization: 'Bearer access',
+      },
+      body: undefined,
+    });
+  });
+
   it('uses API_URL as the server base URL', async () => {
     process.env.API_URL = 'https://api.example.com/';
     vi.resetModules();

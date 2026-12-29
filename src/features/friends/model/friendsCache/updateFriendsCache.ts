@@ -1,6 +1,6 @@
 import type { QueryClient } from '@tanstack/react-query';
 
-import type { FriendsOverview } from './friendsOverview';
+import type { FriendsOverview } from '../types';
 
 import { FRIENDS_QUERY_KEY } from './friendsQueryKey';
 
