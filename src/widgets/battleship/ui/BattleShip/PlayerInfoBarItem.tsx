@@ -16,11 +16,14 @@ interface PlayerInfoBarItemProps {
   player: PlayerInfoBarPlayer;
   active: boolean;
   turnOwner: TurnIndicatorOwner;
-  onInfoClick: () => void;
+  onInfoClick: (playerId: string) => void;
 }
 
 export const PlayerInfoBarItem: FC<PlayerInfoBarItemProps> = ({ player, active, turnOwner, onInfoClick }) => {
   const t = useTranslation();
+  const handleInfoClick = () => {
+    onInfoClick(player.id);
+  };
 
   return (
     <div
@@ -46,7 +49,7 @@ export const PlayerInfoBarItem: FC<PlayerInfoBarItemProps> = ({ player, active, 
         className="battle-players-bar__info"
         aria-label={t('game.battle.playerStatsAria', { name: player.name })}
         aria-haspopup="dialog"
-        onClick={onInfoClick}
+        onClick={handleInfoClick}
       >
         i
       </Button>

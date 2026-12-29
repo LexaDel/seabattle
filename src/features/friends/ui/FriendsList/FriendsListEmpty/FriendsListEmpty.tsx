@@ -13,17 +13,14 @@ export interface FriendsListEmptyProps {
 
 export const FriendsListEmpty: FC<FriendsListEmptyProps> = ({ contentRef, onAddFriend }) => {
   const t = useTranslation();
+  const handleRef = (element: HTMLDivElement | null) => {
+    if (contentRef !== undefined) {
+      contentRef.current = element;
+    }
+  };
 
   return (
-    <div
-      ref={(el) => {
-        if (contentRef !== undefined) {
-          contentRef.current = el;
-        }
-      }}
-      tabIndex={-1}
-      className="friends-list friends-list--empty"
-    >
+    <div ref={handleRef} tabIndex={-1} className="friends-list friends-list--empty">
       <Typography variant="body" color="secondary">
         {t('friends.list.empty')}
       </Typography>

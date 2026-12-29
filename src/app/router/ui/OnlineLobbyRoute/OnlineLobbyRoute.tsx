@@ -7,6 +7,9 @@ import { APP_PATHS } from '../../config/paths';
 
 export const OnlineLobbyRoute: FC = () => {
   const navigate = useNavigate();
+  const handleBack = () => {
+    navigate(APP_PATHS.home);
+  };
 
-  return <LazyOnlineLobbyPage onBack={() => navigate(APP_PATHS.home)} />;
+  return <LazyOnlineLobbyPage onBack={handleBack} />;
 };

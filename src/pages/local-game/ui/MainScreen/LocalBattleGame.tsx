@@ -33,6 +33,12 @@ export const LocalBattleGame: FC<LocalBattleGameProps> = ({ players, difficulty,
   const currentTurnPlayerId = gameView.currentTurnPlayerId;
   const needsHandoff = isHotSeat && gameView.status === 'IN_PROGRESS' && currentTurnPlayerId !== confirmedTurnPlayerId;
 
+  const handleConfirmHandoff = () => {
+    if (currentTurnPlayerId !== null) {
+      setConfirmedTurnPlayerId(currentTurnPlayerId);
+    }
+  };
+
   if (needsHandoff && currentTurnPlayerId) {
     const fallbackName = t('game.local.fallbackPlayer');
     const currentPlayerName = gameView.players.find((p) => p.id === currentTurnPlayerId)?.name ?? fallbackName;
@@ -47,7 +53,7 @@ export const LocalBattleGame: FC<LocalBattleGameProps> = ({ players, difficulty,
           { label: t('game.local.handoff.progress.ready', { name: currentPlayerName }), done: false },
         ]}
         confirmLabel={t('game.local.handoff.confirm', { name: currentPlayerName })}
-        onConfirm={() => setConfirmedTurnPlayerId(currentTurnPlayerId)}
+        onConfirm={handleConfirmHandoff}
       />
     );
   }

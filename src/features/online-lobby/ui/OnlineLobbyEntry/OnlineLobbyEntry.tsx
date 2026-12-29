@@ -1,4 +1,4 @@
-import type { FC, FormEvent } from 'react';
+import type { ChangeEvent, FC, FormEvent } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
 import { Button, Input, Panel, Typography } from '@/shared/ui';
@@ -35,6 +35,10 @@ export const OnlineLobbyEntry: FC<OnlineLobbyEntryProps> = ({
     onJoinRoom();
   };
 
+  const handleRoomCodeChange = (event: ChangeEvent<HTMLInputElement>) => {
+    onRoomCodeChange(event.target.value);
+  };
+
   return (
     <div className="online-lobby-entry">
       <Panel title={t('online.create.title')} className="online-lobby-panel">
@@ -55,7 +59,7 @@ export const OnlineLobbyEntry: FC<OnlineLobbyEntryProps> = ({
             maxLength={8}
             autoCapitalize="characters"
             autoComplete="off"
-            onChange={(event) => onRoomCodeChange(event.target.value)}
+            onChange={handleRoomCodeChange}
           />
           <Button primary block type="submit" disabled={disabled} aria-busy={isJoining}>
             {isJoining ? t('online.join.pending') : t('online.join.action')}

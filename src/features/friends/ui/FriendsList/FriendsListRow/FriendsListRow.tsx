@@ -22,10 +22,10 @@ export interface FriendsListRowProps {
   remainingSecondsOverride?: number;
   reasonId: string;
   errorMessageKey?: MessageKey;
-  onInvite: () => void;
+  onInvite: (friend: FriendView) => void;
   onCancelInvite: () => void;
   onRetryInvite: () => void;
-  onRemove: () => void;
+  onRemove: (friend: FriendView) => void;
 }
 
 export const FriendsListRow: FC<FriendsListRowProps> = ({
@@ -44,6 +44,12 @@ export const FriendsListRow: FC<FriendsListRowProps> = ({
   onRemove,
 }) => {
   const isTargetSending = isInviteSending && sendingFriendUserId === friend.userId;
+  const handleInvite = () => {
+    onInvite(friend);
+  };
+  const handleRemove = () => {
+    onRemove(friend);
+  };
 
   return (
     <li className="friends-list__item" aria-busy={isTargetSending || undefined}>
@@ -63,9 +69,9 @@ export const FriendsListRow: FC<FriendsListRowProps> = ({
         isCancellingInvite={isCancellingInvite}
         remainingSecondsOverride={remainingSecondsOverride}
         reasonId={reasonId}
-        onInvite={onInvite}
+        onInvite={handleInvite}
         onCancelInvite={onCancelInvite}
-        onRemove={onRemove}
+        onRemove={handleRemove}
       />
 
       {errorMessageKey !== undefined && <FriendInviteErrorAlert messageKey={errorMessageKey} onRetry={onRetryInvite} />}

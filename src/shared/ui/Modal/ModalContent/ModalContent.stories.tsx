@@ -2,8 +2,8 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import { expect } from 'storybook/test';
 
-import { Alert } from '../Alert';
-import { Input } from '../Input';
+import { Alert } from '../../Alert';
+import { Input } from '../../Input';
 import { ModalContent } from './ModalContent';
 
 const meta = {

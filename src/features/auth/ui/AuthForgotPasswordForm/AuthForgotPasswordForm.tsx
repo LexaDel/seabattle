@@ -1,4 +1,4 @@
-import type { FC, FormEvent } from 'react';
+import type { ChangeEvent, FC, FormEvent } from 'react';
 
 import { useTranslation, type MessageKey } from '@/shared/i18n';
 import { Button, Input } from '@/shared/ui';
@@ -42,6 +42,10 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
     }
   };
 
+  const handleEmailChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setEmail(event.target.value);
+  };
+
   return (
     <AuthForm
       title={t('auth.forgot.title')}
@@ -64,7 +68,7 @@ export const AuthForgotPasswordForm: FC<AuthForgotPasswordFormProps> = ({ onSucc
         autoComplete="email"
         autoFocus
         value={email}
-        onChange={(event) => setEmail(event.target.value)}
+        onChange={handleEmailChange}
       />
     </AuthForm>
   );

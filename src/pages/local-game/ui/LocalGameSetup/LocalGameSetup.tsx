@@ -33,44 +33,61 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
   const rich = useRichTranslation();
   const setup = useLocalGameSetup({
     initialMode,
-    onOnlineLobby: () => {},
-    onExit: () => {},
+    onOnlineLobby: noop,
+    onExit: noop,
   });
+  const { step, difficulty: setupDifficulty, selectDifficulty, completeSetup } = setup;
   const [placements, setPlacements] = useState<{ player1?: PreparedPlacement; player2?: PreparedPlacement }>({});
   const [placingPlayerIndex, setPlacingPlayerIndex] = useState(0);
   const [showHandoff, setShowHandoff] = useState(false);
+  const isHotSeat = initialMode === LOCAL_GAME_MODE.HOT_SEAT;
 
   const handleSelectDifficulty = (difficulty: AiDifficulty) => {
-    setup.selectDifficulty(difficulty);
+    selectDifficulty(difficulty);
   };
 
   const handlePlacementReady = (placement: PreparedPlacement) => {
-    if (initialMode === LOCAL_GAME_MODE.HOT_SEAT && placingPlayerIndex === 0) {
+    if (isHotSeat && placingPlayerIndex === 0) {
       setPlacements({ player1: placement });
       setShowHandoff(true);
       return;
     }
 
-    if (initialMode === LOCAL_GAME_MODE.HOT_SEAT) {
+    if (isHotSeat) {
       const next = { ...placements, player2: placement };
       setPlacements(next);
-      setup.completeSetup();
-      onStartBattle(setup.difficulty ?? undefined, next);
+      completeSetup();
+      onStartBattle(setupDifficulty ?? undefined, next);
       return;
     }
 
     const next = { player1: placement };
     setPlacements(next);
-    setup.completeSetup();
-    onStartBattle(setup.difficulty ?? undefined, next);
+    completeSetup();
+    onStartBattle(setupDifficulty ?? undefined, next);
   };
 
-  if (setup.step === LOCAL_GAME_SETUP_STEP.DIFFICULTY) {
+  const handleHandoffConfirm = () => {
+    setShowHandoff(false);
+    setPlacingPlayerIndex(1);
+  };
+
+  const handlePlayersChange = (nextPlayers: string[]) => {
+    const nextName = nextPlayers[0] ?? '';
+    if (isHotSeat) {
+      const next = [...players];
+      next[placingPlayerIndex] = nextName;
+      onPlayersChange(next);
+    } else {
+      onPlayersChange([nextName]);
+    }
+  };
+
+  if (step === LOCAL_GAME_SETUP_STEP.DIFFICULTY) {
     return <DifficultySelect onSelect={handleSelectDifficulty} />;
   }
 
-  if (setup.step === LOCAL_GAME_SETUP_STEP.PLACEMENT) {
-    const isHotSeat = initialMode === LOCAL_GAME_MODE.HOT_SEAT;
+  if (step === LOCAL_GAME_SETUP_STEP.PLACEMENT) {
     const activePlayerName = isHotSeat
       ? (players[placingPlayerIndex] ?? t('game.placement.playerN', { n: placingPlayerIndex + 1 }))
       : (players[0] ?? t('game.placement.playerN', { n: 1 }));
@@ -90,10 +107,7 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
             { label: t('game.setup.handoff.progress.placing', { name: nextPlayerName }), done: false },
           ]}
           confirmLabel={t('game.setup.handoff.confirm', { name: nextPlayerName })}
-          onConfirm={() => {
-            setShowHandoff(false);
-            setPlacingPlayerIndex(1);
-          }}
+          onConfirm={handleHandoffConfirm}
         />
       );
     }
@@ -102,16 +116,7 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
       <PlacementScreen
         key={placingPlayerIndex}
         players={[activePlayerName]}
-        onPlayersChange={(nextPlayers) => {
-          const nextName = nextPlayers[0] ?? '';
-          if (isHotSeat) {
-            const next = [...players];
-            next[placingPlayerIndex] = nextName;
-            onPlayersChange(next);
-          } else {
-            onPlayersChange([nextName]);
-          }
-        }}
+        onPlayersChange={handlePlayersChange}
         onReady={handlePlacementReady}
       />
     );
@@ -119,3 +124,5 @@ export const LocalGameSetup: FC<LocalGameSetupProps> = ({ initialMode, players, 
 
   return null;
 };
+
+function noop(): void {}

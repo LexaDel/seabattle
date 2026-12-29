@@ -21,6 +21,12 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack, onOpenOnlineLobb
   const { data, error, isLoading, refetch } = useProfileQuery();
   const { data: friendsOverview } = useFriendsQuery();
   const incomingCount = friendsOverview?.incoming.length ?? 0;
+  const handleRetry = () => {
+    void refetch();
+  };
+  const handleLogout = () => {
+    void logout();
+  };
 
   return (
     <section className="profile-screen">
@@ -51,21 +57,14 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack, onOpenOnlineLobb
           stats={data}
           isLoading={isLoading}
           error={error}
-          onRetry={() => {
-            void refetch();
-          }}
+          onRetry={handleRetry}
           incomingCount={incomingCount}
           userId={user?.id ?? ''}
           onOpenOnlineLobby={onOpenOnlineLobby}
         />
 
         <div className="profile-screen__actions">
-          <Button
-            variant="danger"
-            onClick={() => {
-              void logout();
-            }}
-          >
+          <Button variant="danger" onClick={handleLogout}>
             {t('userMenu.logout')}
           </Button>
         </div>

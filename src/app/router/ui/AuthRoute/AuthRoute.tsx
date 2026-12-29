@@ -23,12 +23,15 @@ export const AuthRoute: FC = () => {
     }
   }, [navigate, routeState]);
 
+  const handleBack = () => {
+    navigate(APP_PATHS.home);
+  };
+
+  const handleRegister = () => {
+    navigate(APP_PATHS.signin);
+  };
+
   return (
-    <LazyAuthPage
-      initialMode={initial.mode}
-      token={initial.token}
-      onBack={() => navigate(APP_PATHS.home)}
-      onRegister={() => navigate(APP_PATHS.signin)}
-    />
+    <LazyAuthPage initialMode={initial.mode} token={initial.token} onBack={handleBack} onRegister={handleRegister} />
   );
 };

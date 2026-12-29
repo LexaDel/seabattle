@@ -31,15 +31,12 @@ export const ProfileTabs: FC<ProfileTabsProps> = ({
 }) => {
   const t = useTranslation();
   const [activeTab, setActiveTab] = useState<ProfileTab>('stats');
+  const handleTabChange = (value: string) => {
+    setActiveTab(value as ProfileTab);
+  };
 
   return (
-    <Tabs
-      ariaLabel={t('profile.tabs.label')}
-      activeValue={activeTab}
-      onChange={(value) => {
-        setActiveTab(value as ProfileTab);
-      }}
-    >
+    <Tabs ariaLabel={t('profile.tabs.label')} activeValue={activeTab} onChange={handleTabChange}>
       <Tab value="stats" label={t('profile.tabs.stats')} icon={<Icon name="bar-chart" />}>
         <ProfileStatsContent stats={stats} isLoading={isLoading} error={error} onRetry={onRetry} />
       </Tab>

@@ -2,9 +2,9 @@ import type { FC, Ref } from 'react';
 
 import clsx from 'clsx';
 
-import type { ButtonProps } from '../Button';
+import type { ButtonProps } from '../../Button';
 
-import { Button } from '../Button';
+import { Button } from '../../Button';
 
 import './ModalActions.scss';
 
@@ -16,13 +16,14 @@ export interface ModalActionItem {
   disabled?: boolean;
   ariaDisabled?: boolean;
   busy?: boolean;
+  className?: string;
   ref?: Ref<HTMLButtonElement>;
 }
 
 export interface ModalActionsProps {
   primaryAction: ModalActionItem;
   secondaryAction?: ModalActionItem;
-  align?: 'start' | 'end' | 'between' | 'stretch';
+  align?: 'start' | 'center' | 'end' | 'between' | 'stretch';
   stackOnMobile?: boolean;
   className?: string;
 }
@@ -57,6 +58,7 @@ export const ModalActions: FC<ModalActionsProps> = ({
           className={clsx(
             'ui-modal-actions__button',
             isSecondaryAriaDisabled && 'ui-modal-actions__button--aria-disabled',
+            secondaryAction.className,
           )}
           onClick={secondaryAction.onClick}
         >
@@ -70,7 +72,11 @@ export const ModalActions: FC<ModalActionsProps> = ({
         disabled={primaryAction.disabled}
         aria-disabled={isPrimaryAriaDisabled || undefined}
         aria-busy={primaryAction.busy || undefined}
-        className={clsx('ui-modal-actions__button', isPrimaryAriaDisabled && 'ui-modal-actions__button--aria-disabled')}
+        className={clsx(
+          'ui-modal-actions__button',
+          isPrimaryAriaDisabled && 'ui-modal-actions__button--aria-disabled',
+          primaryAction.className,
+        )}
         onClick={primaryAction.onClick}
       >
         {primaryAction.label}

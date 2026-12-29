@@ -66,6 +66,7 @@ export const RemoveFriendModal: FC<RemoveFriendModalProps> = ({ friend, onClose,
       <ModalHeader
         title={t('friends.remove.title')}
         id={titleId}
+        hasCloseButton
         description={rich('friends.remove.description', {
           name: friend.displayName,
           b: renderBoldName,

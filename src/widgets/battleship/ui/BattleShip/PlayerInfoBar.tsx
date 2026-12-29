@@ -21,7 +21,7 @@ export const PlayerInfoBar: FC<PlayerInfoBarProps> = ({ players, activePlayerId,
         player={player}
         active={player.id === activePlayerId}
         turnOwner={turnOwner}
-        onInfoClick={() => onInfoClick(player.id)}
+        onInfoClick={onInfoClick}
       />
     ))}
   </div>

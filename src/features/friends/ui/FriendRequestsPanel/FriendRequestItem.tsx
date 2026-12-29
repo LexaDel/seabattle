@@ -69,9 +69,7 @@ export const FriendRequestItem: FC<FriendRequestItemProps> = ({ request, onAnnou
           icon={<Icon name="check" />}
           aria-label={t('friends.requests.accept')}
           aria-disabled={isBusy || undefined}
-          onClick={() => {
-            void handleAccept();
-          }}
+          onClick={handleAccept}
         >
           {t('friends.requests.accept')}
         </Button>
@@ -82,9 +80,7 @@ export const FriendRequestItem: FC<FriendRequestItemProps> = ({ request, onAnnou
           icon={<Icon name="close" />}
           aria-label={t('friends.requests.decline')}
           aria-disabled={isBusy || undefined}
-          onClick={() => {
-            void handleDecline();
-          }}
+          onClick={handleDecline}
         >
           {t('friends.requests.decline')}
         </Button>

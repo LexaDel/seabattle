@@ -2,7 +2,7 @@ import type { MessageKey } from '@/shared/i18n';
 import type { RoomView } from '@seabattle/game-protocol';
 
 import { storeLobbyRoomView } from '@/features/online-lobby';
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useAcceptBattleInviteMutation, useDeclineBattleInviteMutation } from '../api';
 import { getBattleInviteErrorMessage } from './battleInviteErrors';
@@ -31,7 +31,7 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
   const errorMessageKey =
     invite !== null && errorState !== null && errorState.inviteId === invite.id ? errorState.messageKey : null;
 
-  const accept = useCallback(async (): Promise<void> => {
+  const accept = async (): Promise<void> => {
     if (!enabled || invite === null || inFlightRef.current) {
       return;
     }
@@ -49,9 +49,9 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     } finally {
       inFlightRef.current = false;
     }
-  }, [enabled, invite, acceptInviteById, onAccepted]);
+  };
 
-  const decline = useCallback(async (): Promise<void> => {
+  const decline = async (): Promise<void> => {
     if (!enabled || invite === null || inFlightRef.current) {
       return;
     }
@@ -67,7 +67,7 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     } finally {
       inFlightRef.current = false;
     }
-  }, [enabled, invite, declineInviteById]);
+  };
 
   return {
     invite,

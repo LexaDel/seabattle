@@ -51,9 +51,7 @@ export const FriendRequestsPanel: FC = () => {
             variant="secondary"
             className="friend-requests__retry"
             aria-disabled={isOverviewRetrying || undefined}
-            onClick={() => {
-              void handleRetryOverview();
-            }}
+            onClick={handleRetryOverview}
           >
             {t('friends.retry')}
           </Button>

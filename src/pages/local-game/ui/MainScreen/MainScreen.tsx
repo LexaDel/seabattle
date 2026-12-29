@@ -47,6 +47,13 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
     }
   }, [navigate, state.mode]);
 
+  const handleStartBattle = (
+    difficulty: AiDifficulty | undefined,
+    placements: { player1?: PreparedPlacement; player2?: PreparedPlacement },
+  ) => {
+    setBattleConfig({ players: normalize(players), difficulty, placements });
+  };
+
   if (battleConfig !== null) {
     return (
       <LocalBattleGame
@@ -70,9 +77,7 @@ export const MainScreen: FC<MainScreenProps> = ({ onBack }) => {
         initialMode={state.mode}
         players={players}
         onPlayersChange={setPlayers}
-        onStartBattle={(difficulty, placements) =>
-          setBattleConfig({ players: normalize(players), difficulty, placements })
-        }
+        onStartBattle={handleStartBattle}
       />
     </div>
   );

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { FC } from 'react';
 
 import { Pagination, PaginationItem } from '@/shared/ui';
 import { useState } from 'react';
@@ -13,21 +14,46 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
+interface PageButtonProps {
+  page: number;
+  currentPage: number;
+  onSelect: (page: number) => void;
+}
+
+const PageButton: FC<PageButtonProps> = ({ page, currentPage, onSelect }) => {
+  const handleClick = () => {
+    onSelect(page);
+  };
+
+  return (
+    <PaginationItem active={page === currentPage} onClick={handleClick}>
+      {page}
+    </PaginationItem>
+  );
+};
+
 const DefaultDemo = () => {
   const [page, setPage] = useState(1);
   const total = 5;
+  const handlePrev = () => {
+    setPage((p) => Math.max(1, p - 1));
+  };
+  const handleNext = () => {
+    setPage((p) => Math.min(total, p + 1));
+  };
+  const handleSelect = (nextPage: number) => {
+    setPage(nextPage);
+  };
 
   return (
     <Pagination>
-      <PaginationItem disabled={page === 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>
+      <PaginationItem disabled={page === 1} onClick={handlePrev}>
         ←
       </PaginationItem>
       {Array.from({ length: total }, (_, i) => i + 1).map((p) => (
-        <PaginationItem key={p} active={p === page} onClick={() => setPage(p)}>
-          {p}
-        </PaginationItem>
+        <PageButton key={p} page={p} currentPage={page} onSelect={handleSelect} />
       ))}
-      <PaginationItem disabled={page === total} onClick={() => setPage((p) => Math.min(total, p + 1))}>
+      <PaginationItem disabled={page === total} onClick={handleNext}>
         →
       </PaginationItem>
     </Pagination>

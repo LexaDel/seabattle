@@ -50,6 +50,10 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
     board.autoPlace();
   };
 
+  const handleConfirm = () => {
+    onReady({ field: board.field, ships: board.ships });
+  };
+
   const isFleetIncomplete = !board.isFleetPlaced;
   const isConfirmDisabled = isFleetIncomplete || confirmDisabled;
   const resolvedConfirmLabel = confirmLabel ?? t('game.placement.confirm');
@@ -107,7 +111,7 @@ export const ShipPlacementEditor: FC<ShipPlacementEditorProps> = ({
           isConfirmPending={confirmPending}
           onAutoPlace={handleAutoPlace}
           onClear={handleClear}
-          onConfirm={() => onReady({ field: board.field, ships: board.ships })}
+          onConfirm={handleConfirm}
         />
         {confirmError ? (
           <Alert variant="error" className="placement-screen__error">

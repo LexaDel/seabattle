@@ -9,46 +9,64 @@ import { ModalActions } from './index';
 describe('ModalActions', () => {
   it('renders only primary button when secondaryAction is omitted and applies align modifier', () => {
     const onClick = vi.fn();
-    render(<ModalActions align="stretch" className="custom" primaryAction={{ label: 'Закрыть', onClick }} />);
+    const { container } = render(
+      <ModalActions align="stretch" className="custom" primaryAction={{ label: 'Закрыть', onClick }} />,
+    );
 
     const buttons = screen.getAllByRole('button');
     expect(buttons).toHaveLength(1);
     expect(buttons[0]?.textContent).toBe('Закрыть');
     expect(buttons[0]?.classList.contains('ui-button--primary')).toBe(true);
 
-    const container = document.querySelector('.ui-modal-actions') as HTMLElement;
-    expect(container.classList.contains('ui-modal-actions--stretch')).toBe(true);
-    expect(container.classList.contains('ui-modal-actions--stack-mobile')).toBe(false);
-    expect(container.classList.contains('custom')).toBe(true);
+    const actions = container.querySelector('.ui-modal-actions') as HTMLElement;
+    expect(actions.classList.contains('ui-modal-actions--stretch')).toBe(true);
+    expect(actions.classList.contains('ui-modal-actions--stack-mobile')).toBe(false);
+    expect(actions.classList.contains('custom')).toBe(true);
 
     fireEvent.click(buttons[0] as HTMLElement);
     expect(onClick).toHaveBeenCalledTimes(1);
   });
 
-  it('renders secondary before primary in DOM order and supports align start/between defaults', () => {
+  it('renders secondary before primary in DOM order with default variants', () => {
     render(
-      <ModalActions
-        align="between"
-        stackOnMobile
-        secondaryAction={{ label: 'Отклонить' }}
-        primaryAction={{ label: 'Принять', variant: 'danger' }}
-      />,
+      <ModalActions secondaryAction={{ label: 'Отклонить' }} primaryAction={{ label: 'Принять', variant: 'danger' }} />,
     );
 
     const buttons = screen.getAllByRole('button');
     expect(buttons.map((b) => b.textContent)).toEqual(['Отклонить', 'Принять']);
     expect(buttons[0]?.classList.contains('ui-button--secondary')).toBe(true);
     expect(buttons[1]?.classList.contains('ui-button--danger')).toBe(true);
+  });
 
-    const container = document.querySelector('.ui-modal-actions') as HTMLElement;
-    expect(container.classList.contains('ui-modal-actions--between')).toBe(true);
-    expect(container.classList.contains('ui-modal-actions--stack-mobile')).toBe(true);
+  it('supports between, end, start and center align variants and stackOnMobile', () => {
+    const betweenView = render(<ModalActions align="between" stackOnMobile primaryAction={{ label: 'ОК' }} />);
+    const betweenEl = betweenView.container.querySelector('.ui-modal-actions') as HTMLElement;
+    expect(betweenEl.classList.contains('ui-modal-actions--between')).toBe(true);
+    expect(betweenEl.classList.contains('ui-modal-actions--stack-mobile')).toBe(true);
+    betweenView.unmount();
 
-    render(<ModalActions primaryAction={{ label: 'ОК' }} />);
-    expect(document.querySelectorAll('.ui-modal-actions--end')).toHaveLength(1);
+    const endView = render(<ModalActions primaryAction={{ label: 'ОК' }} />);
+    expect(endView.container.querySelector('.ui-modal-actions--end')).not.toBeNull();
+    endView.unmount();
 
-    render(<ModalActions align="start" primaryAction={{ label: 'ОК' }} />);
-    expect(document.querySelectorAll('.ui-modal-actions--start')).toHaveLength(1);
+    const startView = render(<ModalActions align="start" primaryAction={{ label: 'ОК' }} />);
+    expect(startView.container.querySelector('.ui-modal-actions--start')).not.toBeNull();
+    startView.unmount();
+
+    const centerView = render(<ModalActions align="center" primaryAction={{ label: 'ОК' }} />);
+    expect(centerView.container.querySelector('.ui-modal-actions--center')).not.toBeNull();
+  });
+
+  it('merges custom className from action items onto buttons', () => {
+    render(
+      <ModalActions
+        align="center"
+        secondaryAction={{ label: 'Вторичная', className: 'sec-custom' }}
+        primaryAction={{ label: 'ОК', className: 'pri-custom' }}
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Вторичная' }).classList.contains('sec-custom')).toBe(true);
+    expect(screen.getByRole('button', { name: 'ОК' }).classList.contains('pri-custom')).toBe(true);
   });
 
   it('supports native disabled, ariaDisabled, busy and button refs', () => {

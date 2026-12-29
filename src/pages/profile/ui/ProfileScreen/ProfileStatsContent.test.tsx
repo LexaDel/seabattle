@@ -7,16 +7,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ProfileStatsContent } from './ProfileStatsContent';
 
+const noop = vi.fn();
+
 const renderContent = (props: Partial<ComponentProps<typeof ProfileStatsContent>> = {}) =>
   render(
     <I18nTestProvider>
-      <ProfileStatsContent
-        stats={{ wins: 7, losses: 3 }}
-        isLoading={false}
-        error={null}
-        onRetry={() => {}}
-        {...props}
-      />
+      <ProfileStatsContent stats={{ wins: 7, losses: 3 }} isLoading={false} error={null} onRetry={noop} {...props} />
     </I18nTestProvider>,
   );
 

@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Button, Modal, Typography } from '@/shared/ui';
+import { Modal, ModalActions, ModalContent, ModalHeader, Typography } from '@/shared/ui';
 import clsx from 'clsx';
 import { useId, useRef } from 'react';
 
@@ -63,38 +63,44 @@ export const GameOver: FC<GameOverProps> = ({
       <div className="game-over__medal" aria-hidden="true">
         {MEDALS[outcome]}
       </div>
-      <Typography as="h2" id={titleId} variant="h1" className="game-over__title">
-        {title}
-      </Typography>
-      <Typography as="p" id={subtitleId} variant="body" color="secondary" className="game-over__subtitle">
-        {subtitle}
-      </Typography>
+
+      <ModalHeader
+        title={title}
+        id={titleId}
+        titleVariant="h1"
+        description={subtitle}
+        descriptionId={subtitleId}
+        className="game-over__header"
+      />
+
       {stats.length > 0 && (
-        <div className="game-over__stats">
-          {stats.map((stat) => (
-            <div key={stat.label} className="game-over__stat">
-              <Typography as="div" variant="caption" className="game-over__stat-label">
-                {stat.label}
-              </Typography>
-              <Typography as="div" variant="h3" color="inherit" className="game-over__stat-value">
-                {stat.value}
-              </Typography>
-            </div>
-          ))}
-        </div>
+        <ModalContent className="game-over__body">
+          <div className="game-over__stats">
+            {stats.map((stat) => (
+              <div key={stat.label} className="game-over__stat">
+                <Typography as="div" variant="caption" className="game-over__stat-label">
+                  {stat.label}
+                </Typography>
+                <Typography as="div" variant="h3" color="inherit" className="game-over__stat-value">
+                  {stat.value}
+                </Typography>
+              </div>
+            ))}
+          </div>
+        </ModalContent>
       )}
-      <div className="game-over__actions">
-        <Button
-          ref={backButtonRef}
-          variant="primary"
-          className="game-over__action"
-          disabled={backPending}
-          aria-busy={backPending || undefined}
-          onClick={onBack}
-        >
-          {backPending ? t('game.gameOver.backPending') : t('game.gameOver.back')}
-        </Button>
-      </div>
+
+      <ModalActions
+        align="center"
+        primaryAction={{
+          label: backPending ? t('game.gameOver.backPending') : t('game.gameOver.back'),
+          onClick: onBack,
+          disabled: backPending,
+          busy: backPending,
+          ref: backButtonRef,
+          className: 'game-over__action',
+        }}
+      />
     </Modal>
   );
 };

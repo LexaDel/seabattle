@@ -41,18 +41,18 @@ const createOverview = (outgoing: FriendRequestView[] = []): FriendsOverview => 
 
 const TriggerHarness: FC = () => {
   const [open, setOpen] = useState(false);
+  const handleOpen = () => {
+    setOpen(true);
+  };
+  const handleClose = () => {
+    setOpen(false);
+  };
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)}>
+      <button type="button" onClick={handleOpen}>
         Добавить друга
       </button>
-      {open && (
-        <AddFriendModal
-          onClose={() => {
-            setOpen(false);
-          }}
-        />
-      )}
+      {open && <AddFriendModal onClose={handleClose} />}
     </>
   );
 };

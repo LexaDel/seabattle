@@ -21,7 +21,17 @@ export interface FriendsListProps {
 export const FriendsList: FC<FriendsListProps> = ({ currentUserId, onOpenOnlineLobby, onAddFriend }) => {
   const t = useTranslation();
   const { data } = useFriendsQuery();
-  const hookInvite = useOutgoingBattleInvite({ currentUserId, onOpenOnlineLobby });
+  const {
+    sendInvite,
+    cancelActiveInvite,
+    retryLastAction,
+    outgoingInvite,
+    activeInviteUserId,
+    isSending,
+    sendingFriendUserId,
+    isCancelling,
+    error: inviteError,
+  } = useOutgoingBattleInvite({ currentUserId, onOpenOnlineLobby });
 
   const contentRef = useRef<HTMLElement | null>(null);
   const [friendToRemove, setFriendToRemove] = useState<FriendView | null>(null);
@@ -34,9 +44,21 @@ export const FriendsList: FC<FriendsListProps> = ({ currentUserId, onOpenOnlineL
     }
   }, [removedFriendName]);
 
-  if (data === undefined) {
-    return null;
-  }
+  const handleInvite = (friend: FriendView) => {
+    void sendInvite(friend);
+  };
+
+  const handleCancelInvite = () => {
+    void cancelActiveInvite();
+  };
+
+  const handleRetryInvite = () => {
+    void retryLastAction();
+  };
+
+  const handleCloseRemoveModal = () => {
+    setFriendToRemove(null);
+  };
 
   const handleRemoved = (removedFriend: FriendView) => {
     setFriendToRemove(null);
@@ -44,27 +66,31 @@ export const FriendsList: FC<FriendsListProps> = ({ currentUserId, onOpenOnlineL
     setAnnouncement(t('friends.remove.removed', { name: removedFriend.displayName }));
   };
 
+  if (data === undefined) {
+    return null;
+  }
+
   return (
     <>
       <FriendsListView
         friends={data.friends}
-        outgoingInvite={hookInvite.outgoingInvite}
-        activeInviteUserId={hookInvite.activeInviteUserId}
-        isInviteSending={hookInvite.isSending}
-        sendingFriendUserId={hookInvite.sendingFriendUserId}
-        isCancellingInvite={hookInvite.isCancelling}
-        inviteError={hookInvite.error}
+        outgoingInvite={outgoingInvite}
+        activeInviteUserId={activeInviteUserId}
+        isInviteSending={isSending}
+        sendingFriendUserId={sendingFriendUserId}
+        isCancellingInvite={isCancelling}
+        inviteError={inviteError}
         announcement={announcement}
-        onInvite={(friend) => void hookInvite.sendInvite(friend)}
-        onCancelInvite={() => void hookInvite.cancelActiveInvite()}
-        onRetryInvite={() => void hookInvite.retryLastAction()}
+        onInvite={handleInvite}
+        onCancelInvite={handleCancelInvite}
+        onRetryInvite={handleRetryInvite}
         onRequestRemove={setFriendToRemove}
         onAddFriend={onAddFriend}
         contentRef={contentRef}
       />
 
       {friendToRemove !== null && (
-        <RemoveFriendModal friend={friendToRemove} onClose={() => setFriendToRemove(null)} onRemoved={handleRemoved} />
+        <RemoveFriendModal friend={friendToRemove} onClose={handleCloseRemoveModal} onRemoved={handleRemoved} />
       )}
     </>
   );

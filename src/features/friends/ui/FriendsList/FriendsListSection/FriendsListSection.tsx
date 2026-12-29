@@ -86,10 +86,10 @@ export const FriendsListSection: FC<FriendsListSectionProps> = ({
               remainingSecondsOverride={remainingSecondsOverride}
               reasonId={`${baseId}-invite-reason-${friend.userId}`}
               errorMessageKey={rowErrorKey}
-              onInvite={() => onInvite(friend)}
+              onInvite={onInvite}
               onCancelInvite={onCancelInvite}
               onRetryInvite={onRetryInvite}
-              onRemove={() => onRequestRemove(friend)}
+              onRemove={onRequestRemove}
             />
           );
         })}

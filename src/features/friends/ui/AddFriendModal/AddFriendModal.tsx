@@ -100,6 +100,7 @@ export const AddFriendModal: FC<AddFriendModalProps> = ({ onClose }) => {
       <ModalHeader
         title={t('friends.add.title')}
         id={titleId}
+        hasCloseButton
         description={t('friends.add.description')}
         descriptionId={descriptionId}
         descriptionVariant="small"

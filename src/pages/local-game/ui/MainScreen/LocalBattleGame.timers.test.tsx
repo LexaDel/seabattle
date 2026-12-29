@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LocalBattleGame } from './LocalBattleGame';
 
+const noop = vi.fn();
+
 function createPlacementWithEmptyCorner(startSeed: number): PreparedPlacement {
   for (let seed = startSeed; seed < startSeed + 1000; seed++) {
     const field = createField(10);
@@ -24,14 +26,17 @@ vi.mock('@/widgets/battleship', async (importOriginal) => {
 
   return {
     ...actual,
-    BattleShip: ({ gameView, onShot }: { gameView: BattleShipGameView; onShot?: (x: number, y: number) => void }) => (
-      <div>
-        <div data-testid="current-turn">{gameView.currentTurnPlayerId}</div>
-        <button type="button" onClick={() => onShot?.(0, 0)}>
-          Выстрел
-        </button>
-      </div>
-    ),
+    BattleShip: ({ gameView, onShot }: { gameView: BattleShipGameView; onShot?: (x: number, y: number) => void }) => {
+      const handleShot = () => onShot?.(0, 0);
+      return (
+        <div>
+          <div data-testid="current-turn">{gameView.currentTurnPlayerId}</div>
+          <button type="button" onClick={handleShot}>
+            Выстрел
+          </button>
+        </div>
+      );
+    },
   };
 });
 
@@ -51,7 +56,7 @@ describe('LocalBattleGame handoff timers', () => {
       <LocalBattleGame
         players={['Alice', 'Bob']}
         placements={{ player1: player1Placement, player2: player2Placement }}
-        onBack={() => {}}
+        onBack={noop}
       />,
     );
 
@@ -97,7 +102,7 @@ describe('LocalBattleGame handoff timers', () => {
       <LocalBattleGame
         players={['Alice', 'Bob']}
         placements={{ player1: player1Placement, player2: player2Placement }}
-        onBack={() => {}}
+        onBack={noop}
       />,
     );
 

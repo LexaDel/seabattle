@@ -22,6 +22,12 @@ type Story = StoryObj<typeof meta>;
 
 const SelectionDemo = () => {
   const [selected, setSelected] = useState<'ai' | 'hotseat'>('ai');
+  const handleSelectAi = () => {
+    setSelected('ai');
+  };
+  const handleSelectHotseat = () => {
+    setSelected('hotseat');
+  };
 
   return (
     <div style={{ display: 'grid', gap: 16, width: 320 }}>
@@ -30,14 +36,14 @@ const SelectionDemo = () => {
         title="Против компьютера"
         description="Тренировка против ИИ."
         selected={selected === 'ai'}
-        onClick={() => setSelected('ai')}
+        onClick={handleSelectAi}
       />
       <SelectionCard
         icon="👥"
         title="Игра вдвоём"
         description="Два игрока на одном устройстве."
         selected={selected === 'hotseat'}
-        onClick={() => setSelected('hotseat')}
+        onClick={handleSelectHotseat}
       />
     </div>
   );

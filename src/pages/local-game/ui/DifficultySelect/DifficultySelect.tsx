@@ -16,6 +16,9 @@ interface DifficultySelectProps {
 export const DifficultySelect: FC<DifficultySelectProps> = ({ onSelect }) => {
   const t = useTranslation();
   const options = useDifficultyOptions();
+  const handleChoose = (value: string) => {
+    onSelect(value as AiDifficulty);
+  };
 
   return (
     <div className="difficulty-select">
@@ -30,7 +33,7 @@ export const DifficultySelect: FC<DifficultySelectProps> = ({ onSelect }) => {
             icon={icon}
             badge={badge}
             disabled={!isImplemented}
-            onChoose={() => onSelect(difficulty)}
+            onChoose={handleChoose}
           />
         ))}
       </nav>

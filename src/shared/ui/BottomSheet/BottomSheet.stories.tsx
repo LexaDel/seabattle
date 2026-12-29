@@ -20,13 +20,19 @@ type Story = StoryObj<typeof meta>;
 
 const DefaultExample = () => {
   const [isOpen, setIsOpen] = useState(true);
+  const handleOpen = () => {
+    setIsOpen(true);
+  };
+  const handleClose = () => {
+    setIsOpen(false);
+  };
 
   return (
     <div style={{ padding: 24 }}>
-      <button type="button" onClick={() => setIsOpen(true)}>
+      <button type="button" onClick={handleOpen}>
         Open
       </button>
-      <BottomSheet isOpen={isOpen} onClose={() => setIsOpen(false)} title="Выбор языка">
+      <BottomSheet isOpen={isOpen} onClose={handleClose} title="Выбор языка">
         <div style={{ padding: '8px 16px' }}>Контент шторки</div>
       </BottomSheet>
     </div>

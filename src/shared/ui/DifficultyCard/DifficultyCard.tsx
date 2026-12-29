@@ -32,6 +32,10 @@ export const DifficultyCard: FC<DifficultyCardProps> = ({
   className,
   ...props
 }) => {
+  const handleClick = () => {
+    onChoose?.(value);
+  };
+
   return (
     <SelectionCard
       {...props}
@@ -42,7 +46,7 @@ export const DifficultyCard: FC<DifficultyCardProps> = ({
       badge={badge}
       selected={selected}
       alignContent="center"
-      onClick={() => onChoose?.(value)}
+      onClick={handleClick}
     />
   );
 };

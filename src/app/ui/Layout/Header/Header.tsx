@@ -26,8 +26,22 @@ export const Header: FC = () => {
   const [menuState, setMenuState] = useState({ isOpen: false, pathname: location.pathname });
   const isMenuOpen = menuState.isOpen && menuState.pathname === location.pathname;
 
-  const closeMenu = () => setMenuState((state) => ({ ...state, isOpen: false }));
+  const closeMenu = () => {
+    setMenuState((state) => ({ ...state, isOpen: false }));
+  };
   const toggleMenu = () => setMenuState({ isOpen: !isMenuOpen, pathname: location.pathname });
+  const handleOpenProfile = () => {
+    void navigate(APP_PATHS.profile);
+  };
+  const handleOpenLogin = () => {
+    void navigate(APP_PATHS.login);
+  };
+  const handleLogout = () => {
+    void logout();
+  };
+  const handleNavigate = (path: string) => {
+    void navigate(path);
+  };
   const isAuthPage =
     location.pathname === APP_PATHS.login ||
     location.pathname === APP_PATHS.signin ||
@@ -69,9 +83,7 @@ export const Header: FC = () => {
                 className="layout-header__avatar-button"
                 aria-label={user.displayName}
                 title={user.displayName}
-                onClick={() => {
-                  void navigate(APP_PATHS.profile);
-                }}
+                onClick={handleOpenProfile}
               >
                 <Avatar size="sm" name={user.displayName} />
                 <VisuallyHidden>{user.displayName}</VisuallyHidden>
@@ -82,9 +94,7 @@ export const Header: FC = () => {
                 className="layout-header__login-button"
                 disabled={isLoginUnavailable}
                 title={isLoginUnavailable ? t('server.unavailable') : undefined}
-                onClick={() => {
-                  void navigate(APP_PATHS.login);
-                }}
+                onClick={handleOpenLogin}
               >
                 {t('userMenu.login')}
               </button>
@@ -118,12 +128,8 @@ export const Header: FC = () => {
         user={user ? { displayName: user.displayName, email: user.email } : null}
         theme={theme}
         onThemeChange={setTheme}
-        onLogout={() => {
-          void logout();
-        }}
-        onNavigate={(path) => {
-          void navigate(path);
-        }}
+        onLogout={handleLogout}
+        onNavigate={handleNavigate}
       />
     </header>
   );

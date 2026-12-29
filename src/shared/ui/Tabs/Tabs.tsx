@@ -7,6 +7,7 @@ import type { TabProps } from './Tab';
 
 import { hasContent } from '../../lib';
 import { Typography } from '../Typography';
+import { TabButton } from './TabButton';
 
 import './Tabs.scss';
 
@@ -90,6 +91,10 @@ export const Tabs: FC<TabsProps> = ({
     tabRefs.current[nextTab.value]?.focus();
   };
 
+  const registerTabRef = (value: string, element: HTMLButtonElement | null) => {
+    tabRefs.current[value] = element;
+  };
+
   return (
     <div {...rootProps} className={clsx('ui-tabs', className)}>
       <div role="tablist" aria-label={ariaLabel ?? ariaLabelFromProps} className="ui-tabs__list">
@@ -97,39 +102,16 @@ export const Tabs: FC<TabsProps> = ({
           const isActive = tab.value === currentValue;
 
           return (
-            <button
+            <TabButton
               key={tab.value}
-              ref={(element) => {
-                tabRefs.current[tab.value] = element;
-              }}
-              id={`${baseId}-tab-${tab.value}`}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              aria-controls={`${baseId}-panel-${tab.value}`}
-              aria-label={tab.ariaLabel}
+              tab={tab}
+              baseId={baseId}
+              isActive={isActive}
               tabIndex={tab.value === focusableValue ? 0 : -1}
-              disabled={tab.disabled}
-              className={clsx('ui-tabs__tab', isActive && 'ui-tabs__tab--active')}
-              onClick={() => {
-                selectValue(tab.value);
-              }}
-              onKeyDown={(event) => {
-                handleTabKeyDown(event, tab.value);
-              }}
-            >
-              {hasContent(tab.icon) && (
-                <span className="ui-tabs__icon" aria-hidden="true">
-                  {tab.icon}
-                </span>
-              )}
-              <span className="ui-tabs__label">{tab.label}</span>
-              {hasContent(tab.count) && (
-                <span className="ui-tabs__count" aria-hidden="true">
-                  {tab.count}
-                </span>
-              )}
-            </button>
+              onSelect={selectValue}
+              onTabKeyDown={handleTabKeyDown}
+              onRegisterRef={registerTabRef}
+            />
           );
         })}
       </div>

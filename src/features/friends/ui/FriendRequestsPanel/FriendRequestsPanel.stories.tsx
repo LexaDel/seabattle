@@ -299,17 +299,15 @@ export const InlineActionError: Story = {
 const BackgroundRefreshDemo: FC = () => {
   const t = useTranslation();
   const queryClient = useQueryClient();
+  const handleRefresh = () => {
+    void queryClient.invalidateQueries({ queryKey: ['friends'] });
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       <FriendRequestsPanel />
       <div>
-        <Button
-          variant="secondary"
-          onClick={() => {
-            void queryClient.invalidateQueries({ queryKey: ['friends'] });
-          }}
-        >
+        <Button variant="secondary" onClick={handleRefresh}>
           {t('friends.retry')}
         </Button>
       </div>

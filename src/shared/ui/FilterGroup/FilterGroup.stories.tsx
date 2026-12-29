@@ -15,16 +15,25 @@ type Story = StoryObj<typeof meta>;
 
 const HorizontalDemo = () => {
   const [value, setValue] = useState('all');
+  const handleAll = () => {
+    setValue('all');
+  };
+  const handleWin = () => {
+    setValue('win');
+  };
+  const handleLoss = () => {
+    setValue('loss');
+  };
 
   return (
     <FilterGroup aria-label="Результат">
-      <FilterGroupItem active={value === 'all'} onClick={() => setValue('all')}>
+      <FilterGroupItem active={value === 'all'} onClick={handleAll}>
         Все
       </FilterGroupItem>
-      <FilterGroupItem active={value === 'win'} onClick={() => setValue('win')}>
+      <FilterGroupItem active={value === 'win'} onClick={handleWin}>
         Победы
       </FilterGroupItem>
-      <FilterGroupItem active={value === 'loss'} onClick={() => setValue('loss')}>
+      <FilterGroupItem active={value === 'loss'} onClick={handleLoss}>
         Поражения
       </FilterGroupItem>
     </FilterGroup>

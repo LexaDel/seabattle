@@ -38,6 +38,13 @@ function applyDocumentLocale(locale: Locale): void {
   document.title = APP_TITLES[locale];
 }
 
+function handleIntlError(error: { message: string }): void {
+  if (process.env.NODE_ENV !== 'production') {
+    // Missing translations are expected during incremental migration.
+    console.warn(error.message);
+  }
+}
+
 interface I18nProviderProps {
   children: ReactNode;
   initialPreference?: LocalePreference;
@@ -130,12 +137,7 @@ export const I18nProvider: FC<I18nProviderProps> = ({ children, initialPreferenc
         locale={state.locale}
         defaultLocale={DEFAULT_LOCALE}
         messages={state.messages}
-        onError={(error) => {
-          if (process.env.NODE_ENV !== 'production') {
-            // Missing translations are expected during incremental migration.
-            console.warn(error.message);
-          }
-        }}
+        onError={handleIntlError}
       >
         {children}
       </IntlProvider>

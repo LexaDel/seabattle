@@ -16,10 +16,20 @@ export const MobileLanguageSwitcher: FC = () => {
     { code: 'en', label: LOCALE_LABELS.en },
   ];
   const valueLabel = preference === 'system' ? t('language.system') : LOCALE_LABELS[locale];
+  const handleOpen = () => {
+    setIsOpen(true);
+  };
+  const handleClose = () => {
+    setIsOpen(false);
+  };
+  const handleSelectLanguage = (code: string) => {
+    setPreference(code as LocalePreference);
+    setIsOpen(false);
+  };
 
   return (
     <>
-      <button type="button" className="mobile-language-switcher" onClick={() => setIsOpen(true)}>
+      <button type="button" className="mobile-language-switcher" onClick={handleOpen}>
         <span className="mobile-language-switcher__label">{t('menu.section.language')}</span>
         <span className="mobile-language-switcher__value">
           <span>{valueLabel}</span>
@@ -29,19 +39,11 @@ export const MobileLanguageSwitcher: FC = () => {
 
       <BottomSheet
         isOpen={isOpen}
-        onClose={() => setIsOpen(false)}
+        onClose={handleClose}
         title={t('language.label')}
         closeButtonAriaLabel={t('common.close')}
       >
-        <LanguagePicker
-          locales={options}
-          activeLocale={preference}
-          onSelect={(code) => {
-            setPreference(code as LocalePreference);
-            setIsOpen(false);
-          }}
-          variant="sheet"
-        />
+        <LanguagePicker locales={options} activeLocale={preference} onSelect={handleSelectLanguage} variant="sheet" />
       </BottomSheet>
     </>
   );

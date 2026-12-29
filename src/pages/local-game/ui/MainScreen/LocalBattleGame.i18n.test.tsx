@@ -36,8 +36,11 @@ vi.mock('@/widgets/battleship', async (importOriginal) => {
 
 const LangSwitch: FC = () => {
   const { setPreference } = useI18n();
+  const handleSwitch = () => {
+    void setPreference('en');
+  };
   return (
-    <button type="button" onClick={() => void setPreference('en')}>
+    <button type="button" onClick={handleSwitch}>
       switch-en
     </button>
   );

@@ -54,12 +54,24 @@ export const AuthScreen: FC<AuthScreenProps> = ({ onBack, onRegister, initialMod
     setView({ name: 'login' });
   };
 
+  const handleForgotPassword = () => {
+    setView({ name: 'forgot-password' });
+  };
+
+  const handleForgotSent = () => {
+    setView({ name: 'forgot-sent' });
+  };
+
+  const handleResetDone = () => {
+    setView({ name: 'reset-done' });
+  };
+
   const renderModal = () => {
     switch (view.name) {
       case 'forgot-password':
         return (
           <AuthModal label={t('auth.forgot.title')} onClose={goToLogin}>
-            <AuthForgotPasswordForm onSuccess={() => setView({ name: 'forgot-sent' })} onLogin={goToLogin} />
+            <AuthForgotPasswordForm onSuccess={handleForgotSent} onLogin={goToLogin} />
           </AuthModal>
         );
       case 'forgot-sent':
@@ -96,11 +108,7 @@ export const AuthScreen: FC<AuthScreenProps> = ({ onBack, onRegister, initialMod
                 {t('auth.reset.invalidText')}
               </AuthNotice>
             ) : (
-              <AuthResetPasswordForm
-                token={view.token}
-                onSuccess={() => setView({ name: 'reset-done' })}
-                onLogin={goToLogin}
-              />
+              <AuthResetPasswordForm token={view.token} onSuccess={handleResetDone} onLogin={goToLogin} />
             )}
           </AuthModal>
         );
@@ -129,11 +137,7 @@ export const AuthScreen: FC<AuthScreenProps> = ({ onBack, onRegister, initialMod
       {view.name === 'verify-email' ? (
         <AuthVerifyEmail token={view.token} onLogin={goToLogin} />
       ) : (
-        <AuthLoginForm
-          onSuccess={onBack}
-          onRegister={onRegister}
-          onForgotPassword={() => setView({ name: 'forgot-password' })}
-        />
+        <AuthLoginForm onSuccess={onBack} onRegister={onRegister} onForgotPassword={handleForgotPassword} />
       )}
       {renderModal()}
     </AuthLayout>

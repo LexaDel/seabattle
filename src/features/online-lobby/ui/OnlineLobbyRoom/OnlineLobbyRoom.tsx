@@ -38,6 +38,9 @@ export const OnlineLobbyRoom: FC<OnlineLobbyRoomProps> = ({
   const isReadyPending = pendingAction === 'ready';
   const isStartPending = pendingAction === 'start';
   const isLeavePending = pendingAction === 'leave';
+  const handleReadyClick = () => {
+    onReadyToggle(currentPlayer?.ready !== true);
+  };
 
   const waitingText =
     room.players.length < 2
@@ -64,12 +67,7 @@ export const OnlineLobbyRoom: FC<OnlineLobbyRoomProps> = ({
 
       {room.status === 'PENDING' ? (
         <div className="online-lobby-room-actions">
-          <Button
-            primary
-            disabled={disabled}
-            aria-busy={isReadyPending}
-            onClick={() => onReadyToggle(currentPlayer?.ready !== true)}
-          >
+          <Button primary disabled={disabled} aria-busy={isReadyPending} onClick={handleReadyClick}>
             {isReadyPending
               ? t('online.room.readyPending')
               : currentPlayer?.ready === true

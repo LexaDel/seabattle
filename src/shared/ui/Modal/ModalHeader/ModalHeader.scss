@@ -8,6 +8,9 @@
 .ui-modal-header__title {
   margin: 0;
   overflow-wrap: anywhere;
+}
+
+.ui-modal-header--with-close .ui-modal-header__title {
   padding-right: var(--space-6);
 }
 
