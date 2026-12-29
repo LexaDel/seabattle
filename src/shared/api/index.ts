@@ -8,3 +8,5 @@ export {
 } from './socket';
 export { getHealth } from './health';
 export type { HealthResponse } from './health';
+export { socketSessionManager, useSocketEvent, useSocketSession } from './socketSession';
+export type { SocketSessionSnapshot, SocketSessionStatus } from './socketSession';

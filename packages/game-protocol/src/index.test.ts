@@ -112,6 +112,11 @@ describe('game protocol', () => {
       ERROR_CODES.NETWORK_ERROR,
     );
     expect(extractErrorCode({ code: ERROR_CODES.CONFLICT })).toBe(ERROR_CODES.CONFLICT);
+    expect(
+      extractErrorCode(Object.assign(new Error('Handshake failed'), { data: { code: ERROR_CODES.UNAUTHORIZED } })),
+    ).toBe(ERROR_CODES.UNAUTHORIZED);
+    expect(extractErrorCode({ data: { code: ERROR_CODES.EMAIL_NOT_VERIFIED } })).toBe(ERROR_CODES.EMAIL_NOT_VERIFIED);
+    expect(extractErrorCode({ data: { code: 'SOME_FUTURE_CODE' } })).toBeNull();
     expect(extractErrorCode({ code: 'SOME_FUTURE_CODE' })).toBeNull();
     expect(extractErrorCode(null)).toBeNull();
     expect(extractErrorCode('NOT_FOUND')).toBeNull();

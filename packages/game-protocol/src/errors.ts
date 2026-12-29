@@ -31,13 +31,20 @@ const ERROR_CODE_VALUES = Object.values(ERROR_CODES) as [ErrorCode, ...ErrorCode
 export const errorCodeSchema = z.enum(ERROR_CODE_VALUES);
 
 const errorWithCodeSchema = z.object({ code: errorCodeSchema });
+const errorWithNestedCodeSchema = z.object({ data: z.object({ code: errorCodeSchema }) });
 
 export function isErrorCode(value: unknown): value is ErrorCode {
   return errorCodeSchema.safeParse(value).success;
 }
 
 export function extractErrorCode(error: unknown): ErrorCode | null {
-  const result = errorWithCodeSchema.safeParse(error);
+  const directResult = errorWithCodeSchema.safeParse(error);
 
-  return result.success ? result.data.code : null;
+  if (directResult.success) {
+    return directResult.data.code;
+  }
+
+  const nestedResult = errorWithNestedCodeSchema.safeParse(error);
+
+  return nestedResult.success ? nestedResult.data.data.code : null;
 }

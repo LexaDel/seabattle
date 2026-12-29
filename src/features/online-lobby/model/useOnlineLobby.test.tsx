@@ -1,10 +1,14 @@
+import { socketSessionManager } from '@/shared/api';
 import { QueryTestProvider, createDeferred, seedAuthTokens, TEST_TOKENS, TEST_USER } from '@/test/authTestUtils';
 import { createPlayerGameView, createRoomView, LOBBY_GUEST, LOBBY_HOST } from '@/test/onlineLobbyTestUtils';
 import { GAME_EVENTS, ROOM_EVENTS } from '@seabattle/game-protocol';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { StrictMode, useEffect } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { useAuthStore } from '../../auth/model';
+import type { AuthUser } from '../../auth/model/types';
+
+import { OnlineLobbyRealtimeBridge } from './OnlineLobbyRealtimeBridge';
 import { useOnlineLobbyStore } from './onlineLobbyStore';
 import { loadRoomCode, saveRoomCode } from './restoreRoomStorage';
 import { useOnlineLobby } from './useOnlineLobby';
@@ -14,8 +18,12 @@ const socketApi = vi.hoisted(() => ({
   emitWithAck: vi.fn(),
 }));
 
+const authState = vi.hoisted(() => ({
+  user: null as AuthUser | null,
+}));
+
 vi.mock('../../../shared/api/socket', () => socketApi);
-vi.mock('../../auth/model/useAuth', () => ({ useAuth: () => ({ user: TEST_USER }) }));
+vi.mock('../../auth/model/useAuth', () => ({ useAuth: () => ({ user: authState.user }) }));
 
 type Handler = (payload?: unknown) => void;
 
@@ -25,6 +33,12 @@ class FakeSocket {
     this.fire('connect');
   });
   readonly disconnect = vi.fn();
+  readonly off = vi.fn((event: string, handler: Handler) => {
+    this.handlers.set(
+      event,
+      (this.handlers.get(event) ?? []).filter((current) => current !== handler),
+    );
+  });
   readonly removeAllListeners = vi.fn(() => {
     this.handlers.clear();
   });
@@ -35,14 +49,53 @@ class FakeSocket {
   }
 
   fire(event: string, payload?: unknown): void {
-    for (const handler of this.handlers.get(event) ?? []) {
+    for (const handler of Array.from(this.handlers.get(event) ?? [])) {
       handler(payload);
     }
   }
+
+  listenerCount(event: string): number {
+    return this.handlers.get(event)?.length ?? 0;
+  }
 }
 
-function renderLobby() {
-  return renderHook(() => useOnlineLobby(), { wrapper: QueryTestProvider });
+function SessionSync({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    socketSessionManager.setSession(
+      authState.user === null ? null : TEST_TOKENS.accessToken,
+      authState.user?.id ?? null,
+    );
+  }, []);
+
+  return (
+    <>
+      <OnlineLobbyRealtimeBridge />
+      {children}
+    </>
+  );
+}
+
+function renderLobby(strict = false) {
+  return renderHook(() => useOnlineLobby(), {
+    wrapper: ({ children }) =>
+      strict ? (
+        <StrictMode>
+          <QueryTestProvider>
+            <SessionSync>{children}</SessionSync>
+          </QueryTestProvider>
+        </StrictMode>
+      ) : (
+        <QueryTestProvider>
+          <SessionSync>{children}</SessionSync>
+        </QueryTestProvider>
+      ),
+  });
+}
+
+function LobbyRouteConsumer() {
+  const lobby = useOnlineLobby();
+
+  return <span data-testid="lobby-route-room">{lobby.room?.roomCode ?? 'none'}</span>;
 }
 
 describe('useOnlineLobby', () => {
@@ -54,12 +107,13 @@ describe('useOnlineLobby', () => {
     window.sessionStorage.clear();
     useOnlineLobbyStore.getState().reset();
     seedAuthTokens();
+    authState.user = TEST_USER;
     socket = new FakeSocket();
     socketApi.createSocket.mockReturnValue(socket);
   });
 
   it('requires an authenticated session', async () => {
-    useAuthStore.getState().clearTokens();
+    authState.user = null;
     const { result } = renderLobby();
 
     expect(result.current.connectionStatus).toBe('error');
@@ -247,6 +301,41 @@ describe('useOnlineLobby', () => {
     });
   });
 
+  it('clears a room when automatic reconnect on connect fails', async () => {
+    renderLobby();
+    socketApi.emitWithAck.mockRejectedValue(new Error('Room not found'));
+
+    act(() => {
+      useOnlineLobbyStore.getState().setRoom(createRoomView());
+      socket.fire('connect');
+    });
+
+    await waitFor(() => {
+      expect(useOnlineLobbyStore.getState().room).toBeNull();
+    });
+    expect(useOnlineLobbyStore.getState().error).toBe('online.error.roomNotFound');
+    expect(loadRoomCode()).toBeNull();
+  });
+
+  it('ignores a stale automatic reconnect after the session socket is replaced', async () => {
+    renderLobby();
+    const deferred = createDeferred<ReturnType<typeof createRoomView>>();
+    socketApi.emitWithAck.mockReturnValue(deferred.promise);
+
+    act(() => {
+      useOnlineLobbyStore.getState().setRoom(createRoomView());
+      socket.fire('connect');
+      socketSessionManager.setSession('new-token', 'user-2');
+    });
+
+    await act(async () => {
+      deferred.resolve(createRoomView());
+      await Promise.resolve();
+    });
+
+    expect(useOnlineLobbyStore.getState().room).not.toBeNull();
+  });
+
   it('handles a connection error and retries', async () => {
     const { result } = renderLobby();
 
@@ -286,7 +375,7 @@ describe('useOnlineLobby', () => {
     expect(result.current.gameView).toEqual(view);
   });
 
-  it('leaves a room and disconnects on unmount', async () => {
+  it('leaves a room without disconnecting the shared socket on unmount', async () => {
     const { result, unmount } = renderLobby();
     socketApi.emitWithAck.mockResolvedValue({ closed: true, roomCode: 'ABC23456' });
 
@@ -302,8 +391,8 @@ describe('useOnlineLobby', () => {
 
     unmount();
 
-    expect(socket.disconnect).toHaveBeenCalledTimes(1);
-    expect(useOnlineLobbyStore.getState().connectionStatus).toBe('connecting');
+    expect(socket.disconnect).not.toHaveBeenCalled();
+    expect(useOnlineLobbyStore.getState().connectionStatus).toBe('online');
   });
 
   it('restores placement phase from server state on reconnect without local draft state', async () => {
@@ -353,5 +442,59 @@ describe('useOnlineLobby', () => {
       expect(result.current.room).toEqual(serverView);
     });
     expect(result.current.room?.placement?.deadline).toBe('2026-01-01T12:02:00.000Z');
+  });
+
+  it('does not create duplicate sockets or subscriptions in StrictMode', () => {
+    const { result } = renderLobby(true);
+
+    expect(result.current.connectionStatus).toBe('online');
+    expect(socketApi.createSocket).toHaveBeenCalledTimes(1);
+    expect(socket.connect).toHaveBeenCalledTimes(1);
+    expect(socket.disconnect).not.toHaveBeenCalled();
+    expect(socket.listenerCount(ROOM_EVENTS.STATE)).toBe(1);
+    expect(socket.listenerCount(ROOM_EVENTS.CLOSED)).toBe(1);
+    expect(socket.listenerCount(ROOM_EVENTS.ERROR)).toBe(1);
+    expect(socket.listenerCount(GAME_EVENTS.STATE)).toBe(1);
+  });
+
+  it('keeps lobby state and the shared socket when routes change', () => {
+    const view = createRoomView();
+    const updatedView = createRoomView({ roomCode: 'NEW23456' });
+    const { rerender } = render(
+      <QueryTestProvider>
+        <SessionSync>
+          <LobbyRouteConsumer />
+        </SessionSync>
+      </QueryTestProvider>,
+    );
+
+    act(() => {
+      socket.fire(ROOM_EVENTS.STATE, view);
+    });
+    expect(screen.getByTestId('lobby-route-room').textContent).toBe('ABC23456');
+
+    rerender(
+      <QueryTestProvider>
+        <SessionSync>{null}</SessionSync>
+      </QueryTestProvider>,
+    );
+
+    expect(socketApi.createSocket).toHaveBeenCalledTimes(1);
+    expect(socket.disconnect).not.toHaveBeenCalled();
+    expect(useOnlineLobbyStore.getState().room).toEqual(view);
+
+    act(() => {
+      socket.fire(ROOM_EVENTS.STATE, updatedView);
+    });
+    expect(useOnlineLobbyStore.getState().room).toEqual(updatedView);
+
+    rerender(
+      <QueryTestProvider>
+        <SessionSync>
+          <LobbyRouteConsumer />
+        </SessionSync>
+      </QueryTestProvider>,
+    );
+    expect(screen.getByTestId('lobby-route-room').textContent).toBe('NEW23456');
   });
 });
