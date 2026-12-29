@@ -2,7 +2,7 @@ import type { MessageKey } from '@/shared/i18n';
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Alert, Button, Typography } from '@/shared/ui';
+import { Alert, Button, Switch, Typography } from '@/shared/ui';
 import { useId, useState } from 'react';
 
 import type { PresenceMode } from '../../model';
@@ -81,18 +81,13 @@ export const PresenceVisibilityPanel: FC<PresenceVisibilityPanelProps> = ({ user
           </Typography>
         </div>
 
-        <button
-          type="button"
-          role="switch"
-          className="friends-visibility__switch"
-          aria-checked={isInvisible}
+        <Switch
+          checked={isInvisible}
+          busy={isPending}
           aria-labelledby={labelId}
           aria-describedby={descriptionId}
-          disabled={isPending}
-          onClick={handleToggle}
-        >
-          <span className="friends-visibility__switch-thumb" aria-hidden="true" />
-        </button>
+          onChange={handleToggle}
+        />
       </div>
 
       <Typography variant="small" color="secondary">

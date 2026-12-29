@@ -30,6 +30,7 @@ const meta = {
         'chevron-right',
         'check',
         'logout',
+        'users',
       ],
     },
     size: {
@@ -68,6 +69,7 @@ const ICON_NAMES: IconName[] = [
   'chevron-right',
   'check',
   'logout',
+  'users',
 ];
 
 export const AllIcons: Story = {

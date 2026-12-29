@@ -9,7 +9,7 @@
 
 .ui-tabs__list {
   align-items: stretch;
-  background: var(--surface-raised);
+  background: transparent;
   border-bottom: 1px solid var(--line);
   display: flex;
   gap: var(--space-0-5);
@@ -26,6 +26,7 @@
   align-items: center;
   background: transparent;
   border: 0;
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
   color: var(--text-secondary);
   cursor: pointer;
   display: inline-flex;
@@ -55,12 +56,12 @@
     transition: background var(--transition-base);
   }
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, .ui-tabs__tab--active) {
+    background: var(--surface-raised);
     color: var(--text-primary);
   }
 
   &:focus-visible {
-    border-radius: var(--radius-md);
     outline: 2px solid var(--accent-blue-fg);
     outline-offset: -2px;
   }
@@ -71,11 +72,8 @@
   }
 }
 
-.ui-tabs__tab:hover:not(:disabled) .ui-tabs__icon {
-  color: inherit;
-}
-
 .ui-tabs__tab--active {
+  background: transparent;
   color: var(--text-primary);
 
   &::after {
@@ -89,9 +87,12 @@
   }
 }
 
-.ui-tabs__tab--active .ui-tabs__icon,
-.ui-tabs__tab--active:hover:not(:disabled) .ui-tabs__icon {
+.ui-tabs__tab--active .ui-tabs__icon {
   color: var(--accent-cyan-fg);
+}
+
+.ui-tabs__tab:hover:not(:disabled) .ui-tabs__icon {
+  color: inherit;
 }
 
 .ui-tabs__icon {
@@ -112,7 +113,7 @@
 
 .ui-tabs__count {
   align-items: center;
-  background: var(--surface-panel);
+  background: var(--surface-raised);
   border: 1px solid var(--line);
   border-radius: var(--radius-full);
   color: var(--text-secondary);

@@ -14,74 +14,6 @@
     gap: var(--space-5);
 }
 
-.profile-screen__tabs {
-    align-self: flex-start;
-    background: var(--surface-raised);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-md);
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: var(--space-0-5);
-    max-width: 100%;
-    padding: var(--space-0-5);
-}
-
-.profile-screen__tab {
-    align-items: center;
-    background: transparent;
-    border: 1px solid transparent;
-    border-radius: 6px;
-    color: var(--text-secondary);
-    cursor: pointer;
-    display: inline-flex;
-    font: var(--fw-medium) var(--fs-sm) / 1 var(--font-body);
-    gap: var(--space-2);
-    padding: var(--space-1-5) var(--space-2-5);
-    transition:
-        background-color var(--transition-base),
-        border-color var(--transition-base),
-        color var(--transition-base);
-    white-space: nowrap;
-
-    &:hover {
-        color: var(--text-primary);
-    }
-
-    &:focus-visible {
-        outline: 2px solid var(--accent-blue-fg);
-        outline-offset: 2px;
-    }
-}
-
-.profile-screen__tab--active {
-    background: var(--tint-win);
-    border-color: var(--tint-win-b);
-    color: var(--text-primary);
-}
-
-.profile-screen__tab-counter {
-    background: var(--tint-loss);
-    border: 1px solid var(--tint-loss-b);
-    border-radius: var(--radius-full);
-    color: var(--accent-coral-fg);
-    font-size: var(--fs-xs);
-    font-weight: var(--fw-semibold);
-    line-height: 1;
-    min-width: 18px;
-    padding: 2px 6px;
-    text-align: center;
-}
-
-.profile-screen__tabpanel {
-    display: flex;
-    flex-direction: column;
-    gap: var(--space-5);
-}
-
-.profile-screen__tabpanel[hidden] {
-    display: none;
-}
-
 .profile-screen__actions {
     border-top: 1px solid var(--line);
     display: flex;
@@ -108,32 +40,9 @@
     margin: 0;
 }
 
-.profile-screen-stats {
-    display: grid;
-    gap: 12px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 0;
-}
-
-.profile-screen-error.ui-alert {
-    justify-content: space-between;
-}
-
-.profile-screen-error .ui-alert__content {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    justify-content: space-between;
-}
-
 @media (max-width: $breakpoint-mobile) {
     .profile-screen__identity {
         align-items: flex-start;
         flex-direction: column;
-    }
-
-    .profile-screen-stats {
-        grid-template-columns: 1fr;
     }
 }

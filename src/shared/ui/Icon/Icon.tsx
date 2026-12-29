@@ -16,6 +16,7 @@ import { MoonIcon } from './icons/MoonIcon';
 import { SunIcon } from './icons/SunIcon';
 import { TargetIcon } from './icons/TargetIcon';
 import { TrophyIcon } from './icons/TrophyIcon';
+import { UsersIcon } from './icons/UsersIcon';
 
 import './Icon.scss';
 
@@ -36,6 +37,7 @@ export const ICON_NAMES = [
   'sun',
   'target',
   'trophy',
+  'users',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -62,6 +64,7 @@ const ICON_MAP: Record<IconName, FC<SVGProps<SVGSVGElement>>> = {
   sun: SunIcon,
   target: TargetIcon,
   trophy: TrophyIcon,
+  users: UsersIcon,
 };
 
 export const Icon: FC<IconProps> = ({ name, size = 'md', className, ...props }) => {

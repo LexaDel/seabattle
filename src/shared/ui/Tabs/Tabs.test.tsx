@@ -2,23 +2,33 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 
-import type { TabsItem } from './index';
+import { Tab, Tabs } from './index';
 
-import { Tabs } from './index';
-
-const ITEMS: readonly TabsItem[] = [
-  { value: 'stats', label: 'Статистика', content: 'Панель статистики' },
-  { value: 'friends', label: 'Друзья', count: 3, content: 'Панель друзей' },
-];
-
-const ICON_ITEMS: readonly TabsItem[] = [
-  { value: 'overview', label: 'Обзор', icon: <svg data-testid="overview-icon" />, content: 'Обзор контента' },
-  { value: 'settings', label: 'Настройки', icon: <svg data-testid="settings-icon" />, content: 'Настройки контента' },
-];
+const renderBasicTabs = (props: Partial<Parameters<typeof Tabs>[0]> = {}) =>
+  render(
+    <Tabs ariaLabel="Разделы" {...props}>
+      <Tab value="stats" label="Статистика">
+        Панель статистики
+      </Tab>
+      <Tab value="friends" label="Друзья" count={3}>
+        Панель друзей
+      </Tab>
+    </Tabs>,
+  );
 
 describe('Tabs', () => {
+  it('Tab renders nothing on its own and is consumed declaratively by Tabs', () => {
+    const { container } = render(
+      <Tab value="single" label="Одна вкладка">
+        Контент
+      </Tab>,
+    );
+
+    expect(container.innerHTML).toBe('');
+  });
+
   it('renders tablist, tabs and panels with linked ARIA attributes', () => {
-    render(<Tabs items={ITEMS} ariaLabel="Разделы профиля" />);
+    renderBasicTabs({ ariaLabel: 'Разделы профиля' });
 
     const tablist = screen.getByRole('tablist', { name: 'Разделы профиля' });
     const statsTab = screen.getByRole('tab', { name: 'Статистика' });
@@ -46,7 +56,11 @@ describe('Tabs', () => {
 
   it('supports aria-label on tablist via HTML attribute and merges root className and props', () => {
     const { container } = render(
-      <Tabs items={ITEMS} aria-label="Разделы" className="custom-tabs" data-testid="tabs-root" />,
+      <Tabs aria-label="Разделы" className="custom-tabs" data-testid="tabs-root">
+        <Tab value="stats" label="Статистика">
+          Панель
+        </Tab>
+      </Tabs>,
     );
 
     expect(screen.getByRole('tablist', { name: 'Разделы' })).toBeTruthy();
@@ -55,32 +69,52 @@ describe('Tabs', () => {
     expect(container.firstElementChild?.className).toContain('custom-tabs');
   });
 
+  it('ignores non-element conditional children', () => {
+    const showExtra = false;
+
+    render(
+      <Tabs ariaLabel="Условные вкладки">
+        <Tab value="first" label="Первая">
+          Первая панель
+        </Tab>
+        {showExtra && (
+          <Tab value="extra" label="Дополнительная">
+            Лишняя панель
+          </Tab>
+        )}
+        {null}
+      </Tabs>,
+    );
+
+    expect(screen.getAllByRole('tab')).toHaveLength(1);
+    expect(screen.queryByRole('tab', { name: 'Дополнительная' })).toBeNull();
+  });
+
   it('renders icon, count badge and panel header only when provided', async () => {
     const user = userEvent.setup();
-    const items: readonly TabsItem[] = [
-      {
-        value: 'friends',
-        label: 'Друзья',
-        icon: <svg data-testid="friends-icon" />,
-        count: 3,
-        panelTitle: 'Список друзей',
-        panelMeta: '3 в списке',
-        content: 'Список',
-      },
-      { value: 'plain', label: 'Без декора', panelMeta: 'Только мета', content: 'Текст без заголовка' },
-      { value: 'title-only', label: 'Только заголовок', panelTitle: 'Обзор', content: 'Обзор текста' },
-      {
-        value: 'empty-decor',
-        label: 'Пустые значения',
-        icon: '',
-        count: '',
-        panelTitle: null,
-        panelMeta: '',
-        content: 'Текст',
-      },
-    ];
-
-    const { container } = render(<Tabs items={items} ariaLabel="Пример" />);
+    const { container } = render(
+      <Tabs ariaLabel="Пример">
+        <Tab
+          value="friends"
+          label="Друзья"
+          icon={<svg data-testid="friends-icon" />}
+          count={3}
+          panelTitle="Список друзей"
+          panelMeta="3 в списке"
+        >
+          Список
+        </Tab>
+        <Tab value="plain" label="Без декора" panelMeta="Только мета">
+          Текст без заголовка
+        </Tab>
+        <Tab value="title-only" label="Только заголовок" panelTitle="Обзор">
+          Обзор текста
+        </Tab>
+        <Tab value="empty-decor" label="Пустые значения" icon="" count="" panelTitle={null} panelMeta="">
+          Текст
+        </Tab>
+      </Tabs>,
+    );
 
     expect(screen.getByTestId('friends-icon')).toBeTruthy();
     expect(screen.getByText('3').className).toContain('ui-tabs__count');
@@ -105,9 +139,14 @@ describe('Tabs', () => {
     expect(container.querySelectorAll('.ui-tabs__panel-header')).toHaveLength(3);
   });
 
-  it('uses ariaLabel on tab item to override accessible name', () => {
-    const items: readonly TabsItem[] = [{ value: 'friends', label: 'Друзья', count: 2, ariaLabel: 'Друзья, 2 заявки' }];
-    render(<Tabs items={items} ariaLabel="Профиль" />);
+  it('uses ariaLabel on Tab to override accessible name', () => {
+    render(
+      <Tabs ariaLabel="Профиль">
+        <Tab value="friends" label="Друзья" count={2} ariaLabel="Друзья, 2 заявки">
+          Панель
+        </Tab>
+      </Tabs>,
+    );
 
     expect(screen.getByRole('tab', { name: 'Друзья, 2 заявки' })).toBeTruthy();
   });
@@ -116,7 +155,7 @@ describe('Tabs', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
 
-    render(<Tabs items={ITEMS} ariaLabel="Разделы" onChange={onChange} />);
+    renderBasicTabs({ onChange });
 
     await user.click(screen.getByRole('tab', { name: 'Друзья' }));
 
@@ -128,56 +167,94 @@ describe('Tabs', () => {
     expect(screen.getByRole('tabpanel', { name: 'Друзья' }).hasAttribute('hidden')).toBe(false);
   });
 
-  it('uses defaultValue in uncontrolled mode and falls back to first enabled item', async () => {
+  it('uses defaultValue in uncontrolled mode and falls back to first enabled tab', async () => {
     const user = userEvent.setup();
-    const items: readonly TabsItem[] = [
-      { value: 'disabled-first', label: 'Недоступна', disabled: true },
-      { value: 'middle', label: 'Средняя' },
-      { value: 'last', label: 'Последняя' },
-    ];
-    const { rerender } = render(<Tabs items={items} defaultValue="last" ariaLabel="Разделы" />);
+    const { rerender } = render(
+      <Tabs defaultValue="last" ariaLabel="Разделы">
+        <Tab value="disabled-first" label="Недоступна" disabled>
+          Панель 1
+        </Tab>
+        <Tab value="middle" label="Средняя">
+          Панель 2
+        </Tab>
+        <Tab value="last" label="Последняя">
+          Панель 3
+        </Tab>
+      </Tabs>,
+    );
 
     expect(screen.getByRole('tab', { name: 'Последняя' }).getAttribute('aria-selected')).toBe('true');
 
-    rerender(<Tabs items={items} ariaLabel="Разделы" />);
+    rerender(
+      <Tabs ariaLabel="Разделы">
+        <Tab value="disabled-first" label="Недоступна" disabled>
+          Панель 1
+        </Tab>
+        <Tab value="middle" label="Средняя">
+          Панель 2
+        </Tab>
+        <Tab value="last" label="Последняя">
+          Панель 3
+        </Tab>
+      </Tabs>,
+    );
     await user.click(screen.getByRole('tab', { name: 'Средняя' }));
     expect(screen.getByRole('tab', { name: 'Средняя' }).getAttribute('aria-selected')).toBe('true');
 
-    const { unmount } = render(<Tabs items={items} ariaLabel="Второй список" />);
-    expect(screen.getAllByRole('tab', { selected: true })).toHaveLength(2);
+    const { unmount } = render(
+      <Tabs ariaLabel="Второй список">
+        <Tab value="disabled-first" label="Недоступна" disabled>
+          Панель 1
+        </Tab>
+        <Tab value="enabled" label="Доступная">
+          Панель
+        </Tab>
+      </Tabs>,
+    );
+    expect(screen.getByRole('tab', { name: 'Доступная' }).getAttribute('aria-selected')).toBe('true');
     unmount();
   });
 
   it('keeps controlled activeValue unchanged until prop updates', async () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
-    const { rerender } = render(<Tabs items={ITEMS} activeValue="stats" onChange={onChange} ariaLabel="Разделы" />);
+    const renderControlled = (activeValue: string) => (
+      <Tabs activeValue={activeValue} onChange={onChange} ariaLabel="Разделы">
+        <Tab value="stats" label="Статистика">
+          Панель статистики
+        </Tab>
+        <Tab value="friends" label="Друзья">
+          Панель друзей
+        </Tab>
+      </Tabs>
+    );
 
+    const { rerender } = render(renderControlled('stats'));
     await user.click(screen.getByRole('tab', { name: 'Друзья' }));
 
     expect(onChange).toHaveBeenCalledWith('friends');
     expect(screen.getByRole('tab', { name: 'Статистика' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tabpanel', { name: 'Статистика' })).toBeTruthy();
 
-    rerender(<Tabs items={ITEMS} activeValue="friends" onChange={onChange} ariaLabel="Разделы" />);
+    rerender(renderControlled('friends'));
     expect(screen.getByRole('tab', { name: 'Друзья' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tabpanel', { name: 'Друзья' })).toBeTruthy();
   });
 
-  it('handles disabled and empty states without crashes', () => {
+  it('handles empty and all-disabled states without crashes', () => {
     const onChange = vi.fn();
-    const { container, rerender } = render(<Tabs items={[]} ariaLabel="Пусто" onChange={onChange} />);
+    const { container, rerender } = render(<Tabs ariaLabel="Пусто" onChange={onChange} />);
     expect(screen.getByRole('tablist').childElementCount).toBe(0);
 
     rerender(
-      <Tabs
-        items={[
-          { value: 'a', label: 'А', disabled: true },
-          { value: 'b', label: 'Б', disabled: true },
-        ]}
-        ariaLabel="Все недоступны"
-        onChange={onChange}
-      />,
+      <Tabs ariaLabel="Все недоступны" onChange={onChange}>
+        <Tab value="a" label="А" disabled>
+          Панель А
+        </Tab>
+        <Tab value="b" label="Б" disabled>
+          Панель Б
+        </Tab>
+      </Tabs>,
     );
 
     const tabA = screen.getByRole('tab', { name: 'А' });
@@ -185,7 +262,6 @@ describe('Tabs', () => {
     fireEvent.keyDown(tabA, { key: 'ArrowRight' });
     expect(onChange).not.toHaveBeenCalled();
 
-    // Disabled button cannot be clicked through userEvent either
     expect((tabA as HTMLButtonElement).disabled).toBe(true);
     expect(container.querySelectorAll('.ui-tabs__tab--active')).toHaveLength(0);
   });
@@ -193,14 +269,14 @@ describe('Tabs', () => {
   it('makes the first enabled tab focusable via Tab when controlled value points to disabled tab', async () => {
     const user = userEvent.setup();
     render(
-      <Tabs
-        items={[
-          { value: 'off', label: 'Отключена', disabled: true },
-          { value: 'on', label: 'Доступна' },
-        ]}
-        activeValue="off"
-        ariaLabel="Разделы"
-      />,
+      <Tabs activeValue="off" ariaLabel="Разделы">
+        <Tab value="off" label="Отключена" disabled>
+          Панель 1
+        </Tab>
+        <Tab value="on" label="Доступна">
+          Панель 2
+        </Tab>
+      </Tabs>,
     );
 
     expect(screen.getByRole('tab', { name: 'Отключена' }).getAttribute('tabindex')).toBe('-1');
@@ -214,17 +290,23 @@ describe('Tabs', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
-      <Tabs
-        items={[
-          { value: 'a', label: 'A', content: 'Panel A' },
-          { value: 'b', label: 'B', disabled: true, content: 'Panel B' },
-          { value: 'c', label: 'C', content: 'Panel C' },
-          { value: 'd', label: 'D', content: 'Panel D' },
-          { value: 'e', label: 'E', disabled: true },
-        ]}
-        ariaLabel="Клавиатура"
-        onChange={onChange}
-      />,
+      <Tabs ariaLabel="Клавиатура" onChange={onChange}>
+        <Tab value="a" label="A">
+          Panel A
+        </Tab>
+        <Tab value="b" label="B" disabled>
+          Panel B
+        </Tab>
+        <Tab value="c" label="C">
+          Panel C
+        </Tab>
+        <Tab value="d" label="D">
+          Panel D
+        </Tab>
+        <Tab value="e" label="E" disabled>
+          Panel E
+        </Tab>
+      </Tabs>,
     );
 
     const tabA = screen.getByRole('tab', { name: 'A' });
@@ -262,15 +344,17 @@ describe('Tabs', () => {
     const user = userEvent.setup();
     const onChange = vi.fn();
     render(
-      <Tabs
-        items={[
-          { value: 'first-off', label: 'Начало выкл', disabled: true },
-          { value: 'middle', label: 'Середина', content: 'Середина панель' },
-          { value: 'last-off', label: 'Конец выкл', disabled: true },
-        ]}
-        ariaLabel="Клавиши"
-        onChange={onChange}
-      />,
+      <Tabs ariaLabel="Клавиши" onChange={onChange}>
+        <Tab value="first-off" label="Начало выкл" disabled>
+          Панель 1
+        </Tab>
+        <Tab value="middle" label="Середина">
+          Середина панель
+        </Tab>
+        <Tab value="last-off" label="Конец выкл" disabled>
+          Панель 3
+        </Tab>
+      </Tabs>,
     );
 
     const middleTab = screen.getByRole('tab', { name: 'Середина' });
@@ -292,22 +376,31 @@ describe('Tabs', () => {
   it('ignores keyboard navigation from a disabled tab when other tabs are enabled', () => {
     const onChange = vi.fn();
     render(
-      <Tabs
-        items={[
-          { value: 'off', label: 'Выкл', disabled: true },
-          { value: 'on', label: 'Вкл' },
-        ]}
-        ariaLabel="Смешанные"
-        onChange={onChange}
-      />,
+      <Tabs ariaLabel="Смешанные" onChange={onChange}>
+        <Tab value="off" label="Выкл" disabled>
+          Панель 1
+        </Tab>
+        <Tab value="on" label="Вкл">
+          Панель 2
+        </Tab>
+      </Tabs>,
     );
 
     fireEvent.keyDown(screen.getByRole('tab', { name: 'Выкл' }), { key: 'ArrowRight' });
     expect(onChange).not.toHaveBeenCalled();
   });
 
-  it('keeps active tab icon colored on hover and renders provided icons', () => {
-    render(<Tabs items={ICON_ITEMS} ariaLabel="С иконками" />);
+  it('renders tab icons and marks only the active tab', () => {
+    render(
+      <Tabs ariaLabel="С иконками">
+        <Tab value="overview" label="Обзор" icon={<svg data-testid="overview-icon" />}>
+          Обзор контента
+        </Tab>
+        <Tab value="settings" label="Настройки" icon={<svg data-testid="settings-icon" />}>
+          Настройки контента
+        </Tab>
+      </Tabs>,
+    );
 
     expect(screen.getByTestId('overview-icon')).toBeTruthy();
     expect(screen.getByTestId('settings-icon')).toBeTruthy();

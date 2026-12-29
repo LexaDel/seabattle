@@ -1,79 +1,12 @@
-import type { TabsItem } from '@/shared/ui';
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
-import { Icon, Tabs } from '@/shared/ui';
+import { Icon, Tab, Tabs } from '@/shared/ui';
 import { expect, userEvent, within } from 'storybook/test';
-
-const SECTION_ITEMS: readonly TabsItem[] = [
-  {
-    value: 'overview',
-    label: 'Обзор',
-    icon: <Icon name="history" />,
-    panelTitle: 'Обзор',
-    panelMeta: 'раздел 1',
-    content: 'Контент панели «Обзор». Он живёт внутри той же секции, что и шапка вкладок.',
-  },
-  {
-    value: 'settings',
-    label: 'Настройки',
-    icon: <Icon name="layers" />,
-    panelTitle: 'Настройки',
-    panelMeta: 'раздел 2',
-    content: 'Контент панели «Настройки».',
-  },
-];
-
-const FRIENDS_ICON = (
-  <svg
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    width="18"
-    height="18"
-  >
-    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-    <circle cx="9" cy="7" r="4" />
-    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-  </svg>
-);
-
-const PROFILE_ITEMS: readonly TabsItem[] = [
-  {
-    value: 'stats',
-    label: 'Статистика',
-    icon: <Icon name="bar-chart" />,
-    panelTitle: 'Сводка',
-    panelMeta: '0 матчей',
-    content: 'Сыгранных матчей пока нет.',
-  },
-  {
-    value: 'friends',
-    label: 'Друзья',
-    icon: FRIENDS_ICON,
-    count: 3,
-    panelTitle: 'Список друзей',
-    panelMeta: '3 в списке',
-    content: 'Здесь отображается список друзей игрока.',
-  },
-];
-
-const STATES_ITEMS: readonly TabsItem[] = [
-  { value: 'active', label: 'Активна', content: 'Активная вкладка выделена цветом текста и акцентной линией снизу.' },
-  { value: 'default', label: 'Обычная', content: 'Обычная вкладка без выделения.' },
-  { value: 'disabled', label: 'Недоступна', disabled: true, content: 'Недоступная вкладка не выбирается.' },
-];
 
 const meta = {
   title: 'Shared/Tabs',
   component: Tabs,
-  args: {
-    ariaLabel: 'Пример секции',
-    items: SECTION_ITEMS,
-  },
+  subcomponents: { Tab },
 } satisfies Meta<typeof Tabs>;
 
 export default meta;
@@ -81,6 +14,16 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
+  render: () => (
+    <Tabs ariaLabel="Пример секции">
+      <Tab value="overview" label="Обзор" icon={<Icon name="history" />} panelTitle="Обзор" panelMeta="раздел 1">
+        Контент панели «Обзор». Он живёт внутри той же секции, что и шапка вкладок.
+      </Tab>
+      <Tab value="settings" label="Настройки" icon={<Icon name="layers" />} panelTitle="Настройки" panelMeta="раздел 2">
+        Контент панели «Настройки».
+      </Tab>
+    </Tabs>
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const overviewTab = canvas.getByRole('tab', { name: 'Обзор' });
@@ -102,25 +45,41 @@ export const Default: Story = {
 };
 
 export const ProfileSection: Story = {
-  args: {
-    ariaLabel: 'Разделы профиля',
-    items: PROFILE_ITEMS,
-    defaultValue: 'stats',
-  },
-  decorators: [
-    (Story) => (
-      <div style={{ maxWidth: 860 }}>
-        <Story />
-      </div>
-    ),
-  ],
+  render: () => (
+    <div style={{ maxWidth: 860 }}>
+      <Tabs ariaLabel="Разделы профиля" defaultValue="stats">
+        <Tab value="stats" label="Статистика" icon={<Icon name="bar-chart" />} panelTitle="Сводка" panelMeta="0 матчей">
+          Сыгранных матчей пока нет.
+        </Tab>
+        <Tab
+          value="friends"
+          label="Друзья"
+          icon={<Icon name="users" />}
+          count={3}
+          panelTitle="Список друзей"
+          panelMeta="3 в списке"
+        >
+          Здесь отображается список друзей игрока.
+        </Tab>
+      </Tabs>
+    </div>
+  ),
 };
 
 export const States: Story = {
-  args: {
-    ariaLabel: 'Пример состояний',
-    items: STATES_ITEMS,
-  },
+  render: () => (
+    <Tabs ariaLabel="Пример состояний">
+      <Tab value="active" label="Активна">
+        Активная вкладка выделена цветом текста и акцентной линией снизу; наведение подсвечивает только саму вкладку.
+      </Tab>
+      <Tab value="default" label="Обычная">
+        Обычная вкладка без выделения.
+      </Tab>
+      <Tab value="disabled" label="Недоступна" disabled>
+        Недоступная вкладка не выбирается.
+      </Tab>
+    </Tabs>
+  ),
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const activeTab = canvas.getByRole('tab', { name: 'Активна' });
@@ -139,29 +98,41 @@ export const States: Story = {
 };
 
 export const ScrollableHeader: Story = {
-  args: {
-    items: [
-      ...SECTION_ITEMS,
-      { value: 'history', label: 'История матчей', content: 'История' },
-      { value: 'friends', label: 'Друзья и приглашения', count: 12, content: 'Друзья' },
-      { value: 'stats', label: 'Расширенная статистика', content: 'Статистика' },
-    ],
-  },
-  decorators: [
-    (Story) => (
-      <div style={{ maxWidth: 360 }}>
-        <Story />
-      </div>
-    ),
-  ],
+  render: () => (
+    <div style={{ maxWidth: 360 }}>
+      <Tabs ariaLabel="Длинная шапка">
+        <Tab value="overview" label="Обзор" icon={<Icon name="history" />}>
+          Обзор
+        </Tab>
+        <Tab value="settings" label="Настройки" icon={<Icon name="layers" />}>
+          Настройки
+        </Tab>
+        <Tab value="history" label="История матчей">
+          История
+        </Tab>
+        <Tab value="friends" label="Друзья и приглашения" count={12}>
+          Друзья
+        </Tab>
+        <Tab value="stats" label="Расширенная статистика">
+          Статистика
+        </Tab>
+      </Tabs>
+    </div>
+  ),
 };
 
 export const Light: Story = {
   globals: {
     theme: 'light',
   },
-  args: {
-    ariaLabel: 'Разделы профиля',
-    items: PROFILE_ITEMS,
-  },
+  render: () => (
+    <Tabs ariaLabel="Разделы профиля">
+      <Tab value="stats" label="Статистика" icon={<Icon name="bar-chart" />} panelTitle="Сводка" panelMeta="0 матчей">
+        Сыгранных матчей пока нет.
+      </Tab>
+      <Tab value="friends" label="Друзья" icon={<Icon name="users" />} count={3}>
+        Список друзей
+      </Tab>
+    </Tabs>
+  ),
 };

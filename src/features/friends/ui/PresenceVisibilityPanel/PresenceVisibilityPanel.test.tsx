@@ -62,7 +62,9 @@ describe('PresenceVisibilityPanel', () => {
     await user.click(getSwitch());
 
     expect(getSwitch().getAttribute('aria-checked')).toBe('true');
-    expect(getSwitch().disabled).toBe(true);
+    expect(getSwitch().getAttribute('aria-busy')).toBe('true');
+    expect(getSwitch().getAttribute('aria-disabled')).toBe('true');
+    expect(getSwitch().disabled).toBe(false);
     expect(screen.getByText('Сохраняем настройку…')).toBeTruthy();
     expect(setPresenceMode).toHaveBeenCalledWith(TEST_TOKENS.accessToken, 'INVISIBLE');
 
@@ -71,8 +73,9 @@ describe('PresenceVisibilityPanel', () => {
     });
 
     await waitFor(() => {
-      expect(getSwitch().disabled).toBe(false);
+      expect(getSwitch().getAttribute('aria-busy')).toBeNull();
     });
+    expect(getSwitch().getAttribute('aria-disabled')).toBeNull();
     expect(getSwitch().getAttribute('aria-checked')).toBe('true');
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('INVISIBLE');
     expect(screen.getByText('Режим видимости изменён: вы отображаетесь офлайн.')).toBeTruthy();
@@ -103,6 +106,34 @@ describe('PresenceVisibilityPanel', () => {
     expect(setPresenceMode).toHaveBeenLastCalledWith(TEST_TOKENS.accessToken, 'INVISIBLE');
     expect(getSwitch().getAttribute('aria-checked')).toBe('true');
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('INVISIBLE');
+  });
+
+  it('keeps keyboard focus on switch while saving and blocks repeated toggles', async () => {
+    const deferred = createDeferred<{ mode: 'INVISIBLE' }>();
+    vi.mocked(setPresenceMode).mockReturnValue(deferred.promise);
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.tab();
+    expect(document.activeElement).toBe(getSwitch());
+
+    await user.keyboard(' ');
+
+    expect(getSwitch().getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(getSwitch());
+
+    await user.keyboard(' ');
+    await user.click(getSwitch());
+    expect(setPresenceMode).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      deferred.resolve({ mode: 'INVISIBLE' });
+    });
+    await waitFor(() => {
+      expect(getSwitch().getAttribute('aria-busy')).toBeNull();
+    });
+
+    expect(document.activeElement).toBe(getSwitch());
   });
 
   it('switches from invisible back to auto and saves the confirmed mode', async () => {
