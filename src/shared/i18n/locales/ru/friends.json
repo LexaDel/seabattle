@@ -32,12 +32,19 @@
   "friends.add.sent": "Заявка отправлена пользователю {name}",
   "friends.add.alreadySent": "Заявка уже отправлена",
   "friends.add.mutualFriends": "Вы теперь друзья с {name}",
-  "friends.requests.loading": "Загружаем заявки…",
   "friends.requests.incomingTitle": "Входящие заявки",
   "friends.requests.outgoingTitle": "Исходящие заявки",
   "friends.requests.accept": "Принять",
   "friends.requests.decline": "Отклонить",
   "friends.requests.waiting": "Ожидает ответа",
   "friends.requests.accepted": "Вы приняли заявку от {name}",
-  "friends.requests.declined": "Заявка от {name} отклонена"
+  "friends.requests.declined": "Заявка от {name} отклонена",
+  "friends.overview.loading": "Загружаем друзей…",
+  "friends.list.title": "Список друзей",
+  "friends.list.empty": "У вас пока нет друзей",
+  "friends.list.online": "В сети",
+  "friends.list.offline": "Не в сети",
+  "friends.list.invite": "Пригласить в бой",
+  "friends.list.remove": "Удалить",
+  "friends.list.otherInviteHint": "Сначала дождитесь ответа на текущее приглашение"
 }

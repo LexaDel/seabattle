@@ -244,7 +244,7 @@ export const Loading: Story = {
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(await canvas.findByRole('status')).toHaveTextContent('Загружаем заявки…');
+    await expect(await canvas.findByRole('status')).toHaveTextContent('Загружаем друзей…');
   },
 };
 
@@ -255,7 +255,7 @@ export const Empty: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await waitFor(() => {
-      expect(canvas.queryByText('Загружаем заявки…')).toBeNull();
+      expect(canvas.queryByText('Загружаем друзей…')).toBeNull();
     });
     expect(canvas.queryByText('Входящие заявки')).toBeNull();
     expect(canvas.queryByText('Исходящие заявки')).toBeNull();

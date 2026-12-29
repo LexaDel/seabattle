@@ -94,7 +94,7 @@ describe('FriendRequestsPanel', () => {
 
     renderPanel();
 
-    expect(screen.getByRole('status').textContent).toBe('Загружаем заявки…');
+    expect(screen.getByRole('status').textContent).toBe('Загружаем друзей…');
     expect(screen.queryByText('Входящие заявки')).toBeNull();
 
     await act(async () => {
@@ -102,7 +102,7 @@ describe('FriendRequestsPanel', () => {
     });
 
     await waitFor(() => {
-      expect(screen.queryByText('Загружаем заявки…')).toBeNull();
+      expect(screen.queryByText('Загружаем друзей…')).toBeNull();
     });
   });
 

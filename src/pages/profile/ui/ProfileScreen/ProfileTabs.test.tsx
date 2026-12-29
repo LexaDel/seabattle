@@ -11,8 +11,9 @@ vi.mock('@/features/friends', () => ({
   PresenceVisibilityPanel: (({ userId }: { userId: string }) => (
     <div data-testid="presence-panel">{userId}</div>
   )) satisfies FC<{ userId: string }>,
-  AddFriendModal: (() => null) satisfies FC<{ onClose: () => void }>,
+  AddFriendModal: (() => null) satisfies FC,
   FriendRequestsPanel: (() => null) satisfies FC,
+  FriendsList: (() => null) satisfies FC,
 }));
 
 const renderTabs = (props: Partial<ComponentProps<typeof ProfileTabs>> = {}) =>

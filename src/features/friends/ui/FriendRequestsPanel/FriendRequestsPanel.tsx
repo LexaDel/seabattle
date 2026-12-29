@@ -21,7 +21,7 @@ export const FriendRequestsPanel: FC = () => {
     <div className="friend-requests">
       {isLoading && (
         <Typography variant="small" color="secondary" role="status">
-          {t('friends.requests.loading')}
+          {t('friends.overview.loading')}
         </Typography>
       )}
 

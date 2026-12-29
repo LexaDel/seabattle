@@ -15,10 +15,11 @@ vi.mock('@/features/friends', () => ({
     </div>
   ),
   FriendRequestsPanel: () => <div data-testid="friend-requests-panel" />,
+  FriendsList: () => <div data-testid="friends-list" />,
 }));
 
 describe('ProfileFriendsContent', () => {
-  it('renders presence visibility panel for the given user and friend requests block', () => {
+  it('renders presence panel, requests and friends list blocks for the given user', () => {
     const { rerender } = render(
       <I18nTestProvider>
         <ProfileFriendsContent userId="user-1" />
@@ -27,6 +28,7 @@ describe('ProfileFriendsContent', () => {
 
     expect(screen.getByTestId('presence-panel').textContent).toBe('user-1');
     expect(screen.getByTestId('friend-requests-panel')).toBeTruthy();
+    expect(screen.getByTestId('friends-list')).toBeTruthy();
 
     rerender(
       <I18nTestProvider>
