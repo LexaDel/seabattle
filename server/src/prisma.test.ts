@@ -2055,6 +2055,191 @@ describe('prisma', { timeout: 30_000 }, () => {
     }
   });
 
+  it('links battle invites to initiator, invitee and PENDING room with TTL cap, SQL constraints, indexes and cascades', async () => {
+    const uA = await createUser('inv-sql-a');
+    const uB = await createUser('inv-sql-b');
+    const uC = await createUser('inv-sql-c');
+    for (const friendId of [uB.id, uC.id]) {
+      const pair =
+        uA.id < friendId ? { userLowId: uA.id, userHighId: friendId } : { userLowId: friendId, userHighId: uA.id };
+      await prisma.friendship.create({ data: pair });
+    }
+
+    const presence = new PresenceService({ gracePeriodMs: 5_000 });
+    for (const uid of [uB.id, uC.id]) {
+      presence.connect(uid, `sock-sql-${uid}`, 'AUTO');
+    }
+    const service = new InviteService({
+      client: prisma,
+      presenceService: presence,
+      ttlMs: 60_000,
+      emitToUser: () => {},
+    });
+
+    try {
+      const room1ExpiresAt = new Date(Date.now() + 20_000);
+      const room1 = await prisma.game.create({
+        data: { roomCode: 'INVSQ001', player1Id: uA.id, status: 'PENDING', expiresAt: room1ExpiresAt },
+      });
+      const room2 = await prisma.game.create({
+        data: {
+          roomCode: 'INVSQ002',
+          player1Id: uA.id,
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() + 15 * 60_000),
+        },
+      });
+      const roomB = await prisma.game.create({
+        data: {
+          roomCode: 'INVSQ003',
+          player1Id: uB.id,
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() + 15 * 60_000),
+        },
+      });
+
+      // Linked to initiator, invitee and PENDING room; expiresAt capped by shorter room TTL.
+      const sAB = await service.sendInvite(uA.id, room1.roomCode, uB.id);
+      expect(sAB.created).toBe(true);
+      expect(sAB.invite.roomCode).toBe(room1.roomCode);
+      expect(sAB.invite.initiator).toEqual({ userId: uA.id, displayName: uA.displayName });
+      expect(sAB.invite.invitee).toEqual({ userId: uB.id, displayName: uB.displayName });
+      expect(sAB.invite.expiresAt).toBe(room1ExpiresAt.toISOString());
+
+      const rowAB = await prisma.battleInvite.findUniqueOrThrow({ where: { id: sAB.invite.id } });
+      expect(rowAB).toMatchObject({
+        initiatorId: uA.id,
+        inviteeId: uB.id,
+        gameId: room1.id,
+        status: 'PENDING',
+        respondedAt: null,
+        version: 0,
+      });
+
+      // Default 60s TTL applies when room TTL is longer.
+      const beforeSendMs = Date.now();
+      const sAC = await service.sendInvite(uA.id, room2.roomCode, uC.id);
+      const afterSendMs = Date.now();
+      const sACExpiresMs = Date.parse(sAC.invite.expiresAt);
+      expect(sACExpiresMs).toBeGreaterThanOrEqual(beforeSendMs + 60_000);
+      expect(sACExpiresMs).toBeLessThanOrEqual(afterSendMs + 60_000);
+      expect((await prisma.battleInvite.findUniqueOrThrow({ where: { id: sAC.invite.id } })).gameId).toBe(room2.id);
+
+      // Only PENDING, non-expired, non-full rooms owned by initiator are accepted.
+      const roomInProgress = await prisma.game.create({
+        data: { roomCode: 'INVSQ004', player1Id: uA.id, status: 'IN_PROGRESS', startedAt: new Date() },
+      });
+      const roomFull = await prisma.game.create({
+        data: {
+          roomCode: 'INVSQ005',
+          player1Id: uA.id,
+          player2Id: uC.id,
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      });
+      const roomExpired = await prisma.game.create({
+        data: { roomCode: 'INVSQ006', player1Id: uA.id, status: 'PENDING', expiresAt: new Date(Date.now() - 1_000) },
+      });
+      for (const code of [roomInProgress.roomCode, roomFull.roomCode, roomExpired.roomCode]) {
+        await expect(service.sendInvite(uA.id, code, uB.id)).rejects.toMatchObject({
+          statusCode: 409,
+          code: ERROR_CODES.INVITE_ROOM_UNAVAILABLE,
+        });
+      }
+
+      // Partial unique index: one PENDING per ordered pair even across different gameIds; reverse direction is separate.
+      const duplicatePending = await captureRejection(
+        prisma.battleInvite.create({
+          data: {
+            initiatorId: uA.id,
+            inviteeId: uB.id,
+            gameId: roomB.id,
+            status: 'PENDING',
+            expiresAt: new Date(Date.now() + 30_000),
+          },
+        }),
+      );
+      expect(duplicatePending).toMatchObject({ code: 'P2002' });
+
+      const reverseBA = await prisma.battleInvite.create({
+        data: {
+          initiatorId: uB.id,
+          inviteeId: uA.id,
+          gameId: roomB.id,
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() + 30_000),
+        },
+      });
+      expect(reverseBA.id).not.toBe(sAB.invite.id);
+
+      // CHECK constraint forbids self-invite at SQL level.
+      const selfInvite = await captureRejection(
+        prisma.battleInvite.create({
+          data: {
+            initiatorId: uA.id,
+            inviteeId: uA.id,
+            gameId: room1.id,
+            status: 'PENDING',
+            expiresAt: new Date(Date.now() + 30_000),
+          },
+        }),
+      );
+      expect(selfInvite).toBeInstanceOf(Error);
+
+      // After terminal status a new PENDING for the same ordered pair is allowed.
+      await prisma.battleInvite.update({
+        where: { id: sAB.invite.id },
+        data: { status: 'DECLINED', respondedAt: new Date(), version: { increment: 1 } },
+      });
+      const secondAB = await prisma.battleInvite.create({
+        data: {
+          initiatorId: uA.id,
+          inviteeId: uB.id,
+          gameId: room1.id,
+          status: 'PENDING',
+          expiresAt: new Date(Date.now() + 30_000),
+        },
+      });
+      expect(
+        await prisma.battleInvite.count({ where: { initiatorId: uA.id, inviteeId: uB.id, status: 'PENDING' } }),
+      ).toBe(1);
+
+      // Active-invite, TTL and relation indexes exist with expected partial unique predicate.
+      const indexes = await prisma.$queryRaw<Array<{ indexname: string; indexdef: string }>>`
+        SELECT indexname, indexdef FROM pg_indexes WHERE tablename = 'battle_invites'
+      `;
+      const indexDefs = new Map(indexes.map((row) => [row.indexname, row.indexdef]));
+      for (const expected of [
+        'battle_invites_invitee_id_status_idx',
+        'battle_invites_initiator_id_status_idx',
+        'battle_invites_expires_at_idx',
+        'battle_invites_game_id_status_idx',
+        'battle_invites_one_pending_pair_idx',
+      ]) {
+        expect(indexDefs.has(expected)).toBe(true);
+      }
+      const partialDef = indexDefs.get('battle_invites_one_pending_pair_idx') ?? '';
+      expect(partialDef).toContain('WHERE');
+      expect(partialDef).toContain('PENDING');
+
+      // FK ON DELETE CASCADE: deleting Game removes only its invites; deleting User removes sent and received invites.
+      await prisma.game.delete({ where: { id: room2.id } });
+      expect(await prisma.battleInvite.findUnique({ where: { id: sAC.invite.id } })).toBeNull();
+      expect(await prisma.battleInvite.count({ where: { gameId: room1.id } })).toBe(2);
+
+      await prisma.user.delete({ where: { id: uB.id } });
+      expect(await prisma.battleInvite.findUnique({ where: { id: sAB.invite.id } })).toBeNull();
+      expect(await prisma.battleInvite.findUnique({ where: { id: secondAB.id } })).toBeNull();
+      expect(await prisma.battleInvite.findUnique({ where: { id: reverseBA.id } })).toBeNull();
+      expect(await prisma.user.findUnique({ where: { id: uA.id } })).not.toBeNull();
+      expect(await prisma.user.findUnique({ where: { id: uC.id } })).not.toBeNull();
+    } finally {
+      service.stop();
+      presence.stop();
+    }
+  });
+
   it('runs invite flow over real sockets and PostgreSQL: send, privacy, foreign user, decline, accept join flow and replay', async () => {
     const savedEnv = {
       AUTH_BYPASS: env.AUTH_BYPASS,
