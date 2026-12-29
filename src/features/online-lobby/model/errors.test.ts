@@ -49,6 +49,19 @@ describe('getOnlineLobbyErrorMessage', () => {
     expect(getOnlineLobbyErrorMessage({ code: ERROR_CODES.NETWORK_ERROR })).toBe('online.error.generic');
   });
 
+  it('maps Socket.IO handshake errors from their nested error code', () => {
+    expect(
+      getOnlineLobbyErrorMessage(
+        Object.assign(new Error('Handshake failed'), { data: { code: ERROR_CODES.UNAUTHORIZED } }),
+      ),
+    ).toBe('online.error.unauthorized');
+    expect(
+      getOnlineLobbyErrorMessage(
+        Object.assign(new Error('Handshake failed'), { data: { code: ERROR_CODES.EMAIL_NOT_VERIFIED } }),
+      ),
+    ).toBe('online.error.verificationRequired');
+  });
+
   it('falls back to a generic message key', () => {
     expect(getOnlineLobbyErrorMessage(new Error('Some new backend error'))).toBe('online.error.generic');
     expect(getOnlineLobbyErrorMessage(null)).toBe('online.error.generic');

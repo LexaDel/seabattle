@@ -1,29 +1,20 @@
 import type { PreparedPlacement } from '@seabattle/game-core';
-import type {
-  LeaveRoomResult,
-  PlayerGameView,
-  RoomClosedEvent,
-  RoomErrorEvent,
-  RoomView,
-  ShotResult,
-} from '@seabattle/game-protocol';
-import type { Socket } from 'socket.io-client';
+import type { LeaveRoomResult, RoomView, ShotResult } from '@seabattle/game-protocol';
 
-import { getAuthTokens, useAuth } from '@/features/auth';
-import { createSocket, emitWithAck } from '@/shared/api';
+import { useAuth } from '@/features/auth';
+import { emitWithAck, useSocketSession } from '@/shared/api';
 import { GAME_EVENTS, ROOM_EVENTS, roomCodeSchema, toPlacementPayload } from '@seabattle/game-protocol';
-import { useEffect, useRef } from 'react';
 
 import type { LobbyPendingAction } from './onlineLobbyStore';
 
 import { getOnlineLobbyErrorMessage } from './errors';
-import { clearRoomCode, loadRoomCode, saveRoomCode } from './restoreRoomStorage';
+import { clearRoomCode, saveRoomCode } from './restoreRoomStorage';
 import { useOnlineLobbyActions } from './useOnlineLobbyActions';
 import { useOnlineLobbyState } from './useOnlineLobbyState';
 
 export function useOnlineLobby() {
   const { user } = useAuth();
-  const socketRef = useRef<Socket | null>(null);
+  const { socket, retry } = useSocketSession();
 
   const { connectionStatus, room, gameView, restoreCode, error, pendingAction } = useOnlineLobbyState();
   const {
@@ -37,110 +28,9 @@ export function useOnlineLobby() {
     setRestoreCode,
     setError,
     setPendingAction,
-    reset,
   } = useOnlineLobbyActions();
 
-  useEffect(() => {
-    const tokens = getAuthTokens();
-    reset();
-    setRestoreCode(loadRoomCode());
-
-    if (tokens === null) {
-      setConnectionStatus('error');
-      setError('online.error.loginRequired');
-      return;
-    }
-
-    let active = true;
-    const socket = createSocket(tokens.accessToken);
-    socketRef.current = socket;
-
-    const handleConnect = () => {
-      if (!active) {
-        return;
-      }
-
-      setConnectionStatus('online');
-      setError(null);
-      const currentRoom = getRoom();
-
-      if (currentRoom !== null) {
-        void emitWithAck<RoomView>(socket, ROOM_EVENTS.RECONNECT, { roomCode: currentRoom.roomCode })
-          .then((view) => {
-            if (active) {
-              setRoom(view);
-            }
-          })
-          .catch((reconnectError: unknown) => {
-            if (active) {
-              setError(getOnlineLobbyErrorMessage(reconnectError));
-              setRoom(null);
-              setGameView(null);
-              setRestoreCode(null);
-              clearRoomCode();
-            }
-          });
-      }
-    };
-    const handleDisconnect = () => {
-      if (active) {
-        setConnectionStatus('connecting');
-      }
-    };
-    const handleConnectError = (connectError: Error) => {
-      if (active) {
-        setConnectionStatus('error');
-        setError(getOnlineLobbyErrorMessage(connectError));
-      }
-    };
-    const handleRoomState = (view: RoomView) => {
-      if (active) {
-        setRoom(view);
-        setRestoreCode(view.roomCode);
-        saveRoomCode(view.roomCode);
-
-        if (view.status === 'PENDING') {
-          setGameView(null);
-        }
-      }
-    };
-    const handleRoomClosed = (event: RoomClosedEvent) => {
-      if (active) {
-        setRoom(null);
-        setGameView(null);
-        setRestoreCode(null);
-        clearRoomCode();
-        setError(getOnlineLobbyErrorMessage(new Error(event.reason)));
-      }
-    };
-    const handleRoomError = (event: RoomErrorEvent) => {
-      if (active) {
-        setError(getOnlineLobbyErrorMessage(new Error(event.message)));
-      }
-    };
-    const handleGameState = (view: PlayerGameView) => {
-      if (active) {
-        setGameView(view);
-      }
-    };
-
-    socket.on('connect', handleConnect);
-    socket.on('disconnect', handleDisconnect);
-    socket.on('connect_error', handleConnectError);
-    socket.on(ROOM_EVENTS.STATE, handleRoomState);
-    socket.on(ROOM_EVENTS.CLOSED, handleRoomClosed);
-    socket.on(ROOM_EVENTS.ERROR, handleRoomError);
-    socket.on(GAME_EVENTS.STATE, handleGameState);
-    socket.connect();
-
-    return () => {
-      active = false;
-      socket.removeAllListeners();
-      socket.disconnect();
-      socketRef.current = null;
-      reset();
-    };
-  }, [getRoom, reset, setConnectionStatus, setError, setGameView, setRestoreCode, setRoom]);
+  const isLoggedOut = user === null;
 
   async function performAction<T>(
     action: Exclude<LobbyPendingAction, null>,
@@ -148,8 +38,6 @@ export function useOnlineLobby() {
     payload: unknown,
     onSuccess: (result: T) => void,
   ): Promise<boolean> {
-    const socket = socketRef.current;
-
     if (socket === null || getPendingAction() !== null || getConnectionStatus() !== 'online') {
       return false;
     }
@@ -287,7 +175,6 @@ export function useOnlineLobby() {
       return false;
     }
 
-    const socket = socketRef.current;
     if (socket === null || getPendingAction() !== null || getConnectionStatus() !== 'online') {
       return false;
     }
@@ -319,15 +206,15 @@ export function useOnlineLobby() {
   const retryConnection = () => {
     setConnectionStatus('connecting');
     setError(null);
-    socketRef.current?.connect();
+    retry();
   };
 
   return {
-    connectionStatus,
+    connectionStatus: isLoggedOut ? 'error' : connectionStatus,
     room,
     gameView,
     restoreCode,
-    error,
+    error: isLoggedOut ? 'online.error.loginRequired' : error,
     pendingAction,
     currentUserId: user?.id ?? '',
     createRoom,

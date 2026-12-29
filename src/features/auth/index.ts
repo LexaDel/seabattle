@@ -1,4 +1,4 @@
-export { AuthProvider, getAuthErrorMessage, getAuthTokens, useAuth } from './model';
+export { AuthProvider, getAuthErrorMessage, getAuthTokens, useAuth, useAuthTokens } from './model';
 export type { AuthStatus, AuthTokens, AuthUser, LoginInput, RegisterInput } from './model';
 export { useAuthorizedRequest } from './api';
 export {
