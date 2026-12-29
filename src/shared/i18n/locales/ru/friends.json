@@ -21,5 +21,15 @@
   "friends.error.notFriends": "Вы можете приглашать только друзей.",
   "friends.error.friendOffline": "Друг сейчас не в сети.",
   "friends.error.conflict": "Действие конфликтует с текущим состоянием игры или комнаты.",
-  "friends.error.generic": "Не удалось выполнить действие. Попробуйте ещё раз."
+  "friends.error.generic": "Не удалось выполнить действие. Попробуйте ещё раз.",
+  "friends.add.title": "Добавить друга",
+  "friends.add.description": "Введите точное имя игрока (displayName). Пользователь получит заявку в друзья и сможет её принять.",
+  "friends.add.fieldLabel": "Имя игрока (displayName)",
+  "friends.add.fieldHint": "От 1 до 30 символов, без учёта регистра. Поиск по email не выполняется.",
+  "friends.add.submit": "Отправить заявку",
+  "friends.add.submitting": "Отправляем…",
+  "friends.add.nameInvalid": "Введите имя игрока от 1 до 30 символов.",
+  "friends.add.sent": "Заявка отправлена пользователю {name}",
+  "friends.add.alreadySent": "Заявка уже отправлена",
+  "friends.add.mutualFriends": "Вы теперь друзья с {name}"
 }

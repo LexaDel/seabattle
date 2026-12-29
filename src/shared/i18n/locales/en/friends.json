@@ -21,5 +21,15 @@
   "friends.error.notFriends": "You can only invite friends.",
   "friends.error.friendOffline": "The friend is offline right now.",
   "friends.error.conflict": "The action conflicts with the current game or room state.",
-  "friends.error.generic": "Could not complete the action. Please try again."
+  "friends.error.generic": "Could not complete the action. Please try again.",
+  "friends.add.title": "Add friend",
+  "friends.add.description": "Enter the exact player name (displayName). The user will receive a friend request they can accept.",
+  "friends.add.fieldLabel": "Player name (displayName)",
+  "friends.add.fieldHint": "1 to 30 characters, case-insensitive. Search by email is not performed.",
+  "friends.add.submit": "Send request",
+  "friends.add.submitting": "Sending…",
+  "friends.add.nameInvalid": "Enter a player name from 1 to 30 characters.",
+  "friends.add.sent": "Friend request sent to {name}",
+  "friends.add.alreadySent": "Friend request already sent",
+  "friends.add.mutualFriends": "You are now friends with {name}"
 }

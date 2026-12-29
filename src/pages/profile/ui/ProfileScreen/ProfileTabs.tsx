@@ -8,6 +8,8 @@ import { useState } from 'react';
 import { ProfileFriendsContent } from './ProfileFriendsContent';
 import { ProfileStatsContent } from './ProfileStatsContent';
 
+import './ProfileTabs.scss';
+
 interface ProfileTabsProps {
   stats?: ProfileStats;
   isLoading: boolean;
@@ -37,10 +39,20 @@ export const ProfileTabs: FC<ProfileTabsProps> = ({ stats, isLoading, error, onR
 
       <Tab
         value="friends"
-        label={t('profile.tabs.friends')}
+        label={
+          incomingCount > 0 ? (
+            <>
+              <span aria-hidden="true">{t('profile.tabs.friends')}</span>
+              <span className="profile-tabs__sr-only">
+                {t('profile.tabs.friendsWithIncoming', { count: incomingCount })}
+              </span>
+            </>
+          ) : (
+            t('profile.tabs.friends')
+          )
+        }
         icon={<Icon name="users" />}
         count={incomingCount > 0 ? incomingCount : undefined}
-        ariaLabel={incomingCount > 0 ? t('profile.tabs.friendsWithIncoming', { count: incomingCount }) : undefined}
       >
         <ProfileFriendsContent userId={userId} />
       </Tab>
