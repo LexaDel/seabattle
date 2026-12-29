@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.9.0](https://github.com/LexaDel/seabattle/compare/v0.8.0...v0.9.0) (2026-12-29)
+
+
+### Features
+
+* **client:** общий Socket.IO lifecycle и realtime-события друзей ([#91](https://github.com/LexaDel/seabattle/issues/91)) ([#110](https://github.com/LexaDel/seabattle/issues/110)) ([93e063e](https://github.com/LexaDel/seabattle/commit/93e063e9466ded05288752992802c83df883663b))
+* **client:** Приглашения в онлайн-бой ([#91](https://github.com/LexaDel/seabattle/issues/91)) ([#113](https://github.com/LexaDel/seabattle/issues/113)) ([5d9fcdb](https://github.com/LexaDel/seabattle/commit/5d9fcdb8993a4431fa199b751ac47b9c516017e0))
+* **client:** Профиль друзей ([#91](https://github.com/LexaDel/seabattle/issues/91)) ([#112](https://github.com/LexaDel/seabattle/issues/112)) ([b5b25b5](https://github.com/LexaDel/seabattle/commit/b5b25b5306eba9503299fdbf340ae3adae24f6da))
+
+
+### Bug Fixes
+
+* **ci:** ускорен прогон CI за счёт параллельного графа, воркеров E2E и чистки ожиданий Storybook ([#115](https://github.com/LexaDel/seabattle/issues/115)) ([eede931](https://github.com/LexaDel/seabattle/commit/eede9314d50b1a68354e42b398ee9ec8028fb34b))
+* **client:** синхронизированы дружба, видимость, сессия вкладок и активные приглашения при reconnect ([#114](https://github.com/LexaDel/seabattle/issues/114)) ([e194e98](https://github.com/LexaDel/seabattle/commit/e194e98c3f56eca7133076100ce90c955a864a83))
+
 ## [0.8.0](https://github.com/LexaDel/seabattle/compare/v0.7.6...v0.8.0) (2026-12-28)
 
 
