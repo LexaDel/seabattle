@@ -5,17 +5,18 @@ import { getCurrentLobbyRoom, storeLobbyRoomView } from '@/features/online-lobby
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState } from 'react';
 
+import type { BattleInviteErrorContext } from './battleInviteErrors';
 import type { BattleInvitesCache } from './types';
 
 import { useAcceptBattleInviteMutation, useDeclineBattleInviteMutation } from '../api';
-import { getBattleInviteErrorMessage } from './battleInviteErrors';
 import { BATTLE_INVITES_QUERY_KEY, removeIncomingBattleInvite } from './battleInvitesCache';
 import { findRecoverableJoinedRoom } from './findRecoverableJoinedRoom';
-import { isTerminalBattleInviteActionError } from './isTerminalBattleInviteActionError';
+import { getNextIncomingInviteExpiryMs } from './getNextIncomingInviteExpiryMs';
+import { resolveIncomingInviteError } from './resolveIncomingInviteError';
+import { selectIncomingBattleInviteQueue } from './selectIncomingBattleInviteQueue';
 import { useBattleInvitesCache } from './useBattleInvitesCache';
-
-const EXPIRY_CHECK_INTERVAL_MS = 1000;
-const NOTICE_DURATION_MS = 6000;
+import { useIncomingBattleInviteNotice } from './useIncomingBattleInviteNotice';
+import { useIncomingInviteExpiryClock } from './useIncomingInviteExpiryClock';
 
 export interface UseIncomingBattleInviteOptions {
   enabled?: boolean;
@@ -28,12 +29,10 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
   const cache = useBattleInvitesCache();
   const { mutateAsync: acceptInviteById, isPending: isAccepting } = useAcceptBattleInviteMutation();
   const { mutateAsync: declineInviteById, isPending: isDeclining } = useDeclineBattleInviteMutation();
+  const { noticeMessageKey, showNotice } = useIncomingBattleInviteNotice(enabled);
 
-  const [nowMs, setNowMs] = useState(() => Date.now());
   const [errorState, setErrorState] = useState<{ inviteId: string; messageKey: MessageKey } | null>(null);
-  const [noticeState, setNoticeState] = useState<{ id: number; messageKey: MessageKey } | null>(null);
   const [acceptingInvite, setAcceptingInvite] = useState<BattleInviteView | null>(null);
-  const noticeIdRef = useRef(0);
   const inFlightRef = useRef(false);
   const enabledRef = useRef(enabled);
 
@@ -41,66 +40,38 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     enabledRef.current = enabled;
   }, [enabled]);
 
-  const pendingIncoming = enabled
-    ? Object.values(cache.incoming)
-        .filter((item) => item.status === 'PENDING')
-        .toSorted((a, b) => a.createdAt.localeCompare(b.createdAt) || a.id.localeCompare(b.id))
-    : [];
+  const nextExpiryMs = enabled ? getNextIncomingInviteExpiryMs(cache.incoming) : null;
+  const nowMs = useIncomingInviteExpiryClock(nextExpiryMs);
 
-  const nextExpiryMs = pendingIncoming.reduce<number | null>((minMs, item) => {
-    const expiresMs = Date.parse(item.expiresAt);
-    if (!Number.isFinite(expiresMs)) {
-      return minMs;
-    }
-    return minMs === null || expiresMs < minMs ? expiresMs : minMs;
-  }, null);
-
-  useEffect(() => {
-    if (!enabled || nextExpiryMs === null) {
-      return undefined;
-    }
-
-    const intervalId = setInterval(() => {
-      setNowMs(Date.now());
-    }, EXPIRY_CHECK_INTERVAL_MS);
-
-    return () => clearInterval(intervalId);
-  }, [enabled, nextExpiryMs]);
-
-  useEffect(() => {
-    if (noticeState === null) {
-      return undefined;
-    }
-
-    const timerId = setTimeout(() => {
-      setNoticeState(null);
-    }, NOTICE_DURATION_MS);
-
-    return () => clearTimeout(timerId);
-  }, [noticeState]);
-
-  const pendingQueue = enabled
-    ? pendingIncoming.filter((item) => {
-        const expiresMs = Date.parse(item.expiresAt);
-        return Number.isFinite(expiresMs) && expiresMs > nowMs;
-      })
-    : [];
   // Pin modal to the accepting invite: server emits room:state and invite:updated (ACCEPTED) before ack,
   // so without pinning the dialog would switch to the next queued invite while still in pending.
-  const queue =
-    enabled && acceptingInvite !== null
-      ? [acceptingInvite, ...pendingQueue.filter((item) => item.id !== acceptingInvite.id)]
-      : pendingQueue;
+  const queue = enabled ? selectIncomingBattleInviteQueue(cache.incoming, nowMs, acceptingInvite) : [];
   const invite = queue[0] ?? null;
   const queueSize = queue.length;
 
   const errorMessageKey =
     invite !== null && errorState !== null && errorState.inviteId === invite.id ? errorState.messageKey : null;
-  const noticeMessageKey = enabled && noticeState !== null ? noticeState.messageKey : null;
 
-  const showNotice = (messageKey: MessageKey): void => {
-    noticeIdRef.current += 1;
-    setNoticeState({ id: noticeIdRef.current, messageKey });
+  const applyActionError = (error: unknown, inviteId: string, context: BattleInviteErrorContext): void => {
+    const stillPending =
+      queryClient.getQueryData<BattleInvitesCache>(BATTLE_INVITES_QUERY_KEY)?.incoming[inviteId]?.status === 'PENDING';
+    const resolution = resolveIncomingInviteError(error, context, stillPending);
+
+    if (resolution.action === 'inline') {
+      setErrorState({ inviteId, messageKey: resolution.messageKey });
+      return;
+    }
+
+    removeIncomingBattleInvite(queryClient, inviteId);
+    showNotice(resolution.messageKey);
+  };
+
+  const completeAccept = (inviteId: string, room: RoomView): void => {
+    removeIncomingBattleInvite(queryClient, inviteId);
+    if (enabledRef.current) {
+      storeLobbyRoomView(room);
+      onAccepted?.(room);
+    }
   };
 
   async function accept(): Promise<void> {
@@ -109,44 +80,21 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     }
 
     const targetInvite = invite;
-    const targetId = targetInvite.id;
     inFlightRef.current = true;
     setErrorState(null);
     setAcceptingInvite(targetInvite);
 
     try {
-      const room = await acceptInviteById(targetId);
-      removeIncomingBattleInvite(queryClient, targetId);
-      if (enabledRef.current) {
-        storeLobbyRoomView(room);
-        onAccepted?.(room);
-      }
+      const room = await acceptInviteById(targetInvite.id);
+      completeAccept(targetInvite.id, room);
     } catch (error) {
       // Server joins socket to room (room:state) before sending ack: if ack is lost on the network
       // after the room was already joined, treat it idempotently as success and open that room's lobby.
       const recoverableRoom = findRecoverableJoinedRoom(error, targetInvite.roomCode, getCurrentLobbyRoom());
-
       if (recoverableRoom !== null) {
-        removeIncomingBattleInvite(queryClient, targetId);
-        if (enabledRef.current) {
-          storeLobbyRoomView(recoverableRoom);
-          onAccepted?.(recoverableRoom);
-        }
-      } else if (isTerminalBattleInviteActionError(error)) {
-        removeIncomingBattleInvite(queryClient, targetId);
-        showNotice(getBattleInviteErrorMessage(error, 'accept'));
+        completeAccept(targetInvite.id, recoverableRoom);
       } else {
-        const messageKey = getBattleInviteErrorMessage(error, 'accept');
-        const stillPending =
-          queryClient.getQueryData<BattleInvitesCache>(BATTLE_INVITES_QUERY_KEY)?.incoming[targetId]?.status ===
-          'PENDING';
-
-        if (stillPending) {
-          setErrorState({ inviteId: targetId, messageKey });
-        } else {
-          removeIncomingBattleInvite(queryClient, targetId);
-          showNotice(messageKey);
-        }
+        applyActionError(error, targetInvite.id, 'accept');
       }
     } finally {
       inFlightRef.current = false;
@@ -166,12 +114,7 @@ export function useIncomingBattleInvite(options: UseIncomingBattleInviteOptions 
     try {
       await declineInviteById(targetId);
     } catch (error) {
-      if (isTerminalBattleInviteActionError(error)) {
-        removeIncomingBattleInvite(queryClient, targetId);
-        showNotice(getBattleInviteErrorMessage(error, 'decline'));
-      } else {
-        setErrorState({ inviteId: targetId, messageKey: getBattleInviteErrorMessage(error, 'decline') });
-      }
+      applyActionError(error, targetId, 'decline');
     } finally {
       inFlightRef.current = false;
     }

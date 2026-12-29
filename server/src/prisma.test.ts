@@ -1088,7 +1088,9 @@ describe('prisma', { timeout: 30_000 }, () => {
   });
 
   it('processes a large mixed history in batches with concurrent finish and surrender completions', async () => {
-    const fixedNow = new Date('2026-12-29T12:00:00.000Z');
+    // Keep fixedNow ahead of the real clock: live finishGame/surrenderGame stamp finishedAt with real new Date(),
+    // and classifyLegacyGame excludes rows with finishedAt > now.
+    const fixedNow = new Date(Date.now() + 5 * 60_000);
     const baseDate = new Date('2026-11-01T00:00:00.000Z');
     const totalGames = 1000;
     const totalUsers = 40;
