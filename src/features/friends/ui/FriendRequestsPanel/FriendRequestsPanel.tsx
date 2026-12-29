@@ -12,29 +12,47 @@ import './FriendRequestsPanel.scss';
 
 export const FriendRequestsPanel: FC = () => {
   const t = useTranslation();
-  const { data, error, isLoading, refetch } = useFriendsQuery();
+  const { data, error, isLoading, isFetching, refetch } = useFriendsQuery();
+  const [isRetrying, setIsRetrying] = useState(false);
   const [announcement, setAnnouncement] = useState('');
   const incomingTitleId = useId();
   const outgoingTitleId = useId();
 
+  const handleRetryOverview = async () => {
+    if (isFetching || isRetrying) {
+      return;
+    }
+
+    setIsRetrying(true);
+    try {
+      await refetch();
+    } finally {
+      setIsRetrying(false);
+    }
+  };
+
+  const isOverviewRetrying = isRetrying || isFetching;
+
   return (
-    <div className="friend-requests">
-      {isLoading && (
+    <div className="friend-requests" aria-busy={isFetching || undefined}>
+      {isLoading && !isRetrying && (
         <Typography variant="small" color="secondary" role="status">
           {t('friends.overview.loading')}
         </Typography>
       )}
 
-      {error !== null && (
-        <Alert variant="error" className="friend-requests__overview-error">
+      {(error !== null || isRetrying) && (
+        <Alert variant="error" className="friend-requests__overview-error" aria-busy={isOverviewRetrying || undefined}>
           <Typography as="span" color="inherit">
-            {t(getFriendsErrorMessage(error))}
+            {error !== null ? t(getFriendsErrorMessage(error)) : t('friends.overview.loading')}
           </Typography>
           <Button
             size="small"
             variant="secondary"
+            className="friend-requests__retry"
+            aria-disabled={isOverviewRetrying || undefined}
             onClick={() => {
-              void refetch();
+              void handleRetryOverview();
             }}
           >
             {t('friends.retry')}

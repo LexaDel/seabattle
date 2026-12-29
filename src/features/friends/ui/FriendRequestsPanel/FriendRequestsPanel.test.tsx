@@ -137,6 +137,49 @@ describe('FriendRequestsPanel', () => {
     expect(within(outgoingSection).queryByRole('button')).toBeNull();
   });
 
+  it('blocks repeated retry clicks while overview refetch is pending and keeps focus on retry button', async () => {
+    const retryDeferred = createDeferred<FriendsOverview>();
+    vi.mocked(getFriends)
+      .mockRejectedValueOnce(new ApiError('Network', 0, ERROR_CODES.NETWORK_ERROR))
+      .mockImplementationOnce(() => retryDeferred.promise);
+    const user = userEvent.setup();
+
+    renderPanel();
+
+    const retryButton = await screen.findByRole('button', { name: 'Повторить' });
+    await user.click(retryButton);
+
+    expect(retryButton.getAttribute('aria-disabled')).toBe('true');
+    expect(document.activeElement).toBe(retryButton);
+
+    await user.click(retryButton);
+    expect(getFriends).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      retryDeferred.resolve(createOverview({ incoming: [createRequest('in-1', 'Bob')] }));
+    });
+
+    await screen.findByRole('region', { name: 'Входящие заявки' });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('sets aria-busy on container during initial load', async () => {
+    const deferred = createDeferred<FriendsOverview>();
+    vi.mocked(getFriends).mockReturnValueOnce(deferred.promise);
+    renderPanel();
+
+    const busyContainer = document.querySelector('.friend-requests');
+    expect(busyContainer?.getAttribute('aria-busy')).toBe('true');
+
+    await act(async () => {
+      deferred.resolve(createOverview());
+    });
+
+    await waitFor(() => {
+      expect(document.querySelector('.friend-requests')?.getAttribute('aria-busy')).toBeNull();
+    });
+  });
+
   it('shows overview error with retry when initial load fails', async () => {
     vi.mocked(getFriends)
       .mockRejectedValueOnce(new ApiError('Network', 0, ERROR_CODES.NETWORK_ERROR))

@@ -31,11 +31,11 @@ export const PresenceVisibilityPanel: FC<PresenceVisibilityPanelProps> = ({ user
   const applyMode = async (nextMode: PresenceMode, previousMode: PresenceMode) => {
     setMode(nextMode);
     setFailedMode(nextMode);
-    setErrorMessage(null);
     setAnnouncement('');
 
     try {
       const response = await mutateAsync(nextMode);
+      setErrorMessage(null);
       setMode(response.mode);
       savePresenceMode(userId, response.mode);
       setFailedMode(null);
@@ -109,7 +109,12 @@ export const PresenceVisibilityPanel: FC<PresenceVisibilityPanelProps> = ({ user
           <Typography as="span" color="inherit">
             {t(errorMessage)}
           </Typography>
-          <Button size="small" disabled={isPending} onClick={handleRetry}>
+          <Button
+            size="small"
+            className="friends-visibility__retry"
+            aria-disabled={isPending || undefined}
+            onClick={handleRetry}
+          >
             {t('friends.retry')}
           </Button>
         </Alert>

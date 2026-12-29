@@ -2,7 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 import type { FC, ReactNode } from 'react';
 
 import { getAuthTokens, useAuthTokens } from '@/features/auth';
+import { useTranslation } from '@/shared/i18n';
+import { Button } from '@/shared/ui';
 import { installStoryFetchMock } from '@/test/storyFetchMock';
+import { useQueryClient } from '@tanstack/react-query';
 import { useLayoutEffect } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
@@ -10,7 +13,15 @@ import type { FriendRequestView, FriendsOverview } from '../../model';
 
 import { FriendRequestsPanel } from './FriendRequestsPanel';
 
-type Scenario = 'default' | 'overview-error' | 'action-error' | 'loading' | 'empty' | 'long-names' | 'outgoing-light';
+type Scenario =
+  | 'default'
+  | 'overview-error'
+  | 'action-error'
+  | 'loading'
+  | 'empty'
+  | 'long-names'
+  | 'outgoing-light'
+  | 'background-error';
 
 const STORY_TOKENS = { accessToken: 'story-access', refreshToken: 'story-refresh' };
 
@@ -75,17 +86,22 @@ const FriendRequestsMockProvider: FC<{ scenario: Scenario; children: ReactNode }
     let currentOverview = cloneOverview(initialData);
     let overviewFailedOnce = false;
     let actionFailedOnce = false;
+    let overviewCallCount = 0;
 
     const cleanupFetchMock = installStoryFetchMock(async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       const method = (init?.method ?? 'GET').toUpperCase();
 
       if (url.endsWith('/friends') && method === 'GET') {
+        overviewCallCount += 1;
         if (scenario === 'loading') {
           return new Promise<Response>(() => {});
         }
         if (scenario === 'overview-error' && !overviewFailedOnce) {
           overviewFailedOnce = true;
+          throw new TypeError('Failed to fetch');
+        }
+        if (scenario === 'background-error' && overviewCallCount === 2) {
           throw new TypeError('Failed to fetch');
         }
         await new Promise((resolve) => setTimeout(resolve, 120));
@@ -235,6 +251,58 @@ export const InlineActionError: Story = {
 
     await expect(await within(bobRow).findByRole('alert')).toHaveTextContent('Вы уже друзья с этим пользователем.');
     await expect(within(bobRow).getByText('Морской_Волк')).toBeVisible();
+  },
+};
+
+const BackgroundRefreshDemo: FC = () => {
+  const t = useTranslation();
+  const queryClient = useQueryClient();
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <FriendRequestsPanel />
+      <div>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void queryClient.invalidateQueries({ queryKey: ['friends'] });
+          }}
+        >
+          {t('friends.retry')}
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+export const BackgroundRefetchError: Story = {
+  parameters: {
+    friendRequestsScenario: 'background-error' satisfies Scenario,
+  },
+  render: () => <BackgroundRefreshDemo />,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await canvas.findByRole('region', { name: 'Входящие заявки' }, { timeout: 3000 });
+    await canvas.findByRole('region', { name: 'Исходящие заявки' }, { timeout: 3000 });
+
+    const refreshButtons = canvas.getAllByRole('button', { name: 'Повторить' });
+    await userEvent.click(refreshButtons[refreshButtons.length - 1]);
+
+    await canvas.findByRole('alert', {}, { timeout: 3000 });
+    await expect(canvas.getByRole('region', { name: 'Входящие заявки' })).toBeVisible();
+    await expect(canvas.getByRole('region', { name: 'Исходящие заявки' })).toBeVisible();
+
+    const retryInAlert = within(canvas.getByRole('alert')).getByRole('button', { name: 'Повторить' });
+    await userEvent.click(retryInAlert);
+
+    await waitFor(
+      () => {
+        expect(canvas.queryByRole('alert')).toBeNull();
+      },
+      { timeout: 3000 },
+    );
+    await expect(canvas.getByRole('region', { name: 'Входящие заявки' })).toBeVisible();
   },
 };
 

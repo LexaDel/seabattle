@@ -97,12 +97,42 @@ describe('PresenceVisibilityPanel', () => {
     expect(getSwitch().getAttribute('aria-checked')).toBe('false');
     expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Повторить' }));
+    const retryButton = screen.getByRole('button', { name: 'Повторить' });
+    await user.click(retryButton);
 
     await waitFor(() => {
       expect(screen.queryByRole('alert')).toBeNull();
     });
     expect(setPresenceMode).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps focus on retry button and blocks repeated retries while pending', async () => {
+    const retryDeferred = createDeferred<{ mode: 'INVISIBLE' }>();
+    vi.mocked(setPresenceMode)
+      .mockRejectedValueOnce(new ApiError('Network down', 0))
+      .mockImplementationOnce(() => retryDeferred.promise);
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(getSwitch());
+    const retryButton = await screen.findByRole('button', { name: 'Повторить' });
+
+    await user.click(retryButton);
+
+    expect(retryButton.getAttribute('aria-disabled')).toBe('true');
+    expect((retryButton as HTMLButtonElement).disabled).toBe(false);
+    expect(document.activeElement).toBe(retryButton);
+
+    await user.click(retryButton);
+    expect(setPresenceMode).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      retryDeferred.resolve({ mode: 'INVISIBLE' });
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('alert')).toBeNull();
+    });
     expect(setPresenceMode).toHaveBeenLastCalledWith(TEST_TOKENS.accessToken, 'INVISIBLE');
     expect(getSwitch().getAttribute('aria-checked')).toBe('true');
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('INVISIBLE');
