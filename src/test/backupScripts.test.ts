@@ -9,6 +9,7 @@ import bundlePkg from '../../scripts/backup/backupBundle.cjs';
 import { BACKUP_CONTAINER_START_COMMAND, runBackupJob } from '../../scripts/backup/backupRunner.mjs';
 import tablesPkg from '../../scripts/backup/backupTables.cjs';
 import corePkg from '../../scripts/backup/executeBackupCore.cjs';
+import { getMoscowDayStartUtcMs, hasManagedBackupSince } from '../../scripts/backup/scheduleGuard.mjs';
 import yandexPkg from '../../scripts/backup/yandexDisk.cjs';
 import zipPkg from '../../scripts/backup/zipArchive.cjs';
 
@@ -702,5 +703,51 @@ describe('backup scripts: GitHub Actions runner orchestration (backupRunner.mjs)
 
     expect(mock.vars.has('YANDEX_DISK_TOKEN')).toBe(false);
     expect(mock.vars.has('BACKUP_DRY_RUN')).toBe(false);
+  });
+});
+
+describe('backup scripts: schedule guard (Moscow calendar day catch-up)', () => {
+  it('computes 00:00 MSK day start in UTC (UTC+3) across midnight boundary', () => {
+    // 2026-12-29T20:59:59Z = 23:59:59 MSK Dec 29 -> start of Dec 29 MSK is 2026-12-28T21:00:00Z
+    expect(new Date(getMoscowDayStartUtcMs(new Date('2026-12-29T20:59:59Z'))).toISOString()).toBe(
+      '2026-12-28T21:00:00.000Z',
+    );
+    // 2026-12-29T21:00:00Z = 00:00:00 MSK Dec 30 -> start of Dec 30 MSK is 2026-12-29T21:00:00Z
+    expect(new Date(getMoscowDayStartUtcMs(new Date('2026-12-29T21:00:00Z'))).toISOString()).toBe(
+      '2026-12-29T21:00:00.000Z',
+    );
+  });
+
+  it('detects whether today MSK archive exists (yesterday late-evening archive does NOT suppress morning run)', () => {
+    const isManaged = (n: string) => isManagedBackupFileName(n);
+    const dayStartDec30Msk = getMoscowDayStartUtcMs(new Date('2026-12-30T01:17:00.000Z')); // 04:17 MSK Dec 30
+
+    const yesterdayLateMsk = [
+      {
+        name: 'seabattle-backup-2026-12-29_20-30-00.zip',
+        type: 'file',
+        path: 'p',
+        created: '2026-12-29T20:30:00.000Z',
+      }, // 23:30 MSK Dec 29
+      { name: 'notes.txt', type: 'file', path: 'p2', created: '2026-12-30T00:00:00.000Z' }, // non-backup newer file ignored
+    ];
+    // Yesterday 23:30 MSK < today 00:00 MSK -> morning run on Dec 30 must NOT be skipped!
+    expect(hasManagedBackupSince(yesterdayLateMsk, dayStartDec30Msk, isManaged)).toBe(false);
+
+    const todayEarlyMsk = [
+      ...yesterdayLateMsk,
+      {
+        name: 'seabattle-backup-2026-12-30_01-17-05.zip',
+        type: 'file',
+        path: 'p3',
+        created: '2026-12-30T01:17:05.000Z',
+      }, // 04:17:05 MSK Dec 30
+    ];
+    // Created today at 04:17 MSK -> insurance runs at 08:23 and 16:41 must be skipped!
+    expect(hasManagedBackupSince(todayEarlyMsk, dayStartDec30Msk, isManaged)).toBe(true);
+
+    // Insurance scenario: morning runs dropped, only insurance at 16:41 made backup -> tomorrow 04:17 still runs!
+    const tomorrowDayStartMsk = getMoscowDayStartUtcMs(new Date('2026-12-31T01:17:00.000Z')); // 04:17 MSK Dec 31
+    expect(hasManagedBackupSince(todayEarlyMsk, tomorrowDayStartMsk, isManaged)).toBe(false);
   });
 });

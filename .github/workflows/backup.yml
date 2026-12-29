@@ -2,8 +2,11 @@ name: Database Backup to Yandex Disk
 
 on:
   schedule:
-    # 01:00 UTC = 04:00 MSK (UTC+3) every day
-    - cron: '0 1 * * *'
+    # Off-peak minutes (GitHub drops/delays top-of-hour :00 schedules under load).
+    # Primary run: 01:17 UTC = 04:17 MSK; insurance runs (skip automatically if a backup from today MSK already exists):
+    - cron: '17 1 * * *' # 04:17 MSK — primary daily backup
+    - cron: '23 5 * * *' # 08:23 MSK — insurance run 1 (only runs if primary was dropped/failed)
+    - cron: '41 13 * * *' # 16:41 MSK — insurance run 2 (guarantees a daily backup before midnight MSK)
   workflow_dispatch:
 
 permissions:
