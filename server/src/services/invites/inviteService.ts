@@ -1,4 +1,4 @@
-import type { BattleInviteView, RoomView } from '@seabattle/game-protocol';
+import type { BattleInviteSyncResult, BattleInviteView, RoomView } from '@seabattle/game-protocol';
 
 import { ERROR_CODES, INVITE_EVENTS } from '@seabattle/game-protocol';
 
@@ -18,6 +18,7 @@ import {
   INVITE_ACTION_RATE_LIMIT,
   INVITE_PAIR_SEND_RATE_LIMIT,
   INVITE_SEND_RATE_LIMIT,
+  INVITE_SYNC_RATE_LIMIT,
 } from './constants.js';
 import { KeyedMutex } from './inviteLocks.js';
 import { toBattleInviteView } from './inviteMappers.js';
@@ -62,6 +63,7 @@ export class InviteService {
   private readonly checkSendLimit = createRateLimitCheck(INVITE_SEND_RATE_LIMIT);
   private readonly checkPairSendLimit: (key: string) => boolean;
   private readonly checkActionLimit = createRateLimitCheck(INVITE_ACTION_RATE_LIMIT);
+  private readonly checkSyncLimit = createRateLimitCheck(INVITE_SYNC_RATE_LIMIT);
   private readonly cleanupIntervalMs: number;
   private readonly terminalRetentionMs: number;
   private stopped = false;
@@ -476,6 +478,31 @@ export class InviteService {
     });
 
     return rows.map((row) => toBattleInviteView(row));
+  }
+
+  async listPendingForSync(userId: string): Promise<BattleInviteSyncResult> {
+    if (!this.checkSyncLimit(`invite:sync:${userId}`)) {
+      throw new ApiError('Too many requests', 429, ERROR_CODES.RATE_LIMITED);
+    }
+
+    const now = new Date(this.nowMs());
+    const [incomingRows, outgoingRows] = await Promise.all([
+      this.client.battleInvite.findMany({
+        where: { inviteeId: userId, status: 'PENDING', expiresAt: { gt: now } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: inviteWithPartiesSelect,
+      }),
+      this.client.battleInvite.findMany({
+        where: { initiatorId: userId, status: 'PENDING', expiresAt: { gt: now } },
+        orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+        select: inviteWithPartiesSelect,
+      }),
+    ]);
+
+    return {
+      incoming: incomingRows.map((row) => toBattleInviteView(row)),
+      outgoing: outgoingRows.map((row) => toBattleInviteView(row)),
+    };
   }
 
   private async finishDecision(

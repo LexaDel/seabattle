@@ -4,6 +4,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
 
 import {
+  applyBattleInviteSyncSnapshot,
   applyIncomingBattleInvite,
   applyOutgoingBattleInvite,
   BATTLE_INVITES_QUERY_KEY,
@@ -53,6 +54,56 @@ describe('battleInvitesCache helpers', () => {
     expect(Object.keys(cache?.outgoing ?? {})).toHaveLength(20);
     expect(cache?.outgoing['out-24']).toBeDefined();
     expect(cache?.outgoing['out-0']).toBeUndefined();
+  });
+
+  it('applyBattleInviteSyncSnapshot reconciles live PENDING sets and respects protected ids, versions and non-PENDING outgoing', () => {
+    const qc = new QueryClient();
+    applyIncomingBattleInvite(qc, makeInvite('stale-in'));
+    applyIncomingBattleInvite(qc, { ...makeInvite('keep-in'), version: 2 });
+    applyIncomingBattleInvite(qc, makeInvite('protected-new'));
+
+    const outBase = {
+      ...makeInvite('out-base'),
+      initiator: { userId: 'u-b', displayName: 'B' },
+      invitee: { userId: 'u-a', displayName: 'A' },
+    };
+    applyOutgoingBattleInvite(qc, { ...outBase, id: 'out-stale' });
+    applyOutgoingBattleInvite(qc, { ...outBase, id: 'out-terminal', status: 'DECLINED', version: 1 });
+    applyOutgoingBattleInvite(qc, { ...outBase, id: 'out-version', version: 3 });
+    applyOutgoingBattleInvite(qc, { ...outBase, id: 'out-protected-local' });
+
+    const foreignIn = { ...makeInvite('foreign'), invitee: { userId: 'u-other', displayName: 'Other' } };
+    const foreignOut = { ...outBase, id: 'out-foreign', initiator: { userId: 'u-other', displayName: 'Other' } };
+    applyBattleInviteSyncSnapshot(
+      qc,
+      {
+        incoming: [
+          makeInvite('keep-in'),
+          makeInvite('from-snapshot'),
+          makeInvite('from-snapshot'),
+          makeInvite('protected-cancelled-in-snapshot'),
+          makeInvite('non-pending-snap', 'CANCELLED'),
+          foreignIn,
+        ],
+        outgoing: [{ ...outBase, id: 'out-from-snapshot' }, { ...outBase, id: 'out-version', version: 1 }, foreignOut],
+      },
+      'u-b',
+      {
+        incoming: new Set(['protected-new', 'protected-cancelled-in-snapshot']),
+        outgoing: new Set(['out-protected-local']),
+      },
+    );
+
+    const cache = qc.getQueryData<typeof EMPTY_BATTLE_INVITES_CACHE>(BATTLE_INVITES_QUERY_KEY)!;
+    expect(Object.keys(cache.incoming).toSorted()).toEqual(['from-snapshot', 'keep-in', 'protected-new']);
+    expect(cache.incoming['keep-in'].version).toBe(2);
+    expect(Object.keys(cache.outgoing).toSorted()).toEqual([
+      'out-from-snapshot',
+      'out-protected-local',
+      'out-terminal',
+      'out-version',
+    ]);
+    expect(cache.outgoing['out-version'].version).toBe(3);
   });
 
   it('updateBattleInvitesCache recovers from non-cache existing value and noop-safe undefined current', () => {

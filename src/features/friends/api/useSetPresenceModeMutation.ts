@@ -1,4 +1,4 @@
-import { useAuthorizedRequest } from '@/features/auth';
+import { AUTH_ME_QUERY_KEY, useAuthorizedRequest, type AuthUser } from '@/features/auth';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import type { PresenceMode } from '../model';
@@ -12,6 +12,11 @@ export function useSetPresenceModeMutation() {
 
   return useMutation({
     mutationFn: (mode: PresenceMode) => authorizedRequest((accessToken) => setPresenceMode(accessToken, mode)),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: FRIENDS_QUERY_KEY }),
+    onSuccess: (data) => {
+      queryClient.setQueryData<AuthUser>(AUTH_ME_QUERY_KEY, (current) =>
+        current != null ? { ...current, presenceMode: data.mode } : current,
+      );
+      return queryClient.invalidateQueries({ queryKey: FRIENDS_QUERY_KEY });
+    },
   });
 }

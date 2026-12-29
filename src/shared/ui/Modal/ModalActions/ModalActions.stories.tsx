@@ -71,9 +71,7 @@ export const BusyAriaDisabled: Story = {
 };
 
 export const StackOnMobile: Story = {
-  parameters: {
-    viewport: { defaultViewport: 'mobile360' },
-  },
+  globals: { viewport: 'mobile360' },
   args: {
     stackOnMobile: true,
   },

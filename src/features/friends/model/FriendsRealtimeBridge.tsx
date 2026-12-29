@@ -89,6 +89,11 @@ export const FriendsRealtimeBridge: FC = () => {
     }
 
     applyFriendRequestUpdate(queryClient, parsed.data.request, activeUserId);
+
+    // Passive side and other tabs do not run the accept mutation, so refetch authoritative friends list.
+    if (parsed.data.request.status === 'ACCEPTED') {
+      void queryClient.invalidateQueries({ queryKey: FRIENDS_QUERY_KEY });
+    }
   });
 
   useSocketEvent(FRIENDS_EVENTS.FRIEND_REMOVED, (payload: unknown) => {

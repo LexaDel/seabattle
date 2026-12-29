@@ -22,9 +22,9 @@ const meta = {
     onLogout: fn(),
     onNavigate: fn(),
   },
+  globals: { viewport: 'mobile360' },
   parameters: {
     layout: 'fullscreen',
-    viewport: { defaultViewport: 'mobile360' },
   },
 } satisfies Meta<typeof MobileMenu>;
 
@@ -67,7 +67,5 @@ export const Light: Story = {
 };
 
 export const DesktopViewport: Story = {
-  parameters: {
-    viewport: { defaultViewport: 'desktop1440' },
-  },
+  globals: { viewport: 'desktop1440' },
 };

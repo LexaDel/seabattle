@@ -1,9 +1,12 @@
+import type { AuthUser } from '@/features/auth';
 import type { MessageKey } from '@/shared/i18n';
 import type { FC } from 'react';
 
+import { AUTH_ME_QUERY_KEY } from '@/features/auth';
 import { useTranslation } from '@/shared/i18n';
 import { Alert, Button, Switch, Typography, VisuallyHidden } from '@/shared/ui';
-import { useId, useState } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useId, useState } from 'react';
 
 import type { PresenceMode } from '../../model';
 
@@ -21,36 +24,71 @@ export const PresenceVisibilityPanel: FC<PresenceVisibilityPanelProps> = ({ user
   const titleId = useId();
   const labelId = useId();
   const descriptionId = useId();
-  const [mode, setMode] = useState<PresenceMode>(() => loadPresenceMode(userId));
+  const queryClient = useQueryClient();
+  const { data: meUser } = useQuery<AuthUser | undefined>({
+    queryKey: AUTH_ME_QUERY_KEY,
+    queryFn: () => Promise.resolve(queryClient.getQueryData<AuthUser>(AUTH_ME_QUERY_KEY)),
+    enabled: false,
+  });
+  const serverMode = meUser?.presenceMode;
+  const [override, setOverride] = useState<{
+    userId: string;
+    mode: PresenceMode;
+    serverAtSet: PresenceMode | undefined;
+    optimistic: boolean;
+  } | null>(null);
   const [failedMode, setFailedMode] = useState<PresenceMode | null>(null);
   const [errorMessage, setErrorMessage] = useState<MessageKey | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const { mutateAsync, isPending } = useSetPresenceModeMutation();
+
+  const activeOverride = override !== null && override.userId === userId ? override : null;
+  const baseMode = serverMode ?? loadPresenceMode(userId);
+  const mode: PresenceMode =
+    activeOverride !== null &&
+    (activeOverride.optimistic || serverMode === activeOverride.serverAtSet || serverMode === activeOverride.mode)
+      ? activeOverride.mode
+      : baseMode;
   const isInvisible = mode === 'INVISIBLE';
 
-  const applyMode = async (nextMode: PresenceMode, previousMode: PresenceMode) => {
-    setMode(nextMode);
+  useEffect(() => {
+    const handleStorage = (event: StorageEvent) => {
+      if (event.key !== `seabattle.presence-mode.${userId}` && event.key !== null) {
+        return;
+      }
+
+      const storedMode = loadPresenceMode(userId);
+      setOverride({ userId, mode: storedMode, serverAtSet: serverMode, optimistic: false });
+    };
+
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, [userId, serverMode]);
+
+  const applyMode = async (nextMode: PresenceMode) => {
+    const serverAtSet = serverMode;
+    setOverride({ userId, mode: nextMode, serverAtSet, optimistic: true });
     setFailedMode(nextMode);
     setAnnouncement('');
 
     try {
       const response = await mutateAsync(nextMode);
       setErrorMessage(null);
-      setMode(response.mode);
       savePresenceMode(userId, response.mode);
+      setOverride({ userId, mode: response.mode, serverAtSet, optimistic: false });
       setFailedMode(null);
       setAnnouncement(
         t(response.mode === 'INVISIBLE' ? 'friends.visibility.savedInvisible' : 'friends.visibility.savedAuto'),
       );
     } catch (error) {
-      setMode(previousMode);
+      setOverride(null);
       setErrorMessage(getFriendsErrorMessage(error));
     }
   };
 
   const handleToggle = () => {
     const nextMode: PresenceMode = isInvisible ? 'AUTO' : 'INVISIBLE';
-    void applyMode(nextMode, mode);
+    void applyMode(nextMode);
   };
 
   const handleRetry = () => {
@@ -58,7 +96,7 @@ export const PresenceVisibilityPanel: FC<PresenceVisibilityPanelProps> = ({ user
       return;
     }
 
-    void applyMode(failedMode, mode);
+    void applyMode(failedMode);
   };
 
   return (

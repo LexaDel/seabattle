@@ -3,6 +3,7 @@ import type { ComponentProps, FC } from 'react';
 import { I18nTestProvider } from '@/test/authTestUtils';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { ProfileTabs } from './ProfileTabs';
@@ -16,20 +17,28 @@ vi.mock('@/features/friends', () => ({
   FriendsList: (() => null) satisfies FC,
 }));
 
+const LocationProbe: FC = () => {
+  const location = useLocation();
+  return <div data-testid="location-probe">{`${location.pathname}${location.search}`}</div>;
+};
+
 const noop = vi.fn();
 
-const renderTabs = (props: Partial<ComponentProps<typeof ProfileTabs>> = {}) =>
+const renderTabs = (props: Partial<ComponentProps<typeof ProfileTabs>> = {}, initialEntry = '/profile') =>
   render(
     <I18nTestProvider>
-      <ProfileTabs
-        stats={{ wins: 7, losses: 3 }}
-        isLoading={false}
-        error={null}
-        onRetry={noop}
-        incomingCount={0}
-        userId="user-1"
-        {...props}
-      />
+      <MemoryRouter initialEntries={[initialEntry]}>
+        <ProfileTabs
+          stats={{ wins: 7, losses: 3 }}
+          isLoading={false}
+          error={null}
+          onRetry={noop}
+          incomingCount={0}
+          userId="user-1"
+          {...props}
+        />
+        <LocationProbe />
+      </MemoryRouter>
     </I18nTestProvider>,
   );
 
@@ -47,10 +56,11 @@ describe('ProfileTabs', () => {
     expect(within(friendsPanel as HTMLElement).getByTestId('presence-panel').textContent).toBe('user-1');
   });
 
-  it('shows incoming count badge and switches to friends content', async () => {
-    const user = userEvent.setup();
+  it('shows incoming count badge and switches to friends content syncing ?tab=friends deep link', async () => {
+    const user = userEvent.setup({ delay: null });
     renderTabs({ incomingCount: 2 });
 
+    expect(screen.getByTestId('location-probe').textContent).toBe('/profile');
     const friendsTab = screen.getByRole('tab', { name: 'Друзья, входящих заявок: 2' });
     expect(within(friendsTab).getByText('2')).toBeTruthy();
 
@@ -59,5 +69,27 @@ describe('ProfileTabs', () => {
     expect(friendsTab.getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tabpanel', { name: 'Друзья, входящих заявок: 2' })).toBeTruthy();
     expect(screen.getByTestId('presence-panel').textContent).toBe('user-1');
+    expect(screen.getByTestId('location-probe').textContent).toBe('/profile?tab=friends');
+
+    await user.click(screen.getByRole('tab', { name: 'Статистика' }));
+    expect(screen.getByTestId('location-probe').textContent).toBe('/profile');
+    expect(screen.getByRole('tab', { name: 'Статистика' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('opens friends tab directly from ?tab=friends deep link and keeps other query params', async () => {
+    const user = userEvent.setup({ delay: null });
+    renderTabs({}, '/profile?tab=friends&from=email');
+
+    expect(screen.getByRole('tab', { name: 'Друзья' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByTestId('presence-panel')).toBeTruthy();
+
+    await user.click(screen.getByRole('tab', { name: 'Статистика' }));
+    expect(screen.getByTestId('location-probe').textContent).toBe('/profile?from=email');
+  });
+
+  it('falls back to stats tab for unknown tab query values', () => {
+    renderTabs({}, '/profile?tab=unknown');
+
+    expect(screen.getByRole('tab', { name: 'Статистика' }).getAttribute('aria-selected')).toBe('true');
   });
 });

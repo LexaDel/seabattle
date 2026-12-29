@@ -48,3 +48,4 @@ jobs:
             Triggered by: @${{ github.actor }}
           add-paths: |
             e2e/visual/app.visual.spec.ts-snapshots
+            e2e/visual/friends.visual.spec.ts-snapshots

@@ -57,8 +57,8 @@ export const Light: Story = {
 export const Mobile: Story = {
   parameters: {
     auth: { status: 'guest' },
-    viewport: { defaultViewport: 'mobile360' },
   },
+  globals: { viewport: 'mobile360' },
 };
 
 export const ServerUnavailable: Story = {

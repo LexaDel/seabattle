@@ -53,6 +53,7 @@ export async function login(input: LoginInput): Promise<LoginResult> {
       email: user.email,
       displayName: user.displayName,
       emailVerified: user.emailVerifiedAt !== null,
+      presenceMode: user.presenceMode,
     },
     tokens,
   };
@@ -104,6 +105,7 @@ export async function getUserById(userId: string): Promise<UserDto> {
     email: user.email,
     displayName: user.displayName,
     emailVerified: user.emailVerifiedAt !== null,
+    presenceMode: user.presenceMode,
   };
 }
 

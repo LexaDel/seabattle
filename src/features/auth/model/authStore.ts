@@ -46,3 +46,30 @@ export const useAuthStore = create<AuthStoreState>()((set) => ({
 export function getAuthTokens(): AuthTokens | null {
   return useAuthStore.getState().tokens;
 }
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key !== STORAGE_KEY) {
+      return;
+    }
+    if (event.storageArea !== null && event.storageArea !== window.localStorage) {
+      return;
+    }
+
+    if (event.newValue === null) {
+      useAuthStore.getState().clearTokens();
+      return;
+    }
+
+    const nextTokens = loadTokens();
+    if (nextTokens === null) {
+      useAuthStore.getState().clearTokens();
+      return;
+    }
+    if (nextTokens.accessToken === useAuthStore.getState().tokens?.accessToken) {
+      return;
+    }
+
+    useAuthStore.setState({ tokens: nextTokens, rememberMe: true });
+  });
+}

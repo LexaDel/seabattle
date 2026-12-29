@@ -57,6 +57,7 @@ function createSocketHarness() {
     acceptInvite: vi.fn(),
     declineInvite: vi.fn(async () => ({ invite: { id: 'i1', status: 'DECLINED' } })),
     cancelInvite: vi.fn(async () => ({ invite: { id: 'i1', status: 'CANCELLED' } })),
+    listPendingForSync: vi.fn(async (): Promise<unknown> => ({ incoming: [], outgoing: [] })),
   };
 
   registerInviteSocketHandlers(
@@ -259,5 +260,92 @@ describe('socketInvites handlers and ack mapping (unit)', () => {
     expect(ack2).toHaveBeenCalledWith(
       expect.objectContaining({ success: false, code: ERROR_CODES.INVITE_ROOM_UNAVAILABLE }),
     );
+  });
+
+  it('validates invite:sync with strict Zod and always uses the authenticated socket userId', async () => {
+    const h = createSocketHarness();
+
+    for (const badPayload of [
+      { userId: 'spoof-user' },
+      { initiatorId: 'spoof-user' },
+      { incoming: [] },
+      { userId: 'user-1' },
+      'user-1',
+      42,
+      ['user-1'],
+    ]) {
+      const badAck = vi.fn();
+      h.handlers[INVITE_EVENTS.SYNC]!(badPayload, badAck);
+      await flushMicrotasks();
+      expect(badAck).toHaveBeenCalledWith({
+        success: false,
+        code: ERROR_CODES.VALIDATION_ERROR,
+        message: expect.any(String) as unknown as string,
+      });
+    }
+    expect(h.inviteService.listPendingForSync).not.toHaveBeenCalled();
+
+    const syncResult = {
+      incoming: [{ id: 'inv-in-1', status: 'PENDING' }],
+      outgoing: [{ id: 'inv-out-1', status: 'PENDING' }],
+    };
+    h.inviteService.listPendingForSync.mockResolvedValueOnce(syncResult);
+    const ackObject = vi.fn();
+    h.handlers[INVITE_EVENTS.SYNC]!({}, ackObject);
+    await flushMicrotasks();
+    expect(h.inviteService.listPendingForSync).toHaveBeenNthCalledWith(1, 'user-1');
+    expect(ackObject).toHaveBeenCalledWith({ success: true, data: syncResult });
+
+    h.inviteService.listPendingForSync.mockResolvedValueOnce(syncResult);
+    const ackUndefined = vi.fn();
+    h.handlers[INVITE_EVENTS.SYNC]!(undefined, ackUndefined);
+    await flushMicrotasks();
+    expect(h.inviteService.listPendingForSync).toHaveBeenNthCalledWith(2, 'user-1');
+    expect(ackUndefined).toHaveBeenCalledWith({ success: true, data: syncResult });
+
+    h.inviteService.listPendingForSync.mockRejectedValueOnce(
+      new ApiError('Too many requests', 429, ERROR_CODES.RATE_LIMITED),
+    );
+    const ackLimited = vi.fn();
+    h.handlers[INVITE_EVENTS.SYNC]!({}, ackLimited);
+    await flushMicrotasks();
+    expect(ackLimited).toHaveBeenCalledWith({
+      success: false,
+      code: ERROR_CODES.RATE_LIMITED,
+      message: 'Too many requests',
+    });
+  });
+
+  it('rejects spoofed userId/initiatorId extra fields in invite payloads without calling service methods', async () => {
+    const h = createSocketHarness();
+
+    const spoofedSendPayloads = [
+      { roomCode: 'abc23456', inviteeId: 'invitee-1', userId: 'spoof-user' },
+      { roomCode: 'abc23456', inviteeId: 'invitee-1', initiatorId: 'spoof-user' },
+      { roomCode: 'abc23456', inviteeId: 'invitee-1', initiatorId: 'spoof-user', userId: 'spoof-user' },
+    ];
+    for (const payload of spoofedSendPayloads) {
+      const ack = vi.fn();
+      h.handlers[INVITE_EVENTS.SEND]!(payload, ack);
+      await flushMicrotasks();
+      expect(ack).toHaveBeenCalledWith(expect.objectContaining({ success: false, code: ERROR_CODES.VALIDATION_ERROR }));
+    }
+    expect(h.inviteService.sendInvite).not.toHaveBeenCalled();
+
+    const legitAck = vi.fn();
+    h.handlers[INVITE_EVENTS.SEND]!({ roomCode: 'abc23456', inviteeId: 'invitee-1' }, legitAck);
+    await flushMicrotasks();
+    expect(h.inviteService.sendInvite).toHaveBeenCalledTimes(1);
+    expect(h.inviteService.sendInvite).toHaveBeenCalledWith('user-1', 'ABC23456', 'invitee-1');
+
+    for (const event of [INVITE_EVENTS.ACCEPT, INVITE_EVENTS.DECLINE, INVITE_EVENTS.CANCEL]) {
+      const ack = vi.fn();
+      h.handlers[event]!({ inviteId: 'inv-1', userId: 'spoof-user' }, ack);
+      await flushMicrotasks();
+      expect(ack).toHaveBeenCalledWith(expect.objectContaining({ success: false, code: ERROR_CODES.VALIDATION_ERROR }));
+    }
+    expect(h.inviteService.acceptInvite).not.toHaveBeenCalled();
+    expect(h.inviteService.declineInvite).not.toHaveBeenCalled();
+    expect(h.inviteService.cancelInvite).not.toHaveBeenCalled();
   });
 });

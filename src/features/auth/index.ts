@@ -1,6 +1,6 @@
 export { AuthProvider, getAuthErrorMessage, getAuthTokens, useAuth, useAuthTokens } from './model';
 export type { AuthStatus, AuthTokens, AuthUser, LoginInput, RegisterInput } from './model';
-export { useAuthorizedRequest } from './api';
+export { AUTH_ME_QUERY_KEY, useAuthorizedRequest } from './api';
 export {
   AuthForgotPasswordForm,
   AuthLayout,

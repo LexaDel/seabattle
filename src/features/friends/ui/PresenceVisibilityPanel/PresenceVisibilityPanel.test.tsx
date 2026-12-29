@@ -1,5 +1,15 @@
+import { createQueryClient } from '@/app/lib';
+import { AUTH_ME_QUERY_KEY } from '@/features/auth';
 import { ApiError } from '@/shared/api';
-import { I18nTestProvider, QueryTestProvider, TEST_TOKENS, createDeferred, seedAuthTokens } from '@/test/authTestUtils';
+import {
+  I18nTestProvider,
+  QueryTestProvider,
+  TEST_TOKENS,
+  TEST_USER,
+  createDeferred,
+  seedAuthTokens,
+} from '@/test/authTestUtils';
+import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -136,6 +146,71 @@ describe('PresenceVisibilityPanel', () => {
     expect(setPresenceMode).toHaveBeenLastCalledWith(TEST_TOKENS.accessToken, 'INVISIBLE');
     expect(getSwitch().getAttribute('aria-checked')).toBe('true');
     expect(window.localStorage.getItem(STORAGE_KEY)).toBe('INVISIBLE');
+  });
+
+  it('syncs switch from cached server presenceMode even when localStorage is empty and updates from cache changes', async () => {
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(AUTH_ME_QUERY_KEY, { ...TEST_USER, id: USER_ID, presenceMode: 'INVISIBLE' });
+
+    render(
+      <I18nTestProvider>
+        <QueryClientProvider client={queryClient}>
+          <PresenceVisibilityPanel userId={USER_ID} />
+        </QueryClientProvider>
+      </I18nTestProvider>,
+    );
+
+    await waitFor(() => {
+      expect(getSwitch().getAttribute('aria-checked')).toBe('true');
+    });
+
+    act(() => {
+      queryClient.setQueryData(AUTH_ME_QUERY_KEY, { ...TEST_USER, id: USER_ID, presenceMode: 'AUTO' });
+    });
+
+    await waitFor(() => {
+      expect(getSwitch().getAttribute('aria-checked')).toBe('false');
+    });
+  });
+
+  it('updates auth me query cache after a successful visibility mutation', async () => {
+    const queryClient = createQueryClient();
+    queryClient.setQueryData(AUTH_ME_QUERY_KEY, { ...TEST_USER, id: USER_ID, presenceMode: 'AUTO' });
+    vi.mocked(setPresenceMode).mockResolvedValue({ mode: 'INVISIBLE' });
+    const user = userEvent.setup({ delay: null });
+
+    render(
+      <I18nTestProvider>
+        <QueryClientProvider client={queryClient}>
+          <PresenceVisibilityPanel userId={USER_ID} />
+        </QueryClientProvider>
+      </I18nTestProvider>,
+    );
+
+    await user.click(getSwitch());
+
+    await waitFor(() => {
+      expect(getSwitch().getAttribute('aria-busy')).toBeNull();
+    });
+    expect(queryClient.getQueryData<{ presenceMode?: string }>(AUTH_ME_QUERY_KEY)?.presenceMode).toBe('INVISIBLE');
+    expect(getSwitch().getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('syncs switch mode from another tab storage event', () => {
+    renderPanel();
+    expect(getSwitch().getAttribute('aria-checked')).toBe('false');
+
+    window.localStorage.setItem(STORAGE_KEY, 'INVISIBLE');
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY, newValue: 'INVISIBLE' }));
+    });
+    expect(getSwitch().getAttribute('aria-checked')).toBe('true');
+
+    window.localStorage.removeItem(STORAGE_KEY);
+    act(() => {
+      window.dispatchEvent(new StorageEvent('storage', { key: STORAGE_KEY, newValue: null }));
+    });
+    expect(getSwitch().getAttribute('aria-checked')).toBe('false');
   });
 
   it('keeps keyboard focus on switch while saving and blocks repeated toggles', async () => {

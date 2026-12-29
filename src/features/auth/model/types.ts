@@ -3,6 +3,8 @@ export interface AuthUser {
   email: string;
   displayName: string;
   emailVerified: boolean;
+  // Own user's persisted visibility mode from /auth/me; never present on other users' refs.
+  presenceMode?: 'AUTO' | 'INVISIBLE';
 }
 
 export interface AuthTokens {

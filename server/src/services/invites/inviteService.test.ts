@@ -1,4 +1,10 @@
-import { battleInviteEventPayloadSchema, ERROR_CODES, INVITE_EVENTS, type RoomView } from '@seabattle/game-protocol';
+import {
+  battleInviteEventPayloadSchema,
+  battleInviteViewSchema,
+  ERROR_CODES,
+  INVITE_EVENTS,
+  type RoomView,
+} from '@seabattle/game-protocol';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { PrismaClient } from '../../generated/prisma/client.js';
@@ -1169,5 +1175,194 @@ describe('InviteService unit (in-memory prisma store + fake timers)', () => {
       expect.objectContaining({ error: 'cleanup-string-error' }),
     );
     h2.service.stop();
+  });
+
+  it('shares one 30/min action budget across mixed decline, cancel and accept and blocks any further action type', async () => {
+    const h = createHarness({ ttlMs: 120_000 });
+    const now = Date.now();
+    h.addUser('u-actor');
+    h.addUser('u-host');
+    h.addUser('u-friend');
+    h.befriend('u-actor', 'u-host');
+    h.befriend('u-actor', 'u-friend');
+    const gameHost = h.addGame('g-act-host', 'u-host', { roomCode: 'ACTHOST1' });
+    const gameActor = h.addGame('g-act-actor', 'u-actor', { roomCode: 'ACTFND01' });
+
+    const pushPending = (id: string, initiatorId: string, inviteeId: string, gameId: string) => {
+      h.invites.push({
+        id,
+        initiatorId,
+        inviteeId,
+        gameId,
+        status: 'PENDING',
+        createdAt: new Date(now),
+        expiresAt: new Date(now + 120_000),
+        respondedAt: null,
+        version: 0,
+      });
+    };
+
+    // 10 declines by u-actor as invitee.
+    for (let i = 0; i < 10; i += 1) {
+      const id = `mix-dec-${i}`;
+      pushPending(id, 'u-host', 'u-actor', gameHost.id);
+      const res = await h.service.declineInvite('u-actor', id);
+      expect(res.invite.status).toBe('DECLINED');
+    }
+
+    // 10 cancels by u-actor as initiator.
+    for (let i = 0; i < 10; i += 1) {
+      const id = `mix-can-${i}`;
+      pushPending(id, 'u-actor', 'u-friend', gameActor.id);
+      const res = await h.service.cancelInvite('u-actor', id);
+      expect(res.invite.status).toBe('CANCELLED');
+    }
+
+    // 10 accepts by u-actor as invitee -> exactly 30 mixed actions in the shared bucket.
+    const enterRoom = vi.fn(async (roomCode: string) => h.makeRoomView(roomCode));
+    for (let i = 0; i < 10; i += 1) {
+      const id = `mix-acc-${i}`;
+      pushPending(id, 'u-host', 'u-actor', gameHost.id);
+      const view = await h.service.acceptInvite('u-actor', id, enterRoom);
+      expect(view.roomCode).toBe(gameHost.roomCode);
+    }
+    expect(enterRoom).toHaveBeenCalledTimes(10);
+    expect(h.invites.filter((r) => r.id.startsWith('mix-')).every((r) => r.status !== 'PENDING')).toBe(true);
+
+    // All subsequent actions of ANY type are rejected with 429 RATE_LIMITED and leave rows untouched.
+    pushPending('extra-dec', 'u-host', 'u-actor', gameHost.id);
+    pushPending('extra-can', 'u-actor', 'u-friend', gameActor.id);
+    pushPending('extra-acc', 'u-host', 'u-actor', gameHost.id);
+
+    const limitMatch = { statusCode: 429, code: ERROR_CODES.RATE_LIMITED };
+    await expect(h.service.declineInvite('u-actor', 'extra-dec')).rejects.toMatchObject(limitMatch);
+    await expect(h.service.cancelInvite('u-actor', 'extra-can')).rejects.toMatchObject(limitMatch);
+    await expect(h.service.acceptInvite('u-actor', 'extra-acc', enterRoom)).rejects.toMatchObject(limitMatch);
+    // Even idempotent replays draw from the same exhausted budget because check runs first.
+    await expect(h.service.declineInvite('u-actor', 'mix-dec-0')).rejects.toMatchObject(limitMatch);
+    await expect(h.service.cancelInvite('u-actor', 'mix-can-0')).rejects.toMatchObject(limitMatch);
+    await expect(h.service.acceptInvite('u-actor', 'mix-acc-0', enterRoom)).rejects.toMatchObject(limitMatch);
+
+    expect(enterRoom).toHaveBeenCalledTimes(10);
+    for (const id of ['extra-dec', 'extra-can', 'extra-acc']) {
+      expect(h.invites.find((r) => r.id === id)).toMatchObject({ status: 'PENDING', version: 0, respondedAt: null });
+    }
+    expect(h.invites.find((r) => r.id === 'mix-dec-0')).toMatchObject({ status: 'DECLINED', version: 1 });
+    expect(h.invites.find((r) => r.id === 'mix-can-0')).toMatchObject({ status: 'CANCELLED', version: 1 });
+    expect(h.invites.find((r) => r.id === 'mix-acc-0')).toMatchObject({ status: 'ACCEPTED', version: 1 });
+    expect(h.updatedPayloadsFor('u-actor').some((v) => v.id.startsWith('extra-'))).toBe(false);
+    expect(h.updatedPayloadsFor('u-host').some((v) => v.id.startsWith('extra-'))).toBe(false);
+
+    // Another user's action bucket is independent and unaffected.
+    pushPending('other-user-dec', 'u-actor', 'u-friend', gameActor.id);
+    const otherUserRes = await h.service.declineInvite('u-friend', 'other-user-dec');
+    expect(otherUserRes.invite.status).toBe('DECLINED');
+
+    // After the 60s window elapses u-actor can act again.
+    vi.advanceTimersByTime(60_000);
+    const afterWindow = await h.service.declineInvite('u-actor', 'extra-dec');
+    expect(afterWindow.invite.status).toBe('DECLINED');
+
+    h.service.stop();
+  });
+
+  it('listPendingForSync returns only own non-expired PENDING incoming and outgoing in stable order without private fields', async () => {
+    const h = createHarness({ ttlMs: 120_000 });
+    const now = Date.now();
+    for (const id of ['u-a', 'u-b', 'u-c', 'u-d']) {
+      h.addUser(id);
+    }
+    const gameA = h.addGame('g-sync-a', 'u-a', { roomCode: 'SYNCA001' });
+    const gameB = h.addGame('g-sync-b', 'u-b', { roomCode: 'SYNCB001' });
+    const gameC = h.addGame('g-sync-c', 'u-c', { roomCode: 'SYNCC001' });
+    const gameD = h.addGame('g-sync-d', 'u-d', { roomCode: 'SYNCD001' });
+
+    const pushRow = (
+      id: string,
+      initiatorId: string,
+      inviteeId: string,
+      gameId: string,
+      status: 'PENDING' | 'ACCEPTED' | 'DECLINED' | 'CANCELLED' | 'EXPIRED',
+      expiresAt: Date,
+      createdOffsetMs: number,
+    ) => {
+      h.invites.push({
+        id,
+        initiatorId,
+        inviteeId,
+        gameId,
+        status,
+        createdAt: new Date(now + createdOffsetMs),
+        expiresAt,
+        respondedAt: status === 'PENDING' ? null : new Date(now),
+        version: status === 'PENDING' ? 0 : 1,
+      });
+    };
+
+    const future = new Date(now + 60_000);
+    const past = new Date(now - 1_000);
+    pushRow('sync-in-2', 'u-c', 'u-a', gameC.id, 'PENDING', future, 20);
+    pushRow('sync-in-1', 'u-b', 'u-a', gameB.id, 'PENDING', future, 10);
+    pushRow('sync-out-1', 'u-a', 'u-d', gameA.id, 'PENDING', future, 30);
+    // Excluded: expired PENDING (incoming and outgoing), non-PENDING, and other users' invites.
+    pushRow('sync-expired-in', 'u-b', 'u-a', gameB.id, 'PENDING', past, 5);
+    pushRow('sync-expired-out', 'u-a', 'u-b', gameA.id, 'PENDING', past, 6);
+    pushRow('sync-declined-in', 'u-b', 'u-a', gameB.id, 'DECLINED', future, 7);
+    pushRow('sync-cancelled-out', 'u-a', 'u-b', gameA.id, 'CANCELLED', future, 8);
+    pushRow('sync-other-pair-1', 'u-b', 'u-c', gameB.id, 'PENDING', future, 9);
+    pushRow('sync-other-pair-2', 'u-c', 'u-b', gameC.id, 'PENDING', future, 11);
+    pushRow('sync-d-out', 'u-d', 'u-c', gameD.id, 'PENDING', future, 12);
+
+    const result = await h.service.listPendingForSync('u-a');
+    expect(result.incoming.map((i) => i.id)).toEqual(['sync-in-1', 'sync-in-2']);
+    expect(result.outgoing.map((i) => i.id)).toEqual(['sync-out-1']);
+    expect(result.incoming.every((i) => i.invitee.userId === 'u-a' && i.status === 'PENDING')).toBe(true);
+    expect(result.outgoing.every((i) => i.initiator.userId === 'u-a' && i.status === 'PENDING')).toBe(true);
+    for (const view of [...result.incoming, ...result.outgoing]) {
+      expect(() => battleInviteViewSchema.parse(view)).not.toThrow();
+    }
+    const raw = JSON.stringify(result);
+    expect(raw).not.toContain('email');
+    expect(raw).not.toContain('presenceMode');
+    expect(raw).not.toContain('passwordHash');
+    expect(raw).not.toContain('sync-other-pair');
+
+    // Another user's sync snapshot only lists their own invites, never u-a's third-party invites.
+    const bResult = await h.service.listPendingForSync('u-b');
+    expect(bResult.incoming.map((i) => i.id)).toEqual(['sync-other-pair-2']);
+    expect(bResult.outgoing.map((i) => i.id)).toEqual(['sync-other-pair-1', 'sync-in-1']);
+    expect(JSON.stringify(bResult)).not.toContain('sync-in-2');
+    expect(JSON.stringify(bResult)).not.toContain('sync-out-1');
+
+    const cResult = await h.service.listPendingForSync('u-c');
+    expect(cResult.incoming.map((i) => i.id)).toEqual(['sync-other-pair-1', 'sync-d-out']);
+    expect(cResult.outgoing.map((i) => i.id)).toEqual(['sync-other-pair-2', 'sync-in-2']);
+
+    h.service.stop();
+  });
+
+  it('listPendingForSync enforces a 30/min per-user rate limit with 429 RATE_LIMITED and window reset', async () => {
+    const h = createHarness();
+    h.addUser('u-a');
+    h.addUser('u-b');
+
+    for (let i = 0; i < 30; i += 1) {
+      await expect(h.service.listPendingForSync('u-a')).resolves.toEqual({ incoming: [], outgoing: [] });
+    }
+
+    const err = await h.service.listPendingForSync('u-a').then(
+      () => null,
+      (error: unknown) => error,
+    );
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ statusCode: 429, code: ERROR_CODES.RATE_LIMITED });
+
+    // A different user has a separate sync budget.
+    await expect(h.service.listPendingForSync('u-b')).resolves.toEqual({ incoming: [], outgoing: [] });
+
+    vi.advanceTimersByTime(60_000);
+    await expect(h.service.listPendingForSync('u-a')).resolves.toEqual({ incoming: [], outgoing: [] });
+
+    h.service.stop();
   });
 });

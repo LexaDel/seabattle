@@ -232,3 +232,62 @@ test('friends tab in dark theme', async ({ page }) => {
   await blurActiveElement(page);
   await expect(page).toHaveScreenshot('friends-tab-dark.png', { fullPage: true });
 });
+
+test('add friend modal in light theme', async ({ page }) => {
+  await mockFriendsOverview(page);
+  await openFriendsTab(page);
+
+  await page.getByRole('button', { name: 'Добавить друга' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Добавить друга' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByLabel(/Имя игрока|displayName/)).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Отправить заявку' })).toBeVisible();
+
+  const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(scrollWidth).toBeLessThanOrEqual(1280);
+
+  await blurActiveElement(page);
+  await expect(page).toHaveScreenshot('add-friend-modal.png', { fullPage: false });
+});
+
+test('add friend modal in dark theme', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.localStorage.setItem('mb-theme', 'dark');
+  });
+  await mockFriendsOverview(page);
+  await openFriendsTab(page);
+
+  await page.getByRole('button', { name: 'Добавить друга' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Добавить друга' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Отправить заявку' })).toBeVisible();
+
+  await blurActiveElement(page);
+  await expect(page).toHaveScreenshot('add-friend-modal-dark.png', { fullPage: false });
+});
+
+test('add friend modal on mobile 360px fits viewport without overflow', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 900 });
+  await mockFriendsOverview(page);
+  await openFriendsTab(page);
+
+  await page.getByRole('button', { name: 'Добавить друга' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Добавить друга' });
+  await expect(dialog).toBeVisible();
+
+  const metrics = await page.evaluate(() => {
+    const box = document.querySelector('[role="dialog"]')?.getBoundingClientRect();
+    return {
+      scrollWidth: document.documentElement.scrollWidth,
+      innerWidth: window.innerWidth,
+      dialogLeft: box?.left ?? -1,
+      dialogRight: box?.right ?? -1,
+    };
+  });
+  expect(metrics.scrollWidth).toBeLessThanOrEqual(metrics.innerWidth);
+  expect(metrics.dialogLeft).toBeGreaterThanOrEqual(0);
+  expect(metrics.dialogRight).toBeLessThanOrEqual(metrics.innerWidth);
+
+  await blurActiveElement(page);
+  await expect(page).toHaveScreenshot('add-friend-modal-mobile-360.png', { fullPage: false });
+});

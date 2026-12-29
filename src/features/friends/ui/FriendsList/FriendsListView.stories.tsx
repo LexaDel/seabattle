@@ -173,6 +173,20 @@ export const InviteErrorRetry: Story = {
   },
 };
 
+export const InviteCancelled: Story = {
+  args: {
+    outgoingInvite: makeInviteFixture('CANCELLED'),
+    activeInviteUserId: null,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await canvas.findByRole('region', { name: 'Список друзей' });
+    await expect(canvas.getByText('Приглашение отменено', { selector: '.friends-list__invite-status' })).toBeVisible();
+    const row = canvas.getByText('Морской_Волк').closest('li') as HTMLElement;
+    await expect(within(row).getByRole('button', { name: 'Пригласить в бой' })).toBeEnabled();
+  },
+};
+
 export const InviteMobile320Light: Story = {
   args: {
     outgoingInvite: makeInviteFixture('PENDING'),
@@ -181,9 +195,7 @@ export const InviteMobile320Light: Story = {
   },
   globals: {
     theme: 'light',
-  },
-  parameters: {
-    viewport: { defaultViewport: 'mobile320' },
+    viewport: 'mobile320',
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -207,9 +219,7 @@ export const LongNamesMobileDark: Story = {
     activeInviteUserId: LONG_NAME_FRIENDS[0]!.userId,
     remainingSecondsOverride: 30,
   },
-  parameters: {
-    viewport: { defaultViewport: 'mobile360' },
-  },
+  globals: { viewport: 'mobile360' },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await canvas.findByRole('region', { name: 'Список друзей' });
