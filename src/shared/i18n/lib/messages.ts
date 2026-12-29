@@ -2,6 +2,7 @@ import type { Locale } from '../config';
 
 import ruAuth from '../locales/ru/auth.json';
 import ruCommon from '../locales/ru/common.json';
+import ruFriends from '../locales/ru/friends.json';
 import ruGame from '../locales/ru/game.json';
 import ruHome from '../locales/ru/home.json';
 import ruProfile from '../locales/ru/profile.json';
@@ -11,6 +12,7 @@ export type Messages = Record<string, string>;
 export type MessageKey =
   | keyof typeof ruCommon
   | keyof typeof ruAuth
+  | keyof typeof ruFriends
   | keyof typeof ruGame
   | keyof typeof ruHome
   | keyof typeof ruProfile;
@@ -24,14 +26,15 @@ export interface LocalizedMessage {
   values?: MessageValues;
 }
 
-const ruMessages: Messages = { ...ruCommon, ...ruAuth, ...ruGame, ...ruHome, ...ruProfile };
+const ruMessages: Messages = { ...ruCommon, ...ruAuth, ...ruFriends, ...ruGame, ...ruHome, ...ruProfile };
 
 const loaders: Record<Locale, () => Promise<Messages>> = {
   ru: async () => ruMessages,
   en: async () => {
-    const [common, auth, game, home, profile] = await Promise.all([
+    const [common, auth, friends, game, home, profile] = await Promise.all([
       import('../locales/en/common.json'),
       import('../locales/en/auth.json'),
+      import('../locales/en/friends.json'),
       import('../locales/en/game.json'),
       import('../locales/en/home.json'),
       import('../locales/en/profile.json'),
@@ -40,6 +43,7 @@ const loaders: Record<Locale, () => Promise<Messages>> = {
     return {
       ...((common.default as Messages) ?? (common as unknown as Messages)),
       ...((auth.default as Messages) ?? (auth as unknown as Messages)),
+      ...((friends.default as Messages) ?? (friends as unknown as Messages)),
       ...((game.default as Messages) ?? (game as unknown as Messages)),
       ...((home.default as Messages) ?? (home as unknown as Messages)),
       ...((profile.default as Messages) ?? (profile as unknown as Messages)),

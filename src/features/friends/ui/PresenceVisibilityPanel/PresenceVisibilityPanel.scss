@@ -1,0 +1,99 @@
+@use 'shared/styles/variables' as *;
+
+.friends-visibility {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.friends-visibility__row {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+}
+
+.friends-visibility__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.friends-visibility__switch {
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+  display: inline-flex;
+  flex-shrink: 0;
+  height: 24px;
+  padding: 2px;
+  transition:
+    background-color var(--transition-base),
+    border-color var(--transition-base);
+  width: 44px;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent-blue-fg);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    cursor: wait;
+    opacity: 0.65;
+  }
+}
+
+.friends-visibility__switch[aria-checked='true'] {
+  background: var(--tint-win);
+  border-color: var(--tint-win-b);
+}
+
+.friends-visibility__switch-thumb {
+  background: var(--text-muted);
+  border-radius: var(--radius-full);
+  display: block;
+  height: 18px;
+  transition:
+    background-color var(--transition-base),
+    transform var(--transition-base);
+  width: 18px;
+}
+
+.friends-visibility__switch[aria-checked='true'] .friends-visibility__switch-thumb {
+  background: var(--accent-cyan-fg);
+  transform: translateX(20px);
+}
+
+.friends-visibility__sr-only {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.friends-visibility__error.ui-alert {
+  justify-content: space-between;
+}
+
+.friends-visibility__error .ui-alert__content {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+@media (max-width: $breakpoint-xs) {
+  .friends-visibility__row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .friends-visibility__switch {
+    align-self: flex-start;
+  }
+}

@@ -1,4 +1,6 @@
+export { getFriendsErrorMessage } from './errors';
 export { FriendsRealtimeBridge } from './FriendsRealtimeBridge';
+export { loadPresenceMode, savePresenceMode } from './presenceModeStorage';
 export {
   applyFriendPresenceUpdate,
   applyFriendRequestUpdate,
