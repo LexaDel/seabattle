@@ -3,7 +3,7 @@ import type { FC, ReactNode } from 'react';
 
 import { getAuthTokens, useAuthTokens } from '@/features/auth';
 import { useEffect } from 'react';
-import { fn, userEvent, within } from 'storybook/test';
+import { fn, userEvent, waitFor, within } from 'storybook/test';
 import { expect } from 'storybook/test';
 
 import type { FriendView } from '../../model';
@@ -31,16 +31,25 @@ const FriendsOverviewMockProvider: FC<{ friends: FriendView[]; children: ReactNo
     setTokens(STORY_TOKENS);
     const originalFetch = window.fetch;
 
+    let currentFriends = friends.map((friend) => ({ ...friend }));
+
     window.fetch = async (input, init) => {
       const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
       const method = (init?.method ?? 'GET').toUpperCase();
 
       if (url.endsWith('/friends') && method === 'GET') {
         await new Promise((resolve) => setTimeout(resolve, 80));
-        return new Response(JSON.stringify({ success: true, data: { friends, incoming: [], outgoing: [] } }), {
-          status: 200,
-          headers: { 'Content-Type': 'application/json' },
-        });
+        return new Response(
+          JSON.stringify({ success: true, data: { friends: currentFriends, incoming: [], outgoing: [] } }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        );
+      }
+
+      if (url.includes('/friends/') && method === 'DELETE') {
+        const friendId = decodeURIComponent(url.split('/').pop() ?? '');
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        currentFriends = currentFriends.filter((friend) => friend.userId !== friendId);
+        return new Response(null, { status: 204 });
       }
 
       return originalFetch(input, init);
@@ -62,7 +71,6 @@ const meta = {
   component: FriendsList,
   args: {
     onInvite: fn(),
-    onRemove: fn(),
     onAddFriend: fn(),
   },
   parameters: {
@@ -86,6 +94,7 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
 
     await canvas.findByRole('region', { name: 'Список друзей' });
     await expect(canvas.getAllByText('В сети')).toHaveLength(2);
@@ -98,8 +107,38 @@ export const Default: Story = {
     await userEvent.click(within(onlineRow).getByRole('button', { name: 'Пригласить в бой' }));
     await expect(args.onInvite).toHaveBeenCalledTimes(1);
 
-    await userEvent.click(within(onlineRow).getByRole('button', { name: 'Удалить' }));
-    await expect(args.onRemove).toHaveBeenCalledTimes(1);
+    // Remove opens confirmation, Escape cancels without deleting
+    const offlineRemove = within(offlineRow).getByRole('button', { name: 'Удалить' });
+    await userEvent.click(offlineRemove);
+    const dialog = await body.findByRole('dialog', { name: 'Удалить друга?' });
+    await expect(dialog.querySelector('strong')).toHaveTextContent('Боцман');
+    await expect(canvas.getByText('Боцман')).toBeVisible();
+
+    await userEvent.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(body.queryByRole('dialog', { name: 'Удалить друга?' })).toBeNull();
+    });
+    await expect(canvas.getByText('Боцман')).toBeVisible();
+  },
+};
+
+export const RemoveFriendConfirmed: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const body = within(canvasElement.ownerDocument.body);
+
+    await canvas.findByRole('region', { name: 'Список друзей' });
+    const offlineRow = canvas.getByText('Боцман').closest('li') as HTMLElement;
+    await userEvent.click(within(offlineRow).getByRole('button', { name: 'Удалить' }));
+
+    const dialog = await body.findByRole('dialog', { name: 'Удалить друга?' });
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Удалить' }));
+
+    await waitFor(() => {
+      expect(body.queryByRole('dialog', { name: 'Удалить друга?' })).toBeNull();
+      expect(canvas.queryByText('Боцман')).toBeNull();
+    });
+    await expect(canvas.getByText('Морской_Волк')).toBeVisible();
   },
 };
 

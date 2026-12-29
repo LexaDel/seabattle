@@ -46,5 +46,11 @@
   "friends.list.offline": "Не в сети",
   "friends.list.invite": "Пригласить в бой",
   "friends.list.remove": "Удалить",
-  "friends.list.otherInviteHint": "Сначала дождитесь ответа на текущее приглашение"
+  "friends.list.otherInviteHint": "Сначала дождитесь ответа на текущее приглашение",
+  "friends.remove.title": "Удалить друга?",
+  "friends.remove.description": "Удалить <b>{name}</b> из друзей? Дружба будет удалена для обеих сторон. Текущая партия и история матчей не изменятся.",
+  "friends.remove.confirm": "Удалить",
+  "friends.remove.confirming": "Удаляем…",
+  "friends.remove.cancel": "Отмена",
+  "friends.remove.removed": "Друг удалён: {name}"
 }

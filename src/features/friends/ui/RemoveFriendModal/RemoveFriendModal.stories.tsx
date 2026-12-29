@@ -1,0 +1,134 @@
+import type { Meta, StoryObj } from '@storybook/react-webpack5';
+import type { FC, ReactNode } from 'react';
+
+import { getAuthTokens, useAuthTokens } from '@/features/auth';
+import { useEffect } from 'react';
+import { fn, userEvent, waitFor, within } from 'storybook/test';
+import { expect } from 'storybook/test';
+
+import { RemoveFriendModal } from './RemoveFriendModal';
+
+type Scenario = 'success' | 'pending' | 'error';
+
+const STORY_TOKENS = { accessToken: 'story-access', refreshToken: 'story-refresh' };
+
+const RemoveFetchMockProvider: FC<{ scenario: Scenario; children: ReactNode }> = ({ scenario, children }) => {
+  const { setTokens } = useAuthTokens();
+
+  useEffect(() => {
+    const previousTokens = getAuthTokens();
+    setTokens(STORY_TOKENS);
+    const originalFetch = window.fetch;
+
+    window.fetch = async (input, init) => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.toString() : input.url;
+      const method = (init?.method ?? 'GET').toUpperCase();
+
+      if (url.includes('/friends/') && method === 'DELETE') {
+        if (scenario === 'pending') {
+          return new Promise<Response>(() => {});
+        }
+        if (scenario === 'error') {
+          throw new TypeError('Failed to fetch');
+        }
+        await new Promise((resolve) => setTimeout(resolve, 120));
+        return new Response(null, { status: 204 });
+      }
+
+      return originalFetch(input, init);
+    };
+
+    return () => {
+      window.fetch = originalFetch;
+      if (previousTokens !== null) {
+        setTokens(previousTokens);
+      }
+    };
+  }, [scenario, setTokens]);
+
+  return <>{children}</>;
+};
+
+const meta = {
+  title: 'Features/Friends/RemoveFriendModal',
+  component: RemoveFriendModal,
+  args: {
+    friend: { userId: 'friend-1', displayName: 'Морской_Волк', online: true },
+    onClose: fn(),
+    onRemoved: fn(),
+  },
+  parameters: {
+    layout: 'fullscreen',
+    removeScenario: 'success' satisfies Scenario,
+  },
+  decorators: [
+    (Story, context) => (
+      <RemoveFetchMockProvider scenario={(context.parameters.removeScenario as Scenario) ?? 'success'}>
+        <Story />
+      </RemoveFetchMockProvider>
+    ),
+  ],
+} satisfies Meta<typeof RemoveFriendModal>;
+
+export default meta;
+
+type Story = StoryObj<typeof meta>;
+
+export const Default: Story = {
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+
+    const dialog = await body.findByRole('dialog', { name: 'Удалить друга?' });
+    await expect(dialog.querySelector('strong')).toHaveTextContent('Морской_Волк');
+    const cancel = body.getByRole('button', { name: 'Отмена' });
+    await waitFor(() => expect(cancel).toHaveFocus());
+
+    await userEvent.click(body.getByRole('button', { name: 'Удалить' }));
+
+    await waitFor(() => {
+      expect(args.onRemoved).toHaveBeenCalledTimes(1);
+      expect(args.onClose).toHaveBeenCalledTimes(1);
+    });
+  },
+};
+
+export const Pending: Story = {
+  parameters: {
+    removeScenario: 'pending' satisfies Scenario,
+  },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+
+    await body.findByRole('dialog', { name: 'Удалить друга?' });
+    await userEvent.click(body.getByRole('button', { name: 'Удалить' }));
+
+    const confirm = await body.findByRole('button', { name: 'Удаляем…' });
+    await expect(confirm).toHaveAttribute('aria-disabled', 'true');
+
+    await userEvent.keyboard('{Escape}');
+    await expect(body.getByRole('dialog', { name: 'Удалить друга?' })).toBeVisible();
+    await expect(args.onClose).not.toHaveBeenCalled();
+  },
+};
+
+export const ErrorWithoutFalseClose: Story = {
+  parameters: {
+    removeScenario: 'error' satisfies Scenario,
+  },
+  play: async ({ canvasElement, args }) => {
+    const body = within(canvasElement.ownerDocument.body);
+
+    await body.findByRole('dialog', { name: 'Удалить друга?' });
+    await userEvent.click(body.getByRole('button', { name: 'Удалить' }));
+
+    await expect(await body.findByRole('alert')).toHaveTextContent('Не удалось подключиться к серверу');
+    await expect(body.getByRole('dialog', { name: 'Удалить друга?' })).toBeVisible();
+    await expect(args.onClose).not.toHaveBeenCalled();
+  },
+};
+
+export const Light: Story = {
+  globals: {
+    theme: 'light',
+  },
+};

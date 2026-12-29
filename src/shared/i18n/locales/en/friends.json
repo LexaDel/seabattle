@@ -46,5 +46,11 @@
   "friends.list.offline": "Offline",
   "friends.list.invite": "Invite to battle",
   "friends.list.remove": "Remove",
-  "friends.list.otherInviteHint": "Wait for a response to your current invitation first"
+  "friends.list.otherInviteHint": "Wait for a response to your current invitation first",
+  "friends.remove.title": "Remove friend?",
+  "friends.remove.description": "Remove <b>{name}</b> from friends? The friendship will be removed for both sides. Your current game and match history will not change.",
+  "friends.remove.confirm": "Remove",
+  "friends.remove.confirming": "Removing…",
+  "friends.remove.cancel": "Cancel",
+  "friends.remove.removed": "Friend removed: {name}"
 }
