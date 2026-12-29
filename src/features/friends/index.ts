@@ -1,6 +1,8 @@
 export {
+  acceptBattleInvite,
   acceptFriendRequest,
   cancelBattleInvite,
+  declineBattleInvite,
   declineFriendRequest,
   getFriends,
   removeFriend,
@@ -8,8 +10,10 @@ export {
   sendBattleInviteToFriend,
   sendFriendRequest,
   setPresenceMode,
+  useAcceptBattleInviteMutation,
   useAcceptFriendRequestMutation,
   useCancelBattleInviteMutation,
+  useDeclineBattleInviteMutation,
   useDeclineFriendRequestMutation,
   useFriendsQuery,
   useRemoveFriendMutation,
@@ -26,7 +30,9 @@ export {
   getBattleInviteErrorMessage,
   getFriendsErrorMessage,
   InvitesRealtimeBridge,
+  removeIncomingBattleInvite,
   useBattleInvitesCache,
+  useIncomingBattleInvite,
   useOutgoingBattleInvite,
 } from './model';
 export {
@@ -34,6 +40,7 @@ export {
   FriendRequestsPanel,
   FriendsList,
   FriendsListView,
+  IncomingBattleInviteModal,
   PresenceVisibilityPanel,
   RemoveFriendModal,
 } from './ui';
@@ -41,12 +48,14 @@ export type {
   AddFriendModalProps,
   FriendsListProps,
   FriendsListViewProps,
+  IncomingBattleInviteModalProps,
   PresenceVisibilityPanelProps,
   RemoveFriendModalProps,
 } from './ui';
 export type {
   AcceptFriendRequestResponse,
   BattleInvitesCache,
+  BattleInviteErrorContext,
   DeclineFriendRequestResponse,
   FriendRequestStatusView,
   FriendRequestView,
@@ -60,5 +69,6 @@ export type {
   SendFriendRequestInput,
   SendFriendRequestResponse,
   SetPresenceModeResponse,
+  UseIncomingBattleInviteOptions,
   UseOutgoingBattleInviteOptions,
 } from './model';

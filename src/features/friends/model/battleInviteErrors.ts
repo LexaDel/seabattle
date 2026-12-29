@@ -21,18 +21,24 @@ const CODE_KEYS: Partial<Record<ErrorCode, MessageKey>> = {
   [ERROR_CODES.FORBIDDEN]: 'friends.invite.error.forbidden',
 };
 
-export function getBattleInviteErrorMessage(error: unknown): MessageKey {
+export type BattleInviteErrorContext = 'send' | 'accept' | 'decline';
+
+export function getBattleInviteErrorMessage(error: unknown, context: BattleInviteErrorContext = 'send'): MessageKey {
   const code = extractErrorCode(error);
 
   if (error instanceof ApiError && error.status === 0) {
     return 'friends.error.network';
   }
 
+  if (context === 'accept' && code === ERROR_CODES.NOT_FRIENDS) {
+    return 'friends.invite.error.notFriendsAccept';
+  }
+
   if (code === ERROR_CODES.CONFLICT) {
     if (error instanceof Error && error.message === 'Room is full') {
       return 'friends.invite.error.roomFull';
     }
-    return 'friends.invite.error.activeGame';
+    return context === 'accept' ? 'friends.invite.error.acceptActiveGame' : 'friends.invite.error.activeGame';
   }
 
   if (code !== null && CODE_KEYS[code] !== undefined) {

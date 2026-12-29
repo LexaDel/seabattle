@@ -48,4 +48,17 @@ describe('getBattleInviteErrorMessage', () => {
     expect(getBattleInviteErrorMessage('string error')).toBe('friends.error.generic');
     expect(getBattleInviteErrorMessage(null)).toBe('friends.error.generic');
   });
+
+  it('uses invitee-specific messages for accept context and keeps defaults for decline', () => {
+    const conflict = new SocketRequestError('Player already has an active game', ERROR_CODES.CONFLICT);
+    expect(getBattleInviteErrorMessage(conflict, 'accept')).toBe('friends.invite.error.acceptActiveGame');
+    expect(getBattleInviteErrorMessage(conflict, 'decline')).toBe('friends.invite.error.activeGame');
+    expect(getBattleInviteErrorMessage(new SocketRequestError('Room is full', ERROR_CODES.CONFLICT), 'accept')).toBe(
+      'friends.invite.error.roomFull',
+    );
+
+    const notFriends = new SocketRequestError('Not friends', ERROR_CODES.NOT_FRIENDS);
+    expect(getBattleInviteErrorMessage(notFriends, 'accept')).toBe('friends.invite.error.notFriendsAccept');
+    expect(getBattleInviteErrorMessage(notFriends, 'decline')).toBe('friends.error.notFriends');
+  });
 });

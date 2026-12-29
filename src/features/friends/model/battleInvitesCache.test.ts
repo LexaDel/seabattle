@@ -8,6 +8,7 @@ import {
   applyOutgoingBattleInvite,
   BATTLE_INVITES_QUERY_KEY,
   EMPTY_BATTLE_INVITES_CACHE,
+  removeIncomingBattleInvite,
 } from './battleInvitesCache';
 import { updateBattleInvitesCache } from './battleInvitesCache/updateBattleInvitesCache';
 
@@ -62,5 +63,19 @@ describe('battleInvitesCache helpers', () => {
     expect(cache?.incoming.x).toBeDefined();
     expect(cache?.outgoing).toEqual({});
     expect(qc.getQueryData(BATTLE_INVITES_QUERY_KEY)).toBeDefined();
+  });
+
+  it('removeIncomingBattleInvite removes only the target id and is a noop for missing id', () => {
+    const qc = new QueryClient();
+    applyIncomingBattleInvite(qc, makeInvite('keep'));
+    applyIncomingBattleInvite(qc, makeInvite('drop'));
+
+    removeIncomingBattleInvite(qc, 'drop');
+    const afterDrop = qc.getQueryData<typeof EMPTY_BATTLE_INVITES_CACHE>(BATTLE_INVITES_QUERY_KEY);
+    expect(afterDrop?.incoming.drop).toBeUndefined();
+    expect(afterDrop?.incoming.keep).toBeDefined();
+
+    removeIncomingBattleInvite(qc, 'missing');
+    expect(qc.getQueryData<typeof EMPTY_BATTLE_INVITES_CACHE>(BATTLE_INVITES_QUERY_KEY)).toBe(afterDrop);
   });
 });
