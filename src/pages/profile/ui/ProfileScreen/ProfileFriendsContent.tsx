@@ -9,9 +9,10 @@ import './ProfileFriendsContent.scss';
 
 interface ProfileFriendsContentProps {
   userId: string;
+  onOpenOnlineLobby?: () => void;
 }
 
-export const ProfileFriendsContent: FC<ProfileFriendsContentProps> = ({ userId }) => {
+export const ProfileFriendsContent: FC<ProfileFriendsContentProps> = ({ userId, onOpenOnlineLobby }) => {
   const t = useTranslation();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
 
@@ -32,7 +33,7 @@ export const ProfileFriendsContent: FC<ProfileFriendsContentProps> = ({ userId }
 
       <FriendRequestsPanel />
 
-      <FriendsList />
+      <FriendsList currentUserId={userId} onOpenOnlineLobby={onOpenOnlineLobby} />
 
       {isAddModalOpen && (
         <AddFriendModal

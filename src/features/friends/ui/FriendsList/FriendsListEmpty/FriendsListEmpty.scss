@@ -1,0 +1,11 @@
+@use 'shared/styles/variables' as *;
+
+.friends-list--empty {
+  align-items: flex-start;
+}
+
+.friends-list--empty:focus-visible {
+  border-radius: var(--radius-md);
+  outline: 2px solid var(--accent-blue-fg);
+  outline-offset: 2px;
+}

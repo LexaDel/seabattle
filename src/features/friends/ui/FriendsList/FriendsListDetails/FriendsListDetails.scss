@@ -1,0 +1,32 @@
+.friends-list__details {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.friends-list__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.friends-list__status {
+  align-items: center;
+  display: flex;
+  gap: var(--space-2);
+  white-space: nowrap;
+}
+
+.friends-list__dot {
+  background: var(--text-muted);
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+  height: 8px;
+  width: 8px;
+}
+
+.friends-list__dot--online {
+  background: var(--accent-cyan-fg);
+}

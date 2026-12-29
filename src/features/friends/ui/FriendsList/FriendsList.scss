@@ -1,93 +1,13 @@
-@use 'shared/styles/variables' as *;
-
 .friends-list {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
 }
 
-.friends-list--empty {
-  align-items: flex-start;
-}
-
-.friends-list:focus-visible,
-.friends-list--empty:focus-visible {
+.friends-list:focus-visible {
   border-radius: var(--radius-md);
   outline: 2px solid var(--accent-blue-fg);
   outline-offset: 2px;
-}
-
-.friends-list__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.friends-list__item {
-  align-items: center;
-  background: var(--surface-raised);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: var(--space-3);
-}
-
-.friends-list__info {
-  align-items: center;
-  display: flex;
-  flex: 1;
-  flex-basis: 180px;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.friends-list__details {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-1);
-  min-width: 0;
-}
-
-.friends-list__name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.friends-list__status {
-  align-items: center;
-  display: flex;
-  gap: var(--space-2);
-  white-space: nowrap;
-}
-
-.friends-list__dot {
-  background: var(--text-muted);
-  border-radius: var(--radius-full);
-  flex-shrink: 0;
-  height: 8px;
-  width: 8px;
-}
-
-.friends-list__dot--online {
-  background: var(--accent-cyan-fg);
-}
-
-.friends-list__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-left: auto;
-}
-
-.friends-list__action .ui-button__icon {
-  display: none;
 }
 
 .friends-list__sr-only {
@@ -100,30 +20,4 @@
   position: absolute;
   white-space: nowrap;
   width: 1px;
-}
-
-@media (width <= $breakpoint-sm) {
-  .friends-list__info {
-    flex-basis: 0;
-  }
-
-  .friends-list__actions {
-    flex-shrink: 0;
-    flex-wrap: nowrap;
-  }
-
-  .friends-list__actions .friends-list__action {
-    height: 40px;
-    min-width: 40px;
-    padding: 0;
-    width: 40px;
-  }
-
-  .friends-list__action .ui-button__icon {
-    display: inline-flex;
-  }
-
-  .friends-list__action .ui-button__label {
-    display: none;
-  }
 }

@@ -8,5 +8,10 @@ import { APP_PATHS } from '../../config/paths';
 export const ProfileRoute: FC = () => {
   const navigate = useNavigate();
 
-  return <LazyProfilePage onBack={() => navigate(APP_PATHS.home)} />;
+  return (
+    <LazyProfilePage
+      onBack={() => navigate(APP_PATHS.home)}
+      onOpenOnlineLobby={() => navigate(APP_PATHS.onlineLobby)}
+    />
+  );
 };

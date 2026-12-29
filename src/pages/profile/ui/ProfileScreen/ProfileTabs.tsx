@@ -17,11 +17,20 @@ interface ProfileTabsProps {
   onRetry: () => void;
   incomingCount: number;
   userId: string;
+  onOpenOnlineLobby?: () => void;
 }
 
 type ProfileTab = 'stats' | 'friends';
 
-export const ProfileTabs: FC<ProfileTabsProps> = ({ stats, isLoading, error, onRetry, incomingCount, userId }) => {
+export const ProfileTabs: FC<ProfileTabsProps> = ({
+  stats,
+  isLoading,
+  error,
+  onRetry,
+  incomingCount,
+  userId,
+  onOpenOnlineLobby,
+}) => {
   const t = useTranslation();
   const [activeTab, setActiveTab] = useState<ProfileTab>('stats');
 
@@ -54,7 +63,7 @@ export const ProfileTabs: FC<ProfileTabsProps> = ({ stats, isLoading, error, onR
         icon={<Icon name="users" />}
         count={incomingCount > 0 ? incomingCount : undefined}
       >
-        <ProfileFriendsContent userId={userId} />
+        <ProfileFriendsContent userId={userId} onOpenOnlineLobby={onOpenOnlineLobby} />
       </Tab>
     </Tabs>
   );

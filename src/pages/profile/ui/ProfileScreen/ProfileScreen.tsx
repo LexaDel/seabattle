@@ -12,9 +12,10 @@ import './ProfileScreen.scss';
 
 interface ProfileScreenProps {
   onBack: () => void;
+  onOpenOnlineLobby?: () => void;
 }
 
-export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
+export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack, onOpenOnlineLobby }) => {
   const t = useTranslation();
   const { user, logout } = useAuth();
   const { data, error, isLoading, refetch } = useProfileQuery();
@@ -55,6 +56,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
           }}
           incomingCount={incomingCount}
           userId={user?.id ?? ''}
+          onOpenOnlineLobby={onOpenOnlineLobby}
         />
 
         <div className="profile-screen__actions">
