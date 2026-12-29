@@ -3,7 +3,7 @@ import type { ErrorCode } from '@seabattle/game-protocol';
 import { ERROR_CODES, isErrorCode } from '@seabattle/game-protocol';
 
 interface RequestOptions {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   accessToken?: string;
 }
@@ -87,6 +87,10 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
     });
   } catch {
     throw new ApiError(API_NETWORK_ERROR_MESSAGE, 0, ERROR_CODES.NETWORK_ERROR);
+  }
+
+  if (response.ok && response.status === 204) {
+    return undefined as T;
   }
 
   let payload: ApiSuccess<T> | ApiFailure | null = null;

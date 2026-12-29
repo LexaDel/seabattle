@@ -40,32 +40,9 @@
     margin: 0;
 }
 
-.profile-screen-stats {
-    display: grid;
-    gap: 12px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    margin: 0;
-}
-
-.profile-screen-error.ui-alert {
-    justify-content: space-between;
-}
-
-.profile-screen-error .ui-alert__content {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    justify-content: space-between;
-}
-
 @media (max-width: $breakpoint-mobile) {
     .profile-screen__identity {
         align-items: flex-start;
         flex-direction: column;
-    }
-
-    .profile-screen-stats {
-        grid-template-columns: 1fr;
     }
 }

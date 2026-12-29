@@ -1,11 +1,15 @@
 {
   "profile.title": "Профиль",
-  "profile.subtitle": "Статистика",
+  "profile.subtitle": "Статистика и друзья",
   "profile.playerName": "Имя игрока",
   "profile.loading": "Загрузка статистики…",
   "profile.retry": "Повторить",
   "profile.empty": "Сыгранных матчей пока нет.",
   "profile.wins": "Победы",
   "profile.losses": "Поражения",
-  "profile.winRate": "Процент побед"
+  "profile.winRate": "Процент побед",
+  "profile.tabs.label": "Разделы профиля",
+  "profile.tabs.stats": "Статистика",
+  "profile.tabs.friends": "Друзья",
+  "profile.tabs.friendsWithIncoming": "Друзья, входящих заявок: {count}"
 }

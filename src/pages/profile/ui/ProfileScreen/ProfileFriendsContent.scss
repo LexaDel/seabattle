@@ -1,0 +1,11 @@
+.profile-friends-content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+}
+
+.profile-friends-content__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}

@@ -1,0 +1,54 @@
+@use 'shared/styles/variables' as *;
+
+.friends-visibility {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.friends-visibility__row {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-4);
+  justify-content: space-between;
+}
+
+.friends-visibility__text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.friends-visibility__sr-only {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+.friends-visibility__error.ui-alert {
+  justify-content: space-between;
+}
+
+.friends-visibility__error .ui-alert__content {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.friends-visibility__retry[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+@media (max-width: $breakpoint-xs) {
+  .friends-visibility__row {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}

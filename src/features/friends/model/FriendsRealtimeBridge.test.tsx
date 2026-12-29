@@ -9,7 +9,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { FriendRequestView, FriendsOverview } from './friendsCache';
+import type { FriendRequestView, FriendsOverview } from './types';
 
 import { FRIENDS_QUERY_KEY } from './friendsCache';
 import { FriendsRealtimeBridge } from './FriendsRealtimeBridge';

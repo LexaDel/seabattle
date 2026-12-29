@@ -27,4 +27,22 @@ describe('Icon', () => {
     const rerenderedSvg = container.querySelector('svg');
     expect(rerenderedSvg?.classList.contains('ui-icon--md')).toBe(true);
   });
+
+  it('renders users icon', () => {
+    const { container } = render(<Icon name="users" />);
+
+    const svg = container.querySelector('svg');
+    expect(svg).not.toBeNull();
+    expect(svg?.querySelector('circle')).not.toBeNull();
+    expect(svg?.querySelectorAll('path')).toHaveLength(3);
+  });
+
+  it('renders trash icon', () => {
+    const { container } = render(<Icon name="trash" />);
+
+    const svg = container.querySelector('svg');
+    expect(svg).not.toBeNull();
+    expect(svg?.querySelectorAll('path')).toHaveLength(3);
+    expect(svg?.querySelectorAll('line')).toHaveLength(2);
+  });
 });

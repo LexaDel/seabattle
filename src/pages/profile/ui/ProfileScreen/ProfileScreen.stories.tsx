@@ -4,6 +4,22 @@ import { fn } from 'storybook/test';
 
 import { ProfileScreen } from './ProfileScreen';
 
+const FRIENDS_OVERVIEW = {
+  friends: [],
+  incoming: [
+    {
+      id: 'request-1',
+      sender: { userId: 'friend-1', displayName: 'Bob' },
+      receiver: { userId: 'user-1', displayName: 'Alice' },
+      status: 'PENDING',
+      createdAt: '2026-12-29T10:00:00.000Z',
+      updatedAt: '2026-12-29T10:00:00.000Z',
+      respondedAt: null,
+    },
+  ],
+  outgoing: [],
+};
+
 const meta = {
   title: 'Pages/ProfileScreen',
   component: ProfileScreen,
@@ -22,6 +38,10 @@ const meta = {
             wins: 12,
             losses: 8,
           },
+        },
+        {
+          queryKey: ['friends'],
+          data: FRIENDS_OVERVIEW,
         },
       ],
     },
@@ -44,6 +64,10 @@ export const ZeroStats: Story = {
             wins: 0,
             losses: 0,
           },
+        },
+        {
+          queryKey: ['friends'],
+          data: { friends: [], incoming: [], outgoing: [] },
         },
       ],
     },

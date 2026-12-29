@@ -1,0 +1,60 @@
+@use 'shared/styles/variables' as *;
+
+.remove-friend-modal-backdrop {
+  background: rgb(0 0 0 / 45%);
+  z-index: 1000;
+}
+
+.remove-friend-modal {
+  background: var(--surface-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-panel);
+  max-height: calc(100vh - 48px);
+  max-width: 440px;
+  overflow-y: auto;
+  padding: var(--space-5);
+  width: 100%;
+}
+
+.remove-friend-modal__title {
+  margin: 0 0 var(--space-3);
+  padding-right: var(--space-6);
+}
+
+.remove-friend-modal__description {
+  margin: 0 0 var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.remove-friend-modal__name {
+  color: var(--text-primary);
+  font-weight: var(--fw-bold);
+}
+
+.remove-friend-modal__error {
+  margin-bottom: var(--space-4);
+}
+
+.remove-friend-modal__confirm[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.remove-friend-modal__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: flex-end;
+}
+
+@media (width <= $breakpoint-mobile) {
+  .remove-friend-modal-backdrop {
+    padding: var(--space-4);
+  }
+
+  .remove-friend-modal {
+    max-height: calc(100vh - 32px);
+    padding: var(--space-4);
+  }
+}

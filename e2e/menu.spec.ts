@@ -66,6 +66,14 @@ test.describe('desktop HUD menu', () => {
         });
         return;
       }
+      if (pathname === '/api/v1/friends') {
+        await route.fulfill({
+          status: 200,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ success: true, data: { friends: [], incoming: [], outgoing: [] } }),
+        });
+        return;
+      }
       await route.continue();
     });
 
@@ -144,6 +152,14 @@ test.describe('mobile menu', () => {
           status: 200,
           headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
           body: JSON.stringify({ success: true, data: { wins: 7, losses: 3 } }),
+        });
+        return;
+      }
+      if (pathname === '/api/v1/friends') {
+        await route.fulfill({
+          status: 200,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ success: true, data: { friends: [], incoming: [], outgoing: [] } }),
         });
         return;
       }

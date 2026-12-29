@@ -1,10 +1,12 @@
 import type { FC } from 'react';
 
-import { StatCard } from '@/entities/player';
-import { getAuthErrorMessage, useAuth } from '@/features/auth';
-import { getWinRate, useProfileQuery } from '@/features/profile';
+import { useAuth } from '@/features/auth';
+import { useFriendsQuery } from '@/features/friends';
+import { useProfileQuery } from '@/features/profile';
 import { useTranslation } from '@/shared/i18n';
-import { Alert, Avatar, Button, PageHeader, Panel, Typography } from '@/shared/ui';
+import { Avatar, Button, PageHeader, Panel, Typography } from '@/shared/ui';
+
+import { ProfileTabs } from './ProfileTabs';
 
 import './ProfileScreen.scss';
 
@@ -16,8 +18,8 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
   const t = useTranslation();
   const { user, logout } = useAuth();
   const { data, error, isLoading, refetch } = useProfileQuery();
-  const winRate = data === undefined ? null : getWinRate(data.wins, data.losses);
-  const hasNoGames = data !== undefined && data.wins === 0 && data.losses === 0;
+  const { data: friendsOverview } = useFriendsQuery();
+  const incomingCount = friendsOverview?.incoming.length ?? 0;
 
   return (
     <section className="profile-screen">
@@ -44,38 +46,16 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack }) => {
           </dl>
         </div>
 
-        {isLoading && <Typography role="status">{t('profile.loading')}</Typography>}
-
-        {error !== null && (
-          <Alert variant="error" className="profile-screen-error">
-            <Typography as="span" color="inherit">
-              {t(getAuthErrorMessage(error))}
-            </Typography>
-            <Button
-              size="small"
-              onClick={() => {
-                void refetch();
-              }}
-            >
-              {t('profile.retry')}
-            </Button>
-          </Alert>
-        )}
-
-        {data !== undefined && (
-          <>
-            {hasNoGames && (
-              <Typography variant="body" color="secondary">
-                {t('profile.empty')}
-              </Typography>
-            )}
-            <div className="profile-screen-stats">
-              <StatCard label={t('profile.wins')} value={data.wins} />
-              <StatCard label={t('profile.losses')} value={data.losses} />
-              <StatCard label={t('profile.winRate')} value={winRate === null ? '—' : `${winRate}%`} />
-            </div>
-          </>
-        )}
+        <ProfileTabs
+          stats={data}
+          isLoading={isLoading}
+          error={error}
+          onRetry={() => {
+            void refetch();
+          }}
+          incomingCount={incomingCount}
+          userId={user?.id ?? ''}
+        />
 
         <div className="profile-screen__actions">
           <Button
