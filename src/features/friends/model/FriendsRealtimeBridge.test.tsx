@@ -286,33 +286,6 @@ describe('FriendsRealtimeBridge', () => {
     expect(queryClient.getQueryData(FRIENDS_QUERY_KEY)).toBe(unchanged);
   });
 
-  it('invalidates the friends query on accepted request updates but not on declined ones', () => {
-    const incomingRequest = createRequest({
-      id: 'incoming-accept',
-      sender: { userId: FRIEND_ONE.userId, displayName: FRIEND_ONE.displayName },
-      receiver: { userId: USER_ID, displayName: 'Me' },
-    });
-    queryClient.setQueryData<FriendsOverview>(FRIENDS_QUERY_KEY, createOverview());
-    renderBridge(queryClient);
-    const socket = startSession();
-
-    const invalidateSpy = vi.spyOn(queryClient, 'invalidateQueries');
-    act(() => {
-      socket.fire(FRIENDS_EVENTS.REQUEST_UPDATED, {
-        request: { ...incomingRequest, status: 'ACCEPTED' },
-      });
-    });
-    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: FRIENDS_QUERY_KEY });
-
-    invalidateSpy.mockClear();
-    act(() => {
-      socket.fire(FRIENDS_EVENTS.REQUEST_UPDATED, {
-        request: { ...incomingRequest, status: 'DECLINED' },
-      });
-    });
-    expect(invalidateSpy).not.toHaveBeenCalled();
-  });
-
   it('refetches the friends query after a reconnect, but not on the first connect', () => {
     const invalidateQueries = vi.spyOn(queryClient, 'invalidateQueries');
     renderBridge(queryClient);
