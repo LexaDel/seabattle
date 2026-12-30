@@ -20,5 +20,6 @@
   "profile.extended.ringLegendWins": "Wins — {count}",
   "profile.extended.ringLegendLosses": "Losses — {count}",
   "profile.extended.shipsSunk": "Sunk ships breakdown",
+  "profile.extended.sunkCountLabel": "Sunk ships: {count}",
   "profile.extended.allTime": "All time"
 }

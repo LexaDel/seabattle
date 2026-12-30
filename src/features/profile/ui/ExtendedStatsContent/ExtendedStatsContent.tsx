@@ -1,16 +1,14 @@
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Panel, Typography } from '@/shared/ui';
 
 import { useExtendedStatsQuery } from '../../api';
 import { ExtendedStatsKpi } from '../ExtendedStatsKpi';
 import { MatchesByDayChart } from '../MatchesByDayChart';
+import { ShipsSunkChart } from '../ShipsSunkChart';
 import { WinRateRingChart } from '../WinRateRingChart';
 
 import './ExtendedStatsContent.scss';
-
-const SHIP_SIZE_LABEL_KEYS = ['game.ships.name1', 'game.ships.name2', 'game.ships.name3', 'game.ships.name4'] as const;
 
 export const ExtendedStatsContent: FC = () => {
   const t = useTranslation();
@@ -26,24 +24,7 @@ export const ExtendedStatsContent: FC = () => {
         <WinRateRingChart stats={data} />
       </div>
 
-      <Panel
-        className="extended-stats-content__panel"
-        hint={t('profile.extended.allTime')}
-        title={t('profile.extended.shipsSunk')}
-      >
-        <ul className="extended-stats-content__breakdown">
-          {SHIP_SIZE_LABEL_KEYS.map((labelKey) => (
-            <li key={labelKey} className="extended-stats-content__breakdown-row">
-              <Typography as="span" color="secondary" variant="body">
-                {t(labelKey)}
-              </Typography>
-              <Typography as="span" variant="body" weight="medium">
-                —
-              </Typography>
-            </li>
-          ))}
-        </ul>
-      </Panel>
+      <ShipsSunkChart shipsSunk={data?.shipsSunk} />
     </section>
   );
 };

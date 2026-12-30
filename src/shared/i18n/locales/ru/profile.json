@@ -20,5 +20,6 @@
   "profile.extended.ringLegendWins": "Победы — {count}",
   "profile.extended.ringLegendLosses": "Поражения — {count}",
   "profile.extended.shipsSunk": "Распределение потопленных кораблей",
+  "profile.extended.sunkCountLabel": "Потоплено кораблей: {count}",
   "profile.extended.allTime": "За всё время"
 }

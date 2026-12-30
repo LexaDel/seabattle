@@ -73,6 +73,13 @@ test('shows the display name and unified extended statistics without legacy dupl
   const dashOffset = Number(await extendedStats.locator('.ui-win-rate-ring__value').getAttribute('stroke-dashoffset'));
   expect(dashOffset).toBeCloseTo(2 * Math.PI * 56 * (1 - 11 / 18), 0);
   await expect(extendedStats.getByRole('heading', { name: 'Распределение потопленных кораблей' })).toBeVisible();
+
+  const shipBars = extendedStats.getByRole('progressbar');
+  await expect(shipBars).toHaveCount(4);
+  await expect(shipBars.nth(0)).toHaveAttribute('aria-valuenow', '24');
+  await expect(shipBars.nth(0)).toHaveAttribute('aria-valuemax', '24');
+  await expect(shipBars.nth(0)).toHaveAttribute('aria-valuetext', 'Потоплено кораблей: 24');
+  await expect(shipBars.nth(3)).toHaveAttribute('aria-valuenow', '3');
   await expect(extendedStats.getByText('Ничьи', { exact: false })).toHaveCount(0);
 });
 
@@ -117,6 +124,7 @@ test('does not duplicate wins from legacy counters when counters and history div
   await expect(statsPanel.locator('.stat-card')).toHaveCount(4);
   await expect(statsPanel.getByText('36', { exact: true })).toHaveCount(0);
   await expect(statsPanel.getByText('90%', { exact: true })).toHaveCount(0);
+  await expect(extendedStats.getByRole('progressbar')).toHaveCount(0);
 });
 
 test('opens extended statistics via /profile deep link without a separate /stats route', async ({ page }) => {

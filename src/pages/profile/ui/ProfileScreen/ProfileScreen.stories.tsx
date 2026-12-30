@@ -93,6 +93,7 @@ export const Default: Story = {
     await expect(cards[2]).toHaveTextContent('5');
     await expect(canvasElement.querySelectorAll('.ui-bar-chart__bar')).toHaveLength(3);
     await expect(canvasElement.querySelector('.ui-win-rate-ring__big')).toHaveTextContent(/^61\s*%$/);
+    await expect(canvasElement.querySelectorAll('[role="progressbar"]')).toHaveLength(4);
     expect(within(canvasElement).getByRole('region', { name: 'Расширенная статистика' })).toBeVisible();
   },
 };

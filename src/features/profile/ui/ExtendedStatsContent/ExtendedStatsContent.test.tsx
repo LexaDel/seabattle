@@ -71,6 +71,11 @@ describe('ExtendedStatsContent', () => {
       (node) => node.textContent,
     );
     expect(legendTexts).toEqual(['Победы — 11', 'Поражения — 7']);
+
+    const progressBars = screen.getAllByRole('progressbar');
+    expect(progressBars).toHaveLength(4);
+    expect(progressBars[0].getAttribute('aria-valuenow')).toBe('24');
+    expect(progressBars[1].getAttribute('aria-valuenow')).toBe('18');
   });
 
   it('renders daily matches and ratio panels with accessible chart placeholders and no draws', () => {

@@ -16,27 +16,6 @@
   min-width: 0;
 }
 
-.extended-stats-content__panel {
-  min-width: 0;
-}
-
-.extended-stats-content__breakdown {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.extended-stats-content__breakdown-row {
-  align-items: center;
-  display: flex;
-  gap: var(--space-3);
-  justify-content: space-between;
-  min-width: 0;
-}
-
 @container (min-width: 960px) {
   .extended-stats-content__dashboard {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
