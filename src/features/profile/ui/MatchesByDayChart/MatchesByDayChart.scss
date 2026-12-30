@@ -2,6 +2,10 @@
   min-width: 0;
 }
 
+.matches-by-day-chart__empty {
+  margin: 0;
+}
+
 .matches-by-day-chart__tooltip-date {
   color: var(--text-secondary);
   font-size: var(--fs-xs);

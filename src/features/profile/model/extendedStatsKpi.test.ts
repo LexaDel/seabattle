@@ -167,6 +167,35 @@ describe('getExtendedStatsKpiValues', () => {
     expect(nullCurrent.totalMatchesDelta).toBeDefined();
   });
 
+  it('handles zero matches without division by zero and keeps real zero accuracy distinct', () => {
+    const zeroMatches: ExtendedStats = {
+      ...STATS,
+      matches: 0,
+      wins: 0,
+      losses: 0,
+      bestStreak: { result: 'win', length: 4 },
+      avgAccuracy: null,
+      previousPeriod: null,
+    };
+    expect(getExtendedStatsKpiValues(zeroMatches, 'en')).toEqual({
+      totalMatches: '0',
+      wins: '0',
+      bestStreak: '—',
+      avgAccuracy: '—',
+      totalMatchesDelta: undefined,
+      winsDelta: undefined,
+      bestStreakDelta: undefined,
+      avgAccuracyDelta: undefined,
+    });
+
+    const nonFiniteAccuracy = getExtendedStatsKpiValues({ ...STATS, avgAccuracy: Number.POSITIVE_INFINITY }, 'en');
+    expect(nonFiniteAccuracy.avgAccuracy).toBe('—');
+    expect(nonFiniteAccuracy.avgAccuracyDelta).toBeUndefined();
+
+    const zeroAccuracyWithMatches = getExtendedStatsKpiValues({ ...STATS, matches: 3, avgAccuracy: 0 }, 'en');
+    expect(zeroAccuracyWithMatches.avgAccuracy).toBe('0%');
+  });
+
   it('ignores non-finite delta operands instead of rendering NaN or Infinity', () => {
     const nanPrev = getExtendedStatsKpiValues(
       {

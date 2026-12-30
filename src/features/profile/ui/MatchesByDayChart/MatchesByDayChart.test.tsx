@@ -92,16 +92,28 @@ describe('MatchesByDayChart', () => {
     expect(within(table).getAllByText(/^Матчи: /)).toHaveLength(3);
   });
 
-  it.each([undefined, []] as Array<typeof DAYS | undefined>)(
-    'renders empty chart without crash when days is %s',
-    (days) => {
-      const { container } = renderChart(days);
+  it('renders placeholder chart without crash while days are undefined', () => {
+    const { container } = renderChart(undefined);
 
-      expect(screen.getByRole('group', { name: 'Матчи по дням' })).toBeTruthy();
-      expect(container.querySelectorAll('.ui-bar-chart__bar')).toHaveLength(0);
-      expect(getBarHeights(container)).toEqual([]);
-    },
-  );
+    expect(screen.getByRole('group', { name: 'Матчи по дням' })).toBeTruthy();
+    expect(container.querySelectorAll('.ui-bar-chart__bar')).toHaveLength(0);
+    expect(getBarHeights(container)).toEqual([]);
+  });
+
+  it('renders explicit localized empty message instead of empty grid when days array is empty', () => {
+    const { container } = renderChart([]);
+
+    expect(screen.getByText('Сыгранных матчей пока нет.')).toBeTruthy();
+    expect(screen.queryByRole('group', { name: 'Матчи по дням' })).toBeNull();
+    expect(container.querySelectorAll('.ui-bar-chart__bar')).toHaveLength(0);
+    expect(getBarHeights(container)).toEqual([]);
+  });
+
+  it('renders localized English empty message for empty days array', async () => {
+    renderChart([], 'en');
+
+    expect(await screen.findByText('No matches played yet.')).toBeTruthy();
+  });
 
   it('renders localized English chart label and tooltip count label', async () => {
     renderChart(DAYS, 'en');

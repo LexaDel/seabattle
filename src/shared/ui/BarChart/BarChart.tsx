@@ -10,8 +10,11 @@ import { useBarChartInteraction } from './useBarChartInteraction';
 
 import './BarChart.scss';
 
+const getPositiveFinite = (value: number) => (Number.isFinite(value) && value > 0 ? value : 0);
+
 export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, className, ...props }) => {
-  const computedMax = max ?? Math.max(1, ...items.map((item) => item.value));
+  const fallbackMax = Math.max(1, ...items.map((item) => getPositiveFinite(item.value)));
+  const computedMax = max !== undefined && Number.isFinite(max) && max > 0 ? max : fallbackMax;
   const {
     barsRef,
     activeFocusIndex,
@@ -42,7 +45,7 @@ export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, className, 
             key={item.label}
             item={item}
             index={index}
-            heightPercent={(Math.max(0, item.value) / computedMax) * 100}
+            heightPercent={(getPositiveFinite(item.value) / computedMax) * 100}
             tabIndex={index === activeFocusIndex ? 0 : -1}
             isTooltipVisible={index === tooltipIndex}
           />

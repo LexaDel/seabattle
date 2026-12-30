@@ -2,7 +2,7 @@ import type { BarChartItem } from '@/shared/ui';
 import type { FC } from 'react';
 
 import { useI18n, useTranslation } from '@/shared/i18n';
-import { BarChart, Panel } from '@/shared/ui';
+import { BarChart, Panel, Typography } from '@/shared/ui';
 
 import type { ExtendedStats } from '../../model';
 
@@ -38,7 +38,13 @@ export const MatchesByDayChart: FC<MatchesByDayChartProps> = ({ days }) => {
 
   return (
     <Panel className="matches-by-day-chart" hint={t('profile.extended.allTime')} title={title}>
-      <BarChart ariaLabel={title} items={items} />
+      {days !== undefined && days.length === 0 ? (
+        <Typography className="matches-by-day-chart__empty" color="secondary" variant="body">
+          {t('profile.extended.noMatchesYet')}
+        </Typography>
+      ) : (
+        <BarChart ariaLabel={title} items={items} />
+      )}
     </Panel>
   );
 };

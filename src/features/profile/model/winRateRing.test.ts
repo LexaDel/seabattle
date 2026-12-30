@@ -54,8 +54,27 @@ describe('getWinRateRingValues', () => {
     });
   });
 
+  it('guards zero matches and non-finite winRate against division by zero values', () => {
+    const zeroMatchesInconsistent: ExtendedStats = { ...STATS, matches: 0, wins: 0, losses: 0, winRate: 0.5 };
+    expect(getWinRateRingValues(zeroMatchesInconsistent, 'en')).toEqual({
+      percent: 0,
+      valueLabel: '—',
+      winsText: '0',
+      lossesText: '0',
+    });
+
+    const nanWinRate = getWinRateRingValues({ ...STATS, winRate: Number.NaN }, 'en');
+    expect(nanWinRate.percent).toBe(0);
+    expect(nanWinRate.valueLabel).toBe('—');
+    expect(Number.isFinite(nanWinRate.percent)).toBe(true);
+
+    const infiniteWinRate = getWinRateRingValues({ ...STATS, winRate: Number.NEGATIVE_INFINITY }, 'en');
+    expect(infiniteWinRate.percent).toBe(0);
+    expect(infiniteWinRate.valueLabel).toBe('—');
+  });
+
   it('keeps real zero winRate as zero percent rather than dash', () => {
-    const zeroWins: ExtendedStats = { ...STATS, wins: 0, losses: 4, winRate: 0 };
+    const zeroWins: ExtendedStats = { ...STATS, matches: 4, wins: 0, losses: 4, winRate: 0 };
 
     expect(getWinRateRingValues(zeroWins, 'en')).toEqual({
       percent: 0,

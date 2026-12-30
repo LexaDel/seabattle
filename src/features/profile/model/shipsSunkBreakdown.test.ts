@@ -34,4 +34,12 @@ describe('getShipsSunkBreakdown', () => {
     expect(mixedZero.maxCount).toBe(5);
     expect(mixedZero.rows.map((row) => row.count)).toEqual([0, 5, 0, 2]);
   });
+
+  it('sanitizes non-finite and negative counts so max and bar widths stay finite', () => {
+    const result = getShipsSunkBreakdown({ '1': Number.NaN, '2': Number.POSITIVE_INFINITY, '3': -4, '4': 6 });
+
+    expect(result.maxCount).toBe(6);
+    expect(Number.isFinite(result.maxCount)).toBe(true);
+    expect(result.rows.map((row) => row.count)).toEqual([0, 0, 0, 6]);
+  });
 });

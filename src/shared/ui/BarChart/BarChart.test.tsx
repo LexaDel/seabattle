@@ -34,6 +34,39 @@ describe('BarChart', () => {
     expect(container.querySelector('.ui-bar-chart__tooltip')?.textContent).toBe('0');
   });
 
+  it('never produces NaN or Infinity heights for zero, negative or non-finite max and values', () => {
+    const { container, rerender } = render(
+      <BarChart
+        ariaLabel="Тест"
+        max={0}
+        items={[
+          { label: 'A', value: 0 },
+          { label: 'B', value: 0 },
+        ]}
+      />,
+    );
+
+    const getHeights = () =>
+      Array.from(container.querySelectorAll('.ui-bar-chart__bar')).map((bar) => (bar as HTMLElement).style.height);
+
+    expect(getHeights()).toEqual(['0%', '0%']);
+
+    rerender(
+      <BarChart
+        ariaLabel="Тест"
+        max={Number.NaN}
+        items={[
+          { label: 'A', value: 10 },
+          { label: 'B', value: Number.NaN },
+        ]}
+      />,
+    );
+    expect(getHeights()).toEqual(['100%', '0%']);
+
+    rerender(<BarChart ariaLabel="Тест" max={-4} items={[{ label: 'A', value: -2 }]} />);
+    expect(getHeights()).toEqual(['0%']);
+  });
+
   it('renders custom ariaLabel and custom tooltip content without native title attribute', () => {
     const { container } = render(
       <BarChart

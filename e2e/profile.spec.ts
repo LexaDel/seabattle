@@ -83,6 +83,89 @@ test('shows the display name and unified extended statistics without legacy dupl
   await expect(extendedStats.getByText('Ничьи', { exact: false })).toHaveCount(0);
 });
 
+test('handles zero matches without division by zero or fake zero percentages', async ({ page }) => {
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockExtendedStats(page, {
+    matches: 0,
+    wins: 0,
+    losses: 0,
+    winRate: null,
+    avgAccuracy: null,
+    currentStreak: null,
+    bestStreak: null,
+    matchesByDay: [],
+    shipsSunk: null,
+    previousPeriod: null,
+  });
+  await mockFriendsOverview(page);
+
+  await page.goto('/profile');
+
+  const extendedStats = page
+    .getByRole('tabpanel', { name: 'Статистика' })
+    .getByRole('region', { name: 'Расширенная статистика' });
+  await expect(extendedStats).toBeVisible();
+
+  const kpiValue = (label: string) =>
+    extendedStats.locator('.stat-card').filter({ hasText: label }).locator('.stat-card__value');
+  await expect(kpiValue('Всего матчей')).toHaveText('0');
+  await expect(kpiValue('Побед')).toHaveText('0');
+  await expect(kpiValue('Лучшая серия')).toHaveText('—');
+  await expect(kpiValue('Средняя точность')).toHaveText('—');
+
+  await expect(extendedStats.locator('.ui-win-rate-ring__big')).toHaveText('—');
+  const dashOffset = Number(await extendedStats.locator('.ui-win-rate-ring__value').getAttribute('stroke-dashoffset'));
+  expect(Number.isFinite(dashOffset)).toBe(true);
+  expect(dashOffset).toBeCloseTo(2 * Math.PI * 56, 0);
+
+  await expect(extendedStats.getByText('Сыгранных матчей пока нет.')).toBeVisible();
+  await expect(extendedStats.locator('.ui-bar-chart__bar')).toHaveCount(0);
+  await expect(extendedStats.getByRole('progressbar')).toHaveCount(0);
+
+  const html = await extendedStats.evaluate((element) => element.innerHTML);
+  expect(html).not.toContain('NaN');
+  expect(html).not.toContain('Infinity');
+});
+
+test('shows real zero percentages and zero bars when matches exist but wins and hits are zero', async ({ page }) => {
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockExtendedStats(page, {
+    matches: 4,
+    wins: 0,
+    losses: 4,
+    winRate: 0,
+    avgAccuracy: 0,
+    currentStreak: { result: 'loss', length: 4 },
+    bestStreak: { result: 'loss', length: 4 },
+    matchesByDay: [{ date: '2026-12-18', count: 4 }],
+    shipsSunk: { '1': 0, '2': 0, '3': 0, '4': 0 },
+    previousPeriod: null,
+  });
+  await mockFriendsOverview(page);
+
+  await page.goto('/profile');
+
+  const extendedStats = page
+    .getByRole('tabpanel', { name: 'Статистика' })
+    .getByRole('region', { name: 'Расширенная статистика' });
+  await expect(extendedStats).toBeVisible();
+
+  await expect(extendedStats.locator('.ui-win-rate-ring__big')).toHaveText(/^0\s*%$/);
+
+  const kpiValue = (label: string) =>
+    extendedStats.locator('.stat-card').filter({ hasText: label }).locator('.stat-card__value');
+  await expect(kpiValue('Средняя точность')).toHaveText(/^0\s*%$/);
+  await expect(kpiValue('Лучшая серия')).toHaveText('4');
+
+  await expect(extendedStats.locator('.ui-bar-chart__bar')).toHaveCount(1);
+  const shipBars = extendedStats.getByRole('progressbar');
+  await expect(shipBars).toHaveCount(4);
+  const widths = await shipBars
+    .locator('.ui-progress__fill')
+    .evaluateAll((fills) => fills.map((fill) => (fill as HTMLElement).style.width));
+  expect(widths).toEqual(['0%', '0%', '0%', '0%']);
+});
+
 test('renders only deltas backed by previous period values and hides the rest', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
   await mockExtendedStats(page, {

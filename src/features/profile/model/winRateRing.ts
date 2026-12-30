@@ -21,9 +21,12 @@ export function getWinRateRingValues(stats: ExtendedStats | undefined, locale: L
     };
   }
 
+  const rawWinRate = stats.winRate;
+  const winRate = stats.matches > 0 && rawWinRate !== null && Number.isFinite(rawWinRate) ? rawWinRate : null;
+
   return {
-    percent: stats.winRate === null ? 0 : stats.winRate * 100,
-    valueLabel: stats.winRate === null ? '—' : formatPercent(stats.winRate, locale),
+    percent: winRate === null ? 0 : winRate * 100,
+    valueLabel: winRate === null ? '—' : formatPercent(winRate, locale),
     winsText: formatNumber(stats.wins, locale),
     lossesText: formatNumber(stats.losses, locale),
   };

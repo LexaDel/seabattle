@@ -83,6 +83,11 @@ describe('getMatchesByDayChartItems', () => {
     expect(items.map((item) => item.tickLabel)).toEqual(['01.01', '31.12']);
   });
 
+  it('sanitizes non-finite day counts to zero so bar heights and tooltips never contain NaN', () => {
+    const items = getMatchesByDayChartItems([{ date: '2026-12-17', count: Number.NaN }], 'en');
+    expect(items[0].value).toBe(0);
+  });
+
   it('produces distinct labels for same month-day in different years so BarChart keys do not collide', () => {
     const items = getMatchesByDayChartItems(
       [

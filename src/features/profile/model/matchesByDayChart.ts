@@ -39,7 +39,7 @@ export function getMatchesByDayChartItems(
     return {
       label,
       tickLabel,
-      value: day.count,
+      value: Number.isFinite(day.count) && day.count > 0 ? day.count : 0,
       dateText,
     };
   });

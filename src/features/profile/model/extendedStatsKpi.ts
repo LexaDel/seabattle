@@ -58,18 +58,21 @@ export function getExtendedStatsKpiValues(stats: ExtendedStats | undefined, loca
   }
 
   const prev = stats.previousPeriod;
+  const streakLength = stats.bestStreak?.length;
+  const safeStreakLength =
+    stats.matches > 0 && streakLength !== undefined && Number.isFinite(streakLength) ? streakLength : null;
+  const rawAccuracy = stats.avgAccuracy;
+  const safeAccuracy = rawAccuracy !== null && Number.isFinite(rawAccuracy) ? rawAccuracy : null;
 
   return {
     totalMatches: formatNumber(stats.matches, locale),
     wins: formatNumber(stats.wins, locale),
-    bestStreak: stats.bestStreak === null ? '—' : formatNumber(stats.bestStreak.length, locale),
-    avgAccuracy: stats.avgAccuracy === null ? '—' : formatPercent(stats.avgAccuracy, locale),
+    bestStreak: safeStreakLength === null ? '—' : formatNumber(safeStreakLength, locale),
+    avgAccuracy: safeAccuracy === null ? '—' : formatPercent(safeAccuracy, locale),
     totalMatchesDelta: formatCountDelta(stats.matches, prev?.matches, locale),
     winsDelta: formatCountDelta(stats.wins, prev?.wins, locale),
     bestStreakDelta:
-      stats.bestStreak === null
-        ? undefined
-        : formatCountDelta(stats.bestStreak.length, prev?.bestStreak?.length, locale),
-    avgAccuracyDelta: formatRatioDelta(stats.avgAccuracy, prev?.avgAccuracy, locale),
+      safeStreakLength === null ? undefined : formatCountDelta(safeStreakLength, prev?.bestStreak?.length, locale),
+    avgAccuracyDelta: formatRatioDelta(safeAccuracy, prev?.avgAccuracy, locale),
   };
 }
