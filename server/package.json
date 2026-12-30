@@ -19,6 +19,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:analytics": "tsx prisma/seed-dev-analytics.ts",
     "db:studio": "prisma studio",
     "audit:games:dry-run": "tsx scripts/audit-games-dry-run.ts",
     "backfill:matches": "tsx scripts/backfill-matches.ts",
