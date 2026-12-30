@@ -14,6 +14,13 @@ export interface StreakView {
   length: number;
 }
 
+export interface PreviousPeriodStats {
+  matches?: number;
+  wins?: number;
+  avgAccuracy?: number | null;
+  bestStreak?: { length: number } | null;
+}
+
 export interface ExtendedStats {
   matches: number;
   wins: number;
@@ -29,5 +36,5 @@ export interface ExtendedStats {
     '3': number;
     '4': number;
   } | null;
-  previousPeriod: null;
+  previousPeriod: PreviousPeriodStats | null;
 }

@@ -65,6 +65,30 @@ describe('ExtendedStatsKpi', () => {
     expect(nullValues).toEqual(['1,234', '567', '—', '—']);
   });
 
+  it('renders no delta blocks when previousPeriod is null and only available deltas when partial', () => {
+    const { container, rerender } = renderKpi(STATS);
+    expect(container.querySelectorAll('.stat-card__delta')).toHaveLength(0);
+
+    const partial: ExtendedStats = {
+      ...STATS,
+      matches: 1234,
+      wins: 567,
+      previousPeriod: { matches: 1230, wins: 570 },
+    };
+    rerender(
+      <I18nTestProvider locale="ru">
+        <ExtendedStatsKpi stats={partial} />
+      </I18nTestProvider>,
+    );
+
+    const cards = container.querySelectorAll('.stat-card');
+    expect(cards[0].querySelector('.stat-card__delta')?.textContent).toBe('+4');
+    expect(cards[1].querySelector('.stat-card__delta')?.textContent).toBe('-3');
+    expect(cards[2].querySelector('.stat-card__delta')).toBeNull();
+    expect(cards[3].querySelector('.stat-card__delta')).toBeNull();
+    expect(container.querySelectorAll('.stat-card__delta')).toHaveLength(2);
+  });
+
   it('renders localized English KPI labels', async () => {
     renderKpi(STATS, 'en');
 

@@ -83,6 +83,38 @@ test('shows the display name and unified extended statistics without legacy dupl
   await expect(extendedStats.getByText('Ничьи', { exact: false })).toHaveCount(0);
 });
 
+test('renders only deltas backed by previous period values and hides the rest', async ({ page }) => {
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockExtendedStats(page, {
+    matches: 18,
+    wins: 11,
+    losses: 7,
+    winRate: 11 / 18,
+    avgAccuracy: 0.6,
+    currentStreak: { result: 'win', length: 3 },
+    bestStreak: { result: 'win', length: 5 },
+    matchesByDay: [{ date: '2026-12-17', count: 18 }],
+    shipsSunk: { '1': 24, '2': 18, '3': 7, '4': 3 },
+    previousPeriod: { matches: 15, wins: 9, avgAccuracy: null },
+  });
+  await mockFriendsOverview(page);
+
+  await page.goto('/profile');
+
+  const extendedStats = page
+    .getByRole('tabpanel', { name: 'Статистика' })
+    .getByRole('region', { name: 'Расширенная статистика' });
+  await expect(extendedStats).toBeVisible();
+
+  const kpiDelta = (label: string) =>
+    extendedStats.locator('.stat-card').filter({ hasText: label }).locator('.stat-card__delta');
+  await expect(kpiDelta('Всего матчей')).toHaveText('+3');
+  await expect(kpiDelta('Побед')).toHaveText('+2');
+  await expect(kpiDelta('Лучшая серия')).toHaveCount(0);
+  await expect(kpiDelta('Средняя точность')).toHaveCount(0);
+  await expect(extendedStats.locator('.stat-card__delta')).toHaveCount(2);
+});
+
 test('does not duplicate wins from legacy counters when counters and history diverge', async ({ page }) => {
   const legacyStatsRequests: string[] = [];
   page.on('request', (request) => {

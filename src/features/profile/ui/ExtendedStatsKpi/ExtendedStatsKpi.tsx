@@ -20,10 +20,14 @@ export const ExtendedStatsKpi: FC<ExtendedStatsKpiProps> = ({ stats }) => {
 
   return (
     <div className="extended-stats-kpi">
-      <StatCard label={t('profile.extended.totalMatches')} value={values.totalMatches} />
-      <StatCard label={t('profile.extended.wins')} value={values.wins} />
-      <StatCard label={t('profile.extended.bestStreak')} value={values.bestStreak} />
-      <StatCard label={t('profile.extended.avgAccuracy')} value={values.avgAccuracy} />
+      <StatCard
+        label={t('profile.extended.totalMatches')}
+        value={values.totalMatches}
+        delta={values.totalMatchesDelta}
+      />
+      <StatCard label={t('profile.extended.wins')} value={values.wins} delta={values.winsDelta} />
+      <StatCard label={t('profile.extended.bestStreak')} value={values.bestStreak} delta={values.bestStreakDelta} />
+      <StatCard label={t('profile.extended.avgAccuracy')} value={values.avgAccuracy} delta={values.avgAccuracyDelta} />
     </div>
   );
 };

@@ -17,6 +17,7 @@ export type {
   ExtendedStatsParams,
   ExtendedStatsPeriod,
   MatchesByDayChartDataItem,
+  PreviousPeriodStats,
   ProfileStats,
   ShipsSunkBreakdownModel,
   ShipsSunkBreakdownRow,
