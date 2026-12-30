@@ -1,9 +1,8 @@
-import { formatDate, formatNumber } from '@/shared/i18n';
+import { formatDate } from '@/shared/i18n';
 import { describe, expect, it } from 'vitest';
 
 import { getMatchesByDayChartItems } from './matchesByDayChart';
 
-const fullDateOptions = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' } as const;
 const labelOptions = { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' } as const;
 
 describe('getMatchesByDayChartItems', () => {
@@ -11,31 +10,48 @@ describe('getMatchesByDayChartItems', () => {
     expect(getMatchesByDayChartItems([], 'ru')).toEqual([]);
   });
 
-  it('shows all short ticks for a small number of days and full labels for table keys', () => {
+  it('returns full label, short tickLabel, count and localized date text for small datasets', () => {
     const days = [
       { date: '2026-12-15', count: 4 },
       { date: '2026-12-16', count: 6 },
       { date: '2026-12-17', count: 8 },
     ];
 
-    expect(getMatchesByDayChartItems(days, 'ru')).toEqual([
+    const items = getMatchesByDayChartItems(days, 'ru');
+
+    expect(items).toEqual([
       {
-        label: formatDate('2026-12-15T00:00:00.000Z', 'ru', labelOptions),
+        label: '15.12.2026',
         tickLabel: '15.12',
         value: 4,
-        title: `${formatDate('2026-12-15T00:00:00.000Z', 'ru', fullDateOptions)}: ${formatNumber(4, 'ru')}`,
+        dateText: formatDate('2026-12-15T00:00:00.000Z', 'ru', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        }),
       },
       {
-        label: formatDate('2026-12-16T00:00:00.000Z', 'ru', labelOptions),
+        label: '16.12.2026',
         tickLabel: '16.12',
         value: 6,
-        title: `${formatDate('2026-12-16T00:00:00.000Z', 'ru', fullDateOptions)}: ${formatNumber(6, 'ru')}`,
+        dateText: formatDate('2026-12-16T00:00:00.000Z', 'ru', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        }),
       },
       {
-        label: formatDate('2026-12-17T00:00:00.000Z', 'ru', labelOptions),
+        label: '17.12.2026',
         tickLabel: '17.12',
         value: 8,
-        title: `${formatDate('2026-12-17T00:00:00.000Z', 'ru', fullDateOptions)}: ${formatNumber(8, 'ru')}`,
+        dateText: formatDate('2026-12-17T00:00:00.000Z', 'ru', {
+          day: 'numeric',
+          month: 'long',
+          year: 'numeric',
+          timeZone: 'UTC',
+        }),
       },
     ]);
   });

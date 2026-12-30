@@ -1,3 +1,4 @@
+import type { BarChartItem } from '@/shared/ui';
 import type { FC } from 'react';
 
 import { useI18n, useTranslation } from '@/shared/i18n';
@@ -17,7 +18,23 @@ export const MatchesByDayChart: FC<MatchesByDayChartProps> = ({ days }) => {
   const t = useTranslation();
   const { locale } = useI18n();
   const title = t('profile.extended.matchesByDay');
-  const items = getMatchesByDayChartItems(days ?? [], locale);
+  const items: BarChartItem[] = getMatchesByDayChartItems(days ?? [], locale).map((item) => {
+    const countLabel = t('profile.extended.dayMatchesCount', { count: item.value });
+
+    return {
+      label: item.label,
+      tickLabel: item.tickLabel,
+      value: item.value,
+      title: countLabel,
+      ariaLabel: `${item.dateText}, ${countLabel}`,
+      tooltip: (
+        <>
+          <span className="matches-by-day-chart__tooltip-date">{item.dateText}</span>
+          <span className="matches-by-day-chart__tooltip-count">{countLabel}</span>
+        </>
+      ),
+    };
+  });
 
   return (
     <Panel className="matches-by-day-chart" hint={t('profile.extended.allTime')} title={title}>

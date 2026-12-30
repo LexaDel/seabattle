@@ -1,10 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { BarChart } from './BarChart';
 
+const visibleTooltips = (container: HTMLElement) =>
+  Array.from(container.querySelectorAll('.ui-bar-chart__bar-wrap--tooltip-visible'));
+
 describe('BarChart', () => {
-  it('renders labels and bars', () => {
+  it('renders labels and bars in labeled group with accessible table', () => {
     const { container } = render(
       <BarChart
         ariaLabel="Матчи по дням"
@@ -15,39 +18,160 @@ describe('BarChart', () => {
       />,
     );
 
-    expect(screen.getByRole('img', { name: 'Матчи по дням' })).toBeTruthy();
-    expect(screen.getAllByText('1').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('2').length).toBeGreaterThan(0);
+    expect(screen.getByRole('group', { name: 'Матчи по дням' })).toBeTruthy();
+    expect(container.querySelectorAll('.ui-bar-chart__label')).toHaveLength(2);
     expect(container.querySelectorAll('.ui-bar-chart__bar')).toHaveLength(2);
     expect(container.querySelector('.ui-bar-chart__bar--loss')).toBeTruthy();
     expect(container.querySelector('table')).toBeTruthy();
     expect(screen.getAllByRole('row').length).toBeGreaterThan(1);
   });
 
-  it('uses explicit max and falls back to numeric value when title is missing', () => {
-    render(<BarChart ariaLabel="Тест" max={10} items={[{ label: 'A', value: 0 }]} />);
+  it('uses explicit max and falls back to numeric value and label for tooltip and aria-label', () => {
+    const { container } = render(<BarChart ariaLabel="Тест" max={10} items={[{ label: 'A', value: 0 }]} />);
 
-    expect(screen.getAllByText('0').length).toBeGreaterThan(0);
+    const bar = container.querySelector('button.ui-bar-chart__bar') as HTMLButtonElement;
+    expect(bar.getAttribute('aria-label')).toBe('A: 0');
+    expect(container.querySelector('.ui-bar-chart__tooltip')?.textContent).toBe('0');
   });
 
-  it('renders custom tickLabel on axis and skips empty ticks while keeping full labels in table', () => {
+  it('renders custom ariaLabel and custom tooltip content without native title attribute', () => {
     const { container } = render(
       <BarChart
         ariaLabel="Дни"
         items={[
-          { label: '15.12.2026', tickLabel: '15.12', value: 4 },
-          { label: '16.12.2026', tickLabel: '', value: 6 },
-          { label: '17.12.2026', tickLabel: '17.12', value: 8 },
+          {
+            label: '15.12.2026',
+            value: 3,
+            title: 'Матчи: 3',
+            ariaLabel: '15 декабря 2026, Матчи: 3',
+            tooltip: (
+              <>
+                <span>15 декабря</span>
+                <span>Матчи: 3</span>
+              </>
+            ),
+          },
+          { label: 'B', value: 7 },
         ]}
       />,
     );
 
-    const ticks = Array.from(container.querySelectorAll('.ui-bar-chart__label')).map((node) => node.textContent);
-    expect(ticks).toEqual(['15.12', '17.12']);
+    const bars = container.querySelectorAll('button.ui-bar-chart__bar');
+    expect(bars).toHaveLength(2);
+    expect(bars[0].getAttribute('title')).toBeNull();
+    expect(bars[0].getAttribute('aria-label')).toBe('15 декабря 2026, Матчи: 3');
+    expect(bars[1].getAttribute('aria-label')).toBe('B: 7');
 
-    const table = screen.getByRole('table', { hidden: true });
-    expect(within(table).getByText('15.12.2026')).toBeTruthy();
-    expect(within(table).getByText('16.12.2026')).toBeTruthy();
-    expect(within(table).getByText('17.12.2026')).toBeTruthy();
+    const tooltips = container.querySelectorAll('.ui-bar-chart__tooltip');
+    expect(tooltips[0].textContent).toBe('15 декабряМатчи: 3');
+    expect(tooltips[1].textContent).toBe('7');
+  });
+
+  it('supports roving tabindex, arrow/Home/End navigation and Escape dismiss while keeping focus', () => {
+    const { container } = render(
+      <BarChart
+        ariaLabel="Дни"
+        items={[
+          { label: 'День 1', value: 2, ariaLabel: 'День 1: 2' },
+          { label: 'День 2', value: 4, ariaLabel: 'День 2: 4' },
+          { label: 'День 3', value: 6, ariaLabel: 'День 3: 6' },
+        ]}
+      />,
+    );
+
+    const group = screen.getByRole('group', { name: 'Дни' });
+    const bars = Array.from(container.querySelectorAll('button.ui-bar-chart__bar')) as HTMLButtonElement[];
+    expect(bars.map((bar) => bar.tabIndex)).toEqual([0, -1, -1]);
+
+    fireEvent.focusIn(bars[0]);
+    expect(visibleTooltips(container)).toHaveLength(1);
+
+    fireEvent.keyDown(group, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(bars[1]);
+    expect(bars.map((bar) => bar.tabIndex)).toEqual([-1, 0, -1]);
+    expect(visibleTooltips(container)).toHaveLength(1);
+
+    fireEvent.keyDown(group, { key: 'End' });
+    expect(document.activeElement).toBe(bars[2]);
+
+    fireEvent.keyDown(group, { key: 'ArrowRight' });
+    expect(document.activeElement).toBe(bars[2]);
+
+    fireEvent.keyDown(group, { key: 'Home' });
+    expect(document.activeElement).toBe(bars[0]);
+
+    fireEvent.keyDown(group, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(bars[0]);
+
+    fireEvent.keyDown(group, { key: 'ArrowRight' });
+    fireEvent.keyDown(group, { key: 'Escape' });
+    expect(visibleTooltips(container)).toHaveLength(0);
+    expect(document.activeElement).toBe(bars[1]);
+
+    fireEvent.keyDown(group, { key: 'Tab' });
+    expect(document.activeElement).toBe(bars[1]);
+  });
+
+  it('handles hover, focus blur and Escape on mouse-leave outside chart', () => {
+    const { container } = render(
+      <BarChart
+        ariaLabel="Дни"
+        items={[
+          { label: 'A', value: 1 },
+          { label: 'B', value: 2 },
+        ]}
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Дни' });
+    const bars = container.querySelectorAll('button.ui-bar-chart__bar');
+
+    fireEvent.mouseOver(bars[1]);
+    expect(visibleTooltips(container)).toHaveLength(1);
+
+    fireEvent.mouseOver(group);
+    expect(visibleTooltips(container)).toHaveLength(1);
+
+    fireEvent.mouseLeave(group);
+    expect(visibleTooltips(container)).toHaveLength(0);
+
+    fireEvent.focusIn(bars[0]);
+    expect(visibleTooltips(container)).toHaveLength(1);
+
+    fireEvent.focusOut(group, { relatedTarget: bars[1] });
+    expect(visibleTooltips(container)).toHaveLength(1);
+
+    fireEvent.focusOut(group, { relatedTarget: null });
+    expect(visibleTooltips(container)).toHaveLength(0);
+  });
+
+  it('clamps roving tabindex when items shrink and handles empty chart keyboard events', () => {
+    const { container, rerender } = render(
+      <BarChart
+        ariaLabel="Дни"
+        items={[
+          { label: 'A', value: 1 },
+          { label: 'B', value: 2 },
+          { label: 'C', value: 3 },
+        ]}
+      />,
+    );
+    const group = screen.getByRole('group', { name: 'Дни' });
+    fireEvent.keyDown(group, { key: 'End' });
+
+    rerender(
+      <BarChart
+        ariaLabel="Дни"
+        items={[
+          { label: 'A', value: 1 },
+          { label: 'B', value: 2 },
+        ]}
+      />,
+    );
+    const bars = Array.from(container.querySelectorAll('button.ui-bar-chart__bar')) as HTMLButtonElement[];
+    expect(bars.map((bar) => bar.tabIndex)).toEqual([-1, 0]);
+
+    rerender(<BarChart ariaLabel="Дни" items={[]} />);
+    fireEvent.keyDown(group, { key: 'ArrowRight' });
+    expect(container.querySelectorAll('button.ui-bar-chart__bar')).toHaveLength(0);
   });
 });

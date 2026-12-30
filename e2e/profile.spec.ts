@@ -37,12 +37,35 @@ test('shows the display name and unified extended statistics without legacy dupl
   await expect(kpiValue('Средняя точность')).toHaveText(/^60\s*%$/);
   await expect(extendedStats.locator('.stat-card__delta')).toHaveCount(0);
   await expect(extendedStats.getByRole('heading', { name: 'Матчи по дням' })).toBeVisible();
-  const dailyChart = extendedStats.getByRole('img', { name: 'Матчи по дням' });
+  const dailyChart = extendedStats.getByRole('group', { name: 'Матчи по дням' });
   await expect(dailyChart).toBeVisible();
-  const barHeights = await dailyChart
-    .locator('.ui-bar-chart__bar')
-    .evaluateAll((bars) => bars.map((bar) => (bar as HTMLElement).style.height));
+  const bars = dailyChart.locator('.ui-bar-chart__bar');
+  const barHeights = await bars.evaluateAll((nodes) => nodes.map((bar) => (bar as HTMLElement).style.height));
   expect(barHeights).toEqual(['50%', '75%', '100%']);
+
+  const secondBarTooltip = bars.nth(1).locator('.ui-bar-chart__tooltip');
+  await expect(secondBarTooltip).toBeHidden();
+  await bars.nth(1).hover();
+  await expect(secondBarTooltip).toBeVisible();
+  await expect(secondBarTooltip).toContainText(/16 декабря 2026[\s\S]*Матчи: 6/);
+  await page.mouse.move(0, 0);
+  await expect(secondBarTooltip).toBeHidden();
+
+  await bars.first().focus();
+  await expect(bars.first()).toBeFocused();
+  await expect(bars.first().locator('.ui-bar-chart__tooltip')).toBeVisible();
+  await expect(bars.first()).toHaveAttribute('aria-label', /15 декабря 2026.*Матчи: 4/);
+
+  await page.keyboard.press('ArrowRight');
+  await expect(bars.nth(1)).toBeFocused();
+  await expect(bars.nth(1)).toHaveAttribute('tabindex', '0');
+  await expect(bars.first()).toHaveAttribute('tabindex', '-1');
+  await expect(bars.nth(1).locator('.ui-bar-chart__tooltip')).toBeVisible();
+
+  await page.keyboard.press('Escape');
+  await expect(bars.nth(1).locator('.ui-bar-chart__tooltip')).toBeHidden();
+  await expect(bars.nth(1)).toBeFocused();
+  await page.mouse.move(0, 0);
   await expect(extendedStats.getByRole('heading', { name: 'Соотношение' })).toBeVisible();
   await expect(extendedStats.getByRole('heading', { name: 'Распределение потопленных кораблей' })).toBeVisible();
   await expect(extendedStats.getByText('Ничьи', { exact: false })).toHaveCount(0);
@@ -216,6 +239,16 @@ test('lays out extended stats responsively to container width without horizontal
     expect(hasHorizontalOverflow).toBe(false);
 
     expect(await checkNoLabelOverlap()).toBe(false);
+
+    const bars = extendedStats.locator('.ui-bar-chart__bar');
+    for (const index of [0, 29]) {
+      await bars.nth(index).hover();
+      await expect(bars.nth(index).locator('.ui-bar-chart__tooltip')).toBeVisible();
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth),
+      ).toBe(false);
+    }
+    await page.mouse.move(0, 0);
   }
 });
 

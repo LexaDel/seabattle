@@ -72,7 +72,7 @@ describe('ExtendedStatsContent', () => {
 
     expect(screen.getByRole('heading', { name: 'Матчи по дням' })).toBeTruthy();
     expect(screen.getByRole('heading', { name: 'Соотношение' })).toBeTruthy();
-    expect(screen.getByRole('img', { name: 'Матчи по дням' })).toBeTruthy();
+    expect(screen.getByRole('group', { name: 'Матчи по дням' })).toBeTruthy();
 
     const ringValue = container.querySelector('.ui-win-rate-ring__big');
     expect(ringValue?.textContent).toBe('—');

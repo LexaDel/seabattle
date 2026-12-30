@@ -1,13 +1,22 @@
 import type { Locale } from '@/shared/i18n';
-import type { BarChartItem } from '@/shared/ui';
 
-import { formatDate, formatNumber } from '@/shared/i18n';
+import { formatDate } from '@/shared/i18n';
 
 import type { ExtendedStats } from './types';
 
+export interface MatchesByDayChartDataItem {
+  label: string;
+  tickLabel: string;
+  value: number;
+  dateText: string;
+}
+
 const MAX_VISIBLE_TICKS = 5;
 
-export function getMatchesByDayChartItems(days: ExtendedStats['matchesByDay'], locale: Locale): BarChartItem[] {
+export function getMatchesByDayChartItems(
+  days: ExtendedStats['matchesByDay'],
+  locale: Locale,
+): MatchesByDayChartDataItem[] {
   const tickStep = Math.max(1, Math.ceil(days.length / MAX_VISIBLE_TICKS));
 
   return days.map((day, index) => {
@@ -20,7 +29,7 @@ export function getMatchesByDayChartItems(days: ExtendedStats['matchesByDay'], l
     });
     const tickLabel =
       index % tickStep === 0 ? formatDate(utcDate, locale, { day: '2-digit', month: '2-digit', timeZone: 'UTC' }) : '';
-    const fullDate = formatDate(utcDate, locale, {
+    const dateText = formatDate(utcDate, locale, {
       day: 'numeric',
       month: 'long',
       year: 'numeric',
@@ -31,7 +40,7 @@ export function getMatchesByDayChartItems(days: ExtendedStats['matchesByDay'], l
       label,
       tickLabel,
       value: day.count,
-      title: `${fullDate}: ${formatNumber(day.count, locale)}`,
+      dateText,
     };
   });
 }

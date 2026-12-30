@@ -14,6 +14,7 @@
   "profile.extended.bestStreak": "Best streak",
   "profile.extended.avgAccuracy": "Average accuracy",
   "profile.extended.matchesByDay": "Matches by day",
+  "profile.extended.dayMatchesCount": "Matches: {count}",
   "profile.extended.ratio": "Ratio",
   "profile.extended.ringLabel": "win rate",
   "profile.extended.shipsSunk": "Sunk ships breakdown",

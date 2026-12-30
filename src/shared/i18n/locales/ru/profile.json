@@ -14,6 +14,7 @@
   "profile.extended.bestStreak": "Лучшая серия",
   "profile.extended.avgAccuracy": "Средняя точность",
   "profile.extended.matchesByDay": "Матчи по дням",
+  "profile.extended.dayMatchesCount": "Матчи: {count}",
   "profile.extended.ratio": "Соотношение",
   "profile.extended.ringLabel": "винрейт",
   "profile.extended.shipsSunk": "Распределение потопленных кораблей",
