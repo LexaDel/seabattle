@@ -1,18 +1,13 @@
-import type { ProfileStats } from '@/features/profile';
 import type { FC } from 'react';
 
+import { ExtendedStatsContent } from '@/features/profile';
 import { useTranslation } from '@/shared/i18n';
 import { Icon, Tab, Tabs, VisuallyHidden } from '@/shared/ui';
 import { useSearchParams } from 'react-router';
 
 import { ProfileFriendsContent } from './ProfileFriendsContent';
-import { ProfileStatsContent } from './ProfileStatsContent';
 
 interface ProfileTabsProps {
-  stats?: ProfileStats;
-  isLoading: boolean;
-  error: Error | null;
-  onRetry: () => void;
   incomingCount: number;
   userId: string;
   onOpenOnlineLobby?: () => void;
@@ -28,15 +23,7 @@ function parseProfileTab(value: string | null): ProfileTab {
   return 'stats';
 }
 
-export const ProfileTabs: FC<ProfileTabsProps> = ({
-  stats,
-  isLoading,
-  error,
-  onRetry,
-  incomingCount,
-  userId,
-  onOpenOnlineLobby,
-}) => {
+export const ProfileTabs: FC<ProfileTabsProps> = ({ incomingCount, userId, onOpenOnlineLobby }) => {
   const t = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTab = parseProfileTab(searchParams.get('tab'));
@@ -57,7 +44,7 @@ export const ProfileTabs: FC<ProfileTabsProps> = ({
   return (
     <Tabs ariaLabel={t('profile.tabs.label')} activeValue={activeTab} onChange={handleTabChange}>
       <Tab value="stats" label={t('profile.tabs.stats')} icon={<Icon name="bar-chart" />}>
-        <ProfileStatsContent stats={stats} isLoading={isLoading} error={error} onRetry={onRetry} />
+        <ExtendedStatsContent />
       </Tab>
 
       <Tab

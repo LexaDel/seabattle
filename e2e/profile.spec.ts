@@ -10,9 +10,8 @@ import {
   mockProfileStats,
 } from './profileHelpers';
 
-test('shows the display name and profile statistics', async ({ page }) => {
+test('shows the display name and unified extended statistics without legacy duplicate cards', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
-  await mockProfileStats(page);
   await mockExtendedStats(page);
   await mockFriendsOverview(page);
   await openHome(page);
@@ -22,22 +21,13 @@ test('shows the display name and profile statistics', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Профиль' })).toBeVisible();
   await expect(page.getByRole('main').getByText('Alice')).toBeVisible();
   const statsPanel = page.getByRole('tabpanel', { name: 'Статистика' });
-  const basicStats = statsPanel.locator('.profile-stats-content__stats');
-  await expect(basicStats.getByText('Победы')).toBeVisible();
-  await expect(basicStats.getByText('7', { exact: true })).toBeVisible();
-  await expect(basicStats.getByText('Поражения')).toBeVisible();
-  await expect(basicStats.getByText('3', { exact: true })).toBeVisible();
-  await expect(basicStats.getByText('70%')).toBeVisible();
+  await expect(statsPanel.locator('.stat-card')).toHaveCount(4);
   await expect(page.getByRole('tab', { name: 'Статистика' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Друзья' })).toHaveAttribute('aria-selected', 'false');
   await expect(page.getByRole('tab', { name: 'История' })).toHaveCount(0);
 
   const extendedStats = statsPanel.getByRole('region', { name: 'Расширенная статистика' });
   await expect(extendedStats).toBeVisible();
-  await expect(extendedStats.getByText('Всего матчей', { exact: true })).toBeVisible();
-  await expect(extendedStats.getByText('Побед', { exact: true })).toBeVisible();
-  await expect(extendedStats.getByText('Лучшая серия', { exact: true })).toBeVisible();
-  await expect(extendedStats.getByText('Средняя точность', { exact: true })).toBeVisible();
 
   const kpiValue = (label: string) =>
     extendedStats.locator('.stat-card').filter({ hasText: label }).locator('.stat-card__value');
@@ -52,9 +42,51 @@ test('shows the display name and profile statistics', async ({ page }) => {
   await expect(extendedStats.getByText('Ничьи', { exact: false })).toHaveCount(0);
 });
 
+test('does not duplicate wins from legacy counters when counters and history diverge', async ({ page }) => {
+  const legacyStatsRequests: string[] = [];
+  page.on('request', (request) => {
+    if (new URL(request.url()).pathname === '/api/v1/auth/me/stats') {
+      legacyStatsRequests.push(request.url());
+    }
+  });
+
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockProfileStats(page, { wins: 36, losses: 4 });
+  await mockExtendedStats(page, {
+    matches: 50,
+    wins: 41,
+    losses: 9,
+    winRate: 41 / 50,
+    avgAccuracy: 0.43,
+    currentStreak: { result: 'win', length: 3 },
+    bestStreak: { result: 'win', length: 24 },
+    matchesByDay: [{ date: '2026-12-29', count: 50 }],
+    shipsSunk: null,
+    previousPeriod: null,
+  });
+  await mockFriendsOverview(page);
+
+  await page.goto('/profile');
+
+  const statsPanel = page.getByRole('tabpanel', { name: 'Статистика' });
+  const extendedStats = statsPanel.getByRole('region', { name: 'Расширенная статистика' });
+  await expect(extendedStats).toBeVisible();
+
+  const kpiValue = (label: string) =>
+    extendedStats.locator('.stat-card').filter({ hasText: label }).locator('.stat-card__value');
+  await expect(kpiValue('Всего матчей')).toHaveText('50');
+  await expect(kpiValue('Побед')).toHaveText('41');
+  await expect(kpiValue('Лучшая серия')).toHaveText('24');
+  await expect(kpiValue('Средняя точность')).toHaveText(/^43\s*%$/);
+
+  expect(legacyStatsRequests).toEqual([]);
+  await expect(statsPanel.locator('.stat-card')).toHaveCount(4);
+  await expect(statsPanel.getByText('36', { exact: true })).toHaveCount(0);
+  await expect(statsPanel.getByText('90%', { exact: true })).toHaveCount(0);
+});
+
 test('opens extended statistics via /profile deep link without a separate /stats route', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
-  await mockProfileStats(page);
   await mockExtendedStats(page);
   await mockFriendsOverview(page);
 
@@ -91,7 +123,6 @@ test('does not offer unsupported period filters or propagate unsupported URL per
   });
 
   await seedOnlineUser(page, ONLINE_HOST);
-  await mockProfileStats(page);
   await mockExtendedStats(page);
   await mockFriendsOverview(page);
 
@@ -119,7 +150,6 @@ test('does not offer unsupported period filters or propagate unsupported URL per
 
 test('lays out extended stats responsively to container width without horizontal scroll', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
-  await mockProfileStats(page);
   await mockExtendedStats(page);
   await mockFriendsOverview(page);
 
@@ -157,7 +187,6 @@ test('lays out extended stats responsively to container width without horizontal
 
 test('opens history from navigation, keeps the route after reload and shows match details', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
-  await mockProfileStats(page);
   await mockExtendedStats(page);
   await mockFriendsOverview(page);
   await mockMatchHistory(page);

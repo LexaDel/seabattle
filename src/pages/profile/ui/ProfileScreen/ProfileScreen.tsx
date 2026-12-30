@@ -2,7 +2,6 @@ import type { FC } from 'react';
 
 import { useAuth } from '@/features/auth';
 import { useFriendsQuery } from '@/features/friends';
-import { useProfileQuery } from '@/features/profile';
 import { useTranslation } from '@/shared/i18n';
 import { Avatar, Button, PageHeader, Panel, Typography } from '@/shared/ui';
 
@@ -18,12 +17,8 @@ interface ProfileScreenProps {
 export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack, onOpenOnlineLobby }) => {
   const t = useTranslation();
   const { user, logout } = useAuth();
-  const { data, error, isLoading, refetch } = useProfileQuery();
   const { data: friendsOverview } = useFriendsQuery();
   const incomingCount = friendsOverview?.incoming.length ?? 0;
-  const handleRetry = () => {
-    void refetch();
-  };
   const handleLogout = () => {
     void logout();
   };
@@ -53,15 +48,7 @@ export const ProfileScreen: FC<ProfileScreenProps> = ({ onBack, onOpenOnlineLobb
           </dl>
         </div>
 
-        <ProfileTabs
-          stats={data}
-          isLoading={isLoading}
-          error={error}
-          onRetry={handleRetry}
-          incomingCount={incomingCount}
-          userId={user?.id ?? ''}
-          onOpenOnlineLobby={onOpenOnlineLobby}
-        />
+        <ProfileTabs incomingCount={incomingCount} userId={user?.id ?? ''} onOpenOnlineLobby={onOpenOnlineLobby} />
 
         <div className="profile-screen__actions">
           <Button variant="danger" onClick={handleLogout}>

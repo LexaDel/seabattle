@@ -1,13 +1,11 @@
 @use 'shared/styles/variables' as *;
 
 .extended-stats-content {
-  border-top: 1px solid var(--line);
   container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
   min-width: 0;
-  padding-top: var(--space-5);
   width: 100%;
 }
 

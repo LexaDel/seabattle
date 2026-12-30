@@ -13,7 +13,7 @@ import {
   selectDifficulty,
 } from '../helpers';
 import { ONLINE_GUEST, ONLINE_HOST, seedOnlineUser, startOnlineLobbyServer } from '../onlineLobbyServer';
-import { mockExtendedStats, mockFriendsOverview, mockProfileStats } from '../profileHelpers';
+import { mockExtendedStats, mockFriendsOverview } from '../profileHelpers';
 
 test.beforeEach(async ({ page }) => {
   await seedRandom(page);
@@ -103,12 +103,11 @@ test('online game board', async ({ browser }) => {
 
 test('profile screen', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
-  await mockProfileStats(page);
   await mockExtendedStats(page);
   await mockFriendsOverview(page);
   await openHome(page);
   await page.getByRole('button', { name: ONLINE_HOST.displayName }).click();
-  await expect(page.getByText('70%')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Расширенная статистика' })).toBeVisible();
   await expect(page.locator('.extended-stats-kpi .stat-card__value').first()).toHaveText('18');
   await blurActiveElement(page);
 

@@ -9,13 +9,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProfileScreen } from './ProfileScreen';
 
-const profileQuery = vi.hoisted(() => ({
-  data: { wins: 7, losses: 3 } as { wins: number; losses: number } | undefined,
-  error: null as Error | null,
-  isLoading: false,
-  refetch: vi.fn(),
-}));
-
 const friendsQuery = vi.hoisted(() => ({
   data: undefined as FriendsOverview | undefined,
 }));
@@ -25,43 +18,20 @@ const authState = vi.hoisted(() => ({
   logout: vi.fn(),
 }));
 
-vi.mock('../../../../features/profile/api/useProfileQuery', () => ({ useProfileQuery: () => profileQuery }));
 vi.mock('../../../../features/friends/api/useFriendsQuery', () => ({ useFriendsQuery: () => friendsQuery }));
 vi.mock('../../../../features/auth/model/useAuth', () => ({
   useAuth: () => ({ user: authState.user, logout: authState.logout }),
 }));
 
 interface ProfileTabsStubProps {
-  stats?: { wins: number; losses: number };
-  isLoading: boolean;
-  error: Error | null;
-  onRetry: () => void;
   incomingCount: number;
   userId: string;
   onOpenOnlineLobby?: () => void;
 }
 
 vi.mock('./ProfileTabs', () => ({
-  ProfileTabs: (({
-    stats,
-    isLoading,
-    error,
-    onRetry,
-    incomingCount,
-    userId,
-    onOpenOnlineLobby,
-  }: ProfileTabsStubProps) => (
-    <div
-      data-testid="profile-tabs"
-      data-stats={stats ? `${stats.wins}:${stats.losses}` : ''}
-      data-loading={String(isLoading)}
-      data-error={error?.message ?? ''}
-      data-incoming-count={String(incomingCount)}
-      data-user-id={userId}
-    >
-      <button type="button" onClick={onRetry}>
-        stub-retry
-      </button>
+  ProfileTabs: (({ incomingCount, userId, onOpenOnlineLobby }: ProfileTabsStubProps) => (
+    <div data-testid="profile-tabs" data-incoming-count={String(incomingCount)} data-user-id={userId}>
       <button type="button" onClick={onOpenOnlineLobby}>
         stub-open-online
       </button>
@@ -87,40 +57,17 @@ describe('ProfileScreen', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     authState.user = TEST_USER;
-    profileQuery.data = { wins: 7, losses: 3 };
-    profileQuery.error = null;
-    profileQuery.isLoading = false;
     friendsQuery.data = createOverview(0);
   });
 
-  it('shows the display name and passes stats and incoming count to profile tabs', () => {
-    const onBack = vi.fn();
+  it('shows the display name and passes incoming count and user id to profile tabs', () => {
     friendsQuery.data = createOverview(3);
-    renderWithI18n(<ProfileScreen onBack={onBack} />);
+    renderWithI18n(<ProfileScreen onBack={vi.fn()} />);
 
     expect(screen.getByText(TEST_USER.displayName)).toBeTruthy();
     const tabs = screen.getByTestId('profile-tabs');
-    expect(tabs.getAttribute('data-stats')).toBe('7:3');
-    expect(tabs.getAttribute('data-loading')).toBe('false');
-    expect(tabs.getAttribute('data-error')).toBe('');
     expect(tabs.getAttribute('data-incoming-count')).toBe('3');
     expect(tabs.getAttribute('data-user-id')).toBe(TEST_USER.id);
-  });
-
-  it('passes loading and error states and triggers refetch on retry callback', async () => {
-    const user = userEvent.setup({ delay: null });
-    profileQuery.data = undefined;
-    profileQuery.isLoading = true;
-    profileQuery.error = new Error('Network down');
-    renderWithI18n(<ProfileScreen onBack={vi.fn()} />);
-
-    const tabs = screen.getByTestId('profile-tabs');
-    expect(tabs.getAttribute('data-stats')).toBe('');
-    expect(tabs.getAttribute('data-loading')).toBe('true');
-    expect(tabs.getAttribute('data-error')).toBe('Network down');
-
-    await user.click(screen.getByRole('button', { name: 'stub-retry' }));
-    expect(profileQuery.refetch).toHaveBeenCalledTimes(1);
   });
 
   it('falls back to zero incoming count without friends overview and passes onOpenOnlineLobby', async () => {
