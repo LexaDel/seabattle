@@ -51,3 +51,4 @@ jobs:
             e2e/visual/friends.visual.spec.ts-snapshots
             e2e/visual/history.visual.spec.ts-snapshots
             e2e/visual/rating.visual.spec.ts-snapshots
+            e2e/visual/stats.visual.spec.ts-snapshots
