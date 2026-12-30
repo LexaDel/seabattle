@@ -25,13 +25,18 @@ vi.mock('../config/env.js', () => ({
   },
 }));
 
+const txMocks = vi.hoisted(() => ({
+  match: { findUnique: vi.fn(), create: vi.fn() },
+}));
+
 vi.mock('../prisma.js', () => ({
   prisma: {
     matchParticipant: { findMany: vi.fn(), count: vi.fn(), aggregate: vi.fn() },
-    match: { findFirst: vi.fn() },
+    match: { findFirst: vi.fn(), findUnique: vi.fn(), create: vi.fn() },
     matchShipStat: { groupBy: vi.fn() },
     ratingState: { findMany: vi.fn(), count: vi.fn(), findUnique: vi.fn() },
     user: { findUnique: vi.fn() },
+    $transaction: vi.fn(),
   },
 }));
 
@@ -54,6 +59,56 @@ async function get(path: string, authToken?: string) {
   const body = await response.json();
 
   return { status: response.status, cacheControl: response.headers.get('cache-control'), body };
+}
+
+async function post(path: string, payload: unknown, authToken?: string) {
+  const response = await fetch(`${baseUrl}${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    },
+    body: JSON.stringify(payload),
+  });
+  const body = await response.json();
+
+  return { status: response.status, cacheControl: response.headers.get('cache-control'), body };
+}
+
+function validAiPayload() {
+  const board = {
+    version: 1,
+    fieldSize: 10,
+    cells: Array.from({ length: 100 }, (_, index) => ({
+      x: Math.floor(index / 10),
+      y: index % 10,
+      state: 'empty',
+      shipId: null,
+    })),
+    ships: [],
+  };
+  const side = {
+    shots: 2,
+    hits: 1,
+    misses: 1,
+    shipStats: [
+      { shipSize: 1, count: 0 },
+      { shipSize: 2, count: 0 },
+      { shipSize: 3, count: 0 },
+      { shipSize: 4, count: 0 },
+    ],
+    board,
+  };
+
+  return {
+    clientMatchId: '9b7d8f42-1a2c-4d5e-8f90-123456789abc',
+    aiDifficulty: 'medium',
+    startedAt: '2026-12-01T10:00:00.000Z',
+    finishedAt: '2026-12-01T10:05:00.000Z',
+    result: 'win',
+    you: side,
+    ai: side,
+  };
 }
 
 beforeAll(async () => {
@@ -96,6 +151,17 @@ describe('analytics HTTP endpoints (real JWT/middlewares/services, mocked prisma
     vi.mocked(prisma.match.findFirst)
       .mockReset()
       .mockResolvedValue(null as never);
+    vi.mocked(prisma.match.findUnique)
+      .mockReset()
+      .mockResolvedValue(null as never);
+    vi.mocked(prisma.match.create)
+      .mockReset()
+      .mockResolvedValue({ id: 'ai-match-created' } as never);
+    txMocks.match.findUnique.mockReset().mockResolvedValue(null);
+    txMocks.match.create.mockReset().mockResolvedValue({ id: 'ai-match-created' });
+    vi.mocked(prisma.$transaction)
+      .mockReset()
+      .mockImplementation((async (callback: (tx: unknown) => unknown) => callback(txMocks)) as never);
     vi.mocked(prisma.matchShipStat.groupBy)
       .mockReset()
       .mockResolvedValue([] as never);
@@ -202,6 +268,122 @@ describe('analytics HTTP endpoints (real JWT/middlewares/services, mocked prisma
       losses: 0,
       matchesPlayed: 0,
     });
+  });
+
+  it('protects POST /matches/ai with auth, verified email and no-store', async () => {
+    const unauthenticated = await post('/api/v1/matches/ai', validAiPayload());
+    expect(unauthenticated.status).toBe(401);
+    expect(unauthenticated.cacheControl).toBe('no-store');
+    expect(unauthenticated.body.code).toBe('UNAUTHORIZED');
+
+    vi.mocked(isEmailVerified).mockResolvedValueOnce(false);
+    const unverified = await post('/api/v1/matches/ai', validAiPayload(), token('user-unverified-ai'));
+    expect(unverified.status).toBe(403);
+    expect(unverified.cacheControl).toBe('no-store');
+    expect(unverified.body.code).toBe('EMAIL_NOT_VERIFIED');
+    expect(txMocks.match.create).not.toHaveBeenCalled();
+  });
+
+  it('validates POST /matches/ai payload strictly before touching transactions', async () => {
+    const base = validAiPayload();
+    const badBodies = [
+      { ...base, clientMatchId: 'not-uuid' },
+      { ...base, aiDifficulty: 'extreme' },
+      { ...base, finishedAt: '2026-12-01T09:00:00.000Z' },
+      { ...base, you: { ...base.you, board: { ...base.you.board, cells: [] } } },
+      { ...base, ai: { ...base.ai, shots: 10 } },
+    ];
+
+    for (const body of badBodies) {
+      const result = await post('/api/v1/matches/ai', body, token('user-invalid-ai'));
+      expect(result.status).toBe(400);
+      expect(result.body.code).toBe('VALIDATION_ERROR');
+      expect(result.cacheControl).toBe('no-store');
+    }
+
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('creates non-ranked AI match idempotently without rating or user stat updates', async () => {
+    const payload = validAiPayload();
+    const created = await post('/api/v1/matches/ai', payload, token('user-ai-create'));
+
+    expect(created.status).toBe(201);
+    expect(created.cacheControl).toBe('no-store');
+    expect(created.body).toEqual({ success: true, data: { id: 'ai-match-created' } });
+
+    expect(txMocks.match.create).toHaveBeenCalledTimes(1);
+    const createArgs = txMocks.match.create.mock.calls[0]?.[0] as {
+      data: {
+        mode: string;
+        gameId: string | null;
+        clientMatchId: string;
+        aiDifficulty: string;
+        participants: { create: Array<Record<string, unknown>> };
+      };
+    };
+    expect(createArgs.data).toMatchObject({
+      mode: 'AI',
+      gameId: null,
+      clientMatchId: payload.clientMatchId,
+      aiDifficulty: 'medium',
+      status: 'FINISHED',
+    });
+    expect(createArgs.data.participants.create).toHaveLength(1);
+    expect(createArgs.data.participants.create[0]).toMatchObject({
+      userId: 'user-ai-create',
+      result: 'WIN',
+      ratingEligible: false,
+      hasRating: false,
+    });
+    expect(txMocks.match.create).toHaveBeenCalledWith(
+      expect.not.objectContaining({
+        data: expect.objectContaining({ ratingChanges: expect.anything() }),
+      }),
+    );
+
+    txMocks.match.findUnique.mockResolvedValueOnce({
+      id: 'ai-match-created',
+      participants: [{ userId: 'user-ai-create' }],
+    });
+    const replay = await post('/api/v1/matches/ai', payload, token('user-ai-create'));
+    expect(replay.status).toBe(200);
+    expect(replay.body).toEqual({ success: true, data: { id: 'ai-match-created' } });
+    expect(txMocks.match.create).toHaveBeenCalledTimes(1);
+
+    txMocks.match.findUnique.mockResolvedValueOnce({
+      id: 'ai-match-created',
+      participants: [{ userId: 'someone-else' }],
+    });
+    const foreignReplay = await post('/api/v1/matches/ai', payload, token('user-ai-create'));
+    expect(foreignReplay.status).toBe(409);
+    expect(foreignReplay.body.code).toBe('CONFLICT');
+    expect(foreignReplay.cacheControl).toBe('no-store');
+  });
+
+  it('filters GET /matches by mode and rejects unknown mode values', async () => {
+    const ok = await get('/api/v1/matches?mode=AI', token('user-mode-filter'));
+    expect(ok.status).toBe(200);
+    expect(prisma.matchParticipant.findMany.mock.calls[0]?.[0]).toMatchObject({
+      where: { userId: 'user-mode-filter', match: { mode: 'AI' } },
+    });
+
+    const bad = await get('/api/v1/matches?mode=TRAINING', token('user-mode-filter'));
+    expect(bad.status).toBe(400);
+    expect(bad.body.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rate limits POST /matches/ai per user with 429 RATE_LIMITED and no-store', async () => {
+    const userToken = token('user-ai-rate-limit');
+    for (let attempt = 1; attempt <= 30; attempt += 1) {
+      const response = await post('/api/v1/matches/ai', { invalid: true }, userToken);
+      expect(response.status).toBe(400);
+    }
+
+    const limited = await post('/api/v1/matches/ai', { invalid: true }, userToken);
+    expect(limited.status).toBe(429);
+    expect(limited.body.code).toBe('RATE_LIMITED');
+    expect(limited.cacheControl).toBe('no-store');
   });
 
   it('keeps API 404 JSON handler for unknown routes', async () => {

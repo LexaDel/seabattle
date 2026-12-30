@@ -3,6 +3,7 @@ export const APP_PATHS = {
   localGame: '/local',
   onlineLobby: '/online',
   profile: '/profile',
+  history: '/history',
   login: '/login',
   signin: '/signin',
   verifyEmail: '/verify-email',

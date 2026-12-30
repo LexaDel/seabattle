@@ -60,20 +60,28 @@ function buildHistoryWhere(userId: string, filters: MatchListFilters): Prisma.Ma
     }
   }
 
+  const matchWhere: Prisma.MatchWhereInput = {};
+
+  if (filters.mode !== undefined) {
+    matchWhere.mode = filters.mode;
+  }
+
   if (filters.opponent !== undefined) {
-    where.match = {
-      participants: {
-        some: {
-          userId: { not: userId },
-          user: {
-            displayName: {
-              equals: escapeLikePattern(filters.opponent),
-              mode: 'insensitive',
-            },
+    matchWhere.participants = {
+      some: {
+        userId: { not: userId },
+        user: {
+          displayName: {
+            equals: escapeLikePattern(filters.opponent),
+            mode: 'insensitive',
           },
         },
       },
     };
+  }
+
+  if (Object.keys(matchWhere).length > 0) {
+    where.match = matchWhere;
   }
 
   return where;

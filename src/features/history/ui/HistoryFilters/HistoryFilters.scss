@@ -1,0 +1,33 @@
+@use 'shared/styles/variables' as *;
+
+.history__filters {
+    align-items: flex-end;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+}
+
+.history__filters .ui-field {
+    flex: 1 1 200px;
+    max-width: 260px;
+    min-width: 0;
+}
+
+.history__search.ui-input {
+    max-width: 260px;
+}
+
+@media (max-width: $breakpoint-mobile) {
+    .history__filters {
+        align-items: stretch;
+    }
+
+    .history__filters .ui-field {
+        flex-basis: 100%;
+        max-width: none;
+    }
+
+    .history__search.ui-input {
+        max-width: none;
+    }
+}

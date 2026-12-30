@@ -46,6 +46,7 @@ vi.mock('./controllers/user/index.js', () => ({
 
 vi.mock('./controllers/analytics/index.js', () => ({
   listMatchesController: vi.fn(),
+  reportAiMatchController: vi.fn(),
   getMatchDetailController: vi.fn(),
   extendedStatsController: vi.fn(),
 }));
@@ -68,6 +69,7 @@ import {
   extendedStatsController,
   getMatchDetailController,
   listMatchesController,
+  reportAiMatchController,
 } from './controllers/analytics/index.js';
 import {
   forgotPasswordController,
@@ -105,6 +107,9 @@ describe('server', () => {
     });
     vi.mocked(listMatchesController).mockImplementation(async (_req, res) => {
       res.status(200).json({ success: true });
+    });
+    vi.mocked(reportAiMatchController).mockImplementation(async (_req, res) => {
+      res.status(201).json({ success: true });
     });
     vi.mocked(getMatchDetailController).mockImplementation(async (_req, res) => {
       res.status(200).json({ success: true });
@@ -268,6 +273,15 @@ describe('server', () => {
       expect(response.headers.get('cache-control')).toBe('no-store');
       expect(controller).toHaveBeenCalled();
     }
+
+    const aiReport = await fetch(`http://localhost:${port}/api/v1/matches/ai`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer test-token', 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    expect(aiReport.status).toBe(201);
+    expect(aiReport.headers.get('cache-control')).toBe('no-store');
+    expect(reportAiMatchController).toHaveBeenCalled();
   });
 
   it('mounts stage 4 friends routes before API 404', async () => {

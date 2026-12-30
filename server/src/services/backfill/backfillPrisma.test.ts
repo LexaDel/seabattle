@@ -244,10 +244,10 @@ describe('createPrismaBackfillStore', () => {
     });
 
     expect(mocks.tx.match.findMany.mock.calls[0]?.[0]).toMatchObject({
-      where: { gameId: { in: ['missing'] } },
+      where: { gameId: { in: ['missing'] }, mode: 'ONLINE' },
     });
     expect(mocks.tx.match.findMany.mock.calls[1]?.[0]).toMatchObject({
-      where: { gameId: { in: ['g1'] } },
+      where: { gameId: { in: ['g1'] }, mode: 'ONLINE' },
     });
   });
 
@@ -435,12 +435,12 @@ describe('createPrismaReconciliationSource', () => {
       shots: null,
     });
     expect(mocks.client.match.findMany.mock.calls[0]?.[0]).toMatchObject({
-      where: undefined,
+      where: { mode: 'ONLINE' },
       orderBy: { id: 'asc' },
       take: 20,
     });
     expect(mocks.client.match.findMany.mock.calls[1]?.[0]).toMatchObject({
-      where: { id: { gt: 'm1' } },
+      where: { mode: 'ONLINE', id: { gt: 'm1' } },
       take: 5,
     });
     expect(empty).toEqual([]);

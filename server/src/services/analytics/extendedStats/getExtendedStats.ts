@@ -10,19 +10,19 @@ import { computeStreaks } from './computeStreaks.js';
 export async function getExtendedStats(userId: string, client: PrismaClient = defaultPrisma): Promise<ExtendedStats> {
   const [orderedRows, accuracySums, shipGroups, user] = await Promise.all([
     client.matchParticipant.findMany({
-      where: { userId },
+      where: { userId, match: { mode: 'ONLINE' } },
       orderBy: [{ finishedAt: 'asc' }, { matchId: 'asc' }],
       select: { result: true, finishedAt: true },
     }),
     client.matchParticipant.aggregate({
-      where: { userId, hasShots: true },
+      where: { userId, hasShots: true, match: { mode: 'ONLINE' } },
       _sum: { shots: true, hits: true },
     }),
     client.matchShipStat.groupBy({
       by: ['shipSize'],
       where: {
         participant: {
-          is: { userId, hasShipStats: true },
+          is: { userId, hasShipStats: true, match: { mode: 'ONLINE' } },
         },
       },
       _sum: { count: true },

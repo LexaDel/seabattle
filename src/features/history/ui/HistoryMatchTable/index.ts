@@ -1,0 +1,1 @@
+export { HistoryMatchTable } from './HistoryMatchTable';

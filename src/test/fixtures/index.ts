@@ -7,6 +7,7 @@ export {
   createAuthFixture,
   type AuthFixtureParameters,
 } from './auth';
+export { makeBoardView, makeMatchDetail, makeMatchListResult, makeMatchSummary, makeParticipantBlock } from './history';
 export { EMPTY_QUERY_FIXTURES, type QueryFixture } from './query';
 export {
   SHOWCASE_BUTTON_GROUPS,

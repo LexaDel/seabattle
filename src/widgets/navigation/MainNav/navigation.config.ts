@@ -15,4 +15,10 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     labelKey: 'nav.play',
     iconName: 'gamepad',
   },
+  {
+    key: 'history',
+    path: '/history',
+    labelKey: 'nav.history',
+    iconName: 'history',
+  },
 ];

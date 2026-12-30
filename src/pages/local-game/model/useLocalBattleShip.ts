@@ -121,5 +121,6 @@ export function useLocalBattleShip(
     gameView: createLocalGameView(state, playersProp, perspectivePlayerId),
     onShot,
     perspectivePlayerId,
+    state,
   };
 }

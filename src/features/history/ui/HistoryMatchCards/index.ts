@@ -1,0 +1,1 @@
+export { HistoryMatchCards } from './HistoryMatchCards';

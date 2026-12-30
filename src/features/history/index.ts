@@ -1,0 +1,38 @@
+export { getMatchDetail, getMatchHistory, reportAiMatch, useMatchDetailQuery, useMatchHistoryQuery } from './api';
+export {
+  boardViewToRows,
+  buildAiMatchReport,
+  formatDuration,
+  formatMatchDate,
+  formatRatingDelta,
+  getBoardSummary,
+  getHistoryErrorMessage,
+  getPaginationItems,
+  getRatingTone,
+  HISTORY_QUERY_KEY,
+  historyDetailQueryKey,
+  historyListQueryKey,
+  normalizeMatchListFilters,
+} from './model';
+export type {
+  BoardCellView,
+  BoardShipView,
+  BoardSummary,
+  BoardView,
+  DataAvailability,
+  HistoryPaginationItem,
+  HistoryResultFilter,
+  MatchDetail,
+  MatchListFilters,
+  MatchListResult,
+  MatchModeView,
+  MatchParticipantBlock,
+  MatchResultView,
+  MatchSummary,
+  PaginationMeta,
+  RatingTone,
+  RatingTriple,
+  ReportAiMatchInput,
+  ShipStatsView,
+} from './model';
+export { HistoryContent } from './ui';

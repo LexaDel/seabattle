@@ -47,7 +47,7 @@ const shipStatSchema = z.object({
   count: z.number().int().min(0),
 });
 
-const liveMatchSideSchema = z
+export const liveMatchSideSchema = z
   .object({
     shots: z.number().int().min(0),
     hits: z.number().int().min(0),

@@ -81,6 +81,7 @@ enum GameStatus {
 
 enum MatchMode {
   ONLINE
+  AI
 
   @@map("match_mode")
 }
@@ -163,19 +164,22 @@ model Game {
 }
 
 model Match {
-  id          String      @id @default(uuid())
-  gameId      String      @unique @map("game_id")
-  mode        MatchMode   @default(ONLINE)
-  status      MatchStatus
-  startedAt   DateTime?   @map("started_at")
-  finishedAt  DateTime    @map("finished_at")
-  durationSec Int?        @map("duration_sec")
-  dataVersion Int         @default(1) @map("data_version")
-  source      MatchSource
-  createdAt   DateTime    @default(now()) @map("created_at")
-  updatedAt   DateTime    @updatedAt @map("updated_at")
+  id            String      @id @default(uuid())
+  gameId        String?     @unique @map("game_id")
+  clientMatchId String?     @unique @map("client_match_id")
+  mode          MatchMode   @default(ONLINE)
+  status        MatchStatus
+  startedAt     DateTime?   @map("started_at")
+  finishedAt    DateTime    @map("finished_at")
+  durationSec   Int?        @map("duration_sec")
+  dataVersion   Int         @default(1) @map("data_version")
+  source        MatchSource
+  aiDifficulty  String?     @map("ai_difficulty")
+  aiSide        Json?       @map("ai_side")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
 
-  game          Game                 @relation(fields: [gameId], references: [id], onDelete: Restrict)
+  game          Game?               @relation(fields: [gameId], references: [id], onDelete: Restrict)
   participants  MatchParticipant[]
   shipStats     MatchShipStat[]
   snapshots     MatchBoardSnapshot[]

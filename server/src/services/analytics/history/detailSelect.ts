@@ -2,6 +2,9 @@ import type { Prisma } from '../../../generated/prisma/client.js';
 
 export const detailMatchSelect = {
   id: true,
+  mode: true,
+  aiDifficulty: true,
+  aiSide: true,
   status: true,
   startedAt: true,
   finishedAt: true,

@@ -20,6 +20,8 @@ export const historyParticipantSelect = {
   match: {
     select: {
       id: true,
+      mode: true,
+      aiDifficulty: true,
       status: true,
       startedAt: true,
       finishedAt: true,

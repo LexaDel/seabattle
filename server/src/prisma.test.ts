@@ -37,7 +37,7 @@ import { PrismaClient, type Prisma } from './generated/prisma/client.js';
 import { prisma } from './prisma.js';
 import { createServerInstance } from './server.js';
 import { getExtendedStats } from './services/analytics/extendedStats/getExtendedStats.js';
-import { getMatchDetail, getMatchHistory } from './services/analytics/history/index.js';
+import { getMatchDetail, getMatchHistory, reportAiMatch } from './services/analytics/history/index.js';
 import {
   createPrismaBackfillStore,
   createPrismaReconciliationSource,
@@ -747,6 +747,107 @@ describe('prisma', { timeout: 30_000 }, () => {
 
   afterAll(async () => {
     await prisma.$disconnect();
+  });
+
+  it('persists non-ranked AI match idempotently, exposes it in history and keeps online stats and reconciliation intact', async () => {
+    const user = await prisma.user.create({
+      data: {
+        email: 'ai-history@example.com',
+        passwordHash: 'hash',
+        displayName: 'AiHistoryTester',
+        emailVerifiedAt: new Date(),
+      },
+    });
+    const otherUser = await prisma.user.create({
+      data: {
+        email: 'ai-history-other@example.com',
+        passwordHash: 'hash',
+        displayName: 'AiHistoryOther',
+        emailVerifiedAt: new Date(),
+      },
+    });
+
+    const board = {
+      version: 1 as const,
+      fieldSize: 10,
+      cells: Array.from({ length: 100 }, (_, index) => ({
+        x: Math.floor(index / 10),
+        y: index % 10,
+        state: 'empty' as const,
+        shipId: null,
+      })),
+      ships: [],
+    };
+    const side = {
+      shots: 20,
+      hits: 8,
+      misses: 12,
+      shipStats: [
+        { shipSize: 1, count: 2 },
+        { shipSize: 2, count: 1 },
+        { shipSize: 3, count: 1 },
+        { shipSize: 4, count: 0 },
+      ],
+      board,
+    };
+    const clientMatchId = '4d3c2b1a-9988-4a7b-8c6d-5e4f3a2b1c0d';
+    const payload = {
+      clientMatchId,
+      aiDifficulty: 'easy' as const,
+      startedAt: '2026-12-30T10:00:00.000Z',
+      finishedAt: '2026-12-30T10:06:00.000Z',
+      result: 'win' as const,
+      you: side,
+      ai: side,
+    };
+
+    const created = await reportAiMatch(user.id, payload, prisma);
+    expect(created.created).toBe(true);
+    const replay = await reportAiMatch(user.id, payload, prisma);
+    expect(replay).toEqual({ id: created.id, created: false });
+    expect(await prisma.match.count()).toBe(1);
+    await expect(reportAiMatch(otherUser.id, payload, prisma)).rejects.toMatchObject({
+      statusCode: 409,
+      code: 'CONFLICT',
+    });
+
+    expect(await prisma.ratingState.count()).toBe(0);
+    expect(await prisma.ratingChange.count()).toBe(0);
+    expect(await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).toMatchObject({ wins: 0, losses: 0 });
+
+    const history = await getMatchHistory(user.id, { page: 1, limit: 20 }, prisma);
+    expect(history.pagination).toMatchObject({ total: 1, totalPages: 1 });
+    expect(history.items[0]).toMatchObject({
+      id: created.id,
+      mode: 'AI',
+      aiDifficulty: 'easy',
+      result: 'win',
+      opponent: { userId: null },
+    });
+
+    const aiOnlyFilter = await getMatchHistory(user.id, { page: 1, limit: 20, mode: 'AI' }, prisma);
+    expect(aiOnlyFilter.items).toHaveLength(1);
+    const onlineOnlyFilter = await getMatchHistory(user.id, { page: 1, limit: 20, mode: 'ONLINE' }, prisma);
+    expect(onlineOnlyFilter.items).toHaveLength(0);
+
+    const detail = await getMatchDetail(user.id, created.id, prisma);
+    expect(detail).toMatchObject({
+      id: created.id,
+      mode: 'AI',
+      aiDifficulty: 'easy',
+      result: 'win',
+    });
+    expect(detail.you.userId).toBe(user.id);
+    expect(detail.opponent.userId).toBeNull();
+    expect(detail.opponent.result).toBe('loss');
+    expect(detail.boards.own?.cells).toHaveLength(100);
+    expect(detail.boards.opponent?.cells).toHaveLength(0);
+
+    const extended = await getExtendedStats(user.id, prisma);
+    expect(extended.matches).toBe(0);
+
+    const reconciliation = await runBackfillReconciliation(createPrismaReconciliationSource(prisma));
+    expect(reconciliation.ok, JSON.stringify(reconciliation.invariants)).toBe(true);
   });
 
   it('connects to the database and performs basic CRUD', async () => {

@@ -1,4 +1,6 @@
 export type MatchResultView = 'win' | 'loss';
+export type MatchModeView = 'ONLINE' | 'AI';
+export type AiDifficultyView = 'easy' | 'medium' | 'hard';
 
 export interface DataAvailability {
   shots: boolean;
@@ -37,7 +39,7 @@ export interface ParticipantMapInput {
 }
 
 export interface MatchParticipantBlock {
-  userId: string;
+  userId: string | null;
   displayName: string;
   result: MatchResultView;
   shots: number | null;
@@ -51,9 +53,11 @@ export interface MatchParticipantBlock {
 
 export interface MatchSummary {
   id: string;
+  mode: MatchModeView;
+  aiDifficulty: AiDifficultyView | null;
   status: 'FINISHED' | 'FORFEITED';
   result: MatchResultView;
-  opponent: { userId: string; displayName: string };
+  opponent: { userId: string | null; displayName: string };
   finishedAt: string;
   startedAt: string | null;
   durationSec: number | null;
@@ -107,6 +111,7 @@ export interface MatchListFilters {
   limit: number;
   result?: 'win' | 'loss';
   opponent?: string;
+  mode?: MatchModeView;
   from?: string;
   to?: string;
 }

@@ -4,10 +4,11 @@ import type { FC, ReactNode } from 'react';
 import { useRichTranslation, useTranslation } from '@/shared/i18n';
 import { BattleShip } from '@/widgets/battleship';
 import { HandoffScreen } from '@/widgets/handoff';
-import { GAME_MODE } from '@seabattle/game-core';
+import { AI_DIFFICULTY, GAME_MODE } from '@seabattle/game-core';
 import { useState } from 'react';
 
 import { useLocalBattleShip } from '../../model/useLocalBattleShip';
+import { useReportLocalAiMatch } from '../../model/useReportLocalAiMatch';
 
 const richTags = {
   player: (chunks: ReactNode) => <strong>{chunks}</strong>,
@@ -24,7 +25,18 @@ export const LocalBattleGame: FC<LocalBattleGameProps> = ({ players, difficulty,
   const t = useTranslation();
   const rich = useRichTranslation();
   const gameMode = players.length === 1 ? GAME_MODE.USER_VS_PC : GAME_MODE.USER_VS_USER;
-  const { gameView, onShot, perspectivePlayerId } = useLocalBattleShip(players, gameMode, difficulty, placements);
+  const { gameView, onShot, perspectivePlayerId, state } = useLocalBattleShip(
+    players,
+    gameMode,
+    difficulty,
+    placements,
+  );
+  useReportLocalAiMatch({
+    state,
+    players,
+    gameMode,
+    difficulty: difficulty ?? AI_DIFFICULTY.MEDIUM,
+  });
   const [confirmedTurnPlayerId, setConfirmedTurnPlayerId] = useState<string | null>(
     gameMode === GAME_MODE.USER_VS_USER ? null : (gameView.currentTurnPlayerId ?? null),
   );
