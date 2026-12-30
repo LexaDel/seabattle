@@ -153,6 +153,10 @@ vi.mock('@/pages/profile', () => ({
   )) satisfies FC<ProfilePageStubProps>,
 }));
 
+vi.mock('@/pages/history', () => ({
+  default: (() => <div data-testid="history-page" />) satisfies FC,
+}));
+
 describe('App', () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -229,6 +233,24 @@ describe('App', () => {
     expect(window.location.pathname).toBe(APP_PATHS.login);
   });
 
+  it('redirects a guest from the history route to login', async () => {
+    window.history.replaceState({}, '', APP_PATHS.history);
+    render(<App />);
+
+    expect((await screen.findByTestId('auth-page')).getAttribute('data-mode')).toBe('login');
+    expect(window.location.pathname).toBe(APP_PATHS.login);
+  });
+
+  it('opens the history route for a verified user', async () => {
+    seedAuthTokens();
+    api.getMe.mockResolvedValue(TEST_USER);
+    window.history.replaceState({}, '', APP_PATHS.history);
+    render(<App />);
+
+    expect(await screen.findByTestId('history-page')).toBeTruthy();
+    expect(window.location.pathname).toBe(APP_PATHS.history);
+  });
+
   it('redirects a guest from online mode on home to login', async () => {
     const user = userEvent.setup({ delay: null });
     render(<App />);
@@ -247,6 +269,16 @@ describe('App', () => {
     expect((await screen.findByTestId('home-page')).getAttribute('data-user-name')).toBe(
       TEST_USER_UNVERIFIED.displayName,
     );
+    expect(window.location.pathname).toBe(APP_PATHS.home);
+  });
+
+  it('redirects an unverified user from history to home', async () => {
+    seedAuthTokens();
+    api.getMe.mockResolvedValue(TEST_USER_UNVERIFIED);
+    window.history.replaceState({}, '', APP_PATHS.history);
+    render(<App />);
+
+    expect(await screen.findByTestId('home-page')).toBeTruthy();
     expect(window.location.pathname).toBe(APP_PATHS.home);
   });
 

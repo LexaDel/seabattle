@@ -1,0 +1,21 @@
+.history .ui-badge.ui-badge--win {
+    color: var(--accent-cyan-solid-hover);
+}
+
+.history__date {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.history__rating--positive {
+    color: var(--accent-cyan-solid);
+}
+
+.history__rating--negative {
+    color: var(--accent-coral-fg);
+}
+
+.history__rating--neutral {
+    color: var(--text-muted);
+}

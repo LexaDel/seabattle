@@ -6,6 +6,7 @@ import { getRouterBasename } from './lib/getRouterBasename';
 import { AppRootRoute } from './ui/AppRootRoute';
 import { AuthDeepLinkRedirect } from './ui/AuthDeepLinkRedirect';
 import { AuthRoute } from './ui/AuthRoute';
+import { HistoryRoute } from './ui/HistoryRoute';
 import { HomeRoute } from './ui/HomeRoute';
 import { LocalGameRoute } from './ui/LocalGameRoute';
 import { OnlineLobbyRoute } from './ui/OnlineLobbyRoute';
@@ -31,6 +32,7 @@ export function useRouter(): RouterFactory {
         <Route element={<Protected requireVerifiedEmail />}>
           <Route Component={OnlineLobbyRoute} path={APP_PATHS.onlineLobby} />
           <Route Component={ProfileRoute} path={APP_PATHS.profile} />
+          <Route Component={HistoryRoute} path={APP_PATHS.history} />
         </Route>
         <Route Component={AuthRoute} path={APP_PATHS.login} />
         <Route Component={RegisterRoute} path={APP_PATHS.signin} />

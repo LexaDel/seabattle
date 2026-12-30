@@ -20,6 +20,14 @@ interface ProfileTabsProps {
 
 type ProfileTab = 'stats' | 'friends';
 
+function parseProfileTab(value: string | null): ProfileTab {
+  if (value === 'friends') {
+    return value;
+  }
+
+  return 'stats';
+}
+
 export const ProfileTabs: FC<ProfileTabsProps> = ({
   stats,
   isLoading,
@@ -31,17 +39,17 @@ export const ProfileTabs: FC<ProfileTabsProps> = ({
 }) => {
   const t = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const activeTab: ProfileTab = searchParams.get('tab') === 'friends' ? 'friends' : 'stats';
+  const activeTab = parseProfileTab(searchParams.get('tab'));
   const handleTabChange = (value: string) => {
     if (value !== 'stats' && value !== 'friends') {
       return;
     }
 
     const next = new URLSearchParams(searchParams);
-    if (value === 'friends') {
-      next.set('tab', 'friends');
-    } else {
+    if (value === 'stats') {
       next.delete('tab');
+    } else {
+      next.set('tab', value);
     }
     setSearchParams(next, { replace: true });
   };
