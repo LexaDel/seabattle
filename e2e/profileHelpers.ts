@@ -94,6 +94,27 @@ const MATCH_DETAIL = {
   },
 };
 
+const EXTENDED_STATS_RESULT = {
+  matches: 18,
+  wins: 11,
+  losses: 7,
+  winRate: 11 / 18,
+  avgAccuracy: 0.6,
+  currentStreak: { result: 'win', length: 3 },
+  bestStreak: { result: 'win', length: 5 },
+  matchesByDay: [
+    { date: '2026-12-15', count: 4 },
+    { date: '2026-12-16', count: 6 },
+    { date: '2026-12-17', count: 8 },
+  ],
+  shipsSunk: { '1': 24, '2': 18, '3': 7, '4': 3 },
+  previousPeriod: null,
+};
+
+function isExtendedStatsUrl(url: URL): boolean {
+  return url.pathname === '/api/v1/auth/me/stats/extended';
+}
+
 function isMatchListUrl(url: URL): boolean {
   return url.pathname === '/api/v1/matches';
 }
@@ -127,6 +148,12 @@ export async function mockProfileStats(page: Page, stats = { wins: 7, losses: 3 
       headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
       body: JSON.stringify({ success: true, data: stats }),
     });
+  });
+}
+
+export async function mockExtendedStats(page: Page, stats: unknown = EXTENDED_STATS_RESULT): Promise<void> {
+  await page.route(isExtendedStatsUrl, async (route) => {
+    await fulfillJson(route, stats);
   });
 }
 

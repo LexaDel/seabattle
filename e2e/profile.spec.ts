@@ -2,11 +2,18 @@ import { expect, test } from '@playwright/test';
 
 import { openHome } from './helpers';
 import { ONLINE_HOST, seedOnlineUser } from './onlineLobbyServer';
-import { mockFriendsOverview, mockMatchDetail, mockMatchHistory, mockProfileStats } from './profileHelpers';
+import {
+  mockExtendedStats,
+  mockFriendsOverview,
+  mockMatchDetail,
+  mockMatchHistory,
+  mockProfileStats,
+} from './profileHelpers';
 
 test('shows the display name and profile statistics', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
   await mockProfileStats(page);
+  await mockExtendedStats(page);
   await mockFriendsOverview(page);
   await openHome(page);
 
@@ -31,6 +38,14 @@ test('shows the display name and profile statistics', async ({ page }) => {
   await expect(extendedStats.getByText('Побед', { exact: true })).toBeVisible();
   await expect(extendedStats.getByText('Лучшая серия', { exact: true })).toBeVisible();
   await expect(extendedStats.getByText('Средняя точность', { exact: true })).toBeVisible();
+
+  const kpiValue = (label: string) =>
+    extendedStats.locator('.stat-card').filter({ hasText: label }).locator('.stat-card__value');
+  await expect(kpiValue('Всего матчей')).toHaveText('18');
+  await expect(kpiValue('Побед')).toHaveText('11');
+  await expect(kpiValue('Лучшая серия')).toHaveText('5');
+  await expect(kpiValue('Средняя точность')).toHaveText(/^60\s*%$/);
+  await expect(extendedStats.locator('.stat-card__delta')).toHaveCount(0);
   await expect(extendedStats.getByRole('heading', { name: 'Матчи по дням' })).toBeVisible();
   await expect(extendedStats.getByRole('heading', { name: 'Соотношение' })).toBeVisible();
   await expect(extendedStats.getByRole('heading', { name: 'Распределение потопленных кораблей' })).toBeVisible();
@@ -40,6 +55,7 @@ test('shows the display name and profile statistics', async ({ page }) => {
 test('opens extended statistics via /profile deep link without a separate /stats route', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
   await mockProfileStats(page);
+  await mockExtendedStats(page);
   await mockFriendsOverview(page);
 
   await page.goto('/profile');
@@ -76,6 +92,7 @@ test('does not offer unsupported period filters or propagate unsupported URL per
 
   await seedOnlineUser(page, ONLINE_HOST);
   await mockProfileStats(page);
+  await mockExtendedStats(page);
   await mockFriendsOverview(page);
 
   await page.goto('/profile?period=week&statsPeriod=month');
@@ -93,6 +110,7 @@ test('does not offer unsupported period filters or propagate unsupported URL per
   await expect(extendedStats.getByRole('combobox')).toHaveCount(0);
   await expect(page.getByRole('alert')).toHaveCount(0);
 
+  expect(extendedStatsRequests.length).toBeGreaterThan(0);
   for (const requestUrl of extendedStatsRequests) {
     const period = new URL(requestUrl).searchParams.get('period');
     expect(period === null || period === 'all').toBe(true);
@@ -102,6 +120,7 @@ test('does not offer unsupported period filters or propagate unsupported URL per
 test('lays out extended stats responsively to container width without horizontal scroll', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
   await mockProfileStats(page);
+  await mockExtendedStats(page);
   await mockFriendsOverview(page);
 
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -139,6 +158,7 @@ test('lays out extended stats responsively to container width without horizontal
 test('opens history from navigation, keeps the route after reload and shows match details', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
   await mockProfileStats(page);
+  await mockExtendedStats(page);
   await mockFriendsOverview(page);
   await mockMatchHistory(page);
   await mockMatchDetail(page);

@@ -1,8 +1,32 @@
+import { formatNumber, formatPercent } from '@/shared/i18n';
 import { I18nTestProvider } from '@/test/authTestUtils';
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import type { ExtendedStats } from '../../model';
 
 import { ExtendedStatsContent } from './ExtendedStatsContent';
+
+const queryMock = vi.hoisted(() => ({
+  data: undefined as ExtendedStats | undefined,
+}));
+
+vi.mock('../../api/useExtendedStatsQuery', () => ({
+  useExtendedStatsQuery: () => ({ data: queryMock.data }),
+}));
+
+const STATS: ExtendedStats = {
+  matches: 18,
+  wins: 11,
+  losses: 7,
+  winRate: 11 / 18,
+  avgAccuracy: 0.6,
+  currentStreak: { result: 'win', length: 3 },
+  bestStreak: { result: 'win', length: 5 },
+  matchesByDay: [{ date: '2026-12-17', count: 8 }],
+  shipsSunk: { '1': 24, '2': 18, '3': 7, '4': 3 },
+  previousPeriod: null,
+};
 
 const renderContent = (locale: 'ru' | 'en' = 'ru') =>
   render(
@@ -12,6 +36,10 @@ const renderContent = (locale: 'ru' | 'en' = 'ru') =>
   );
 
 describe('ExtendedStatsContent', () => {
+  beforeEach(() => {
+    queryMock.data = undefined;
+  });
+
   it('composes KPI block and dashboard panels inside a labeled region', () => {
     const { container } = renderContent();
 
@@ -19,6 +47,16 @@ describe('ExtendedStatsContent', () => {
     expect(container.querySelector('.extended-stats-kpi')).not.toBeNull();
     expect(within(region).getByText('Всего матчей')).toBeTruthy();
     expect(container.querySelectorAll('.stat-card__delta')).toHaveLength(0);
+  });
+
+  it('passes real query aggregates from useExtendedStatsQuery into KPI cards', () => {
+    queryMock.data = STATS;
+    const { container } = renderContent();
+
+    const values = Array.from(container.querySelectorAll('.extended-stats-kpi .stat-card__value')).map(
+      (node) => node.textContent,
+    );
+    expect(values).toEqual([formatNumber(18, 'ru'), formatNumber(11, 'ru'), '5', formatPercent(0.6, 'ru')]);
   });
 
   it('renders daily matches and ratio panels with accessible chart placeholders and no draws', () => {

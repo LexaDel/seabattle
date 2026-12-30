@@ -7,6 +7,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ProfileStatsContent } from './ProfileStatsContent';
 
+vi.mock('../../../../features/profile/api/useExtendedStatsQuery', () => ({
+  useExtendedStatsQuery: () => ({ data: undefined }),
+}));
+
 const noop = vi.fn();
 
 const renderContent = (props: Partial<ComponentProps<typeof ProfileStatsContent>> = {}) =>

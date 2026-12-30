@@ -8,6 +8,10 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { ProfileTabs } from './ProfileTabs';
 
+vi.mock('../../../../features/profile/api/useExtendedStatsQuery', () => ({
+  useExtendedStatsQuery: () => ({ data: undefined }),
+}));
+
 vi.mock('@/features/friends', () => ({
   PresenceVisibilityPanel: (({ userId }: { userId: string }) => (
     <div data-testid="presence-panel">{userId}</div>

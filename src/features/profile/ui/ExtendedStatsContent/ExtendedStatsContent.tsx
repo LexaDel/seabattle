@@ -3,6 +3,7 @@ import type { FC } from 'react';
 import { useTranslation } from '@/shared/i18n';
 import { BarChart, Panel, Typography, WinRateRing } from '@/shared/ui';
 
+import { useExtendedStatsQuery } from '../../api';
 import { ExtendedStatsKpi } from '../ExtendedStatsKpi';
 
 import './ExtendedStatsContent.scss';
@@ -11,11 +12,12 @@ const SHIP_SIZE_LABEL_KEYS = ['game.ships.name1', 'game.ships.name2', 'game.ship
 
 export const ExtendedStatsContent: FC = () => {
   const t = useTranslation();
+  const { data } = useExtendedStatsQuery();
   const matchesByDayTitle = t('profile.extended.matchesByDay');
 
   return (
     <section aria-label={t('profile.extended.sectionLabel')} className="extended-stats-content">
-      <ExtendedStatsKpi />
+      <ExtendedStatsKpi stats={data} />
 
       <div className="extended-stats-content__dashboard">
         <Panel className="extended-stats-content__panel" hint={t('profile.extended.allTime')} title={matchesByDayTitle}>

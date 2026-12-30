@@ -1,25 +1,29 @@
 import type { FC } from 'react';
 
 import { StatCard } from '@/entities/player';
-import { useTranslation } from '@/shared/i18n';
+import { useI18n, useTranslation } from '@/shared/i18n';
+
+import type { ExtendedStats } from '../../model';
+
+import { getExtendedStatsKpiValues } from '../../model';
 
 import './ExtendedStatsKpi.scss';
 
-const KPI_LABEL_KEYS = [
-  'profile.extended.totalMatches',
-  'profile.extended.wins',
-  'profile.extended.bestStreak',
-  'profile.extended.avgAccuracy',
-] as const;
+export interface ExtendedStatsKpiProps {
+  stats?: ExtendedStats;
+}
 
-export const ExtendedStatsKpi: FC = () => {
+export const ExtendedStatsKpi: FC<ExtendedStatsKpiProps> = ({ stats }) => {
   const t = useTranslation();
+  const { locale } = useI18n();
+  const values = getExtendedStatsKpiValues(stats, locale);
 
   return (
     <div className="extended-stats-kpi">
-      {KPI_LABEL_KEYS.map((labelKey) => (
-        <StatCard key={labelKey} label={t(labelKey)} value="—" />
-      ))}
+      <StatCard label={t('profile.extended.totalMatches')} value={values.totalMatches} />
+      <StatCard label={t('profile.extended.wins')} value={values.wins} />
+      <StatCard label={t('profile.extended.bestStreak')} value={values.bestStreak} />
+      <StatCard label={t('profile.extended.avgAccuracy')} value={values.avgAccuracy} />
     </div>
   );
 };
