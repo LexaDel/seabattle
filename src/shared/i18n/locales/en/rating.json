@@ -1,6 +1,6 @@
 {
   "rating.title": "Player rating",
-  "rating.subtitle": "All-time Elo rating",
+  "rating.subtitle": "All-time rating",
   "rating.loading": "Loading rating…",
   "rating.retry": "Retry",
   "rating.summary": "Ranked players: {total}",

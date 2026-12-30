@@ -1,12 +1,39 @@
+import type { ExtendedStats } from '@/features/profile';
 import type { ComponentProps, FC } from 'react';
 
+import { formatPercent } from '@/shared/i18n';
 import { I18nTestProvider } from '@/test/authTestUtils';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProfileTabs } from './ProfileTabs';
+
+const EXTENDED_STATS: ExtendedStats = {
+  matches: 18,
+  wins: 11,
+  losses: 7,
+  winRate: 11 / 18,
+  avgAccuracy: 0.6,
+  currentStreak: { result: 'win', length: 3 },
+  bestStreak: { result: 'win', length: 5 },
+  matchesByDay: [{ date: '2026-12-17', count: 18 }],
+  shipsSunk: null,
+  previousPeriod: null,
+};
+
+const extendedQueryMock = vi.hoisted(() => ({
+  data: undefined as ExtendedStats | undefined,
+  error: null as Error | null,
+  isLoading: false,
+  isFetching: false,
+  refetch: vi.fn(),
+}));
+
+vi.mock('../../../../features/profile/api/useExtendedStatsQuery', () => ({
+  useExtendedStatsQuery: () => extendedQueryMock,
+}));
 
 vi.mock('@/features/friends', () => ({
   PresenceVisibilityPanel: (({ userId }: { userId: string }) => (
@@ -22,33 +49,40 @@ const LocationProbe: FC = () => {
   return <div data-testid="location-probe">{`${location.pathname}${location.search}`}</div>;
 };
 
-const noop = vi.fn();
-
 const renderTabs = (props: Partial<ComponentProps<typeof ProfileTabs>> = {}, initialEntry = '/profile') =>
   render(
     <I18nTestProvider>
       <MemoryRouter initialEntries={[initialEntry]}>
-        <ProfileTabs
-          stats={{ wins: 7, losses: 3 }}
-          isLoading={false}
-          error={null}
-          onRetry={noop}
-          incomingCount={0}
-          userId="user-1"
-          {...props}
-        />
+        <ProfileTabs incomingCount={0} userId="user-1" {...props} />
         <LocationProbe />
       </MemoryRouter>
     </I18nTestProvider>,
   );
 
 describe('ProfileTabs', () => {
-  it('renders stats tab by default and friends tab without count when no incoming requests', () => {
+  beforeEach(() => {
+    extendedQueryMock.data = EXTENDED_STATS;
+    extendedQueryMock.error = null;
+    extendedQueryMock.isLoading = false;
+    extendedQueryMock.isFetching = false;
+  });
+
+  it('renders unified extended stats tab by default without legacy wins cards and friends tab without count', () => {
     renderTabs();
 
     expect(screen.getByRole('tab', { name: 'Статистика' }).getAttribute('aria-selected')).toBe('true');
     expect(screen.getByRole('tab', { name: 'Друзья' }).getAttribute('aria-selected')).toBe('false');
-    expect(screen.getByText('70%')).toBeTruthy();
+
+    const statsControlsId = screen.getByRole('tab', { name: 'Статистика' }).getAttribute('aria-controls');
+    const statsPanel = document.getElementById(statsControlsId ?? '');
+    expect(statsPanel?.hasAttribute('hidden')).toBe(false);
+    const extended = within(statsPanel as HTMLElement).getByRole('region', { name: 'Расширенная статистика' });
+    const kpiValues = Array.from(extended.querySelectorAll('.extended-stats-kpi .stat-card__value')).map(
+      (node) => node.textContent,
+    );
+    expect(kpiValues).toEqual(['18', '11', '5', formatPercent(0.6, 'ru')]);
+    expect(statsPanel?.querySelectorAll('.stat-card')).toHaveLength(4);
+    expect(screen.getByRole('tablist').querySelectorAll('[role="tab"]')).toHaveLength(2);
 
     const friendsControlsId = screen.getByRole('tab', { name: 'Друзья' }).getAttribute('aria-controls');
     const friendsPanel = document.getElementById(friendsControlsId ?? '');
@@ -91,5 +125,23 @@ describe('ProfileTabs', () => {
     renderTabs({}, '/profile?tab=unknown');
 
     expect(screen.getByRole('tab', { name: 'Статистика' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('passes onOpenOnlineLobby from profile tabs to extended stats empty state CTA', async () => {
+    extendedQueryMock.data = {
+      ...EXTENDED_STATS,
+      matches: 0,
+      wins: 0,
+      losses: 0,
+      winRate: null,
+    };
+    const onOpenOnlineLobby = vi.fn();
+    const user = userEvent.setup({ delay: null });
+    renderTabs({ onOpenOnlineLobby });
+
+    const statsPanel = screen.getByRole('tabpanel', { name: 'Статистика' });
+    await user.click(within(statsPanel).getByRole('button', { name: 'Играть онлайн' }));
+
+    expect(onOpenOnlineLobby).toHaveBeenCalledTimes(1);
   });
 });

@@ -1,0 +1,17 @@
+.matches-by-day-chart {
+  min-width: 0;
+}
+
+.matches-by-day-chart__empty {
+  margin: 0;
+}
+
+.matches-by-day-chart__tooltip-date {
+  color: var(--text-secondary);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-medium);
+}
+
+.matches-by-day-chart__tooltip-count {
+  font-weight: var(--fw-semibold);
+}

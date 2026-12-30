@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
+import { AUTH_USER_FIXTURE } from '@/test/fixtures';
 import { MainNav } from '@/widgets/navigation';
 import { expect, fn, userEvent, within } from 'storybook/test';
 
@@ -25,6 +26,7 @@ const meta = {
   globals: { viewport: 'mobile360' },
   parameters: {
     layout: 'fullscreen',
+    auth: { user: null, status: 'guest' },
   },
 } satisfies Meta<typeof MobileMenu>;
 
@@ -37,6 +39,8 @@ export const Guest: Story = {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('dialog', { name: 'Меню' })).toBeInTheDocument();
     await expect(canvas.getByRole('button', { name: 'Закрыть меню' })).toBeInTheDocument();
+    await expect(canvas.queryByRole('link', { name: 'История' })).not.toBeInTheDocument();
+    await expect(canvas.queryByRole('link', { name: 'Рейтинг' })).not.toBeInTheDocument();
   },
 };
 
@@ -46,6 +50,9 @@ export const Authenticated: Story = {
       displayName: 'Player One',
       email: 'player@example.com',
     },
+  },
+  parameters: {
+    auth: { user: AUTH_USER_FIXTURE, status: 'authenticated' },
   },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
@@ -63,6 +70,9 @@ export const Light: Story = {
       displayName: 'Player One',
       email: 'player@example.com',
     },
+  },
+  parameters: {
+    auth: { user: AUTH_USER_FIXTURE, status: 'authenticated' },
   },
 };
 

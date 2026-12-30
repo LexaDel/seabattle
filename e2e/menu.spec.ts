@@ -99,7 +99,11 @@ test.describe('desktop HUD menu', () => {
     await openHome(page);
     await expect(page.getByRole('button', { name: USER.displayName })).toBeVisible();
 
-    await page.getByRole('navigation', { name: 'Основная навигация' }).getByRole('link', { name: 'Играть' }).click();
+    const nav = page.getByRole('navigation', { name: 'Основная навигация' });
+    await expect(nav.getByRole('link', { name: 'История' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'Рейтинг' })).toBeVisible();
+
+    await nav.getByRole('link', { name: 'Играть' }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole('button', { name: /Против компьютера/ })).toBeVisible();
 
@@ -117,6 +121,9 @@ test.describe('mobile menu', () => {
     await page.getByRole('button', { name: 'Открыть меню' }).click();
     const dialog = page.getByRole('dialog', { name: 'Меню' });
     await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'Играть' })).toBeVisible();
+    await expect(dialog.getByRole('link', { name: 'История' })).toHaveCount(0);
+    await expect(dialog.getByRole('link', { name: 'Рейтинг' })).toHaveCount(0);
 
     await dialog.getByRole('button', { name: 'Закрыть меню' }).click();
     await expect(dialog).toBeHidden();
@@ -212,6 +219,8 @@ test.describe('mobile menu', () => {
 
     await page.getByRole('button', { name: 'Открыть меню' }).click();
     const menu = page.getByRole('dialog', { name: 'Меню' });
+    await expect(menu.getByRole('link', { name: 'История' })).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Рейтинг' })).toBeVisible();
     await menu.getByRole('button', { name: /Alice/ }).click();
     await expect(page.getByRole('heading', { name: 'Профиль' })).toBeVisible();
 

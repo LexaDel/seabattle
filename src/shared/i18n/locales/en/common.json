@@ -32,5 +32,6 @@
   "common.progress.value": "{value} of {max}",
   "common.chart.label": "Label",
   "common.chart.value": "Value",
-  "common.chart.metric": "Metric {index}"
+  "common.chart.showTable": "Show data table",
+  "common.chart.hideTable": "Hide data table"
 }

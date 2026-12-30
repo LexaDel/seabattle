@@ -342,6 +342,23 @@ describe('finishGame', () => {
     expect(prisma.user.update).not.toHaveBeenCalled();
   });
 
+  it('returns a forfeited game without liveData or stat updates when finish is called for its existing winner', async () => {
+    const forfeitedGame = {
+      id: 'game-1',
+      status: 'FORFEITED',
+      player1Id: 'p1',
+      player2Id: 'p2',
+      winnerId: 'p2',
+    };
+    vi.mocked(prisma.game.findUnique).mockResolvedValue(forfeitedGame as never);
+
+    await expect(finishGame('game-1', 'p2')).resolves.toEqual(forfeitedGame);
+    expect(prisma.game.update).not.toHaveBeenCalled();
+    expect(prisma.match.create).not.toHaveBeenCalled();
+    expect(prisma.ratingState.upsert).not.toHaveBeenCalled();
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
   it('throws 409 when the game was forfeited with another winner', async () => {
     vi.mocked(prisma.game.findUnique).mockResolvedValue({
       id: 'game-1',
@@ -1139,6 +1156,22 @@ describe('surrenderGame', () => {
     vi.mocked(prisma.game.findUnique).mockResolvedValue(forfeitedGame as never);
 
     await expect(surrenderGame('game-1', 'p1')).resolves.toEqual(forfeitedGame);
+    expect(prisma.game.update).not.toHaveBeenCalled();
+    expect(prisma.match.create).not.toHaveBeenCalled();
+    expect(prisma.ratingState.upsert).not.toHaveBeenCalled();
+    expect(prisma.user.update).not.toHaveBeenCalled();
+  });
+
+  it('returns a shot-finished game without liveData or stat updates when the losing player repeats surrender', async () => {
+    const finishedGame = createRoomGame({
+      status: 'FINISHED',
+      player2Id: 'p2',
+      winnerId: 'p2',
+      finishedAt: new Date(),
+    });
+    vi.mocked(prisma.game.findUnique).mockResolvedValue(finishedGame as never);
+
+    await expect(surrenderGame('game-1', 'p1')).resolves.toEqual(finishedGame);
     expect(prisma.game.update).not.toHaveBeenCalled();
     expect(prisma.match.create).not.toHaveBeenCalled();
     expect(prisma.ratingState.upsert).not.toHaveBeenCalled();

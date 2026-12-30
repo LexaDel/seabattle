@@ -6,6 +6,7 @@ export interface NavigationItem {
   path: string;
   labelKey: MessageKey;
   iconName: IconName;
+  requiresAuth?: boolean;
 }
 
 export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
@@ -20,11 +21,13 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     path: '/history',
     labelKey: 'nav.history',
     iconName: 'history',
+    requiresAuth: true,
   },
   {
     key: 'rating',
     path: '/rating',
     labelKey: 'nav.rating',
     iconName: 'trophy',
+    requiresAuth: true,
   },
 ];

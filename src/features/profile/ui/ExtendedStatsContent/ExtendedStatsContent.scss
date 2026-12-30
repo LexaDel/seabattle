@@ -1,0 +1,47 @@
+@use 'shared/styles/variables' as *;
+
+.extended-stats-content {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  width: 100%;
+}
+
+.extended-stats-content .ui-panel__header {
+  flex-wrap: wrap;
+}
+
+.extended-stats-content .ui-panel__title {
+  min-width: 0;
+}
+
+.extended-stats-content .ui-panel__hint {
+  flex-shrink: 0;
+  margin: 0;
+}
+
+.extended-stats-content__dashboard {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+
+.extended-stats-content__empty {
+  align-items: flex-start;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
+@container (min-width: 960px) {
+  .extended-stats-content__dashboard {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}

@@ -142,6 +142,94 @@ function makeLiveMatchData(): LiveMatchData {
   return { player1: createSide(), player2: createSide() };
 }
 
+function coordKey(c: { x: number; y: number }): string {
+  return `${c.x}:${c.y}`;
+}
+
+async function createInProgressStage5Game(id: string, player1Id: string, player2Id: string) {
+  return prisma.game.create({
+    data: {
+      id,
+      roomCode: `RC-${id}`,
+      player1Id,
+      player2Id,
+      status: 'IN_PROGRESS',
+      startedAt: new Date(Date.now() - 60_000),
+      expiresAt: new Date(Date.now() + 600_000),
+    },
+  });
+}
+
+function buildStage5ScenarioBoard(options: {
+  sunkShipIds: readonly number[];
+  hitCoords: ReadonlyArray<{ x: number; y: number }>;
+  missCoords: ReadonlyArray<{ x: number; y: number }>;
+}): LiveMatchData['player1']['board'] {
+  const { field } = makeStage5PreparedPlacement();
+  const flatCells = field.flatMap((row) => row.cells.map((cell) => ({ x: cell.x, y: cell.y, ship: cell.ship })));
+  const sunkIds = new Set(options.sunkShipIds);
+  const hitKeys = new Set(options.hitCoords.map((c) => `${c.x}:${c.y}`));
+  const missKeys = new Set(options.missCoords.map((c) => `${c.x}:${c.y}`));
+
+  const cells: LiveMatchData['player1']['board']['cells'] = flatCells.map((cell) => {
+    const shipId = cell.ship >= 0 ? cell.ship : null;
+    const key = `${cell.x}:${cell.y}`;
+    const state: LiveMatchData['player1']['board']['cells'][number]['state'] =
+      shipId !== null && sunkIds.has(shipId) ? 'sunk' : hitKeys.has(key) ? 'hit' : missKeys.has(key) ? 'miss' : 'empty';
+    return { x: cell.x, y: cell.y, state, shipId };
+  });
+
+  const ships = STAGE5_PLACEMENT_SEED.map(([id, size]) => ({
+    id,
+    size,
+    sunk: sunkIds.has(id),
+    cells: flatCells.filter((cell) => cell.ship === id).map(({ x, y }) => ({ x, y })),
+  }));
+
+  return { version: 1, fieldSize: SIZE_FIELD, cells, ships };
+}
+
+function makeStage5PartialFleetLiveData(): LiveMatchData {
+  const { safeMissCells } = getStage5TargetCoordinates();
+  const boardA = buildStage5ScenarioBoard({
+    sunkShipIds: [],
+    hitCoords: [{ x: 0, y: 0 }],
+    missCoords: [safeMissCells[1]!, safeMissCells[2]!],
+  });
+  const boardB = buildStage5ScenarioBoard({
+    sunkShipIds: [0],
+    hitCoords: [],
+    missCoords: [safeMissCells[0]!],
+  });
+
+  return {
+    player1: {
+      shots: 2,
+      hits: 1,
+      misses: 1,
+      shipStats: [
+        { shipSize: 1, count: 1 },
+        { shipSize: 2, count: 0 },
+        { shipSize: 3, count: 0 },
+        { shipSize: 4, count: 0 },
+      ],
+      board: boardA,
+    },
+    player2: {
+      shots: 3,
+      hits: 1,
+      misses: 2,
+      shipStats: [
+        { shipSize: 1, count: 0 },
+        { shipSize: 2, count: 0 },
+        { shipSize: 3, count: 0 },
+        { shipSize: 4, count: 0 },
+      ],
+      board: boardB,
+    },
+  };
+}
+
 function createGameDryRunSource(): LegacyGameBatchSource {
   return {
     readBatch: async (cursor, limit) =>
@@ -4952,10 +5040,15 @@ describe('prisma', { timeout: 30_000 }, () => {
         { timeout: 4_000, interval: 20 },
       );
 
-      const snap1 = cancelledSnapshots.find((s) => s.roomCode === room1Code);
-      expect(snap1?.rows).toHaveLength(1);
-      expect(snap1?.rows[0]).toMatchObject({ status: 'CANCELLED', version: 1 });
-      expect(snap1?.rows[0]?.respondedAt).not.toBeNull();
+      await vi.waitFor(
+        () => {
+          const snap1 = cancelledSnapshots.find((s) => s.roomCode === room1Code);
+          expect(snap1?.rows).toHaveLength(1);
+          expect(snap1?.rows[0]).toMatchObject({ status: 'CANCELLED', version: 1 });
+          expect(snap1?.rows[0]?.respondedAt).not.toBeNull();
+        },
+        { timeout: 4_000, interval: 20 },
+      );
 
       await vi.waitFor(
         async () => {
@@ -5438,6 +5531,328 @@ describe('prisma', { timeout: 30_000 }, () => {
       await sleepMs(50);
       await server.stop();
       Object.assign(env, savedEnv);
+    }
+  }, 60_000);
+
+  it('updates user stats, matches and ratings exactly once across sequential and concurrent finish/surrender retries on PostgreSQL', async () => {
+    const liveData = makeLiveMatchData();
+    const userA = await createUser('once-a');
+    const userB = await createUser('once-b');
+
+    // Game 1: shot finish -> sequential repeat without liveData, concurrent finish+surrender with same winner, conflicting surrender.
+    const g1 = await createInProgressStage5Game('once-g1', userA.id, userB.id);
+    await finishGame(g1.id, userA.id, liveData);
+    await finishGame(g1.id, userA.id);
+    const sameWinnerResults1 = await Promise.all([
+      finishGame(g1.id, userA.id, liveData),
+      finishGame(g1.id, userA.id, liveData),
+      surrenderGame(g1.id, userB.id, liveData),
+    ]);
+    for (const result of sameWinnerResults1) {
+      expect(result.winnerId).toBe(userA.id);
+    }
+    await expect(surrenderGame(g1.id, userA.id, liveData)).rejects.toMatchObject({ statusCode: 409 });
+
+    let persistedA = await prisma.user.findUniqueOrThrow({ where: { id: userA.id } });
+    let persistedB = await prisma.user.findUniqueOrThrow({ where: { id: userB.id } });
+    expect({ wins: persistedA.wins, losses: persistedA.losses }).toEqual({ wins: 1, losses: 0 });
+    expect({ wins: persistedB.wins, losses: persistedB.losses }).toEqual({ wins: 0, losses: 1 });
+    expect(await prisma.match.count({ where: { gameId: g1.id } })).toBe(1);
+    expect(await prisma.ratingChange.count()).toBe(2);
+
+    // Game 2: surrender -> repeat without liveData (room removed shape), concurrent repeat + finish, conflicting finish.
+    const g2 = await createInProgressStage5Game('once-g2', userA.id, userB.id);
+    await surrenderGame(g2.id, userB.id, liveData);
+    await surrenderGame(g2.id, userB.id);
+    await Promise.all([surrenderGame(g2.id, userB.id), surrenderGame(g2.id, userB.id), finishGame(g2.id, userA.id)]);
+    await expect(finishGame(g2.id, userB.id, liveData)).rejects.toMatchObject({ statusCode: 409 });
+
+    persistedA = await prisma.user.findUniqueOrThrow({ where: { id: userA.id } });
+    persistedB = await prisma.user.findUniqueOrThrow({ where: { id: userB.id } });
+    expect({ wins: persistedA.wins, losses: persistedA.losses }).toEqual({ wins: 2, losses: 0 });
+    expect({ wins: persistedB.wins, losses: persistedB.losses }).toEqual({ wins: 0, losses: 2 });
+    expect(await prisma.match.count()).toBe(2);
+    expect(await prisma.match.count({ where: { status: 'FORFEITED' } })).toBe(1);
+    expect(await prisma.ratingChange.count()).toBe(4);
+
+    // Game 3: burst of 8 concurrent finishes by the same winner on the same game.
+    const g3 = await createInProgressStage5Game('once-g3', userB.id, userA.id);
+    const burst = await Promise.all(Array.from({ length: 8 }, () => finishGame(g3.id, userB.id, liveData)));
+    for (const result of burst) {
+      expect(result.status).toBe('FINISHED');
+      expect(result.winnerId).toBe(userB.id);
+    }
+    persistedA = await prisma.user.findUniqueOrThrow({ where: { id: userA.id } });
+    persistedB = await prisma.user.findUniqueOrThrow({ where: { id: userB.id } });
+    expect({ wins: persistedA.wins, losses: persistedA.losses }).toEqual({ wins: 2, losses: 1 });
+    expect({ wins: persistedB.wins, losses: persistedB.losses }).toEqual({ wins: 1, losses: 2 });
+
+    // Game 4: conflicting race finishGame(winner A) vs surrenderGame(loser A -> winner B) must apply exactly one outcome.
+    const g4 = await createInProgressStage5Game('once-g4', userA.id, userB.id);
+    const race = await Promise.allSettled([
+      finishGame(g4.id, userA.id, liveData),
+      surrenderGame(g4.id, userA.id, liveData),
+    ]);
+    const fulfilled = race.filter((entry) => entry.status === 'fulfilled');
+    const rejected = race.filter((entry) => entry.status === 'rejected');
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toHaveLength(1);
+    expect((rejected[0] as PromiseRejectedResult).reason).toMatchObject({ statusCode: 409 });
+
+    const allUsers = await prisma.user.findMany({ where: { id: { in: [userA.id, userB.id] } } });
+    expect(allUsers.reduce((sum, u) => sum + u.wins, 0)).toBe(4);
+    expect(allUsers.reduce((sum, u) => sum + u.losses, 0)).toBe(4);
+    expect(await prisma.match.count()).toBe(4);
+    expect(await prisma.match.count({ where: { gameId: g4.id } })).toBe(1);
+    expect(await prisma.matchParticipant.count()).toBe(8);
+    expect(await prisma.ratingChange.count()).toBe(8);
+
+    const ratingChanges = await prisma.ratingChange.findMany();
+    expect(ratingChanges.reduce((sum, change) => sum + change.delta, 0)).toBe(0);
+    const ratingStates = await prisma.ratingState.findMany();
+    expect(ratingStates.reduce((sum, state) => sum + state.rating, 0)).toBe(2000);
+
+    for (const u of allUsers) {
+      const winRows = await prisma.matchParticipant.count({ where: { userId: u.id, result: 'WIN' } });
+      const lossRows = await prisma.matchParticipant.count({ where: { userId: u.id, result: 'LOSS' } });
+      expect(u.wins).toBe(winRows);
+      expect(u.losses).toBe(lossRows);
+    }
+
+    const extendedA = await getExtendedStats(userA.id);
+    expect(extendedA.matches).toBe(4);
+    expect(extendedA.wins + extendedA.losses).toBe(4);
+    expect(extendedA.wins).toBe(allUsers.find((u) => u.id === userA.id)!.wins);
+
+    const reconciliation = await runBackfillReconciliation(createPrismaReconciliationSource(prisma), { batchSize: 10 });
+    expect(reconciliation.ok, JSON.stringify(reconciliation.invariants)).toBe(true);
+  }, 60_000);
+
+  it('applies stats and rating once on concurrent and repeated socket surrender after room removal from memory', async () => {
+    const savedAuthBypass = env.AUTH_BYPASS;
+    Object.assign(env, { AUTH_BYPASS: false });
+
+    const userA = await createUser('sock-once-a');
+    const userB = await createUser('sock-once-b');
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+    const clients: ClientSocket[] = [];
+
+    try {
+      const clientA = await openAuthedSocket(port, userA.id);
+      const clientB = await openAuthedSocket(port, userB.id);
+      clients.push(clientA, clientB);
+
+      const room = unwrapSocketOk(await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.CREATE, {}));
+      const roomCode = room.roomCode;
+      unwrapSocketOk(await emitSocketAck<RoomView>(clientB, ROOM_EVENTS.JOIN, { roomCode }));
+      const placed = await progressRoomToInProgress(roomCode, clientA, clientB);
+      expect(placed.status).toBe('IN_PROGRESS');
+
+      const concurrentAcks = await Promise.all([
+        emitSocketAck<RoomView>(clientB, ROOM_EVENTS.SURRENDER, { roomCode }),
+        emitSocketAck<RoomView>(clientB, ROOM_EVENTS.SURRENDER, { roomCode }),
+      ]);
+      expect(concurrentAcks.some((ack) => ack.success)).toBe(true);
+      for (const ack of concurrentAcks) {
+        if (ack.success) {
+          expect(ack.data?.status).toBe('FORFEITED');
+          expect(ack.data?.winnerId).toBe(userA.id);
+        }
+      }
+
+      // Room is removed from RoomService memory: sequential retries go through getGameByRoomCode + surrenderGame without liveData.
+      const retryAfterRemoval = unwrapSocketOk(
+        await emitSocketAck<RoomView>(clientB, ROOM_EVENTS.SURRENDER, { roomCode }),
+      );
+      expect(retryAfterRemoval.status).toBe('FORFEITED');
+      expect(retryAfterRemoval.winnerId).toBe(userA.id);
+
+      await emitSocketAck<RoomView>(clientA, ROOM_EVENTS.SURRENDER, { roomCode });
+
+      const persistedA = await prisma.user.findUniqueOrThrow({ where: { id: userA.id } });
+      const persistedB = await prisma.user.findUniqueOrThrow({ where: { id: userB.id } });
+      expect({ wins: persistedA.wins, losses: persistedA.losses }).toEqual({ wins: 1, losses: 0 });
+      expect({ wins: persistedB.wins, losses: persistedB.losses }).toEqual({ wins: 0, losses: 1 });
+
+      expect(await prisma.game.count()).toBe(1);
+      expect(await prisma.match.count()).toBe(1);
+      expect(await prisma.matchParticipant.count()).toBe(2);
+      expect(await prisma.ratingChange.count()).toBe(2);
+      const matchRow = await prisma.match.findFirstOrThrow({ include: { participants: true } });
+      expect(matchRow.status).toBe('FORFEITED');
+      expect(matchRow.source).toBe('LIVE');
+      expect(matchRow.participants.find((p) => p.userId === userA.id)?.result).toBe('WIN');
+      expect(matchRow.participants.find((p) => p.userId === userB.id)?.result).toBe('LOSS');
+
+      const statsA = await getExtendedStats(userA.id);
+      const statsB = await getExtendedStats(userB.id);
+      expect({ matches: statsA.matches, wins: statsA.wins, losses: statsA.losses }).toEqual({
+        matches: 1,
+        wins: 1,
+        losses: 0,
+      });
+      expect({ matches: statsB.matches, wins: statsB.wins, losses: statsB.losses }).toEqual({
+        matches: 1,
+        wins: 0,
+        losses: 1,
+      });
+    } finally {
+      for (const client of clients) {
+        client.removeAllListeners();
+        client.disconnect();
+      }
+      await server.stop();
+      Object.assign(env, { AUTH_BYPASS: savedAuthBypass });
+    }
+  }, 60_000);
+
+  it('enforces history list/detail access rights, 401/403/404 and surviving-fleet privacy over real HTTP on PostgreSQL', async () => {
+    const savedAuthBypass = env.AUTH_BYPASS;
+    Object.assign(env, { AUTH_BYPASS: false });
+
+    const userA = await createUser('acc-a');
+    const userB = await createUser('acc-b');
+    const userC = await createUser('acc-c');
+    const userD = await createUser('acc-d');
+    const unverified = await prisma.user.create({
+      data: { email: 'acc-unverified@example.com', passwordHash: 'hash', displayName: 'acc-unverified' },
+    });
+
+    const gameAB = await createInProgressStage5Game('acc-game-ab', userA.id, userB.id);
+    await surrenderGame(gameAB.id, userB.id, makeStage5PartialFleetLiveData());
+    const matchAB = await prisma.match.findUniqueOrThrow({ where: { gameId: gameAB.id } });
+
+    const gameCD = await createInProgressStage5Game('acc-game-cd', userC.id, userD.id);
+    await finishGame(gameCD.id, userC.id, makeLiveMatchData());
+    const matchCD = await prisma.match.findUniqueOrThrow({ where: { gameId: gameCD.id } });
+
+    const server = createServerInstance();
+    const port = await server.start(0);
+
+    const httpApi = async (path: string, options: { userId?: string; rawToken?: string } = {}) => {
+      const headers: Record<string, string> = {};
+      if (options.rawToken !== undefined) {
+        headers.Authorization = `Bearer ${options.rawToken}`;
+      } else if (options.userId !== undefined) {
+        headers.Authorization = `Bearer ${signSocketToken(options.userId)}`;
+      }
+      const res = await fetch(`http://127.0.0.1:${port}/api/v1${path}`, { headers });
+      const text = await res.text();
+      return {
+        status: res.status,
+        cacheControl: res.headers.get('cache-control'),
+        body: (text.length > 0 ? JSON.parse(text) : null) as unknown,
+      };
+    };
+
+    try {
+      // List isolation: C and D never see A-B match even when it exists in DB and filters mention A.
+      const listC = await httpApi('/matches?page=1&limit=50', { userId: userC.id });
+      expect(listC.status).toBe(200);
+      expect(listC.cacheControl).toContain('no-store');
+      expect((listC.body as ApiEnvelope<Stage5MatchHistory>).data?.items.map((i) => i.id)).toEqual([matchCD.id]);
+      expect((listC.body as ApiEnvelope<Stage5MatchHistory>).data?.pagination).toEqual({
+        page: 1,
+        limit: 50,
+        total: 1,
+        totalPages: 1,
+      });
+
+      const listD = await httpApi('/matches?page=1&limit=50', { userId: userD.id });
+      expect((listD.body as ApiEnvelope<Stage5MatchHistory>).data?.items.map((i) => i.id)).toEqual([matchCD.id]);
+
+      const listCFilteredByA = await httpApi(`/matches?opponent=${encodeURIComponent('it-acc-a')}&result=loss`, {
+        userId: userC.id,
+      });
+      expect((listCFilteredByA.body as ApiEnvelope<Stage5MatchHistory>).data).toEqual({
+        items: [],
+        pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+      });
+
+      const listA = await httpApi('/matches', { userId: userA.id });
+      expect((listA.body as ApiEnvelope<Stage5MatchHistory>).data?.items.map((i) => i.id)).toEqual([matchAB.id]);
+      const listB = await httpApi('/matches', { userId: userB.id });
+      expect((listB.body as ApiEnvelope<Stage5MatchHistory>).data?.items.map((i) => i.id)).toEqual([matchAB.id]);
+
+      // Detail perspective for B (player 2, loser): own board full, opponent board has no surviving ship silhouettes.
+      const detailBRes = await httpApi(`/matches/${matchAB.id}`, { userId: userB.id });
+      expect(detailBRes.status).toBe(200);
+      expect(detailBRes.cacheControl).toContain('no-store');
+      const detailB = (detailBRes.body as ApiEnvelope<Stage5MatchDetail>).data!;
+      expect(detailB.you.userId).toBe(userB.id);
+      expect(detailB.opponent.userId).toBe(userA.id);
+      expect(detailB.boards.own?.cells).toHaveLength(100);
+      expect(detailB.boards.own?.ships).toHaveLength(10);
+      expect(detailB.boards.own?.ships.filter((s) => s.sunk).map((s) => s.id)).toEqual([0]);
+
+      const opponentBoardForB = detailB.boards.opponent!;
+      expect(opponentBoardForB).not.toBeNull();
+      expect(opponentBoardForB.ships).toEqual([]);
+      const { safeMissCells } = getStage5TargetCoordinates();
+      const expectedRevealedForB = [
+        { x: 0, y: 0, state: 'hit' },
+        { x: safeMissCells[1]!.x, y: safeMissCells[1]!.y, state: 'miss' },
+        { x: safeMissCells[2]!.x, y: safeMissCells[2]!.y, state: 'miss' },
+      ];
+      expect(
+        opponentBoardForB.cells
+          .map((c) => ({ x: c.x, y: c.y, state: c.state }))
+          .toSorted((a, b) => coordKey(a).localeCompare(coordKey(b))),
+      ).toEqual(expectedRevealedForB.toSorted((a, b) => coordKey(a).localeCompare(coordKey(b))));
+      for (const untouchedShip9Cell of [
+        { x: 1, y: 0 },
+        { x: 2, y: 0 },
+        { x: 3, y: 0 },
+      ]) {
+        expect(opponentBoardForB.cells.some((c) => c.x === untouchedShip9Cell.x && c.y === untouchedShip9Cell.y)).toBe(
+          false,
+        );
+      }
+
+      // Detail perspective for A (player 1, winner): only B's single sunk ship in ships, only sunk+miss revealed cells.
+      const detailARes = await httpApi(`/matches/${matchAB.id}`, { userId: userA.id });
+      expect(detailARes.status).toBe(200);
+      const detailA = (detailARes.body as ApiEnvelope<Stage5MatchDetail>).data!;
+      expect(detailA.you.userId).toBe(userA.id);
+      expect(detailA.boards.own?.ships).toHaveLength(10);
+      expect(detailA.boards.own?.ships.every((s) => !s.sunk)).toBe(true);
+      const opponentBoardForA = detailA.boards.opponent!;
+      expect(opponentBoardForA.ships).toHaveLength(1);
+      expect(opponentBoardForA.ships[0]).toMatchObject({ id: 0, size: 1, sunk: true });
+      expect(opponentBoardForA.cells).toHaveLength(2);
+      expect(opponentBoardForA.cells.every((c) => c.state !== 'empty')).toBe(true);
+
+      // Non-participant 404 is byte-identical in body to nonexistent match id, with no-store.
+      const nonexistentId = '11111111-1111-4111-8111-111111111111';
+      const missingByC = await httpApi(`/matches/${nonexistentId}`, { userId: userC.id });
+      expect(missingByC.status).toBe(404);
+      expect(missingByC.cacheControl).toContain('no-store');
+      for (const outsiderId of [userC.id, userD.id]) {
+        const foreignDetail = await httpApi(`/matches/${matchAB.id}`, { userId: outsiderId });
+        expect(foreignDetail.status).toBe(404);
+        expect(foreignDetail.cacheControl).toContain('no-store');
+        expect(foreignDetail.body).toEqual(missingByC.body);
+        expect(foreignDetail.body).toMatchObject({ success: false, status: 404, code: ERROR_CODES.NOT_FOUND });
+      }
+
+      // 401 without token / invalid token and 403 for unverified email on both list and detail.
+      for (const path of ['/matches', `/matches/${matchAB.id}`]) {
+        for (const options of [{}, { rawToken: 'garbage.invalid.token' }]) {
+          const unauth = await httpApi(path, options);
+          expect(unauth.status).toBe(401);
+          expect(unauth.cacheControl).toContain('no-store');
+          expect(unauth.body).toMatchObject({ success: false, status: 401, code: ERROR_CODES.UNAUTHORIZED });
+        }
+        const unverifiedRes = await httpApi(path, { userId: unverified.id });
+        expect(unverifiedRes.status).toBe(403);
+        expect(unverifiedRes.cacheControl).toContain('no-store');
+        expect(unverifiedRes.body).toMatchObject({ success: false, status: 403, code: 'EMAIL_NOT_VERIFIED' });
+      }
+    } finally {
+      await server.stop();
+      Object.assign(env, { AUTH_BYPASS: savedAuthBypass });
     }
   }, 60_000);
 });

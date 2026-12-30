@@ -1,86 +1,60 @@
-import type { FC, HTMLAttributes } from 'react';
+import type { FC } from 'react';
 
-import { useTranslation } from '@/shared/i18n';
 import clsx from 'clsx';
 
-import { Typography } from '../Typography';
+import type { BarChartProps } from './types';
+
+import { BarChartBar } from './BarChartBar';
+import { BarChartTable } from './BarChartTable';
+import { useBarChartInteraction } from './useBarChartInteraction';
+import { useTooltipClampShift } from './useTooltipClampShift';
 
 import './BarChart.scss';
 
-export type BarChartItem = {
-  label: string;
-  value: number;
-  tone?: 'default' | 'loss';
-  title?: string;
-};
+const getPositiveFinite = (value: number) => (Number.isFinite(value) && value > 0 ? value : 0);
 
-export interface BarChartProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-  items: BarChartItem[];
-  max?: number;
-  ariaLabel: string;
-}
-
-export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, className, ...props }) => {
-  const t = useTranslation();
-  const computedMax = max ?? Math.max(1, ...items.map((item) => item.value));
+export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, labelHeader, className, ...props }) => {
+  const fallbackMax = Math.max(1, ...items.map((item) => getPositiveFinite(item.value)));
+  const computedMax = max !== undefined && Number.isFinite(max) && max > 0 ? max : fallbackMax;
+  const {
+    barsRef,
+    activeFocusIndex,
+    tooltipIndex,
+    handleKeyDown,
+    handleMouseOver,
+    handleMouseLeave,
+    handleFocus,
+    handleBlur,
+  } = useBarChartInteraction(items.length);
+  const tooltipShift = useTooltipClampShift(tooltipIndex, barsRef);
 
   return (
     <div {...props} className={clsx('ui-bar-chart', className)}>
-      <div className="ui-bar-chart__bars" role="img" aria-label={ariaLabel}>
-        {items.map((item) => {
-          const height = (Math.max(0, item.value) / computedMax) * 100;
-
-          return (
-            <div key={item.label} className="ui-bar-chart__bar-wrap">
-              <div
-                className={clsx('ui-bar-chart__bar', item.tone === 'loss' && 'ui-bar-chart__bar--loss')}
-                style={{ height: `${height}%` }}
-                title={item.title}
-              />
-              <Typography as="div" variant="caption" className="ui-bar-chart__label">
-                {item.label}
-              </Typography>
-            </div>
-          );
-        })}
+      <div
+        ref={barsRef}
+        className="ui-bar-chart__bars"
+        role="group"
+        aria-label={ariaLabel}
+        aria-keyshortcuts="ArrowLeft ArrowRight Home End Escape"
+        onKeyDown={handleKeyDown}
+        onMouseOver={handleMouseOver}
+        onMouseLeave={handleMouseLeave}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+      >
+        {items.map((item, index) => (
+          <BarChartBar
+            key={item.label}
+            item={item}
+            index={index}
+            heightPercent={(getPositiveFinite(item.value) / computedMax) * 100}
+            tabIndex={index === activeFocusIndex ? 0 : -1}
+            isTooltipVisible={index === tooltipIndex}
+            tooltipShift={index === tooltipIndex ? tooltipShift : 0}
+          />
+        ))}
       </div>
-      <table className="ui-bar-chart__table ui-bar-chart__sr-only">
-        <caption>
-          <Typography as="span" variant="small" color="secondary">
-            {ariaLabel}
-          </Typography>
-        </caption>
-        <thead>
-          <tr>
-            <th>
-              <Typography as="span" variant="small" color="secondary">
-                {t('common.chart.label')}
-              </Typography>
-            </th>
-            <th>
-              <Typography as="span" variant="small" color="secondary">
-                {t('common.chart.value')}
-              </Typography>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {items.map((item) => (
-            <tr key={item.label}>
-              <td>
-                <Typography as="span" variant="body" color="inherit">
-                  {item.label}
-                </Typography>
-              </td>
-              <td>
-                <Typography as="span" variant="body" color="inherit">
-                  {item.title ?? item.value}
-                </Typography>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <BarChartTable items={items} caption={ariaLabel} labelHeader={labelHeader} />
     </div>
   );
 };

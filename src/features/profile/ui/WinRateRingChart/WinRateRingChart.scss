@@ -1,0 +1,17 @@
+.win-rate-ring-chart {
+  min-width: 0;
+}
+
+.win-rate-ring-chart .win-rate-ring-chart__ring {
+  flex-wrap: wrap;
+}
+
+.win-rate-ring-chart .win-rate-ring-chart__ring .ui-win-rate-ring__legend {
+  min-width: 0;
+}
+
+@container (max-width: 519px) {
+  .win-rate-ring-chart .win-rate-ring-chart__ring {
+    flex-direction: column;
+  }
+}
