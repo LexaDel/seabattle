@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.10.0](https://github.com/LexaDel/seabattle/compare/v0.9.0...v0.10.0) (2026-12-30)
+
+
+### Features
+
+* **client:** добавлена страница рейтинга игроков ([#94](https://github.com/LexaDel/seabattle/issues/94)) ([#118](https://github.com/LexaDel/seabattle/issues/118)) ([bc552ac](https://github.com/LexaDel/seabattle/commit/bc552acf6b841815d129db7c6b68fd844863f2f0))
+* **client:** История матчей ([#93](https://github.com/LexaDel/seabattle/issues/93)) ([#116](https://github.com/LexaDel/seabattle/issues/116)) ([a3c498a](https://github.com/LexaDel/seabattle/commit/a3c498a07cc103dec060d6ba442aa1c81cb3ab4b))
+* **client:** Расширенная статистика ([#95](https://github.com/LexaDel/seabattle/issues/95)) ([#119](https://github.com/LexaDel/seabattle/issues/119)) ([53cd2ac](https://github.com/LexaDel/seabattle/commit/53cd2acd60601c841757d343fe7ee6d278632f70))
+
 ## [0.9.0](https://github.com/LexaDel/seabattle/compare/v0.8.0...v0.9.0) (2026-12-29)
 
 
