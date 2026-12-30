@@ -54,18 +54,6 @@
   white-space: nowrap;
 }
 
-.ui-bar-chart__sr-only {
-  border: 0;
-  clip-path: inset(50%);
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  padding: 0;
-  position: absolute;
-  white-space: nowrap;
-  width: 1px;
-}
-
 .ui-bar-chart__table {
   border-collapse: collapse;
   font-size: var(--fs-sm);
@@ -87,4 +75,16 @@
   td {
     color: var(--text-primary);
   }
+}
+
+.ui-bar-chart__sr-only {
+  border: 0;
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
 }

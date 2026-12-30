@@ -35,6 +35,9 @@ describe('ExtendedStatsContent', () => {
     expect(screen.queryByText(/Ничьи/)).toBeNull();
     expect(screen.queryByRole('button', { name: '7 дней' })).toBeNull();
     expect(screen.queryByRole('button', { name: '30 дней' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Неделя|Месяц|Сезон/ })).toBeNull();
+    expect(screen.queryByRole('radiogroup')).toBeNull();
+    expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.getAllByText('За всё время')).toHaveLength(2);
   });
 

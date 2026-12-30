@@ -63,6 +63,79 @@ test('opens extended statistics via /profile deep link without a separate /stats
   await expect(page.getByRole('heading', { name: 'Профиль' })).toHaveCount(0);
 });
 
+test('does not offer unsupported period filters or propagate unsupported URL period to extended stats', async ({
+  page,
+}) => {
+  const extendedStatsRequests: string[] = [];
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/v1/auth/me/stats/extended') {
+      extendedStatsRequests.push(request.url());
+    }
+  });
+
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockProfileStats(page);
+  await mockFriendsOverview(page);
+
+  await page.goto('/profile?period=week&statsPeriod=month');
+
+  await expect(page.getByRole('heading', { name: 'Профиль' })).toBeVisible();
+  const extendedStats = page
+    .getByRole('tabpanel', { name: 'Статистика' })
+    .getByRole('region', { name: 'Расширенная статистика' });
+  await expect(extendedStats).toBeVisible();
+
+  for (const label of [/7 дней/, /30 дней/, /Неделя/, /Месяц/, /Сезон/]) {
+    await expect(extendedStats.getByRole('button', { name: label })).toHaveCount(0);
+  }
+  await expect(extendedStats.getByRole('radiogroup')).toHaveCount(0);
+  await expect(extendedStats.getByRole('combobox')).toHaveCount(0);
+  await expect(page.getByRole('alert')).toHaveCount(0);
+
+  for (const requestUrl of extendedStatsRequests) {
+    const period = new URL(requestUrl).searchParams.get('period');
+    expect(period === null || period === 'all').toBe(true);
+  }
+});
+
+test('lays out extended stats responsively to container width without horizontal scroll', async ({ page }) => {
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockProfileStats(page);
+  await mockFriendsOverview(page);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/profile');
+
+  const extendedStats = page
+    .getByRole('tabpanel', { name: 'Статистика' })
+    .getByRole('region', { name: 'Расширенная статистика' });
+  await expect(extendedStats).toBeVisible();
+
+  const getKpiTops = () =>
+    extendedStats.locator('.stat-card').evaluateAll((cards) => cards.map((card) => card.getBoundingClientRect().top));
+
+  const desktopTops = await getKpiTops();
+  expect(desktopTops).toHaveLength(4);
+  expect(desktopTops[1]).toBe(desktopTops[0]);
+  expect(desktopTops[2]).toBeGreaterThan(desktopTops[0]);
+  expect(desktopTops[3]).toBe(desktopTops[2]);
+
+  for (const width of [360, 320]) {
+    await page.setViewportSize({ width, height: 800 });
+    const mobileTops = await getKpiTops();
+
+    for (let index = 1; index < mobileTops.length; index += 1) {
+      expect(mobileTops[index]).toBeGreaterThan(mobileTops[index - 1]);
+    }
+
+    const hasHorizontalOverflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
+    );
+    expect(hasHorizontalOverflow).toBe(false);
+  }
+});
+
 test('opens history from navigation, keeps the route after reload and shows match details', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
   await mockProfileStats(page);

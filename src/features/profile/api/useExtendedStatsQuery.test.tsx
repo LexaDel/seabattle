@@ -4,7 +4,7 @@ import { QueryTestProvider, TEST_TOKENS, seedAuthTokens } from '@/test/authTestU
 import { renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import type { ExtendedStats } from '../model';
+import type { ExtendedStats, ExtendedStatsPeriod } from '../model';
 
 import { getExtendedStats } from './profileApi';
 import { useExtendedStatsQuery } from './useExtendedStatsQuery';
@@ -50,6 +50,18 @@ describe('useExtendedStatsQuery', () => {
       expect(result.current.data).toEqual(STATS);
     });
     expect(getExtendedStats).toHaveBeenCalledWith(TEST_TOKENS.accessToken, { period: 'all' });
+  });
+
+  it('normalizes unsupported runtime period param before calling API and using query key', async () => {
+    vi.mocked(getExtendedStats).mockResolvedValue(STATS);
+    const { result } = renderHook(() => useExtendedStatsQuery({ period: 'week' as ExtendedStatsPeriod }), {
+      wrapper: QueryTestProvider,
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(STATS);
+    });
+    expect(getExtendedStats).toHaveBeenCalledWith(TEST_TOKENS.accessToken, {});
   });
 
   it('does not request extended stats while logged out', () => {
