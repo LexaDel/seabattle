@@ -1,6 +1,6 @@
 {
   "rating.title": "Рейтинг игроков",
-  "rating.subtitle": "Рейтинг Elo за всё время",
+  "rating.subtitle": "Рейтинг за всё время",
   "rating.loading": "Загрузка рейтинга…",
   "rating.retry": "Повторить",
   "rating.summary": "Игроков в рейтинге: {total}",

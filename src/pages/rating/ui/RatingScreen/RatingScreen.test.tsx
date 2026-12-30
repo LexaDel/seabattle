@@ -27,7 +27,7 @@ describe('RatingScreen', () => {
     );
 
     expect(screen.getByRole('heading', { name: 'Рейтинг игроков' })).toBeTruthy();
-    expect(screen.getByText('Рейтинг Elo за всё время')).toBeTruthy();
+    expect(screen.getByText('Рейтинг за всё время')).toBeTruthy();
     expect(screen.getByTestId('rating-feature-content')).toBeTruthy();
 
     ratingContentProps.onPlayOnline?.();

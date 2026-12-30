@@ -9,6 +9,10 @@ test('shows the main menu and locks online features for a guest', async ({ page 
   await expect(page.getByRole('button', { name: /На одном устройстве/ })).toBeEnabled();
   await expect(page.getByRole('button', { name: /Онлайн/ })).toBeDisabled();
   await expect(page.getByRole('button', { name: 'Войти' }).first()).toBeEnabled();
+
+  const nav = page.getByRole('navigation', { name: 'Основная навигация' });
+  await expect(nav.getByRole('link', { name: 'История' })).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Рейтинг' })).toHaveCount(0);
 });
 
 test('returns from the local game setup to the main menu', async ({ page }) => {

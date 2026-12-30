@@ -223,7 +223,7 @@ test('opens from navigation, shows real top-3 podium and rows, and survives relo
 
   await expect(page).toHaveURL(/\/rating$/);
   await expect(page.getByRole('heading', { name: 'Рейтинг игроков' })).toBeVisible();
-  await expect(page.getByText('Рейтинг Elo за всё время')).toBeVisible();
+  await expect(page.getByText('Рейтинг за всё время')).toBeVisible();
   await expect(page.getByText('Игроков в рейтинге: 120')).toBeVisible();
 
   const podium = page.getByRole('list', { name: 'Три лучших игрока' });
