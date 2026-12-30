@@ -79,8 +79,11 @@ describe('getExtendedStats', () => {
       previousPeriod: null,
     });
     expect(prisma.matchParticipant.aggregate).toHaveBeenCalledWith({
-      where: { userId: 'u1', hasShots: true },
+      where: { userId: 'u1', hasShots: true, match: { mode: 'ONLINE' } },
       _sum: { shots: true, hits: true },
+    });
+    expect(prisma.matchParticipant.findMany.mock.calls[0]?.[0]).toMatchObject({
+      where: { userId: 'u1', match: { mode: 'ONLINE' } },
     });
   });
 
@@ -133,7 +136,7 @@ describe('getExtendedStats', () => {
     expect(result.shipsSunk).toEqual({ '1': 4, '2': 0, '3': 0, '4': 2 });
     expect(result.previousPeriod).toBeNull();
     expect(prisma.matchShipStat.groupBy.mock.calls[0]?.[0]).toMatchObject({
-      where: { participant: { is: { userId: 'u1', hasShipStats: true } } },
+      where: { participant: { is: { userId: 'u1', hasShipStats: true, match: { mode: 'ONLINE' } } } },
     });
   });
 

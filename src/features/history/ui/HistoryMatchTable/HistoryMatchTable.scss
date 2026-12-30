@@ -68,6 +68,11 @@
     overflow-wrap: anywhere;
 }
 
+.history__cell-mode {
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
 .history__result {
     align-items: center;
     display: flex;

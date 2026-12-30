@@ -1,6 +1,6 @@
 import { apiRequest } from '@/shared/api';
 
-import type { MatchDetail, MatchListFilters, MatchListResult } from '../model';
+import type { MatchDetail, MatchListFilters, MatchListResult, ReportAiMatchInput } from '../model';
 
 import { normalizeMatchListFilters } from '../model';
 
@@ -12,6 +12,10 @@ function buildMatchHistoryQuery(filters: MatchListFilters): string {
 
   if (normalized.result !== undefined) {
     params.set('result', normalized.result);
+  }
+
+  if (normalized.mode !== undefined) {
+    params.set('mode', normalized.mode);
   }
 
   if (normalized.opponent !== undefined) {
@@ -35,4 +39,8 @@ export function getMatchHistory(accessToken: string, filters: MatchListFilters):
 
 export function getMatchDetail(accessToken: string, matchId: string): Promise<MatchDetail> {
   return apiRequest(`/matches/${encodeURIComponent(matchId)}`, { accessToken });
+}
+
+export function reportAiMatch(accessToken: string, input: ReportAiMatchInput): Promise<{ id: string }> {
+  return apiRequest('/matches/ai', { method: 'POST', accessToken, body: input });
 }

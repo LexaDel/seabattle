@@ -33,6 +33,9 @@ const HistoryMatchCard: FC<HistoryMatchCardProps> = ({ match, isSelected, detail
           <time className="history__date" dateTime={match.finishedAt}>
             {match.dateText}
           </time>
+          <Typography variant="caption" color="muted">
+            {match.modeLabel}
+          </Typography>
         </div>
         <div className="history__card-result">
           <Badge variant={match.result}>{match.resultLabel}</Badge>

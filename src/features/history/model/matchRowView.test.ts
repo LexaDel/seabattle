@@ -10,6 +10,14 @@ const t: Translate = (key, values) => {
     return `${values?.opponent} | ${values?.date}`;
   }
 
+  if (key === 'history.opponent.ai') {
+    return `ИИ «${values?.difficulty}»`;
+  }
+
+  if (key === 'game.difficulty.medium.title') {
+    return 'Средне';
+  }
+
   return key;
 };
 
@@ -19,6 +27,8 @@ describe('getMatchRowView', () => {
     const view = getMatchRowView(match, 'ru', t);
 
     expect(view.id).toBe(match.id);
+    expect(view.mode).toBe('ONLINE');
+    expect(view.modeLabel).toBe('history.mode.online');
     expect(view.opponentName).toBe('Адмирал_Х');
     expect(view.finishedAt).toBe(match.finishedAt);
     expect(view.dateText).toBe('17.12, 17:32');
@@ -47,5 +57,20 @@ describe('getMatchRowView', () => {
     expect(view.accuracyText).toBe('—');
     expect(view.ratingText).toBe('—');
     expect(view.ratingTone).toBe('neutral');
+  });
+
+  it('formats AI opponent name from difficulty and training mode label', () => {
+    const match = makeMatchSummary({
+      mode: 'AI',
+      aiDifficulty: 'medium',
+      opponent: { userId: null, displayName: 'computer' },
+      rating: null,
+    });
+    const view = getMatchRowView(match, 'ru', t);
+
+    expect(view.mode).toBe('AI');
+    expect(view.modeLabel).toBe('history.mode.ai');
+    expect(view.opponentName).toBe('ИИ «Средне»');
+    expect(view.detailsLabel).toContain('ИИ «Средне»');
   });
 });

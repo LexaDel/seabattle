@@ -41,6 +41,7 @@ export const HistoryMatchTable: FC<HistoryMatchListProps> = ({
           <tr>
             <th scope="col">{t('history.table.date')}</th>
             <th scope="col">{t('history.table.opponent')}</th>
+            <th scope="col">{t('history.table.mode')}</th>
             <th scope="col">{t('history.table.result')}</th>
             <th scope="col">{t('history.table.moves')}</th>
             <th scope="col">{t('history.table.accuracy')}</th>
@@ -75,6 +76,7 @@ export const HistoryMatchTable: FC<HistoryMatchListProps> = ({
                   </button>
                 </td>
                 <td className="history__cell-opponent">{match.opponentName}</td>
+                <td className="history__cell-mode">{match.modeLabel}</td>
                 <td>
                   <div className="history__result">
                     <Badge variant={match.result}>{match.resultLabel}</Badge>

@@ -6,6 +6,7 @@ import type { PrismaClient } from '../../../generated/prisma/client.js';
 import { prisma } from '../../../prisma.js';
 import { getMatchDetail } from './getMatchDetail.js';
 import { getMatchHistory } from './getMatchHistory.js';
+import { toMatchSummary } from './toMatchSummary.js';
 
 vi.mock('../../../prisma.js', () => ({
   prisma: {
@@ -46,6 +47,8 @@ function historyRow(overrides: Record<string, unknown> = {}) {
     user: { displayName: 'Me' },
     match: {
       id: 'm1',
+      mode: 'ONLINE',
+      aiDifficulty: null,
       status: 'FINISHED',
       startedAt,
       finishedAt,
@@ -62,6 +65,9 @@ function historyRow(overrides: Record<string, unknown> = {}) {
 function detailMatch() {
   return {
     id: 'm1',
+    mode: 'ONLINE',
+    aiDifficulty: null,
+    aiSide: null,
     status: 'FINISHED',
     startedAt,
     finishedAt,
@@ -207,6 +213,8 @@ describe('getMatchHistory', () => {
     expect(result.pagination).toEqual({ page: 1, limit: 10, total: 20, totalPages: 2 });
     expect(result.items[0]).toEqual({
       id: 'm1',
+      mode: 'ONLINE',
+      aiDifficulty: null,
       status: 'FINISHED',
       result: 'win',
       opponent: { userId: 'opp', displayName: 'Opponent' },
@@ -402,5 +410,137 @@ describe('getMatchDetail', () => {
     const ownMissing = await getMatchDetail('me', 'm1');
     expect(ownMissing.boards.own).toBeNull();
     expect(ownMissing.boards.opponent).not.toBeNull();
+  });
+});
+
+function makeAiSideFixture() {
+  const cells = [];
+  for (let y = 0; y < 10; y += 1) {
+    for (let x = 0; x < 10; x += 1) {
+      const isSunkCell = y === 0 && x < 2;
+      const isHitCell = y === 5 && (x === 5 || x === 6);
+      const isMissCell = y === 9 && (x === 8 || x === 9);
+      cells.push({
+        x,
+        y,
+        state: isSunkCell ? 'sunk' : isHitCell ? 'hit' : isMissCell ? 'miss' : 'empty',
+        shipId: isSunkCell ? 1 : isHitCell ? 2 : null,
+      });
+    }
+  }
+
+  return {
+    shots: 6,
+    hits: 4,
+    misses: 2,
+    shipStats: [
+      { shipSize: 1, count: 1 },
+      { shipSize: 2, count: 0 },
+      { shipSize: 3, count: 0 },
+      { shipSize: 4, count: 0 },
+    ],
+    board: {
+      version: 1,
+      fieldSize: 10,
+      cells,
+      ships: [
+        {
+          id: 1,
+          size: 2,
+          sunk: true,
+          cells: [
+            { x: 0, y: 0 },
+            { x: 1, y: 0 },
+          ],
+        },
+        {
+          id: 2,
+          size: 3,
+          sunk: false,
+          cells: [
+            { x: 5, y: 5 },
+            { x: 6, y: 5 },
+            { x: 7, y: 5 },
+          ],
+        },
+      ],
+    },
+  };
+}
+
+describe('AI training match history and detail', () => {
+  beforeEach(() => {
+    vi.mocked(prisma.matchParticipant.findMany).mockReset().mockResolvedValue([]);
+    vi.mocked(prisma.matchParticipant.count).mockReset().mockResolvedValue(0);
+    vi.mocked(prisma.match.findFirst).mockReset();
+  });
+
+  it('supports mode filter together with result and opponent filters', async () => {
+    await getMatchHistory('me', { page: 2, limit: 5, mode: 'AI', result: 'win', opponent: 'Bob' });
+
+    const where = prisma.matchParticipant.findMany.mock.calls[0]?.[0]?.where;
+    expect(where?.match?.mode).toBe('AI');
+    expect(where?.match?.participants?.some?.userId).toEqual({ not: 'me' });
+    expect(prisma.matchParticipant.count).toHaveBeenCalledWith({ where });
+  });
+
+  it('maps AI summary with null opponent userId and difficulty without requiring a second participant', () => {
+    const row = historyRow();
+    row.match.mode = 'AI';
+    row.match.aiDifficulty = 'hard';
+    row.match.participants = [row.match.participants[0]!];
+
+    const summary = toMatchSummary('me', row as never);
+    expect(summary).toMatchObject({
+      mode: 'AI',
+      aiDifficulty: 'hard',
+      result: 'win',
+      opponent: { userId: null, displayName: 'computer' },
+    });
+  });
+
+  it('maps AI detail opponent stats, inverse result and projected AI board without touching online opponent rows', async () => {
+    const detail = detailMatch();
+    detail.mode = 'AI';
+    detail.aiDifficulty = 'medium';
+    detail.aiSide = makeAiSideFixture() as never;
+    detail.participants = [detail.participants[0]!];
+    vi.mocked(prisma.match.findFirst).mockResolvedValueOnce(detail as never);
+
+    const result = await getMatchDetail('me', 'm1');
+
+    expect(result.mode).toBe('AI');
+    expect(result.aiDifficulty).toBe('medium');
+    expect(result.you.userId).toBe('me');
+    expect(result.opponent).toMatchObject({
+      userId: null,
+      result: 'loss',
+      shots: 6,
+      hits: 4,
+      misses: 2,
+      accuracy: 4 / 6,
+      rating: null,
+      shipStats: { '1': 1, '2': 0, '3': 0, '4': 0 },
+      dataAvailability: { shots: true, shipStats: true, boards: true, rating: false },
+    });
+    expect(result.boards.own?.cells).toHaveLength(100);
+    expect(result.boards.opponent?.ships).toHaveLength(1);
+    expect(result.boards.opponent?.ships[0]?.sunk).toBe(true);
+    expect(result.boards.opponent?.cells.every((cell) => cell.state !== 'empty')).toBe(true);
+    expect(result.boards.opponent?.cells.some((cell) => cell.x === 5 && cell.y === 5 && cell.state === 'hit')).toBe(
+      true,
+    );
+    expect(result.boards.opponent?.cells.some((cell) => cell.x === 7 && cell.y === 5)).toBe(false);
+  });
+
+  it('rejects AI detail when aiSide snapshot data is malformed instead of faking zeros', async () => {
+    const detail = detailMatch();
+    detail.mode = 'AI';
+    detail.aiDifficulty = 'easy';
+    detail.aiSide = { shots: 10 } as never;
+    detail.participants = [detail.participants[0]!];
+    vi.mocked(prisma.match.findFirst).mockResolvedValueOnce(detail as never);
+
+    await expect(getMatchDetail('me', 'm1')).rejects.toMatchObject({ statusCode: 500 });
   });
 });

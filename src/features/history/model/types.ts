@@ -1,5 +1,8 @@
+import type { AiDifficulty } from '@seabattle/game-core';
+
 export type MatchResultView = 'win' | 'loss';
 export type HistoryResultFilter = 'all' | MatchResultView;
+export type MatchModeView = 'ONLINE' | 'AI';
 
 export interface DataAvailability {
   shots: boolean;
@@ -22,7 +25,7 @@ export interface ShipStatsView {
 }
 
 export interface MatchParticipantBlock {
-  userId: string;
+  userId: string | null;
   displayName: string;
   result: MatchResultView;
   shots: number | null;
@@ -36,9 +39,11 @@ export interface MatchParticipantBlock {
 
 export interface MatchSummary {
   id: string;
+  mode: MatchModeView;
+  aiDifficulty: AiDifficulty | null;
   status: 'FINISHED' | 'FORFEITED';
   result: MatchResultView;
-  opponent: { userId: string; displayName: string };
+  opponent: { userId: string | null; displayName: string };
   finishedAt: string;
   startedAt: string | null;
   durationSec: number | null;
@@ -92,6 +97,7 @@ export interface MatchListFilters {
   limit: number;
   result?: MatchResultView;
   opponent?: string;
+  mode?: MatchModeView;
   from?: string;
   to?: string;
 }
@@ -99,4 +105,22 @@ export interface MatchListFilters {
 export interface MatchListResult {
   items: MatchSummary[];
   pagination: PaginationMeta;
+}
+
+export interface AiMatchSideReport {
+  shots: number;
+  hits: number;
+  misses: number;
+  shipStats: Array<{ shipSize: number; count: number }>;
+  board: BoardView;
+}
+
+export interface ReportAiMatchInput {
+  clientMatchId: string;
+  aiDifficulty: AiDifficulty;
+  startedAt: string;
+  finishedAt: string;
+  result: MatchResultView;
+  you: AiMatchSideReport;
+  ai: AiMatchSideReport;
 }

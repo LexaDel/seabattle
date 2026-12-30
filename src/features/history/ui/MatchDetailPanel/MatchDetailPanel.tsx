@@ -11,6 +11,7 @@ import type { BoardView, MatchParticipantBlock } from '../../model';
 import { useMatchDetailQuery } from '../../api';
 import {
   boardViewToRows,
+  formatAiOpponentName,
   formatDuration,
   formatMatchDate,
   formatRatingDelta,
@@ -27,11 +28,14 @@ const SHIP_SIZES = ['1', '2', '3', '4'] as const;
 interface ParticipantStatsProps {
   block: MatchParticipantBlock;
   isYou: boolean;
+  displayName?: string;
+  ratingUnavailableText?: string;
 }
 
-const ParticipantStats: FC<ParticipantStatsProps> = ({ block, isYou }) => {
+const ParticipantStats: FC<ParticipantStatsProps> = ({ block, isYou, displayName, ratingUnavailableText }) => {
   const t = useTranslation();
   const { locale } = useI18n();
+  const participantName = displayName ?? block.displayName;
   const shots = block.dataAvailability.shots ? block.shots : null;
   const hits = block.dataAvailability.shots ? block.hits : null;
   const misses = block.dataAvailability.shots ? block.misses : null;
@@ -43,7 +47,7 @@ const ParticipantStats: FC<ParticipantStatsProps> = ({ block, isYou }) => {
     <div className="history__participant">
       <div className="history__participant-head">
         <Typography variant="body" weight="semibold">
-          {block.displayName}
+          {participantName}
         </Typography>
         {isYou && <Badge variant="tag">{t('history.detail.you')}</Badge>}
       </div>
@@ -120,7 +124,7 @@ const ParticipantStats: FC<ParticipantStatsProps> = ({ block, isYou }) => {
           </div>
         ) : (
           <Typography variant="caption" color="muted">
-            {t('history.detail.ratingUnavailable')}
+            {ratingUnavailableText ?? t('history.detail.ratingUnavailable')}
           </Typography>
         )}
       </div>
@@ -203,6 +207,12 @@ export const MatchDetailPanel: FC<MatchDetailPanelProps> = ({ matchId, panelId, 
   const shotsText = data?.shots == null ? '—' : formatNumber(data.shots, locale);
   const accuracyText = data?.accuracy == null ? '—' : formatPercent(data.accuracy, locale);
   const durationText = data?.durationSec == null ? '—' : formatDuration(data.durationSec);
+  const opponentDisplayName =
+    data === undefined
+      ? ''
+      : data.mode === 'AI'
+        ? formatAiOpponentName(data.aiDifficulty, t)
+        : data.opponent.displayName;
 
   return (
     <section id={panelId} className="history__detail" aria-labelledby={titleId}>
@@ -227,7 +237,7 @@ export const MatchDetailPanel: FC<MatchDetailPanelProps> = ({ matchId, panelId, 
                 {t('history.table.opponent')}
               </Typography>
               <Typography variant="body" weight="semibold">
-                {data.opponent.displayName}
+                {opponentDisplayName}
               </Typography>
             </div>
             <div className="history__detail-stat">
@@ -278,8 +288,17 @@ export const MatchDetailPanel: FC<MatchDetailPanelProps> = ({ matchId, panelId, 
               {t('history.detail.participants')}
             </Typography>
             <div className="history__participants-grid">
-              <ParticipantStats block={data.you} isYou />
-              <ParticipantStats block={data.opponent} isYou={false} />
+              <ParticipantStats
+                block={data.you}
+                isYou
+                ratingUnavailableText={data.mode === 'AI' ? t('history.detail.ratingNotAwarded') : undefined}
+              />
+              <ParticipantStats
+                block={data.opponent}
+                isYou={false}
+                displayName={opponentDisplayName}
+                ratingUnavailableText={data.mode === 'AI' ? t('history.detail.ratingNotAwarded') : undefined}
+              />
             </div>
           </div>
 

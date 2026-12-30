@@ -45,6 +45,8 @@ export function makeParticipantBlock(overrides: Partial<MatchParticipantBlock> =
 export function makeMatchSummary(overrides: Partial<MatchSummary> = {}): MatchSummary {
   return {
     id: 'match-1',
+    mode: 'ONLINE',
+    aiDifficulty: null,
     status: 'FINISHED',
     result: 'win',
     opponent: { userId: 'opponent-1', displayName: 'Адмирал_Х' },
@@ -87,6 +89,8 @@ export function makeMatchDetail(overrides: Partial<MatchDetail> = {}): MatchDeta
 
   return {
     id: 'match-1',
+    mode: 'ONLINE',
+    aiDifficulty: null,
     status: 'FINISHED',
     result: you.result,
     opponent,

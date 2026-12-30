@@ -100,8 +100,9 @@ describe('HistoryContent', () => {
     const table = screen.getByRole('table', { name: 'Список матчей' });
     expect(within(table).getByRole('columnheader', { name: 'Дата' })).toBeTruthy();
     expect(within(table).getByRole('columnheader', { name: 'Соперник' })).toBeTruthy();
+    expect(within(table).getByRole('columnheader', { name: 'Режим' })).toBeTruthy();
     expect(within(table).getByRole('columnheader', { name: 'Результат' })).toBeTruthy();
-    expect(within(table).queryByRole('columnheader', { name: 'Режим' })).toBeNull();
+    expect(within(table).getByText('Онлайн')).toBeTruthy();
 
     expect(within(table).getByText('Адмирал_Х')).toBeTruthy();
     expect(within(table).getByText('Победа')).toBeTruthy();
@@ -265,5 +266,54 @@ describe('HistoryContent', () => {
     });
     expect(detailsButton.textContent).toContain('Скрыть');
     expect(detailsButton.getAttribute('aria-expanded')).toBe('true');
+  });
+
+  it('shows AI training rows with difficulty label and training mode, and opens AI detail with localized opponent name', async () => {
+    const aiItem = makeMatchSummary({
+      id: 'ai-match-1',
+      mode: 'AI',
+      aiDifficulty: 'medium',
+      opponent: { userId: null, displayName: 'computer' },
+      rating: null,
+    });
+    const onlineItem = makeMatchSummary({ id: 'online-1' });
+    historyMocks.useMatchHistoryQuery.mockReturnValue(
+      makeQueryState<MatchListResult>({
+        data: makeMatchListResult({
+          items: [aiItem, onlineItem],
+          pagination: { page: 1, limit: 20, total: 2, totalPages: 1 },
+        }),
+      }),
+    );
+    const aiDetail = makeMatchDetail({
+      id: 'ai-match-1',
+      mode: 'AI',
+      aiDifficulty: 'medium',
+      opponent: {
+        ...makeMatchDetail().opponent,
+        userId: null,
+        displayName: 'computer',
+        rating: null,
+        dataAvailability: { shots: true, shipStats: true, boards: true, rating: false },
+      },
+    });
+    historyMocks.useMatchDetailQuery.mockReturnValue(makeQueryState({ data: aiDetail }));
+
+    const user = userEvent.setup({ delay: null });
+    renderContent();
+
+    const table = screen.getByRole('table', { name: 'Список матчей' });
+    expect(within(table).getByText('ИИ «Средне»')).toBeTruthy();
+    expect(within(table).getByText('Тренировка')).toBeTruthy();
+    expect(within(table).getByText('Онлайн')).toBeTruthy();
+
+    const aiRow = within(table).getByText('ИИ «Средне»').closest('tr')!;
+    await user.click(within(aiRow).getByRole('button', { name: /ИИ «Средне»/ }));
+
+    await waitFor(() => {
+      expect(screen.getByRole('heading', { name: 'Показатели игроков' })).toBeTruthy();
+    });
+    expect(screen.getAllByText('ИИ «Средне»').length).toBeGreaterThanOrEqual(2);
+    expect(historyMocks.useMatchDetailQuery).toHaveBeenCalledWith('ai-match-1');
   });
 });

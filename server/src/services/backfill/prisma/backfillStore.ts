@@ -68,7 +68,7 @@ function createPrismaBackfillTransaction(tx: Prisma.TransactionClient): Backfill
     },
     async findMatchesByGameIds(gameIds) {
       const matches = await tx.match.findMany({
-        where: { gameId: { in: gameIds } },
+        where: { gameId: { in: gameIds }, mode: 'ONLINE' },
         select: {
           id: true,
           gameId: true,
@@ -89,22 +89,28 @@ function createPrismaBackfillTransaction(tx: Prisma.TransactionClient): Backfill
         },
       });
 
-      return matches.map((match): ExistingMatchRecord => ({
-        id: match.id,
-        gameId: match.gameId,
-        mode: match.mode,
-        status: match.status,
-        source: match.source,
-        startedAt: match.startedAt,
-        finishedAt: match.finishedAt,
-        durationSec: match.durationSec,
-        dataVersion: match.dataVersion,
-        participants: match.participants.map((participant) => ({
-          userId: participant.userId,
-          side: participant.side,
-          result: participant.result,
-        })),
-      }));
+      return matches.map((match): ExistingMatchRecord => {
+        if (match.gameId === null || match.mode !== 'ONLINE') {
+          throw new Error('Backfill store expected ONLINE match with gameId');
+        }
+
+        return {
+          id: match.id,
+          gameId: match.gameId,
+          mode: match.mode,
+          status: match.status,
+          source: match.source,
+          startedAt: match.startedAt,
+          finishedAt: match.finishedAt,
+          durationSec: match.durationSec,
+          dataVersion: match.dataVersion,
+          participants: match.participants.map((participant) => ({
+            userId: participant.userId,
+            side: participant.side,
+            result: participant.result,
+          })),
+        };
+      });
     },
     async createLegacyMatch(plan) {
       await tx.match.create({

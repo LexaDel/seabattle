@@ -44,6 +44,7 @@ const BACKUP_TABLES = [
     columns: [
       'id',
       'game_id',
+      'client_match_id',
       'mode',
       'status',
       'started_at',
@@ -51,6 +52,8 @@ const BACKUP_TABLES = [
       'duration_sec',
       'data_version',
       'source',
+      'ai_difficulty',
+      'ai_side',
       'created_at',
       'updated_at',
     ],

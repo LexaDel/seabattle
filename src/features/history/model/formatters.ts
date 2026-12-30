@@ -1,8 +1,23 @@
-import type { Locale } from '@/shared/i18n';
+import type { Locale, MessageKey, Translate } from '@/shared/i18n';
+import type { AiDifficulty } from '@seabattle/game-core';
 
 import { formatDate } from '@/shared/i18n';
 
 import type { RatingTriple } from './types';
+
+const AI_DIFFICULTY_TITLE_KEYS: Record<AiDifficulty, MessageKey> = {
+  easy: 'game.difficulty.easy.title',
+  medium: 'game.difficulty.medium.title',
+  hard: 'game.difficulty.hard.title',
+};
+
+export function formatAiOpponentName(difficulty: AiDifficulty | null, t: Translate): string {
+  if (difficulty === null) {
+    return t('history.opponent.aiDefault');
+  }
+
+  return t('history.opponent.ai', { difficulty: t(AI_DIFFICULTY_TITLE_KEYS[difficulty]) });
+}
 
 export type RatingTone = 'positive' | 'negative' | 'neutral';
 

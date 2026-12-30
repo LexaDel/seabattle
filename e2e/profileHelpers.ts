@@ -30,6 +30,8 @@ const MATCH_HISTORY_RESULT = {
   items: [
     {
       id: 'match-1',
+      mode: 'ONLINE',
+      aiDifficulty: null,
       status: 'FINISHED',
       result: 'win',
       opponent: { userId: 'opponent-1', displayName: 'Адмирал_Х' },
@@ -49,6 +51,8 @@ const MATCH_HISTORY_RESULT = {
 
 const MATCH_DETAIL = {
   id: 'match-1',
+  mode: 'ONLINE',
+  aiDifficulty: null,
   status: 'FINISHED',
   result: 'win',
   finishedAt: '2026-12-17T14:32:00.000Z',

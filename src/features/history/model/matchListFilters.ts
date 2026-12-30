@@ -10,6 +10,10 @@ export function normalizeMatchListFilters(filters: MatchListFilters): MatchListF
     normalized.result = filters.result;
   }
 
+  if (filters.mode !== undefined) {
+    normalized.mode = filters.mode;
+  }
+
   const opponent = filters.opponent?.trim();
 
   if (opponent !== undefined && opponent.length > 0) {

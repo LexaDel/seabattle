@@ -1,6 +1,7 @@
-export { getMatchDetail, getMatchHistory, useMatchDetailQuery, useMatchHistoryQuery } from './api';
+export { getMatchDetail, getMatchHistory, reportAiMatch, useMatchDetailQuery, useMatchHistoryQuery } from './api';
 export {
   boardViewToRows,
+  buildAiMatchReport,
   formatDuration,
   formatMatchDate,
   formatRatingDelta,
@@ -24,12 +25,14 @@ export type {
   MatchDetail,
   MatchListFilters,
   MatchListResult,
+  MatchModeView,
   MatchParticipantBlock,
   MatchResultView,
   MatchSummary,
   PaginationMeta,
   RatingTone,
   RatingTriple,
+  ReportAiMatchInput,
   ShipStatsView,
 } from './model';
 export { HistoryContent } from './ui';

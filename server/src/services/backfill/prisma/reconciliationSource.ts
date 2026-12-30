@@ -42,15 +42,15 @@ interface MatchParticipantRow {
 
 interface MatchRow {
   id: string;
-  gameId: string;
-  mode: 'ONLINE';
+  gameId: string | null;
+  mode: string;
   status: 'FINISHED' | 'FORFEITED';
   startedAt: Date | null;
   finishedAt: Date;
   durationSec: number | null;
   dataVersion: number;
   source: 'LIVE' | 'BACKFILL';
-  game: GameRow;
+  game: GameRow | null;
   participants: MatchParticipantRow[];
   ratingChanges: { userId: string; before: number; delta: number; after: number }[];
 }
@@ -83,7 +83,7 @@ export function createPrismaReconciliationSource(client: PrismaClient): Reconcil
     },
     async readMatchesBatch(cursor, limit) {
       const matches = await client.match.findMany({
-        where: cursor === null ? undefined : { id: { gt: cursor } },
+        where: cursor === null ? { mode: 'ONLINE' } : { mode: 'ONLINE', id: { gt: cursor } },
         orderBy: { id: 'asc' },
         take: limit,
         select: {
@@ -182,6 +182,10 @@ function mapGameRow(game: GameRow): LegacyGameRecord {
 }
 
 function mapMatchRow(match: MatchRow): ReconciliationMatchRecord {
+  if (match.gameId === null || match.mode !== 'ONLINE' || match.game === null) {
+    throw new Error('Backfill reconciliation source expected ONLINE match with a Game row');
+  }
+
   return {
     id: match.id,
     gameId: match.gameId,

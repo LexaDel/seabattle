@@ -8,7 +8,7 @@ vi.mock('@/shared/api', () => ({
   apiRequest: api.apiRequest,
 }));
 
-import { getMatchDetail, getMatchHistory } from './historyApi';
+import { getMatchDetail, getMatchHistory, reportAiMatch } from './historyApi';
 
 describe('historyApi', () => {
   beforeEach(() => {
@@ -44,9 +44,52 @@ describe('historyApi', () => {
     expect(api.apiRequest).toHaveBeenCalledWith('/matches?page=1&limit=20', { accessToken: 'access-1' });
   });
 
+  it('encodes mode filter in list query and normalizes it with other filters', async () => {
+    await getMatchHistory('access-1', { page: 1, limit: 20, mode: 'AI' });
+    expect(api.apiRequest).toHaveBeenLastCalledWith('/matches?page=1&limit=20&mode=AI', { accessToken: 'access-1' });
+
+    await getMatchHistory('access-1', { page: 1, limit: 20, mode: 'ONLINE', opponent: ' Bob ' });
+    expect(api.apiRequest).toHaveBeenLastCalledWith('/matches?page=1&limit=20&mode=ONLINE&opponent=Bob', {
+      accessToken: 'access-1',
+    });
+  });
+
   it('loads match details by encoded id', async () => {
     await getMatchDetail('access-1', 'match/1');
 
     expect(api.apiRequest).toHaveBeenCalledWith('/matches/match%2F1', { accessToken: 'access-1' });
+  });
+
+  it('posts AI match completion payload to /matches/ai with POST and bearer token', async () => {
+    api.apiRequest.mockResolvedValueOnce({ id: 'ai-match-1' });
+    const payload = {
+      clientMatchId: '3f2504e0-4f89-41d3-9a0c-0305e82c3301',
+      aiDifficulty: 'medium' as const,
+      startedAt: '2026-12-01T10:00:00.000Z',
+      finishedAt: '2026-12-01T10:05:00.000Z',
+      result: 'win' as const,
+      you: {
+        shots: 2,
+        hits: 1,
+        misses: 1,
+        shipStats: [{ shipSize: 1, count: 1 }],
+        board: { version: 1 as const, fieldSize: 10, cells: [], ships: [] },
+      },
+      ai: {
+        shots: 1,
+        hits: 0,
+        misses: 1,
+        shipStats: [{ shipSize: 1, count: 0 }],
+        board: { version: 1 as const, fieldSize: 10, cells: [], ships: [] },
+      },
+    };
+
+    const result = await reportAiMatch('access-ai', payload);
+    expect(result).toEqual({ id: 'ai-match-1' });
+    expect(api.apiRequest).toHaveBeenCalledWith('/matches/ai', {
+      method: 'POST',
+      accessToken: 'access-ai',
+      body: payload,
+    });
   });
 });

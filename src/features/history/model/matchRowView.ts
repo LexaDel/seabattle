@@ -3,12 +3,14 @@ import type { Locale, Translate } from '@/shared/i18n';
 import { formatNumber, formatPercent } from '@/shared/i18n';
 
 import type { RatingTone } from './formatters';
-import type { MatchResultView, MatchSummary } from './types';
+import type { MatchModeView, MatchResultView, MatchSummary } from './types';
 
-import { formatMatchDate, formatRatingDelta, getRatingTone } from './formatters';
+import { formatAiOpponentName, formatMatchDate, formatRatingDelta, getRatingTone } from './formatters';
 
 export interface MatchRowView {
   id: string;
+  mode: MatchModeView;
+  modeLabel: string;
   opponentName: string;
   finishedAt: string;
   dateText: string;
@@ -24,10 +26,13 @@ export interface MatchRowView {
 
 export function getMatchRowView(match: MatchSummary, locale: Locale, t: Translate): MatchRowView {
   const dateText = formatMatchDate(match.finishedAt, locale);
+  const opponentName = match.mode === 'AI' ? formatAiOpponentName(match.aiDifficulty, t) : match.opponent.displayName;
 
   return {
     id: match.id,
-    opponentName: match.opponent.displayName,
+    mode: match.mode,
+    modeLabel: match.mode === 'AI' ? t('history.mode.ai') : t('history.mode.online'),
+    opponentName,
     finishedAt: match.finishedAt,
     dateText,
     result: match.result,
@@ -37,6 +42,6 @@ export function getMatchRowView(match: MatchSummary, locale: Locale, t: Translat
     accuracyText: match.accuracy === null ? '—' : formatPercent(match.accuracy, locale),
     ratingText: match.rating === null ? '—' : formatRatingDelta(match.rating.delta),
     ratingTone: getRatingTone(match.rating),
-    detailsLabel: t('history.match.detailsFor', { opponent: match.opponent.displayName, date: dateText }),
+    detailsLabel: t('history.match.detailsFor', { opponent: opponentName, date: dateText }),
   };
 }

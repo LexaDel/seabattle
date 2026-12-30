@@ -88,6 +88,42 @@ const DETAIL = makeMatchDetail({
   },
 });
 
+const AI_DETAIL = makeMatchDetail({
+  mode: 'AI',
+  aiDifficulty: 'medium',
+  rating: null,
+  opponent: makeParticipantBlock({
+    userId: null,
+    displayName: 'computer',
+    result: 'loss',
+    rating: null,
+    dataAvailability: { shots: true, shipStats: true, boards: true, rating: false },
+  }),
+});
+
+const AI_ITEMS: MatchSummary[] = [
+  makeMatchSummary({
+    id: 'ai-medium-1',
+    mode: 'AI',
+    aiDifficulty: 'medium',
+    result: 'win',
+    opponent: { userId: null, displayName: 'computer' },
+    rating: null,
+  }),
+  makeMatchSummary({
+    id: 'ai-easy-1',
+    mode: 'AI',
+    aiDifficulty: 'easy',
+    result: 'loss',
+    opponent: { userId: null, displayName: 'computer' },
+    rating: null,
+    shots: 28,
+    hits: 10,
+    misses: 18,
+    accuracy: 10 / 28,
+  }),
+];
+
 const UNAVAILABLE = { shots: false, shipStats: false, boards: false, rating: false };
 const LEGACY_BLOCK = makeParticipantBlock({
   shots: null,
@@ -176,7 +212,9 @@ const HistoryMockProvider: FC<{
       if (parsed.pathname.startsWith('/api/v1/matches/') && method === 'GET') {
         await new Promise((resolve) => setTimeout(resolve, 30));
         const id = decodeURIComponent(parsed.pathname.split('/').pop() ?? '');
-        return jsonResponse({ ...detail, id });
+        const matchItem = items.find((item) => item.id === id);
+        const baseDetail = matchItem?.mode === 'AI' ? AI_DETAIL : detail;
+        return jsonResponse({ ...baseDetail, id });
       }
 
       return null;
@@ -427,5 +465,24 @@ export const LightMobileCards: Story = {
     const canvas = within(canvasElement);
     await canvas.findByText('Всего матчей: 3');
     await expect(canvas.getByRole('list', { name: 'Список матчей' })).toBeVisible();
+  },
+};
+
+export const WithAiMatches: Story = {
+  parameters: {
+    historyItems: AI_ITEMS,
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    await canvas.findByText('Всего матчей: 2');
+    const table = canvas.getByRole('table', { name: 'Список матчей' });
+    await expect(within(table).getByText('ИИ «Средне»')).toBeVisible();
+    await expect(within(table).getAllByText('Тренировка')).toHaveLength(2);
+
+    await userEvent.click(within(table).getByRole('button', { name: /ИИ «Средне»/ }));
+
+    await expect(await canvas.findByRole('heading', { name: 'Показатели игроков' })).toBeVisible();
+    await expect(canvas.getAllByText('ИИ «Средне»').length).toBeGreaterThanOrEqual(2);
   },
 };
