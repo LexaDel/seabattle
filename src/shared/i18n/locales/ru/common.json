@@ -32,5 +32,6 @@
   "common.progress.value": "{value} из {max}",
   "common.chart.label": "Метка",
   "common.chart.value": "Значение",
-  "common.chart.metric": "Показатель {index}"
+  "common.chart.showTable": "Показать данные таблицей",
+  "common.chart.hideTable": "Скрыть таблицу данных"
 }

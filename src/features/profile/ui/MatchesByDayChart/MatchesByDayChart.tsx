@@ -1,4 +1,3 @@
-import type { BarChartItem } from '@/shared/ui';
 import type { FC } from 'react';
 
 import { useI18n, useTranslation } from '@/shared/i18n';
@@ -18,7 +17,7 @@ export const MatchesByDayChart: FC<MatchesByDayChartProps> = ({ days }) => {
   const t = useTranslation();
   const { locale } = useI18n();
   const title = t('profile.extended.matchesByDay');
-  const items: BarChartItem[] = getMatchesByDayChartItems(days ?? [], locale).map((item) => {
+  const items = getMatchesByDayChartItems(days ?? [], locale).map((item) => {
     const countLabel = t('profile.extended.dayMatchesCount', { count: item.value });
 
     return {
@@ -43,7 +42,7 @@ export const MatchesByDayChart: FC<MatchesByDayChartProps> = ({ days }) => {
           {t('profile.extended.noMatchesYet')}
         </Typography>
       ) : (
-        <BarChart ariaLabel={title} items={items} />
+        <BarChart ariaLabel={title} labelHeader={t('profile.extended.dateColumn')} items={items} />
       )}
     </Panel>
   );

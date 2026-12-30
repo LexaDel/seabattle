@@ -14,4 +14,5 @@ export interface BarChartProps extends Omit<HTMLAttributes<HTMLDivElement>, 'chi
   items: BarChartItem[];
   max?: number;
   ariaLabel: string;
+  labelHeader?: string;
 }

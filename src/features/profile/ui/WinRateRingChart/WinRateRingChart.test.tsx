@@ -60,12 +60,15 @@ describe('WinRateRingChart', () => {
     expect(getLegendTexts(container)).toEqual(['Победы — 0', 'Поражения — 4']);
   });
 
-  it('exposes text alternative table via WinRateRing', () => {
+  it('exposes text alternative table via WinRateRing with clean row headers', () => {
     renderRing(STATS);
 
     const table = screen.getByRole('table', { hidden: true });
-    expect(within(table).getByText('Победы — 11')).toBeTruthy();
-    expect(within(table).getByText('Поражения — 7')).toBeTruthy();
+    expect(within(table).getByRole('rowheader', { name: 'Победы' })).toBeTruthy();
+    expect(within(table).getByRole('rowheader', { name: 'Поражения' })).toBeTruthy();
+
+    const winsRow = within(table).getByRole('rowheader', { name: 'Победы' }).closest('tr') as HTMLTableRowElement;
+    expect(within(winsRow).getByText('11')).toBeTruthy();
   });
 
   it('renders localized English labels and legend', async () => {

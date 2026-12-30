@@ -1,0 +1,44 @@
+.ui-win-rate-ring__table-block {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+.ui-win-rate-ring__table-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+.ui-win-rate-ring__table-viewport {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  margin-top: var(--space-2);
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.ui-win-rate-ring__table-viewport:focus-visible {
+  outline-offset: -2px;
+}
+
+.ui-win-rate-ring__table {
+  border-collapse: collapse;
+  font-size: var(--fs-sm);
+  width: 100%;
+
+  th,
+  td {
+    border-bottom: 1px solid var(--line);
+    padding: var(--space-1) var(--space-2);
+    text-align: left;
+  }
+
+  th {
+    color: var(--text-secondary);
+    font-weight: var(--fw-medium);
+  }
+
+  td {
+    color: var(--text-primary);
+  }
+}

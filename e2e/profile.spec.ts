@@ -83,6 +83,58 @@ test('shows the display name and unified extended statistics without legacy dupl
   await expect(extendedStats.getByText('Ничьи', { exact: false })).toHaveCount(0);
 });
 
+test('provides text alternatives and toggleable visible tables for all charts', async ({ page }) => {
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockExtendedStats(page);
+  await mockFriendsOverview(page);
+
+  await page.goto('/profile');
+
+  const extendedStats = page
+    .getByRole('tabpanel', { name: 'Статистика' })
+    .getByRole('region', { name: 'Расширенная статистика' });
+  await expect(extendedStats).toBeVisible();
+
+  const barPanel = extendedStats.locator('.matches-by-day-chart');
+  const barToggle = barPanel.getByRole('button', { name: 'Показать данные таблицей' });
+  await expect(barToggle).toHaveAttribute('aria-expanded', 'false');
+  await barToggle.click();
+
+  const barHideToggle = barPanel.getByRole('button', { name: 'Скрыть таблицу данных' });
+  await expect(barHideToggle).toHaveAttribute('aria-expanded', 'true');
+  const visibleBarTable = barPanel.locator('.ui-bar-chart__table-viewport table');
+  await expect(visibleBarTable).toBeVisible();
+  await expect(visibleBarTable.getByText('Дата', { exact: true })).toBeVisible();
+  await expect(visibleBarTable.getByText('15.12.2026', { exact: true })).toBeVisible();
+  await expect(visibleBarTable.getByText('Матчи: 8', { exact: true })).toBeVisible();
+  await barHideToggle.click();
+  await expect(barPanel.locator('.ui-bar-chart__table-viewport')).toHaveCount(0);
+
+  const ringPanel = extendedStats.locator('.win-rate-ring-chart');
+  const ringToggle = ringPanel.getByRole('button', { name: 'Показать данные таблицей' });
+  await ringToggle.click();
+
+  const ringHideToggle = ringPanel.getByRole('button', { name: 'Скрыть таблицу данных' });
+  await expect(ringHideToggle).toHaveAttribute('aria-expanded', 'true');
+  const visibleRingTable = ringPanel.locator('.ui-win-rate-ring__table-viewport table');
+  await expect(visibleRingTable).toBeVisible();
+  await expect(visibleRingTable.getByRole('rowheader', { name: 'Победы' })).toBeVisible();
+  await expect(visibleRingTable.getByRole('rowheader', { name: 'Поражения' })).toBeVisible();
+  await ringHideToggle.click();
+
+  const shipsPanel = extendedStats.locator('.ships-sunk-chart');
+  for (const [label, value] of [
+    ['1-палубный', '24'],
+    ['2-палубный', '18'],
+    ['3-палубный', '7'],
+    ['4-палубный', '3'],
+  ]) {
+    const row = shipsPanel.getByRole('listitem').filter({ hasText: label });
+    await expect(row.getByText(label, { exact: true })).toBeVisible();
+    await expect(row.getByText(value, { exact: true })).toBeVisible();
+  }
+});
+
 test('handles zero matches without division by zero or fake zero percentages', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
   await mockExtendedStats(page, {

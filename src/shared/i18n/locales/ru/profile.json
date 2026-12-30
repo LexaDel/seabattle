@@ -18,8 +18,7 @@
   "profile.extended.dayMatchesCount": "Матчи: {count}",
   "profile.extended.ratio": "Соотношение",
   "profile.extended.ringLabel": "винрейт",
-  "profile.extended.ringLegendWins": "Победы — {count}",
-  "profile.extended.ringLegendLosses": "Поражения — {count}",
+  "profile.extended.dateColumn": "Дата",
   "profile.extended.shipsSunk": "Распределение потопленных кораблей",
   "profile.extended.sunkCountLabel": "Потоплено кораблей: {count}",
   "profile.extended.allTime": "За всё время"

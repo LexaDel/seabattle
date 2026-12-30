@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import { BarChart } from '@/shared/ui';
+import { expect, userEvent, within } from 'storybook/test';
 
 const meta = {
   title: 'Shared/BarChart',
@@ -23,7 +24,18 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Default: Story = {};
+export const Default: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+
+    const toggle = canvas.getByRole('button', { name: 'Показать данные таблицей' });
+    await userEvent.click(toggle);
+
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    const viewport = canvasElement.querySelector('.ui-bar-chart__table-viewport') as HTMLElement;
+    await expect(within(viewport).getByText('Побед: 4, Поражений: 1')).toBeVisible();
+  },
+};
 
 export const Empty: Story = {
   args: {

@@ -12,7 +12,7 @@ import './BarChart.scss';
 
 const getPositiveFinite = (value: number) => (Number.isFinite(value) && value > 0 ? value : 0);
 
-export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, className, ...props }) => {
+export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, labelHeader, className, ...props }) => {
   const fallbackMax = Math.max(1, ...items.map((item) => getPositiveFinite(item.value)));
   const computedMax = max !== undefined && Number.isFinite(max) && max > 0 ? max : fallbackMax;
   const {
@@ -51,7 +51,7 @@ export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, className, 
           />
         ))}
       </div>
-      <BarChartTable items={items} caption={ariaLabel} />
+      <BarChartTable items={items} caption={ariaLabel} labelHeader={labelHeader} />
     </div>
   );
 };

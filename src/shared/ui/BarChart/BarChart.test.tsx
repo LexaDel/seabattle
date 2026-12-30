@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { BarChart } from './BarChart';
@@ -32,6 +32,51 @@ describe('BarChart', () => {
     const bar = container.querySelector('button.ui-bar-chart__bar') as HTMLButtonElement;
     expect(bar.getAttribute('aria-label')).toBe('A: 0');
     expect(container.querySelector('.ui-bar-chart__tooltip')?.textContent).toBe('0');
+  });
+
+  it('toggles between screen-reader table and visible data table with labelHeader and aria attributes', () => {
+    const { container } = render(
+      <BarChart
+        ariaLabel="Матчи по дням"
+        labelHeader="Дата"
+        items={[
+          { label: '15.12.2026', value: 4, title: 'Матчи: 4' },
+          { label: '16.12.2026', value: 6, title: 'Матчи: 6' },
+        ]}
+      />,
+    );
+
+    const toggle = screen.getByRole('button', { name: 'Показать данные таблицей' });
+    const table = screen.getByRole('table', { hidden: true }) as HTMLTableElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.getAttribute('aria-controls')).toBe(table.id);
+    expect(container.querySelector('.ui-bar-chart__table-viewport')).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(container.querySelector('.ui-bar-chart__table-viewport')).not.toBeNull();
+
+    const viewport = container.querySelector('.ui-bar-chart__table-viewport') as HTMLElement;
+    expect(viewport.getAttribute('role')).toBe('region');
+    expect(viewport.getAttribute('tabindex')).toBe('0');
+    expect(viewport.getAttribute('aria-label')).toBe('Матчи по дням');
+
+    const visibleTable = container.querySelector('.ui-bar-chart__table-viewport table') as HTMLTableElement;
+    expect(within(visibleTable).getByText('Дата')).toBeTruthy();
+    expect(within(visibleTable).getByText('15.12.2026')).toBeTruthy();
+    expect(within(visibleTable).getByText('Матчи: 6')).toBeTruthy();
+
+    const hideToggle = screen.getByRole('button', { name: 'Скрыть таблицу данных' });
+    fireEvent.click(hideToggle);
+    expect(hideToggle.getAttribute('aria-expanded')).toBe('false');
+    expect(container.querySelector('.ui-bar-chart__table-viewport')).toBeNull();
+  });
+
+  it('omits data table and toggle when items are empty', () => {
+    const { container } = render(<BarChart ariaLabel="Пусто" items={[]} />);
+
+    expect(container.querySelector('table')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Показать данные таблицей' })).toBeNull();
   });
 
   it('never produces NaN or Infinity heights for zero, negative or non-finite max and values', () => {
