@@ -266,16 +266,12 @@ export const Default: Story = {
     await expect(canvas.getByText('Сдача')).toBeVisible();
 
     await userEvent.click(canvas.getByRole('button', { name: 'Поражения' }));
-    await waitFor(() => {
-      expect(canvas.queryByText('Морской_Волк')).not.toBeNull();
-      expect(canvas.queryByText('Сдача')).not.toBeNull();
-    });
-    await expect(canvas.getByText('Всего матчей: 2')).toBeVisible();
+    await expect(await canvas.findByText('Всего матчей: 2')).toBeVisible();
+    await expect(canvas.getByText('Морской_Волк')).toBeVisible();
+    await expect(canvas.getByText('Сдача')).toBeVisible();
 
     await userEvent.click(canvas.getByRole('button', { name: 'Все' }));
-    await waitFor(() => {
-      expect(canvas.getByText('Всего матчей: 3')).toBeVisible();
-    });
+    await expect(await canvas.findByText('Всего матчей: 3')).toBeVisible();
   },
 };
 
@@ -381,17 +377,18 @@ export const DetailDesktop: Story = {
 
     await userEvent.click(canvas.getAllByRole('button', { name: /Детали матча/ })[0]);
 
-    await expect(await canvas.findByRole('heading', { name: 'Детали матча' })).toBeVisible();
-    await expect(await canvas.findByRole('heading', { name: 'Показатели игроков' })).toBeVisible();
-    await expect(canvas.getByRole('heading', { name: 'Ваше поле' })).toBeVisible();
-    await expect(canvas.getByRole('heading', { name: 'Поле соперника' })).toBeVisible();
-    await expect(canvas.getByText('12:00')).toBeVisible();
-    await expect(canvas.getAllByText('Размер 1: 4')[0]).toBeVisible();
-    expect(canvasElement.querySelectorAll('.history__board .seabattle-field')).toHaveLength(2);
+    const dialog = await within(document.body).findByRole('dialog', { name: 'Детали матча' });
+    const modal = within(dialog);
+    await expect(await modal.findByRole('heading', { name: 'Показатели игроков' })).toBeVisible();
+    await expect(modal.getByRole('heading', { name: 'Ваше поле' })).toBeVisible();
+    await expect(modal.getByRole('heading', { name: 'Поле соперника' })).toBeVisible();
+    await expect(modal.getByText('12:00')).toBeVisible();
+    await expect(modal.getAllByText('Размер 1: 4')[0]).toBeVisible();
+    expect(dialog.querySelectorAll('.history__board .seabattle-field')).toHaveLength(2);
 
-    await userEvent.click(canvas.getByRole('button', { name: 'Закрыть' }));
+    await userEvent.click(modal.getByRole('button', { name: 'Закрыть' }));
     await waitFor(() => {
-      expect(canvas.queryByRole('heading', { name: 'Детали матча' })).toBeNull();
+      expect(within(document.body).queryByRole('dialog')).toBeNull();
     });
   },
 };
@@ -406,12 +403,13 @@ export const LegacyDetail: Story = {
 
     await userEvent.click(canvas.getAllByRole('button', { name: /Детали матча/ })[0]);
 
-    await expect(await canvas.findByRole('heading', { name: 'Детали матча' })).toBeVisible();
-    await expect(await canvas.findByRole('heading', { name: 'Показатели игроков' })).toBeVisible();
-    await expect(canvas.getAllByText('Статистика ходов недоступна')).toHaveLength(2);
-    await expect(canvas.getAllByText('Рейтинг недоступен')).toHaveLength(2);
-    await expect(canvas.getAllByText('Данных о кораблях нет')).toHaveLength(2);
-    await expect(canvas.getAllByText('Снимок поля недоступен')).toHaveLength(2);
+    const dialog = await within(document.body).findByRole('dialog', { name: 'Детали матча' });
+    const modal = within(dialog);
+    await expect(await modal.findByRole('heading', { name: 'Показатели игроков' })).toBeVisible();
+    await expect(modal.getAllByText('Статистика ходов недоступна')).toHaveLength(2);
+    await expect(modal.getAllByText('Рейтинг недоступен')).toHaveLength(2);
+    await expect(modal.getAllByText('Данных о кораблях нет')).toHaveLength(2);
+    await expect(modal.getAllByText('Снимок поля недоступен')).toHaveLength(2);
   },
 };
 
@@ -439,9 +437,10 @@ export const MobileCards: Story = {
 
     await userEvent.click(canvas.getAllByRole('button', { name: /Детали матча/ })[0]);
 
-    await expect(await canvas.findByRole('heading', { name: 'Детали матча' })).toBeVisible();
-    await expect(await canvas.findByRole('heading', { name: 'Ваше поле' })).toBeVisible();
-    expect(canvasElement.querySelectorAll('.history__board .seabattle-field')).toHaveLength(2);
+    const dialog = await within(document.body).findByRole('dialog', { name: 'Детали матча' });
+    const modal = within(dialog);
+    await expect(await modal.findByRole('heading', { name: 'Ваше поле' })).toBeVisible();
+    expect(dialog.querySelectorAll('.history__board .seabattle-field')).toHaveLength(2);
   },
 };
 
@@ -482,7 +481,9 @@ export const WithAiMatches: Story = {
 
     await userEvent.click(within(table).getByRole('button', { name: /ИИ «Средне»/ }));
 
-    await expect(await canvas.findByRole('heading', { name: 'Показатели игроков' })).toBeVisible();
-    await expect(canvas.getAllByText('ИИ «Средне»').length).toBeGreaterThanOrEqual(2);
+    const dialog = await within(document.body).findByRole('dialog', { name: 'Детали матча' });
+    const modal = within(dialog);
+    await expect(await modal.findByRole('heading', { name: 'Показатели игроков' })).toBeVisible();
+    await expect(modal.getAllByText('ИИ «Средне»').length).toBeGreaterThanOrEqual(2);
   },
 };

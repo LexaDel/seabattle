@@ -1,9 +1,9 @@
+import type { TableHeaderColumn } from '@/shared/ui';
 import type { FC, ReactNode } from 'react';
 
 import { LeaderboardRow } from '@/entities/leaderboard';
 import { formatNumber, useI18n, useTranslation } from '@/shared/i18n';
-import { Avatar, Table, VisuallyHidden } from '@/shared/ui';
-import clsx from 'clsx';
+import { Avatar, Table, TableHeader, VisuallyHidden } from '@/shared/ui';
 import { useEffect, useRef } from 'react';
 
 import type { RatingRow } from '../../model';
@@ -17,6 +17,7 @@ export interface RatingLeaderboardProps {
   currentUserId?: string;
   page?: number;
   scrollToMeToken?: number;
+  isRefreshing?: boolean;
   footer?: ReactNode;
 }
 
@@ -25,6 +26,7 @@ export const RatingLeaderboard: FC<RatingLeaderboardProps> = ({
   currentUserId,
   page = 1,
   scrollToMeToken = 0,
+  isRefreshing = false,
   footer,
 }) => {
   const t = useTranslation();
@@ -33,6 +35,9 @@ export const RatingLeaderboard: FC<RatingLeaderboardProps> = ({
 
   useEffect(() => {
     if (scrollToMeToken <= 0) return;
+
+    const hasMeInRows = currentUserId !== undefined && rows.some((row) => row.userId === currentUserId);
+    if (!hasMeInRows) return;
 
     const scroller = scrollRef.current;
     if (!scroller) return;
@@ -45,27 +50,26 @@ export const RatingLeaderboard: FC<RatingLeaderboardProps> = ({
     const offsetTop =
       meRow.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - headerHeight;
     scroller.scrollTop = Math.max(0, offsetTop - (scroller.clientHeight - headerHeight) / 2 + meRow.clientHeight / 2);
-  }, [scrollToMeToken]);
+  }, [rows, scrollToMeToken, currentUserId]);
+
+  const columns: TableHeaderColumn[] = [
+    { key: 'rank', label: '#' },
+    { key: 'player', label: t('rating.table.player') },
+    { key: 'matches', label: t('rating.table.matches'), hideOnMobile: true },
+    { key: 'winRate', label: t('rating.table.winRate'), hideOnMobile: true },
+    { key: 'rating', label: t('rating.table.rating') },
+  ];
 
   return (
     <Table
       ref={scrollRef}
-      className={clsx('rating-leaderboard')}
+      className="rating-leaderboard"
       label={t('rating.table.label')}
       resetScrollKey={page}
       footer={footer}
+      aria-busy={isRefreshing || undefined}
     >
-      <div className="rating-leaderboard__header" aria-hidden="true">
-        <div className="rating-leaderboard__header-cell">#</div>
-        <div className="rating-leaderboard__header-cell">{t('rating.table.player')}</div>
-        <div className="rating-leaderboard__header-cell rating-leaderboard__hide-mobile">
-          {t('rating.table.matches')}
-        </div>
-        <div className="rating-leaderboard__header-cell rating-leaderboard__hide-mobile">
-          {t('rating.table.winRate')}
-        </div>
-        <div className="rating-leaderboard__header-cell">{t('rating.table.rating')}</div>
-      </div>
+      <TableHeader layout="grid" className="rating-leaderboard__header" columns={columns} />
       <div className="rating-leaderboard__list" role="list" aria-label={t('rating.table.label')}>
         {rows.map((row) => {
           const isMe = currentUserId !== undefined && currentUserId !== '' && row.userId === currentUserId;

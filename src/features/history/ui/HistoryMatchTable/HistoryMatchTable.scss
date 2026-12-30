@@ -4,16 +4,7 @@
     width: 100%;
 }
 
-.history__table th {
-    background: var(--surface-panel);
-    border-bottom: 1px solid var(--line);
-    color: var(--text-secondary);
-    font-size: var(--fs-sm);
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.06em;
-    padding: var(--space-2) var(--space-3);
-    text-align: left;
-    text-transform: uppercase;
+.history__table .ui-table-header__cell {
     white-space: nowrap;
 }
 

@@ -114,6 +114,43 @@ async function mockRating(page: Page): Promise<void> {
   );
 }
 
+async function mockRatingWithDelay(page: Page, delayMs: number): Promise<void> {
+  const allRows = Array.from({ length: 130 }, (_, index) => ({
+    rank: index + 1,
+    userId: `user-rd-${index + 1}`,
+    displayName: `Рейтинг Игрок ${index + 1}`,
+    rating: 2100 - index * 4,
+    wins: 30,
+    losses: 20,
+    matchesPlayed: 50,
+  }));
+
+  await page.route(
+    (url) => url.pathname === '/api/v1/rating',
+    async (route: Route) => {
+      const url = new URL(route.request().url());
+      const currentPage = Math.max(1, Number(url.searchParams.get('page') ?? '1'));
+      const limit = Math.max(1, Number(url.searchParams.get('limit') ?? '100'));
+      const start = (currentPage - 1) * limit;
+      await new Promise((resolve) => setTimeout(resolve, delayMs));
+
+      await fulfillJson(route, 200, {
+        success: true,
+        data: {
+          items: allRows.slice(start, start + limit),
+          pagination: {
+            page: currentPage,
+            limit,
+            total: allRows.length,
+            totalPages: Math.ceil(allRows.length / limit),
+          },
+          me: { ranked: true, rank: 5, rating: 2084, wins: 30, losses: 20, matchesPlayed: 50 },
+        },
+      });
+    },
+  );
+}
+
 test.beforeEach(async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
   await mockFriendsOverview(page);
@@ -180,11 +217,26 @@ test('rating Table scrolls inside bounded container and keeps footer pagination 
   await page.keyboard.press('Home');
   await expect.poll(() => viewport.evaluate((el) => (el as HTMLElement).scrollTop)).toBe(0);
   await page.keyboard.press('End');
-  await expect.poll(() => viewport.evaluate((el) => (el as HTMLElement).scrollTop)).toBeGreaterThan(0);
+  await page.evaluate(async () => {
+    const el = document.querySelector('.rating-leaderboard .ui-table__viewport') as HTMLElement;
+    await new Promise<void>((resolve) => {
+      let last = -1;
+      const tick = () => {
+        if (Math.abs(el.scrollTop - last) < 0.5 && el.scrollTop > 0) {
+          resolve();
+        } else {
+          last = el.scrollTop;
+          requestAnimationFrame(tick);
+        }
+      };
+      requestAnimationFrame(tick);
+    });
+  });
 
   await viewport.evaluate((el) => {
     (el as HTMLElement).scrollTop = 500;
   });
+  await expect.poll(() => viewport.evaluate((el) => (el as HTMLElement).scrollTop)).toBe(500);
   await pagination.getByRole('button', { name: 'Страница 2' }).click();
   await expect(page.getByText('Игрок 101', { exact: true })).toBeVisible();
   await expect.poll(() => viewport.evaluate((el) => (el as HTMLElement).scrollTop)).toBe(0);
@@ -324,4 +376,195 @@ test('history mobile cards scroll inside Table viewport and keep pagination reac
 
   const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(scrollWidth).toBeLessThanOrEqual(360);
+});
+
+test('switching rating pages back to page 1 keeps window scroll, viewport DOM and pagination focus stable', async ({
+  page,
+}) => {
+  await mockRatingWithDelay(page, 160);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/rating');
+
+  const pagination = page.getByRole('navigation', { name: 'Страницы рейтинга' });
+  await expect(pagination).toBeVisible();
+  await expect(page.getByText('Рейтинг Игрок 4', { exact: true })).toBeVisible();
+
+  await page.evaluate(() => {
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' });
+  });
+  const yStart = await page.evaluate(() => window.scrollY);
+  expect(yStart).toBeGreaterThan(0);
+
+  const headerTopOnScroll = await page.evaluate(
+    () => (document.querySelector('.layout-header') as HTMLElement).getBoundingClientRect().top,
+  );
+  expect(Math.abs(headerTopOnScroll)).toBeLessThanOrEqual(1);
+  await expect(page.locator('.layout-header').getByRole('link', { name: 'Рейтинг' })).toBeVisible();
+
+  const viewportBefore = await page.evaluate(() => document.querySelector('.rating-leaderboard .ui-table__viewport'));
+
+  const yBeforeClickP2 = await page.evaluate(() => window.scrollY);
+  const pageTwoButton = pagination.getByRole('button', { name: 'Страница 2' });
+  await pageTwoButton.click();
+
+  const yDuringPageTwoLoad = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(yDuringPageTwoLoad - yBeforeClickP2)).toBeLessThanOrEqual(2);
+  await expect(pagination).toBeVisible();
+
+  await expect(page.getByText('Рейтинг Игрок 101', { exact: true })).toBeVisible();
+  await expect(pagination.getByRole('button', { name: 'Страница 2' })).toHaveAttribute('aria-current', 'page');
+
+  const yBeforeClickP1 = await page.evaluate(() => window.scrollY);
+  const pageOneButton = pagination.getByRole('button', { name: 'Страница 1' });
+  await pageOneButton.click();
+
+  const yDuringPageOneLoad = await page.evaluate(() => window.scrollY);
+  expect(Math.abs(yDuringPageOneLoad - yBeforeClickP1)).toBeLessThanOrEqual(2);
+
+  await expect(page.getByText('Рейтинг Игрок 4', { exact: true })).toBeVisible();
+  await expect(page.getByText('Рейтинг Игрок 101', { exact: true })).toHaveCount(0);
+
+  const finalState = await page.evaluate(() => ({
+    scrollY: window.scrollY,
+    activeText: (document.activeElement as HTMLElement | null)?.textContent?.trim(),
+    headerTop: (document.querySelector('.layout-header') as HTMLElement).getBoundingClientRect().top,
+  }));
+  expect(finalState.scrollY).toBeGreaterThan(Math.min(yBeforeClickP1, yStart) - 10);
+  expect(finalState.activeText).toBe('1');
+  expect(Math.abs(finalState.headerTop)).toBeLessThanOrEqual(1);
+  expect(viewportBefore).not.toBeNull();
+});
+
+test('history pagination switches do not collapse table or move pagination while page 1 reloads', async ({ page }) => {
+  await page.route(
+    (url) => url.pathname === '/api/v1/matches',
+    async (route: Route) => {
+      const url = new URL(route.request().url());
+      const currentPage = Math.max(1, Number(url.searchParams.get('page') ?? '1'));
+      const limit = 20;
+      const start = (currentPage - 1) * limit;
+      const items = Array.from({ length: 20 }, (_, i) => {
+        const n = start + i + 1;
+        return {
+          id: `m-delay-${n}`,
+          mode: 'ONLINE',
+          aiDifficulty: null,
+          status: 'FINISHED',
+          result: 'win',
+          opponent: { userId: `o${n}`, displayName: `МатчОппонент ${n}` },
+          finishedAt: '2026-12-29T12:00:00.000Z',
+          startedAt: '2026-12-29T11:00:00.000Z',
+          durationSec: 600,
+          shots: 30,
+          hits: 15,
+          misses: 15,
+          accuracy: 0.5,
+          rating: { before: 1000, after: 1012, delta: 12 },
+          dataAvailability: AVAILABILITY,
+        };
+      });
+      await new Promise((resolve) => setTimeout(resolve, 160));
+      await fulfillJson(route, 200, {
+        success: true,
+        data: { items, pagination: { page: currentPage, limit, total: 60, totalPages: 3 } },
+      });
+    },
+  );
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/history');
+
+  const pagination = page.getByRole('navigation', { name: 'Страницы истории матчей' });
+  await expect(pagination).toBeVisible();
+  await expect(page.getByText('МатчОппонент 1', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Страница 2' }).click();
+  const handleAfterClick2 = await page.getByRole('table', { name: 'Список матчей' }).elementHandle();
+  expect(await handleAfterClick2.evaluate((el) => el.isConnected)).toBe(true);
+
+  await expect(page.getByText('МатчОппонент 21', { exact: true })).toBeVisible();
+
+  await page.getByRole('button', { name: 'Страница 1' }).click();
+  const handleAfterClick1 = await page.getByRole('table', { name: 'Список матчей' }).elementHandle();
+  expect(await handleAfterClick1.evaluate((el) => el.isConnected)).toBe(true);
+
+  await expect(page.getByText('МатчОппонент 1', { exact: true })).toBeVisible();
+  await expect(pagination.getByRole('button', { name: 'Страница 1' })).toHaveAttribute('aria-current', 'page');
+  const activeLabel = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
+  expect(activeLabel).toBe('Страница 1');
+});
+
+test('history match detail opens as bounded modal dialog, locks background and restores focus on Escape', async ({
+  page,
+}) => {
+  await mockPaginatedHistory(page, 20);
+  await mockMatchDetail(page);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/history');
+
+  const trigger = page.getByRole('button', { name: /Детали матча/ }).first();
+  await expect(trigger).toBeVisible();
+  await trigger.click();
+
+  const dialog = page.getByRole('dialog', { name: 'Детали матча' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute('aria-modal', 'true');
+  await expect(dialog.getByRole('heading', { name: 'Показатели игроков' })).toBeVisible();
+
+  const box = await dialog.boundingBox();
+  expect(box).not.toBeNull();
+  expect(box?.y ?? 0).toBeGreaterThanOrEqual(0);
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(800);
+
+  const inertLocked = await page.evaluate(() => (document.getElementById('container') as HTMLElement | null)?.inert);
+  expect(inertLocked).toBe(true);
+
+  await expect(dialog.getByRole('button', { name: 'Закрыть' })).toBeVisible();
+  await page.keyboard.press('Escape');
+
+  await expect(dialog).toHaveCount(0);
+  const inertReleased = await page.evaluate(() => (document.getElementById('container') as HTMLElement | null)?.inert);
+  expect(inertReleased).toBe(false);
+  await expect
+    .poll(() => page.evaluate(() => (document.activeElement as HTMLElement | null)?.getAttribute('aria-expanded')))
+    .toBe('false');
+  const focusedLabel = await page.evaluate(() => document.activeElement?.getAttribute('aria-label') ?? '');
+  expect(focusedLabel.startsWith('Детали матча')).toBe(true);
+});
+
+test('history and rating table headers share identical font size, weight and letter spacing', async ({ page }) => {
+  await mockPaginatedHistory(page, 20);
+  await page.goto('/history');
+  await expect(page.getByRole('table', { name: 'Список матчей' })).toBeVisible();
+
+  const historyHeaderStyle = await page.evaluate(() => {
+    const cell = document.querySelector('.history__table .ui-table-header__cell') as HTMLElement;
+    const cs = getComputedStyle(cell);
+    return {
+      fontSize: cs.fontSize,
+      fontWeight: cs.fontWeight,
+      letterSpacing: cs.letterSpacing,
+      textTransform: cs.textTransform,
+    };
+  });
+
+  await mockRating(page);
+  await page.goto('/rating');
+  await expect(page.getByRole('list', { name: 'Таблица рейтинга' })).toBeVisible();
+
+  const ratingHeaderStyle = await page.evaluate(() => {
+    const cell = document.querySelector('.rating-leaderboard .ui-table-header__cell') as HTMLElement;
+    const cs = getComputedStyle(cell);
+    return {
+      fontSize: cs.fontSize,
+      fontWeight: cs.fontWeight,
+      letterSpacing: cs.letterSpacing,
+      textTransform: cs.textTransform,
+    };
+  });
+
+  expect(ratingHeaderStyle.fontSize).toBe(historyHeaderStyle.fontSize);
+  expect(ratingHeaderStyle.fontSize).toBe('12px');
+  expect(ratingHeaderStyle.fontWeight).toBe(historyHeaderStyle.fontWeight);
+  expect(ratingHeaderStyle.letterSpacing).toBe(historyHeaderStyle.letterSpacing);
+  expect(ratingHeaderStyle.textTransform).toBe('uppercase');
 });

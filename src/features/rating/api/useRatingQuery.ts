@@ -1,5 +1,5 @@
 import { useAuthorizedRequest, useAuthTokens } from '@/features/auth';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import type { RatingListParams } from '../model';
 
@@ -15,6 +15,7 @@ export function useRatingQuery(params: RatingListParams) {
     queryKey: ratingListQueryKey(normalized),
     queryFn: () => authorizedRequest((accessToken) => getRating(accessToken, normalized)),
     enabled: tokens !== null,
+    placeholderData: keepPreviousData,
     staleTime: 0,
   });
 }

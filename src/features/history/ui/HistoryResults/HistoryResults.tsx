@@ -19,6 +19,7 @@ export interface HistoryResultsProps {
   isFiltered: boolean;
   selectedMatchId: string | null;
   detailPanelId: string;
+  isRefreshing?: boolean;
   onToggleMatch: (matchId: string) => void;
   onResetFilters: () => void;
   onPageChange: (page: number) => void;
@@ -30,6 +31,7 @@ export const HistoryResults: FC<HistoryResultsProps> = ({
   isFiltered,
   selectedMatchId,
   detailPanelId,
+  isRefreshing = false,
   onToggleMatch,
   onResetFilters,
   onPageChange,
@@ -61,7 +63,12 @@ export const HistoryResults: FC<HistoryResultsProps> = ({
           )}
         </div>
       ) : (
-        <Table label={t('history.table.label')} resetScrollKey={page} footer={paginationFooter}>
+        <Table
+          label={t('history.table.label')}
+          resetScrollKey={page}
+          footer={paginationFooter}
+          aria-busy={isRefreshing || undefined}
+        >
           {isMobile ? (
             <HistoryMatchCards
               matches={matches}

@@ -4,15 +4,23 @@ import type { FC } from 'react';
 import { useState } from 'react';
 import { expect, userEvent, waitFor, within } from 'storybook/test';
 
+import type { TableHeaderColumn } from './TableHeader';
+
 import { Button } from '../Button';
 import { Pagination, PaginationItem } from '../Pagination';
 import { Table } from './Table';
+import { TableHeader } from './TableHeader';
 
 const demoRows = Array.from({ length: 30 }, (_, index) => ({
   id: index + 1,
   name: `Игрок ${index + 1}`,
   rating: 2400 - index * 12,
 }));
+
+const DEMO_COLUMNS: TableHeaderColumn[] = [
+  { key: 'name', label: 'Игрок' },
+  { key: 'rating', label: 'Рейтинг', align: 'right' },
+];
 
 const InteractiveTableDemo: FC<{ withFooter?: boolean }> = ({ withFooter = true }) => {
   const [page, setPage] = useState(1);
@@ -44,12 +52,7 @@ const InteractiveTableDemo: FC<{ withFooter?: boolean }> = ({ withFooter = true 
       }
     >
       <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }}>
-        <thead>
-          <tr>
-            <th style={{ background: 'var(--surface-panel)', padding: 12, textAlign: 'left' }}>Игрок</th>
-            <th style={{ background: 'var(--surface-panel)', padding: 12, textAlign: 'right' }}>Рейтинг</th>
-          </tr>
-        </thead>
+        <TableHeader columns={DEMO_COLUMNS} />
         <tbody>
           {pageItems.map((row) => (
             <tr key={row.id}>
@@ -63,23 +66,23 @@ const InteractiveTableDemo: FC<{ withFooter?: boolean }> = ({ withFooter = true 
   );
 };
 
+const KPI_COLUMNS: TableHeaderColumn[] = [
+  { key: 'metric', label: 'Показатель' },
+  { key: 'value', label: 'Значение' },
+];
+
 const meta = {
   title: 'Shared/Table',
   component: Table,
   args: {
     label: 'Демонстрационная таблица',
-    children: <div>Table content</div>,
+    children: null,
   },
   render: (args) => (
     <div style={{ maxWidth: 720 }}>
       <Table {...args}>
         <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: 0 }}>
-          <thead>
-            <tr>
-              <th style={{ background: 'var(--surface-panel)', padding: 12, textAlign: 'left' }}>Показатель</th>
-              <th style={{ background: 'var(--surface-panel)', padding: 12, textAlign: 'left' }}>Значение</th>
-            </tr>
-          </thead>
+          <TableHeader columns={KPI_COLUMNS} />
           <tbody>
             <tr>
               <td style={{ padding: 12 }}>Матчи</td>
@@ -104,6 +107,7 @@ export const Default: Story = {
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole('table')).toBeVisible();
+    await expect(canvas.getByRole('columnheader', { name: 'Показатель' })).toBeVisible();
     await expect(canvas.getByRole('region', { name: 'Демонстрационная таблица' })).toBeVisible();
   },
 };

@@ -2,7 +2,7 @@ import type { FC } from 'react';
 
 import { useAuth } from '@/features/auth';
 import { useTranslation } from '@/shared/i18n';
-import { Button, Typography } from '@/shared/ui';
+import { Button, Typography, VisuallyHidden } from '@/shared/ui';
 import { useState } from 'react';
 
 import { useRatingQuery } from '../../api';
@@ -24,7 +24,10 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
   const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [scrollToMeToken, setScrollToMeToken] = useState(0);
-  const { data, error, isLoading, refetch } = useRatingQuery({ page, limit: RATING_PAGE_LIMIT });
+  const { data, error, isLoading, isFetching, refetch } = useRatingQuery({
+    page,
+    limit: RATING_PAGE_LIMIT,
+  });
 
   const handleRetry = () => {
     void refetch();
@@ -39,7 +42,19 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
     handlePageChange(1);
   };
 
-  if (isLoading) {
+  if (data === undefined) {
+    if (error !== null) {
+      return (
+        <div className="rating-content">
+          <RatingError error={error} onRetry={handleRetry} />
+        </div>
+      );
+    }
+
+    if (!isLoading) {
+      return null;
+    }
+
     return (
       <div className="rating-content">
         <Typography role="status">{t('rating.loading')}</Typography>
@@ -47,22 +62,11 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
     );
   }
 
-  if (error !== null) {
-    return (
-      <div className="rating-content">
-        <RatingError error={error} onRetry={handleRetry} />
-      </div>
-    );
-  }
-
-  if (data === undefined) {
-    return null;
-  }
-
   const { items, me, pagination } = data;
   const currentUserId = user?.id;
+  const isInitialLoading = isLoading && isFetching;
 
-  if (pagination.total === 0) {
+  if (pagination.total === 0 && error === null) {
     return (
       <div className="rating-content">
         <div className="rating-content__empty">
@@ -75,11 +79,12 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
     );
   }
 
-  const { podium, rows } = splitLeaderboardItems(items, page);
+  const { podium, rows } = splitLeaderboardItems(items, data.pagination.page);
   const meOnCurrentPage = isCurrentUserOnPage(items, currentUserId);
+  const displayPage = data.pagination.page;
   const paginationFooter =
     pagination.totalPages > 1 ? (
-      <RatingPagination page={page} totalPages={pagination.totalPages} onPageChange={handlePageChange} />
+      <RatingPagination page={displayPage} totalPages={pagination.totalPages} onPageChange={handlePageChange} />
     ) : undefined;
 
   const handleGoToMyPage = () => {
@@ -91,7 +96,9 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
   };
 
   return (
-    <div className="rating-content">
+    <div className="rating-content" aria-busy={isFetching || undefined}>
+      {isFetching && !isInitialLoading && <VisuallyHidden role="status">{t('rating.loading')}</VisuallyHidden>}
+
       <RatingMeCard
         me={me}
         displayName={user?.displayName}
@@ -113,6 +120,7 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
         </div>
       ) : (
         <div className="rating-content__results">
+          {error !== null && <RatingError error={error} onRetry={handleRetry} />}
           <Typography variant="small" color="secondary">
             {t('rating.summary', { total: pagination.total })}
           </Typography>
@@ -120,8 +128,9 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
             <RatingLeaderboard
               rows={rows}
               currentUserId={currentUserId}
-              page={page}
+              page={displayPage}
               scrollToMeToken={scrollToMeToken}
+              isRefreshing={isFetching}
               footer={paginationFooter}
             />
           )}

@@ -42,6 +42,43 @@ describe('useMatchHistoryQuery', () => {
     expect(getMatchHistory).not.toHaveBeenCalled();
   });
 
+  it('keeps previous filters data while next page is fetching so pagination stays mounted', async () => {
+    const firstResult: MatchListResult = { ...RESULT };
+    const secondResult: MatchListResult = {
+      items: [],
+      pagination: { page: 2, limit: 20, total: 40, totalPages: 2 },
+    };
+    let resolveSecond!: (value: MatchListResult) => void;
+    const secondPromise = new Promise<MatchListResult>((resolve) => {
+      resolveSecond = resolve;
+    });
+
+    vi.mocked(getMatchHistory).mockImplementation((_token, filters) =>
+      filters.page === 1 ? Promise.resolve(firstResult) : secondPromise,
+    );
+
+    const { result, rerender } = renderHook(({ page }: { page: number }) => useMatchHistoryQuery({ page, limit: 20 }), {
+      initialProps: { page: 1 },
+      wrapper: QueryTestProvider,
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(firstResult);
+    });
+
+    rerender({ page: 2 });
+
+    expect(result.current.data).toEqual(firstResult);
+    expect(result.current.isPlaceholderData).toBe(true);
+    expect(result.current.isLoading).toBe(false);
+
+    resolveSecond(secondResult);
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(secondResult);
+    });
+  });
+
   it('exposes error state and recovers via refetch', async () => {
     vi.mocked(getMatchHistory).mockRejectedValueOnce(new ApiError('Network down', 0)).mockResolvedValueOnce(RESULT);
     const { result } = renderHook(() => useMatchHistoryQuery(FILTERS), { wrapper: QueryTestProvider });

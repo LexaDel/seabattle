@@ -39,6 +39,45 @@ describe('useRatingQuery', () => {
     expect(getRating).not.toHaveBeenCalled();
   });
 
+  it('keeps previous page data while the next page is loading so the UI does not collapse', async () => {
+    const firstResult: RatingListResult = makeRatingListResult();
+    const secondResult: RatingListResult = {
+      ...firstResult,
+      pagination: { page: 2, limit: 100, total: 150, totalPages: 2 },
+    };
+    let resolveSecond!: (value: RatingListResult) => void;
+    const secondPromise = new Promise<RatingListResult>((resolve) => {
+      resolveSecond = resolve;
+    });
+
+    vi.mocked(getRating).mockImplementation((_token, params) =>
+      params.page === 1 ? Promise.resolve(firstResult) : secondPromise,
+    );
+
+    const { result, rerender } = renderHook(({ page }: { page: number }) => useRatingQuery({ page, limit: 100 }), {
+      initialProps: { page: 1 },
+      wrapper: QueryTestProvider,
+    });
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(firstResult);
+    });
+
+    rerender({ page: 2 });
+
+    expect(result.current.data).toEqual(firstResult);
+    expect(result.current.isPlaceholderData).toBe(true);
+    expect(result.current.isLoading).toBe(false);
+    expect(result.current.isFetching).toBe(true);
+
+    resolveSecond(secondResult);
+
+    await waitFor(() => {
+      expect(result.current.data).toEqual(secondResult);
+    });
+    expect(result.current.isPlaceholderData).toBe(false);
+  });
+
   it('exposes error state and recovers via refetch', async () => {
     vi.mocked(getRating).mockRejectedValueOnce(new ApiError('Network down', 0)).mockResolvedValueOnce(RESULT);
     const { result } = renderHook(() => useRatingQuery(PARAMS), { wrapper: QueryTestProvider });

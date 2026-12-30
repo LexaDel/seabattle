@@ -1,28 +1,9 @@
 @use 'shared/styles/variables' as *;
 
-.rating-leaderboard__header {
-  align-items: center;
-  background: var(--surface-panel);
-  border-bottom: 1px solid var(--line);
+.rating-leaderboard .ui-table-header--grid {
   border-left: 3px solid transparent;
-  color: var(--text-secondary);
-  display: grid;
-  font-size: var(--fs-xs);
-  font-weight: var(--fw-semibold);
-  gap: var(--space-3);
   grid-template-columns: 60px minmax(0, 1fr) 100px 100px 100px;
-  letter-spacing: 0.06em;
-  min-width: 0;
   padding: var(--space-2) var(--space-4);
-  position: sticky;
-  text-transform: uppercase;
-  top: 0;
-  z-index: 1;
-}
-
-.rating-leaderboard__header-cell {
-  min-width: 0;
-  overflow-wrap: anywhere;
 }
 
 .rating-leaderboard__list {
@@ -31,19 +12,15 @@
 }
 
 @media (max-width: $breakpoint-lg) {
-  .rating-leaderboard__header {
+  .rating-leaderboard .ui-table-header--grid {
     grid-template-columns: 50px minmax(0, 1fr) 80px 80px 80px;
   }
 }
 
 @media (max-width: $breakpoint-sm) {
-  .rating-leaderboard__header {
+  .rating-leaderboard .ui-table-header--grid {
     gap: var(--space-2);
     grid-template-columns: 40px minmax(0, 1fr) 80px;
     padding: var(--space-2) var(--space-3);
-  }
-
-  .rating-leaderboard__hide-mobile {
-    display: none;
   }
 }

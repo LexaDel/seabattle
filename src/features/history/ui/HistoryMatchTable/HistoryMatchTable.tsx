@@ -1,7 +1,8 @@
+import type { TableHeaderColumn } from '@/shared/ui';
 import type { FC, MouseEvent } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Badge, Icon, Typography } from '@/shared/ui';
+import { Badge, Icon, TableHeader, Typography } from '@/shared/ui';
 import clsx from 'clsx';
 
 import type { HistoryMatchListProps } from '../types';
@@ -34,19 +35,19 @@ export const HistoryMatchTable: FC<HistoryMatchListProps> = ({
     }
   };
 
+  const columns: TableHeaderColumn[] = [
+    { key: 'date', label: t('history.table.date') },
+    { key: 'opponent', label: t('history.table.opponent') },
+    { key: 'mode', label: t('history.table.mode') },
+    { key: 'result', label: t('history.table.result') },
+    { key: 'moves', label: t('history.table.moves') },
+    { key: 'accuracy', label: t('history.table.accuracy') },
+    { key: 'rating', label: t('history.table.rating') },
+  ];
+
   return (
     <table className="history__table" aria-label={t('history.table.label')}>
-      <thead>
-        <tr>
-          <th scope="col">{t('history.table.date')}</th>
-          <th scope="col">{t('history.table.opponent')}</th>
-          <th scope="col">{t('history.table.mode')}</th>
-          <th scope="col">{t('history.table.result')}</th>
-          <th scope="col">{t('history.table.moves')}</th>
-          <th scope="col">{t('history.table.accuracy')}</th>
-          <th scope="col">{t('history.table.rating')}</th>
-        </tr>
-      </thead>
+      <TableHeader columns={columns} />
       <tbody>
         {matches.map((match) => {
           const isSelected = selectedMatchId === match.id;
