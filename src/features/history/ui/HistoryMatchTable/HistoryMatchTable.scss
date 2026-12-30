@@ -1,14 +1,11 @@
-.history__table-wrap {
-    max-width: 100%;
-    overflow-x: auto;
-}
-
 .history__table {
-    border-collapse: collapse;
+    border-collapse: separate;
+    border-spacing: 0;
     width: 100%;
 }
 
 .history__table th {
+    background: var(--surface-panel);
     border-bottom: 1px solid var(--line);
     color: var(--text-secondary);
     font-size: var(--fs-sm);

@@ -23,6 +23,7 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
   const t = useTranslation();
   const { user } = useAuth();
   const [page, setPage] = useState(1);
+  const [scrollToMeToken, setScrollToMeToken] = useState(0);
   const { data, error, isLoading, refetch } = useRatingQuery({ page, limit: RATING_PAGE_LIMIT });
 
   const handleRetry = () => {
@@ -30,11 +31,12 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
   };
 
   const handlePageChange = (nextPage: number) => {
+    setScrollToMeToken(0);
     setPage(nextPage);
   };
 
   const handleFirstPage = () => {
-    setPage(1);
+    handlePageChange(1);
   };
 
   if (isLoading) {
@@ -75,10 +77,16 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
 
   const { podium, rows } = splitLeaderboardItems(items, page);
   const meOnCurrentPage = isCurrentUserOnPage(items, currentUserId);
+  const paginationFooter =
+    pagination.totalPages > 1 ? (
+      <RatingPagination page={page} totalPages={pagination.totalPages} onPageChange={handlePageChange} />
+    ) : undefined;
 
   const handleGoToMyPage = () => {
     if (me.rank !== null) {
-      handlePageChange(getPageForRank(me.rank, RATING_PAGE_LIMIT));
+      const targetPage = getPageForRank(me.rank, RATING_PAGE_LIMIT);
+      setScrollToMeToken((token) => token + 1);
+      setPage(targetPage);
     }
   };
 
@@ -104,13 +112,20 @@ export const RatingContent: FC<RatingContentProps> = ({ onPlayOnline }) => {
           </Button>
         </div>
       ) : (
-        <>
-          <Typography variant="small" color="secondary" className="rating-content__summary">
+        <div className="rating-content__results">
+          <Typography variant="small" color="secondary">
             {t('rating.summary', { total: pagination.total })}
           </Typography>
-          {rows.length > 0 && <RatingLeaderboard rows={rows} currentUserId={currentUserId} />}
-          <RatingPagination page={page} totalPages={pagination.totalPages} onPageChange={handlePageChange} />
-        </>
+          {rows.length > 0 && (
+            <RatingLeaderboard
+              rows={rows}
+              currentUserId={currentUserId}
+              page={page}
+              scrollToMeToken={scrollToMeToken}
+              footer={paginationFooter}
+            />
+          )}
+        </div>
       )}
     </div>
   );

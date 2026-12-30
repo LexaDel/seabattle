@@ -1,13 +1,8 @@
 @use 'shared/styles/variables' as *;
 
-.rating-leaderboard.ui-panel {
-  min-width: 0;
-  overflow: hidden;
-  padding: 0;
-}
-
 .rating-leaderboard__header {
   align-items: center;
+  background: var(--surface-panel);
   border-bottom: 1px solid var(--line);
   border-left: 3px solid transparent;
   color: var(--text-secondary);
@@ -19,7 +14,10 @@
   letter-spacing: 0.06em;
   min-width: 0;
   padding: var(--space-2) var(--space-4);
+  position: sticky;
   text-transform: uppercase;
+  top: 0;
+  z-index: 1;
 }
 
 .rating-leaderboard__header-cell {
@@ -28,8 +26,7 @@
 }
 
 .rating-leaderboard__list {
-  display: flex;
-  flex-direction: column;
+  display: block;
   min-width: 0;
 }
 

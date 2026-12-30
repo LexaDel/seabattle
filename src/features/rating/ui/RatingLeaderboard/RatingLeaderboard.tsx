@@ -1,8 +1,10 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 
 import { LeaderboardRow } from '@/entities/leaderboard';
 import { formatNumber, useI18n, useTranslation } from '@/shared/i18n';
-import { Avatar, Panel, VisuallyHidden } from '@/shared/ui';
+import { Avatar, Table, VisuallyHidden } from '@/shared/ui';
+import clsx from 'clsx';
+import { useEffect, useRef } from 'react';
 
 import type { RatingRow } from '../../model';
 
@@ -13,14 +15,46 @@ import './RatingLeaderboard.scss';
 export interface RatingLeaderboardProps {
   rows: RatingRow[];
   currentUserId?: string;
+  page?: number;
+  scrollToMeToken?: number;
+  footer?: ReactNode;
 }
 
-export const RatingLeaderboard: FC<RatingLeaderboardProps> = ({ rows, currentUserId }) => {
+export const RatingLeaderboard: FC<RatingLeaderboardProps> = ({
+  rows,
+  currentUserId,
+  page = 1,
+  scrollToMeToken = 0,
+  footer,
+}) => {
   const t = useTranslation();
   const { locale } = useI18n();
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (scrollToMeToken <= 0) return;
+
+    const scroller = scrollRef.current;
+    if (!scroller) return;
+
+    const meRow = scroller.querySelector<HTMLElement>('.ui-leaderboard-row--me');
+    if (!meRow) return;
+
+    const header = scroller.querySelector<HTMLElement>('.rating-leaderboard__header');
+    const headerHeight = header?.offsetHeight ?? 0;
+    const offsetTop =
+      meRow.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - headerHeight;
+    scroller.scrollTop = Math.max(0, offsetTop - (scroller.clientHeight - headerHeight) / 2 + meRow.clientHeight / 2);
+  }, [scrollToMeToken]);
 
   return (
-    <Panel className="rating-leaderboard">
+    <Table
+      ref={scrollRef}
+      className={clsx('rating-leaderboard')}
+      label={t('rating.table.label')}
+      resetScrollKey={page}
+      footer={footer}
+    >
       <div className="rating-leaderboard__header" aria-hidden="true">
         <div className="rating-leaderboard__header-cell">#</div>
         <div className="rating-leaderboard__header-cell">{t('rating.table.player')}</div>
@@ -74,6 +108,6 @@ export const RatingLeaderboard: FC<RatingLeaderboardProps> = ({ rows, currentUse
           );
         })}
       </div>
-    </Panel>
+    </Table>
   );
 };

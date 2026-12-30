@@ -168,6 +168,31 @@ describe('HistoryContent', () => {
     );
   });
 
+  it('resets inner table scroll position to top when page changes', async () => {
+    const user = userEvent.setup({ delay: null });
+    historyMocks.useMatchHistoryQuery.mockImplementation((filters: MatchListFilters) =>
+      makeQueryState<MatchListResult>({
+        data: makeMatchListResult({
+          items: [makeMatchSummary({ id: `match-${filters.page}` })],
+          pagination: { page: filters.page, limit: 20, total: 45, totalPages: 3 },
+        }),
+      }),
+    );
+
+    renderContent();
+
+    const scroller = screen.getByRole('table', { name: 'Список матчей' }).parentElement as HTMLElement;
+    expect(scroller.classList.contains('ui-table__viewport')).toBe(true);
+    scroller.scrollTop = 180;
+
+    const nav = screen.getByRole('navigation', { name: 'Страницы истории матчей' });
+    await user.click(within(nav).getByRole('button', { name: 'Страница 2' }));
+
+    await waitFor(() => {
+      expect(scroller.scrollTop).toBe(0);
+    });
+  });
+
   it('shows a localized error and retries the history request', async () => {
     const user = userEvent.setup({ delay: null });
     const refetch = vi.fn();

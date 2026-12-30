@@ -2,7 +2,7 @@ import type { FC } from 'react';
 
 import { useI18n, useTranslation } from '@/shared/i18n';
 import { useBreakpoint } from '@/shared/lib';
-import { Button, Typography } from '@/shared/ui';
+import { Button, Table, Typography } from '@/shared/ui';
 
 import type { MatchListResult } from '../../model';
 
@@ -38,6 +38,10 @@ export const HistoryResults: FC<HistoryResultsProps> = ({
   const { locale } = useI18n();
   const { isMobile } = useBreakpoint();
   const matches = result.items.map((match) => getMatchRowView(match, locale, t));
+  const paginationFooter =
+    result.pagination.totalPages > 1 ? (
+      <HistoryPagination page={page} totalPages={result.pagination.totalPages} onPageChange={onPageChange} />
+    ) : undefined;
 
   return (
     <>
@@ -57,7 +61,7 @@ export const HistoryResults: FC<HistoryResultsProps> = ({
           )}
         </div>
       ) : (
-        <>
+        <Table label={t('history.table.label')} resetScrollKey={page} footer={paginationFooter}>
           {isMobile ? (
             <HistoryMatchCards
               matches={matches}
@@ -73,9 +77,7 @@ export const HistoryResults: FC<HistoryResultsProps> = ({
               onToggleMatch={onToggleMatch}
             />
           )}
-
-          <HistoryPagination page={page} totalPages={result.pagination.totalPages} onPageChange={onPageChange} />
-        </>
+        </Table>
       )}
     </>
   );

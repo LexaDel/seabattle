@@ -1,0 +1,48 @@
+@use 'shared/styles/variables' as *;
+
+.ui-table {
+  background: var(--surface-panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.ui-table__viewport {
+  max-height: clamp(200px, 44vh, 540px);
+  max-width: 100%;
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  position: relative;
+
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+}
+
+.ui-table__footer {
+  align-items: center;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: var(--space-2);
+
+  .ui-pagination {
+    gap: var(--space-1-5);
+    margin-top: 0;
+  }
+}
+
+@media (max-width: $breakpoint-sm) {
+  .ui-table__footer .ui-pagination {
+    gap: var(--space-1);
+  }
+}

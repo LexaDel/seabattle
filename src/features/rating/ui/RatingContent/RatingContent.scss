@@ -6,8 +6,11 @@
   width: 100%;
 }
 
-.rating-content__summary {
-  margin-top: calc(-1 * var(--space-3));
+.rating-content__results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
 }
 
 .rating-content__empty {
