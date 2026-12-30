@@ -7,3 +7,4 @@ export const LazyRegisterPage = lazyPage(() => import('@/pages/register'));
 export const LazyOnlineLobbyPage = lazyPage(() => import('@/pages/online-lobby'));
 export const LazyProfilePage = lazyPage(() => import('@/pages/profile'));
 export const LazyHistoryPage = lazyPage(() => import('@/pages/history'));
+export const LazyRatingPage = lazyPage(() => import('@/pages/rating'));

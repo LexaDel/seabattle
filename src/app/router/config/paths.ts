@@ -4,6 +4,7 @@ export const APP_PATHS = {
   onlineLobby: '/online',
   profile: '/profile',
   history: '/history',
+  rating: '/rating',
   login: '/login',
   signin: '/signin',
   verifyEmail: '/verify-email',

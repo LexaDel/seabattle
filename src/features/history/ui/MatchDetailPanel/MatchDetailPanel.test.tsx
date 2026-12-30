@@ -120,6 +120,23 @@ describe('MatchDetailPanel', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('closes by Escape and backdrop and exposes dialog semantics', async () => {
+    const user = userEvent.setup({ delay: null });
+    const { onClose } = renderPanel();
+
+    const dialog = screen.getByRole('dialog', { name: 'Детали матча' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const heading = screen.getByRole('heading', { name: 'Детали матча' });
+    expect(dialog.getAttribute('aria-labelledby')).toBe(heading.id);
+
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    const backdrop = document.querySelector('.history-detail-modal__backdrop') as HTMLElement;
+    await user.click(backdrop);
+    expect(onClose).toHaveBeenCalledTimes(2);
+  });
+
   it('handles legacy and forfeited matches with unavailable data placeholders', () => {
     const unavailable = { shots: false, shipStats: false, boards: false, rating: false };
     const legacyBlock = makeParticipantBlock({
@@ -164,7 +181,8 @@ describe('MatchDetailPanel', () => {
     expect(screen.getAllByText('Данных о кораблях нет')).toHaveLength(2);
     expect(screen.getAllByText('Снимок поля недоступен')).toHaveLength(2);
 
-    const detail = screen.getByRole('heading', { name: 'Детали матча' }).closest('section') as HTMLElement;
+    const detail = screen.getByRole('dialog', { name: 'Детали матча' });
+    expect(detail.getAttribute('aria-modal')).toBe('true');
     expect(within(detail).getAllByText('—').length).toBeGreaterThanOrEqual(2);
     expect(within(detail).getByText('0')).toBeTruthy();
   });

@@ -1,0 +1,26 @@
+@use 'shared/styles/variables' as *;
+
+.rating-leaderboard .ui-table-header--grid {
+  border-left: 3px solid transparent;
+  grid-template-columns: 60px minmax(0, 1fr) 100px 100px 100px;
+  padding: var(--space-2) var(--space-4);
+}
+
+.rating-leaderboard__list {
+  display: block;
+  min-width: 0;
+}
+
+@media (max-width: $breakpoint-lg) {
+  .rating-leaderboard .ui-table-header--grid {
+    grid-template-columns: 50px minmax(0, 1fr) 80px 80px 80px;
+  }
+}
+
+@media (max-width: $breakpoint-sm) {
+  .rating-leaderboard .ui-table-header--grid {
+    gap: var(--space-2);
+    grid-template-columns: 40px minmax(0, 1fr) 80px;
+    padding: var(--space-2) var(--space-3);
+  }
+}

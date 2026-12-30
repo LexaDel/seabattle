@@ -1,7 +1,7 @@
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Typography } from '@/shared/ui';
+import { Typography, VisuallyHidden } from '@/shared/ui';
 import { useId } from 'react';
 
 import { useMatchHistoryQuery } from '../../api';
@@ -18,7 +18,6 @@ export const HistoryContent: FC = () => {
   const detailPanelId = useId();
   const {
     filters,
-    page,
     resultFilter,
     searchInput,
     isFiltered,
@@ -30,7 +29,7 @@ export const HistoryContent: FC = () => {
     toggleMatch,
     closeDetail,
   } = useHistoryListState();
-  const { data, error, isLoading, refetch } = useMatchHistoryQuery(filters);
+  const { data, error, isLoading, isFetching, refetch } = useMatchHistoryQuery(filters);
 
   const handleRetry = () => {
     void refetch();
@@ -45,21 +44,26 @@ export const HistoryContent: FC = () => {
         onSearchChange={changeSearchInput}
       />
 
-      {isLoading && <Typography role="status">{t('history.loading')}</Typography>}
+      {data === undefined && isLoading && <Typography role="status">{t('history.loading')}</Typography>}
 
-      {error !== null && <HistoryError error={error} onRetry={handleRetry} />}
+      {data === undefined && error !== null && <HistoryError error={error} onRetry={handleRetry} />}
 
       {data !== undefined && (
-        <HistoryResults
-          result={data}
-          page={page}
-          isFiltered={isFiltered}
-          selectedMatchId={selectedMatchId}
-          detailPanelId={detailPanelId}
-          onToggleMatch={toggleMatch}
-          onResetFilters={resetFilters}
-          onPageChange={goToPage}
-        />
+        <>
+          {isFetching && <VisuallyHidden role="status">{t('history.loading')}</VisuallyHidden>}
+          {error !== null && <HistoryError error={error} onRetry={handleRetry} />}
+          <HistoryResults
+            result={data}
+            page={data.pagination.page}
+            isFiltered={isFiltered}
+            selectedMatchId={selectedMatchId}
+            detailPanelId={detailPanelId}
+            isRefreshing={isFetching}
+            onToggleMatch={toggleMatch}
+            onResetFilters={resetFilters}
+            onPageChange={goToPage}
+          />
+        </>
       )}
 
       {selectedMatchId !== null && (

@@ -1,0 +1,47 @@
+@use 'shared/styles/variables' as *;
+
+.ui-table-header--grid {
+  align-items: center;
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: var(--space-3);
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.ui-table-header__cell {
+  background: var(--surface-panel);
+  border-bottom: 1px solid var(--line);
+  color: var(--text-secondary);
+  font-size: var(--fs-sm);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.ui-table-header__cell--align-center {
+  text-align: center;
+}
+
+.ui-table-header__cell--align-right {
+  text-align: right;
+}
+
+.ui-table-header--grid .ui-table-header__cell {
+  background: transparent;
+  border-bottom: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 0;
+}
+
+@media (max-width: $breakpoint-sm) {
+  .ui-table-header__cell--hide-mobile {
+    display: none;
+  }
+}

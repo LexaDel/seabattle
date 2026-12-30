@@ -168,6 +168,31 @@ describe('HistoryContent', () => {
     );
   });
 
+  it('resets inner table scroll position to top when page changes', async () => {
+    const user = userEvent.setup({ delay: null });
+    historyMocks.useMatchHistoryQuery.mockImplementation((filters: MatchListFilters) =>
+      makeQueryState<MatchListResult>({
+        data: makeMatchListResult({
+          items: [makeMatchSummary({ id: `match-${filters.page}` })],
+          pagination: { page: filters.page, limit: 20, total: 45, totalPages: 3 },
+        }),
+      }),
+    );
+
+    renderContent();
+
+    const scroller = screen.getByRole('table', { name: 'Список матчей' }).parentElement as HTMLElement;
+    expect(scroller.classList.contains('ui-table__viewport')).toBe(true);
+    scroller.scrollTop = 180;
+
+    const nav = screen.getByRole('navigation', { name: 'Страницы истории матчей' });
+    await user.click(within(nav).getByRole('button', { name: 'Страница 2' }));
+
+    await waitFor(() => {
+      expect(scroller.scrollTop).toBe(0);
+    });
+  });
+
   it('shows a localized error and retries the history request', async () => {
     const user = userEvent.setup({ delay: null });
     const refetch = vi.fn();
@@ -210,7 +235,7 @@ describe('HistoryContent', () => {
     expect(getLastFilters()).toEqual({ page: 1, limit: 20, result: 'loss' });
   });
 
-  it('opens match details from a row, closes them by repeated click or close button and resets on filter change', async () => {
+  it('opens match details as a modal dialog, closes via Escape and close button and restores focus', async () => {
     const user = userEvent.setup({ delay: null });
 
     renderContent();
@@ -219,32 +244,49 @@ describe('HistoryContent', () => {
     const opponentCell = within(table).getByText('Адмирал_Х');
     const toggleButton = within(table).getByRole('button', { name: /Детали матча/ });
     expect(toggleButton.getAttribute('aria-expanded')).toBe('false');
+    expect(screen.queryByRole('dialog')).toBeNull();
 
     await user.click(opponentCell);
 
     expect(toggleButton.getAttribute('aria-expanded')).toBe('true');
     expect(historyMocks.useMatchDetailQuery).toHaveBeenCalledWith('match-1');
-    const detailHeading = screen.getByRole('heading', { name: 'Детали матча' });
-    const detailSection = detailHeading.closest('section');
-    expect(detailSection).toBeTruthy();
-    expect(toggleButton.getAttribute('aria-controls')).toBe(detailSection?.id);
-    expect(screen.getByRole('heading', { name: 'Показатели игроков' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Ваше поле' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Поле соперника' })).toBeTruthy();
+    const dialog = screen.getByRole('dialog', { name: 'Детали матча' });
+    expect(dialog.getAttribute('aria-modal')).toBe('true');
+    const ariaControlsId = toggleButton.getAttribute('aria-controls');
+    expect(ariaControlsId).toBeTruthy();
+    expect(dialog.contains(document.getElementById(ariaControlsId as string))).toBe(true);
+    expect(within(dialog).getByRole('heading', { name: 'Показатели игроков' })).toBeTruthy();
+    expect(within(dialog).getByRole('heading', { name: 'Ваше поле' })).toBeTruthy();
+    expect(within(dialog).getByRole('heading', { name: 'Поле соперника' })).toBeTruthy();
 
-    await user.click(opponentCell);
-    expect(screen.queryByRole('heading', { name: 'Детали матча' })).toBeNull();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
     expect(toggleButton.getAttribute('aria-expanded')).toBe('false');
 
-    await user.click(opponentCell);
+    await user.click(toggleButton);
+    expect(screen.getByRole('dialog', { name: 'Детали матча' })).toBeTruthy();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(toggleButton.getAttribute('aria-expanded')).toBe('false');
+    expect(document.activeElement).toBe(toggleButton);
+
+    await user.click(toggleButton);
+    expect(screen.getByRole('dialog', { name: 'Детали матча' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Закрыть' }));
-    expect(screen.queryByRole('heading', { name: 'Детали матча' })).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
 
     await user.click(opponentCell);
     expect(screen.getByRole('heading', { name: 'Детали матча' })).toBeTruthy();
-
-    await user.click(screen.getByRole('button', { name: 'Победы' }));
-    expect(screen.queryByRole('heading', { name: 'Детали матча' })).toBeNull();
+    await user.keyboard('{Escape}');
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 
   it('renders mobile cards and toggles details from the card button', async () => {
@@ -262,7 +304,7 @@ describe('HistoryContent', () => {
     await user.click(detailsButton);
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: 'Детали матча' })).toBeTruthy();
+      expect(screen.getByRole('dialog', { name: 'Детали матча' })).toBeTruthy();
     });
     expect(detailsButton.textContent).toContain('Скрыть');
     expect(detailsButton.getAttribute('aria-expanded')).toBe('true');

@@ -3,9 +3,12 @@
 .layout-header {
   background: var(--surface-panel);
   border-bottom: 1px solid var(--line);
+  position: sticky;
+  top: 0;
   transition:
     background var(--transition-slow),
     border-color var(--transition-slow);
+  z-index: 40;
 }
 
 .layout-header__inner {

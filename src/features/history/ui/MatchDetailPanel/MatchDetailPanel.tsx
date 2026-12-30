@@ -2,7 +2,7 @@ import type { FC } from 'react';
 
 import { Field } from '@/entities/field';
 import { formatNumber, formatPercent, useI18n, useTranslation } from '@/shared/i18n';
-import { Badge, Button, Typography } from '@/shared/ui';
+import { Badge, Modal, ModalHeader, Typography } from '@/shared/ui';
 import clsx from 'clsx';
 import { useId } from 'react';
 
@@ -215,99 +215,103 @@ export const MatchDetailPanel: FC<MatchDetailPanelProps> = ({ matchId, panelId, 
         : data.opponent.displayName;
 
   return (
-    <section id={panelId} className="history__detail" aria-labelledby={titleId}>
-      <div className="history__detail-head">
-        <Typography as="h2" variant="h3" id={titleId}>
-          {t('history.detail.title')}
-        </Typography>
-        <Button size="small" variant="secondary" onClick={onClose}>
-          {t('common.close')}
-        </Button>
+    <Modal
+      className="history-detail-modal__backdrop"
+      dialogClassName="history-detail-modal"
+      ariaLabelledBy={titleId}
+      onClose={onClose}
+      showCloseButton
+      closeButtonLabel={t('common.close')}
+    >
+      <div className="history-detail-modal__header">
+        <ModalHeader title={t('history.detail.title')} id={titleId} hasCloseButton />
       </div>
 
-      {isLoading && <Typography role="status">{t('history.detail.loading')}</Typography>}
+      <div id={panelId} className="history-detail-modal__body" tabIndex={0}>
+        {isLoading && <Typography role="status">{t('history.detail.loading')}</Typography>}
 
-      {error !== null && <HistoryError error={error} onRetry={handleRetry} />}
+        {error !== null && <HistoryError error={error} onRetry={handleRetry} />}
 
-      {data !== undefined && (
-        <>
-          <div className="history__detail-stats">
-            <div className="history__detail-stat">
-              <Typography variant="caption" color="muted">
-                {t('history.table.opponent')}
-              </Typography>
-              <Typography variant="body" weight="semibold">
-                {opponentDisplayName}
-              </Typography>
-            </div>
-            <div className="history__detail-stat">
-              <Typography variant="caption" color="muted">
-                {t('history.table.result')}
-              </Typography>
-              <div className="history__detail-result">
-                <Badge variant={data.result}>{resultLabel}</Badge>
-                {data.status === 'FORFEITED' && <Badge variant="tag">{t('history.status.forfeited')}</Badge>}
+        {data !== undefined && (
+          <>
+            <div className="history__detail-stats">
+              <div className="history__detail-stat">
+                <Typography variant="caption" color="muted">
+                  {t('history.table.opponent')}
+                </Typography>
+                <Typography variant="body" weight="semibold">
+                  {opponentDisplayName}
+                </Typography>
+              </div>
+              <div className="history__detail-stat">
+                <Typography variant="caption" color="muted">
+                  {t('history.table.result')}
+                </Typography>
+                <div className="history__detail-result">
+                  <Badge variant={data.result}>{resultLabel}</Badge>
+                  {data.status === 'FORFEITED' && <Badge variant="tag">{t('history.status.forfeited')}</Badge>}
+                </div>
+              </div>
+              <div className="history__detail-stat">
+                <Typography variant="caption" color="muted">
+                  {t('history.table.date')}
+                </Typography>
+                <Typography as="span" variant="small">
+                  <time dateTime={data.finishedAt}>{formatMatchDate(data.finishedAt, locale)}</time>
+                </Typography>
+              </div>
+              <div className="history__detail-stat">
+                <Typography variant="caption" color="muted">
+                  {t('history.detail.duration')}
+                </Typography>
+                <Typography as="span" variant="mono">
+                  {durationText}
+                </Typography>
+              </div>
+              <div className="history__detail-stat">
+                <Typography variant="caption" color="muted">
+                  {t('history.table.moves')}
+                </Typography>
+                <Typography as="span" variant="mono">
+                  {shotsText}
+                </Typography>
+              </div>
+              <div className="history__detail-stat">
+                <Typography variant="caption" color="muted">
+                  {t('history.table.accuracy')}
+                </Typography>
+                <Typography as="span" variant="mono">
+                  {accuracyText}
+                </Typography>
               </div>
             </div>
-            <div className="history__detail-stat">
-              <Typography variant="caption" color="muted">
-                {t('history.table.date')}
-              </Typography>
-              <Typography as="span" variant="small">
-                <time dateTime={data.finishedAt}>{formatMatchDate(data.finishedAt, locale)}</time>
-              </Typography>
-            </div>
-            <div className="history__detail-stat">
-              <Typography variant="caption" color="muted">
-                {t('history.detail.duration')}
-              </Typography>
-              <Typography as="span" variant="mono">
-                {durationText}
-              </Typography>
-            </div>
-            <div className="history__detail-stat">
-              <Typography variant="caption" color="muted">
-                {t('history.table.moves')}
-              </Typography>
-              <Typography as="span" variant="mono">
-                {shotsText}
-              </Typography>
-            </div>
-            <div className="history__detail-stat">
-              <Typography variant="caption" color="muted">
-                {t('history.table.accuracy')}
-              </Typography>
-              <Typography as="span" variant="mono">
-                {accuracyText}
-              </Typography>
-            </div>
-          </div>
 
-          <div className="history__participants">
-            <Typography as="h3" variant="small" weight="semibold" className="history__section-title">
-              {t('history.detail.participants')}
-            </Typography>
-            <div className="history__participants-grid">
-              <ParticipantStats
-                block={data.you}
-                isYou
-                ratingUnavailableText={data.mode === 'AI' ? t('history.detail.ratingNotAwarded') : undefined}
-              />
-              <ParticipantStats
-                block={data.opponent}
-                isYou={false}
-                displayName={opponentDisplayName}
-                ratingUnavailableText={data.mode === 'AI' ? t('history.detail.ratingNotAwarded') : undefined}
-              />
+            <div className="history__participants">
+              <Typography as="h3" variant="small" weight="semibold" className="history__section-title">
+                {t('history.detail.participants')}
+              </Typography>
+              <div className="history__participants-grid">
+                <ParticipantStats
+                  block={data.you}
+                  isYou
+                  ratingUnavailableText={data.mode === 'AI' ? t('history.detail.ratingNotAwarded') : undefined}
+                />
+                <ParticipantStats
+                  block={data.opponent}
+                  isYou={false}
+                  displayName={opponentDisplayName}
+                  ratingUnavailableText={data.mode === 'AI' ? t('history.detail.ratingNotAwarded') : undefined}
+                />
+              </div>
             </div>
-          </div>
 
-          <div className="history__boards">
-            <DetailBoard board={data.boards.own} title={t('history.detail.ownBoard')} />
-            <DetailBoard board={data.boards.opponent} title={t('history.detail.opponentBoard')} />
-          </div>
-        </>
-      )}
-    </section>
+            <div className="history__boards">
+              <DetailBoard board={data.boards.own} title={t('history.detail.ownBoard')} />
+              <DetailBoard board={data.boards.opponent} title={t('history.detail.opponentBoard')} />
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
   );
 };
