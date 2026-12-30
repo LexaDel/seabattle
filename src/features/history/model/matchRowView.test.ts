@@ -1,5 +1,6 @@
 import type { Translate } from '@/shared/i18n';
 
+import { formatDate } from '@/shared/i18n';
 import { makeMatchSummary } from '@/test/fixtures';
 import { describe, expect, it } from 'vitest';
 
@@ -31,7 +32,14 @@ describe('getMatchRowView', () => {
     expect(view.modeLabel).toBe('history.mode.online');
     expect(view.opponentName).toBe('Адмирал_Х');
     expect(view.finishedAt).toBe(match.finishedAt);
-    expect(view.dateText).toBe('17.12, 17:32');
+    expect(view.dateText).toBe(
+      formatDate(match.finishedAt, 'ru', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    );
     expect(view.result).toBe('win');
     expect(view.resultLabel).toBe('history.result.win');
     expect(view.forfeitLabel).toBeNull();

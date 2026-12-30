@@ -145,13 +145,13 @@ export async function mockFriendsOverview(page: Page, overview = EMPTY_FRIENDS_O
   });
 }
 
-export async function mockMatchHistory(page: Page, result = MATCH_HISTORY_RESULT): Promise<void> {
+export async function mockMatchHistory(page: Page, result: unknown = MATCH_HISTORY_RESULT): Promise<void> {
   await page.route(isMatchListUrl, async (route) => {
     await fulfillJson(route, result);
   });
 }
 
-export async function mockMatchDetail(page: Page, detail = MATCH_DETAIL): Promise<void> {
+export async function mockMatchDetail(page: Page, detail: unknown = MATCH_DETAIL): Promise<void> {
   await page.route(isMatchDetailUrl, async (route) => {
     await fulfillJson(route, detail);
   });
