@@ -1,4 +1,7 @@
 export { ExtendedStatsContent } from './ExtendedStatsContent';
+export type { ExtendedStatsContentProps } from './ExtendedStatsContent';
+export { ExtendedStatsError } from './ExtendedStatsError';
+export type { ExtendedStatsErrorProps } from './ExtendedStatsError';
 export { ExtendedStatsKpi } from './ExtendedStatsKpi';
 export type { ExtendedStatsKpiProps } from './ExtendedStatsKpi';
 export { MatchesByDayChart } from './MatchesByDayChart';

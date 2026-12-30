@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from '@storybook/react-webpack5';
 
 import { extendedStatsQueryKey } from '@/features/profile';
 import { AUTH_USER_FIXTURE } from '@/test/fixtures';
-import { expect, fn, within } from 'storybook/test';
+import { expect, fn, userEvent, within } from 'storybook/test';
 
 import { ProfileScreen } from './ProfileScreen';
 
@@ -58,6 +58,7 @@ const meta = {
   component: ProfileScreen,
   args: {
     onBack: fn(),
+    onOpenOnlineLobby: fn(),
   },
   parameters: {
     auth: {
@@ -112,5 +113,15 @@ export const ZeroStats: Story = {
         },
       ],
     },
+  },
+  play: async ({ canvasElement, args }) => {
+    const canvas = within(canvasElement);
+
+    const cta = canvas.getByRole('button', { name: 'Играть онлайн' });
+    await expect(cta).toBeVisible();
+    await expect(canvas.getByText(/Пока нет матчей для расширенной статистики/)).toBeVisible();
+
+    await userEvent.click(cta);
+    await expect(args.onOpenOnlineLobby).toHaveBeenCalledTimes(1);
   },
 };

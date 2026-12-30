@@ -16,6 +16,17 @@
   min-width: 0;
 }
 
+.extended-stats-content__empty {
+  align-items: flex-start;
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+}
+
 @container (min-width: 960px) {
   .extended-stats-content__dashboard {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);

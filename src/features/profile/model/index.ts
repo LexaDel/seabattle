@@ -2,6 +2,7 @@ export { EXTENDED_STATS_SUPPORTED_PERIODS, isExtendedStatsPeriod } from './exten
 export { getExtendedStatsKpiValues } from './extendedStatsKpi';
 export type { ExtendedStatsKpiValues } from './extendedStatsKpi';
 export { normalizeExtendedStatsParams } from './extendedStatsParams';
+export { getExtendedStatsErrorMessage } from './errors';
 export { getMatchesByDayChartItems } from './matchesByDayChart';
 export type { MatchesByDayChartDataItem } from './matchesByDayChart';
 export { EXTENDED_STATS_QUERY_KEY, extendedStatsQueryKey } from './queryKeys';

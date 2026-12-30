@@ -21,5 +21,17 @@
   "profile.extended.dateColumn": "Date",
   "profile.extended.shipsSunk": "Sunk ships breakdown",
   "profile.extended.sunkCountLabel": "Sunk ships: {count}",
-  "profile.extended.allTime": "All time"
+  "profile.extended.allTime": "All time",
+  "profile.extended.loading": "Loading statistics…",
+  "profile.extended.retry": "Retry",
+  "profile.extended.empty": "No matches for extended statistics yet. Play an online match to see your metrics.",
+  "profile.extended.playOnline": "Play online",
+  "profile.extended.error.network": "Could not connect to the server. Check your connection and try again.",
+  "profile.extended.error.unauthorized": "Your session has expired. Sign in again.",
+  "profile.extended.error.verificationRequired": "Verify your email to view statistics.",
+  "profile.extended.error.validation": "Invalid request parameters. Refresh the page and try again.",
+  "profile.extended.error.unsupportedPeriod": "The selected statistics period is not supported.",
+  "profile.extended.error.rateLimited": "Too many requests. Wait a moment and try again.",
+  "profile.extended.error.forbidden": "You do not have permission to view statistics.",
+  "profile.extended.error.generic": "Could not load statistics. Please try again."
 }

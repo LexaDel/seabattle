@@ -1,6 +1,6 @@
 import { formatNumber, formatPercent } from '@/shared/i18n';
 import { I18nTestProvider } from '@/test/authTestUtils';
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { ExtendedStats } from '../../model';
@@ -9,10 +9,14 @@ import { ExtendedStatsContent } from './ExtendedStatsContent';
 
 const queryMock = vi.hoisted(() => ({
   data: undefined as ExtendedStats | undefined,
+  error: null as Error | null,
+  isLoading: false,
+  isFetching: false,
+  refetch: vi.fn(),
 }));
 
 vi.mock('../../api/useExtendedStatsQuery', () => ({
-  useExtendedStatsQuery: () => ({ data: queryMock.data }),
+  useExtendedStatsQuery: () => queryMock,
 }));
 
 const STATS: ExtendedStats = {
@@ -32,30 +36,43 @@ const STATS: ExtendedStats = {
   previousPeriod: null,
 };
 
-const renderContent = (locale: 'ru' | 'en' = 'ru') =>
+const EMPTY_STATS: ExtendedStats = {
+  ...STATS,
+  matches: 0,
+  wins: 0,
+  losses: 0,
+  winRate: null,
+  avgAccuracy: null,
+  currentStreak: null,
+  bestStreak: null,
+  matchesByDay: [],
+  shipsSunk: null,
+};
+
+const renderContent = (onOpenOnlineLobby?: () => void, locale: 'ru' | 'en' = 'ru') =>
   render(
     <I18nTestProvider locale={locale}>
-      <ExtendedStatsContent />
+      <ExtendedStatsContent onOpenOnlineLobby={onOpenOnlineLobby} />
     </I18nTestProvider>,
   );
 
 describe('ExtendedStatsContent', () => {
   beforeEach(() => {
-    queryMock.data = undefined;
+    queryMock.data = STATS;
+    queryMock.error = null;
+    queryMock.isLoading = false;
+    queryMock.isFetching = false;
+    queryMock.refetch = vi.fn();
   });
 
-  it('composes KPI block and dashboard panels inside a labeled region', () => {
+  it('composes KPI block and dashboard widgets with real query data when loaded', () => {
     const { container } = renderContent();
 
     const region = screen.getByRole('region', { name: 'Расширенная статистика' });
+    expect(region.getAttribute('aria-busy')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
     expect(container.querySelector('.extended-stats-kpi')).not.toBeNull();
     expect(within(region).getByText('Всего матчей')).toBeTruthy();
-    expect(container.querySelectorAll('.stat-card__delta')).toHaveLength(0);
-  });
-
-  it('passes real query aggregates from useExtendedStatsQuery into KPI cards', () => {
-    queryMock.data = STATS;
-    const { container } = renderContent();
 
     const values = Array.from(container.querySelectorAll('.extended-stats-kpi .stat-card__value')).map(
       (node) => node.textContent,
@@ -75,53 +92,87 @@ describe('ExtendedStatsContent', () => {
     const progressBars = screen.getAllByRole('progressbar');
     expect(progressBars).toHaveLength(4);
     expect(progressBars[0].getAttribute('aria-valuenow')).toBe('24');
-    expect(progressBars[1].getAttribute('aria-valuenow')).toBe('18');
-  });
-
-  it('renders daily matches and ratio panels with accessible chart placeholders and no draws', () => {
-    const { container } = renderContent();
 
     expect(screen.getByRole('heading', { name: 'Матчи по дням' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Соотношение' })).toBeTruthy();
     expect(screen.getByRole('group', { name: 'Матчи по дням' })).toBeTruthy();
-
-    const ringValue = container.querySelector('.ui-win-rate-ring__big');
-    expect(ringValue?.textContent).toBe('—');
-    expect(screen.queryByText('128')).toBeNull();
-    expect(screen.queryByText('57.8%')).toBeNull();
     expect(screen.queryByText(/Ничьи/)).toBeNull();
-    expect(screen.queryByRole('button', { name: '7 дней' })).toBeNull();
-    expect(screen.queryByRole('button', { name: '30 дней' })).toBeNull();
-    expect(screen.queryByRole('button', { name: /Неделя|Месяц|Сезон/ })).toBeNull();
-    expect(screen.queryByRole('radiogroup')).toBeNull();
-    expect(screen.queryByRole('combobox')).toBeNull();
     expect(screen.getAllByText('За всё время')).toHaveLength(2);
   });
 
-  it('renders ship size breakdown rows without fabricated zero values', () => {
+  it('renders visible loading status without dashboard widgets during initial load', () => {
+    queryMock.data = undefined;
+    queryMock.isLoading = true;
     renderContent();
 
-    expect(screen.getByRole('heading', { name: 'Распределение потопленных кораблей' })).toBeTruthy();
-
-    const items = screen.getAllByRole('listitem');
-    expect(items).toHaveLength(4);
-
-    const expectedLabels = ['1-палубный', '2-палубный', '3-палубный', '4-палубный'];
-    items.forEach((item, index) => {
-      expect(within(item).getByText(expectedLabels[index])).toBeTruthy();
-      expect(within(item).getByText('—')).toBeTruthy();
-    });
-
-    expect(screen.queryAllByRole('progressbar')).toHaveLength(0);
+    expect(screen.getByRole('status').textContent).toBe('Загрузка статистики…');
+    expect(screen.queryByText('Всего матчей')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('renders localized English labels', async () => {
-    renderContent('en');
+  it('renders initial error alert with mapped message and retries via refetch', () => {
+    queryMock.data = undefined;
+    queryMock.isLoading = false;
+    queryMock.error = new Error('Network down');
+    renderContent();
 
-    expect(await screen.findByRole('region', { name: 'Extended statistics' })).toBeTruthy();
-    expect(screen.getByText('Total matches')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Matches by day' })).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Sunk ships breakdown' })).toBeTruthy();
-    expect(screen.getAllByText('All time')).toHaveLength(2);
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.queryByText('Всего матчей')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    expect(queryMock.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders nothing when query has no data, is not loading and has no error', () => {
+    queryMock.data = undefined;
+    queryMock.isLoading = false;
+    queryMock.error = null;
+    const { container } = renderContent();
+
+    expect(container.firstChild).toBeNull();
+  });
+
+  it('renders empty state card with CTA invoking onOpenOnlineLobby when matches is zero', () => {
+    queryMock.data = EMPTY_STATS;
+    const onOpenOnlineLobby = vi.fn();
+    const { container, rerender } = renderContent(onOpenOnlineLobby);
+
+    expect(screen.getByText(/Пока нет матчей для расширенной статистики/)).toBeTruthy();
+    expect(screen.queryByText('Всего матчей')).toBeNull();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Играть онлайн' }));
+    expect(onOpenOnlineLobby).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <I18nTestProvider>
+        <ExtendedStatsContent />
+      </I18nTestProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Играть онлайн' }));
+    expect(container.querySelectorAll('.extended-stats-content__empty')).toHaveLength(1);
+    expect(onOpenOnlineLobby).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps loaded content visible and shows busy status and retry alert on background refetch error', () => {
+    queryMock.data = STATS;
+    queryMock.isFetching = true;
+    queryMock.error = new Error('Background failure');
+    renderContent();
+
+    const region = screen.getByRole('region', { name: 'Расширенная статистика' });
+    expect(region.getAttribute('aria-busy')).toBe('true');
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    expect(screen.getByText('Всего матчей')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Повторить' }));
+    expect(queryMock.refetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders localized English empty state', async () => {
+    queryMock.data = EMPTY_STATS;
+    renderContent(vi.fn(), 'en');
+
+    expect(await screen.findByText(/No matches for extended statistics yet/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Play online' })).toBeTruthy();
   });
 });

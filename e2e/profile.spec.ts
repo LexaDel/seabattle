@@ -1,8 +1,11 @@
+import type { Route } from '@playwright/test';
+
 import { expect, test } from '@playwright/test';
 
 import { openHome } from './helpers';
 import { ONLINE_HOST, seedOnlineUser } from './onlineLobbyServer';
 import {
+  EXTENDED_STATS_RESULT,
   mockExtendedStats,
   mockFriendsOverview,
   mockMatchDetail,
@@ -135,7 +138,7 @@ test('provides text alternatives and toggleable visible tables for all charts', 
   }
 });
 
-test('handles zero matches without division by zero or fake zero percentages', async ({ page }) => {
+test('renders extended empty state for zero matches with CTA to online lobby', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);
   await mockExtendedStats(page, {
     matches: 0,
@@ -157,27 +160,110 @@ test('handles zero matches without division by zero or fake zero percentages', a
     .getByRole('tabpanel', { name: 'Статистика' })
     .getByRole('region', { name: 'Расширенная статистика' });
   await expect(extendedStats).toBeVisible();
-
-  const kpiValue = (label: string) =>
-    extendedStats.locator('.stat-card').filter({ hasText: label }).locator('.stat-card__value');
-  await expect(kpiValue('Всего матчей')).toHaveText('0');
-  await expect(kpiValue('Побед')).toHaveText('0');
-  await expect(kpiValue('Лучшая серия')).toHaveText('—');
-  await expect(kpiValue('Средняя точность')).toHaveText('—');
-
-  await expect(extendedStats.locator('.ui-win-rate-ring__big')).toHaveText('—');
-  const dashOffset = Number(await extendedStats.locator('.ui-win-rate-ring__value').getAttribute('stroke-dashoffset'));
-  expect(Number.isFinite(dashOffset)).toBe(true);
-  expect(dashOffset).toBeCloseTo(2 * Math.PI * 56, 0);
-
-  await expect(extendedStats.getByText('Сыгранных матчей пока нет.')).toBeVisible();
-  await expect(extendedStats.locator('.ui-bar-chart__bar')).toHaveCount(0);
+  await expect(extendedStats.getByText(/Пока нет матчей для расширенной статистики/)).toBeVisible();
+  await expect(extendedStats.locator('.stat-card')).toHaveCount(0);
   await expect(extendedStats.getByRole('progressbar')).toHaveCount(0);
 
   const html = await extendedStats.evaluate((element) => element.innerHTML);
   expect(html).not.toContain('NaN');
   expect(html).not.toContain('Infinity');
+
+  await extendedStats.getByRole('button', { name: 'Играть онлайн' }).click();
+  await expect(page).toHaveURL(/\/online$/);
 });
+
+test('shows initial loading status and then renders extended statistics', async ({ page }) => {
+  let releaseRequest!: () => void;
+  const requestGate = new Promise<void>((resolve) => {
+    releaseRequest = resolve;
+  });
+
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockFriendsOverview(page);
+  await page.route(
+    (url) => url.pathname === '/api/v1/auth/me/stats/extended',
+    async (route) => {
+      await requestGate;
+      await fulfillStatsJson(route, { success: true, data: EXTENDED_STATS_RESULT });
+    },
+  );
+
+  await page.goto('/profile');
+
+  const extendedStats = page
+    .getByRole('tabpanel', { name: 'Статистика' })
+    .getByRole('region', { name: 'Расширенная статистика' });
+  const status = extendedStats.getByRole('status');
+  await expect(status).toBeVisible();
+  await expect(status).toHaveText('Загрузка статистики…');
+
+  releaseRequest();
+
+  await expect(status).toHaveCount(0);
+  await expect(extendedStats.locator('.extended-stats-kpi .stat-card__value').first()).toHaveText('18');
+});
+
+test('shows initial error alert and recovers after retry click', async ({ page }) => {
+  let failedResponsesCount = 0;
+
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockFriendsOverview(page);
+  await page.route(
+    (url) => url.pathname === '/api/v1/auth/me/stats/extended',
+    async (route) => {
+      if (route.request().method() === 'OPTIONS') {
+        await fulfillStatsJson(route, undefined);
+        return;
+      }
+      if (failedResponsesCount === 0) {
+        failedResponsesCount += 1;
+        await fulfillStatsJson(
+          route,
+          { success: false, status: 503, code: 'INTERNAL_ERROR', message: 'Service unavailable' },
+          503,
+        );
+        return;
+      }
+
+      await fulfillStatsJson(route, { success: true, data: EXTENDED_STATS_RESULT });
+    },
+  );
+
+  await page.goto('/profile');
+
+  const extendedStats = page
+    .getByRole('tabpanel', { name: 'Статистика' })
+    .getByRole('region', { name: 'Расширенная статистика' });
+  const alert = extendedStats.getByRole('alert');
+  await expect(alert).toBeVisible();
+  await expect(alert).toContainText('Не удалось загрузить статистику');
+  expect(failedResponsesCount).toBe(1);
+
+  await extendedStats.getByRole('button', { name: 'Повторить' }).click();
+
+  await expect(alert).toHaveCount(0);
+  await expect(extendedStats.locator('.extended-stats-kpi .stat-card__value').first()).toHaveText('18');
+  expect(failedResponsesCount).toBe(1);
+});
+
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization,content-type,accept',
+  'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE,OPTIONS',
+};
+
+async function fulfillStatsJson(route: Route, body: unknown, status = 200): Promise<void> {
+  if (route.request().method() === 'OPTIONS') {
+    await route.fulfill({ status: 204, headers: CORS_HEADERS });
+    return;
+  }
+
+  await route.fulfill({
+    status,
+    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
 
 test('shows real zero percentages and zero bars when matches exist but wins and hits are zero', async ({ page }) => {
   await seedOnlineUser(page, ONLINE_HOST);

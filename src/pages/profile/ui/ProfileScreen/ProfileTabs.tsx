@@ -44,7 +44,7 @@ export const ProfileTabs: FC<ProfileTabsProps> = ({ incomingCount, userId, onOpe
   return (
     <Tabs ariaLabel={t('profile.tabs.label')} activeValue={activeTab} onChange={handleTabChange}>
       <Tab value="stats" label={t('profile.tabs.stats')} icon={<Icon name="bar-chart" />}>
-        <ExtendedStatsContent />
+        <ExtendedStatsContent onOpenOnlineLobby={onOpenOnlineLobby} />
       </Tab>
 
       <Tab

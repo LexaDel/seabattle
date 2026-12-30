@@ -21,5 +21,17 @@
   "profile.extended.dateColumn": "Дата",
   "profile.extended.shipsSunk": "Распределение потопленных кораблей",
   "profile.extended.sunkCountLabel": "Потоплено кораблей: {count}",
-  "profile.extended.allTime": "За всё время"
+  "profile.extended.allTime": "За всё время",
+  "profile.extended.loading": "Загрузка статистики…",
+  "profile.extended.retry": "Повторить",
+  "profile.extended.empty": "Пока нет матчей для расширенной статистики. Сыграйте онлайн-матч, чтобы увидеть показатели.",
+  "profile.extended.playOnline": "Играть онлайн",
+  "profile.extended.error.network": "Не удалось подключиться к серверу. Проверьте соединение и попробуйте снова.",
+  "profile.extended.error.unauthorized": "Сессия истекла. Войдите снова.",
+  "profile.extended.error.verificationRequired": "Подтвердите email, чтобы смотреть статистику.",
+  "profile.extended.error.validation": "Некорректные параметры запроса. Обновите страницу и попробуйте снова.",
+  "profile.extended.error.unsupportedPeriod": "Выбранный период статистики не поддерживается.",
+  "profile.extended.error.rateLimited": "Слишком много запросов. Подождите немного и попробуйте снова.",
+  "profile.extended.error.forbidden": "Недостаточно прав для просмотра статистики.",
+  "profile.extended.error.generic": "Не удалось загрузить статистику. Попробуйте снова."
 }

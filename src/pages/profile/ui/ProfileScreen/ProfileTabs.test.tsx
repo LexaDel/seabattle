@@ -6,7 +6,7 @@ import { I18nTestProvider } from '@/test/authTestUtils';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ProfileTabs } from './ProfileTabs';
 
@@ -23,8 +23,16 @@ const EXTENDED_STATS: ExtendedStats = {
   previousPeriod: null,
 };
 
+const extendedQueryMock = vi.hoisted(() => ({
+  data: undefined as ExtendedStats | undefined,
+  error: null as Error | null,
+  isLoading: false,
+  isFetching: false,
+  refetch: vi.fn(),
+}));
+
 vi.mock('../../../../features/profile/api/useExtendedStatsQuery', () => ({
-  useExtendedStatsQuery: () => ({ data: EXTENDED_STATS }),
+  useExtendedStatsQuery: () => extendedQueryMock,
 }));
 
 vi.mock('@/features/friends', () => ({
@@ -52,6 +60,13 @@ const renderTabs = (props: Partial<ComponentProps<typeof ProfileTabs>> = {}, ini
   );
 
 describe('ProfileTabs', () => {
+  beforeEach(() => {
+    extendedQueryMock.data = EXTENDED_STATS;
+    extendedQueryMock.error = null;
+    extendedQueryMock.isLoading = false;
+    extendedQueryMock.isFetching = false;
+  });
+
   it('renders unified extended stats tab by default without legacy wins cards and friends tab without count', () => {
     renderTabs();
 
@@ -110,5 +125,23 @@ describe('ProfileTabs', () => {
     renderTabs({}, '/profile?tab=unknown');
 
     expect(screen.getByRole('tab', { name: 'Статистика' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('passes onOpenOnlineLobby from profile tabs to extended stats empty state CTA', async () => {
+    extendedQueryMock.data = {
+      ...EXTENDED_STATS,
+      matches: 0,
+      wins: 0,
+      losses: 0,
+      winRate: null,
+    };
+    const onOpenOnlineLobby = vi.fn();
+    const user = userEvent.setup({ delay: null });
+    renderTabs({ onOpenOnlineLobby });
+
+    const statsPanel = screen.getByRole('tabpanel', { name: 'Статистика' });
+    await user.click(within(statsPanel).getByRole('button', { name: 'Играть онлайн' }));
+
+    expect(onOpenOnlineLobby).toHaveBeenCalledTimes(1);
   });
 });

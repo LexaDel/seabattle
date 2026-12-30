@@ -94,7 +94,7 @@ const MATCH_DETAIL = {
   },
 };
 
-const EXTENDED_STATS_RESULT = {
+export const EXTENDED_STATS_RESULT = {
   matches: 18,
   wins: 11,
   losses: 7,

@@ -3,6 +3,7 @@ export {
   EXTENDED_STATS_QUERY_KEY,
   EXTENDED_STATS_SUPPORTED_PERIODS,
   extendedStatsQueryKey,
+  getExtendedStatsErrorMessage,
   getExtendedStatsKpiValues,
   getMatchesByDayChartItems,
   getShipsSunkBreakdown,
@@ -24,5 +25,19 @@ export type {
   StreakView,
   WinRateRingValues,
 } from './model';
-export { ExtendedStatsContent, ExtendedStatsKpi, MatchesByDayChart, ShipsSunkChart, WinRateRingChart } from './ui';
-export type { ExtendedStatsKpiProps, MatchesByDayChartProps, ShipsSunkChartProps, WinRateRingChartProps } from './ui';
+export {
+  ExtendedStatsContent,
+  ExtendedStatsError,
+  ExtendedStatsKpi,
+  MatchesByDayChart,
+  ShipsSunkChart,
+  WinRateRingChart,
+} from './ui';
+export type {
+  ExtendedStatsContentProps,
+  ExtendedStatsErrorProps,
+  ExtendedStatsKpiProps,
+  MatchesByDayChartProps,
+  ShipsSunkChartProps,
+  WinRateRingChartProps,
+} from './ui';
