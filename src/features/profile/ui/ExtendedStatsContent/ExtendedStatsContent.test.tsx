@@ -65,6 +65,12 @@ describe('ExtendedStatsContent', () => {
     const bars = container.querySelectorAll('.ui-bar-chart__bar');
     expect(bars).toHaveLength(3);
     expect(Array.from(bars).map((bar) => (bar as HTMLElement).style.height)).toEqual(['50%', '75%', '100%']);
+
+    expect(container.querySelector('.ui-win-rate-ring__big')?.textContent).toBe(formatPercent(11 / 18, 'ru'));
+    const legendTexts = Array.from(container.querySelectorAll('.ui-win-rate-ring__legend-item')).map(
+      (node) => node.textContent,
+    );
+    expect(legendTexts).toEqual(['Победы — 11', 'Поражения — 7']);
   });
 
   it('renders daily matches and ratio panels with accessible chart placeholders and no draws', () => {

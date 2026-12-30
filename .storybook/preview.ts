@@ -37,6 +37,9 @@ const preview: Preview = {
     locale: 'ru',
   },
   parameters: {
+    // a11y is checked in postVisit of .storybook/test-runner.ts via axe-playwright;
+    // disabling addon-a11y's duplicate afterEach axe.run avoids concurrent axe runs.
+    a11y: { test: 'off' },
     controls: {
       matchers: {
         color: /(background|color)$/i,

@@ -6,6 +6,7 @@ export {
   getExtendedStatsKpiValues,
   getMatchesByDayChartItems,
   getWinRate,
+  getWinRateRingValues,
   isExtendedStatsPeriod,
   normalizeExtendedStatsParams,
 } from './model';
@@ -14,8 +15,10 @@ export type {
   ExtendedStatsKpiValues,
   ExtendedStatsParams,
   ExtendedStatsPeriod,
+  MatchesByDayChartDataItem,
   ProfileStats,
   StreakView,
+  WinRateRingValues,
 } from './model';
-export { ExtendedStatsContent, ExtendedStatsKpi, MatchesByDayChart } from './ui';
-export type { ExtendedStatsKpiProps, MatchesByDayChartProps } from './ui';
+export { ExtendedStatsContent, ExtendedStatsKpi, MatchesByDayChart, WinRateRingChart } from './ui';
+export type { ExtendedStatsKpiProps, MatchesByDayChartProps, WinRateRingChartProps } from './ui';

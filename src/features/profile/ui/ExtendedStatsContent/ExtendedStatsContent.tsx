@@ -1,11 +1,12 @@
 import type { FC } from 'react';
 
 import { useTranslation } from '@/shared/i18n';
-import { Panel, Typography, WinRateRing } from '@/shared/ui';
+import { Panel, Typography } from '@/shared/ui';
 
 import { useExtendedStatsQuery } from '../../api';
 import { ExtendedStatsKpi } from '../ExtendedStatsKpi';
 import { MatchesByDayChart } from '../MatchesByDayChart';
+import { WinRateRingChart } from '../WinRateRingChart';
 
 import './ExtendedStatsContent.scss';
 
@@ -22,18 +23,7 @@ export const ExtendedStatsContent: FC = () => {
       <div className="extended-stats-content__dashboard">
         <MatchesByDayChart days={data?.matchesByDay} />
 
-        <Panel className="extended-stats-content__panel" title={t('profile.extended.ratio')}>
-          <WinRateRing
-            className="extended-stats-content__ring"
-            label={t('profile.extended.ringLabel')}
-            legend={[
-              { color: 'var(--accent-cyan-fg)', label: t('profile.wins') },
-              { color: 'var(--accent-coral-fg)', label: t('profile.losses') },
-            ]}
-            percent={0}
-            valueLabel="—"
-          />
-        </Panel>
+        <WinRateRingChart stats={data} />
       </div>
 
       <Panel

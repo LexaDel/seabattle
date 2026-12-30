@@ -17,6 +17,8 @@
   "profile.extended.dayMatchesCount": "Matches: {count}",
   "profile.extended.ratio": "Ratio",
   "profile.extended.ringLabel": "win rate",
+  "profile.extended.ringLegendWins": "Wins — {count}",
+  "profile.extended.ringLegendLosses": "Losses — {count}",
   "profile.extended.shipsSunk": "Sunk ships breakdown",
   "profile.extended.allTime": "All time"
 }

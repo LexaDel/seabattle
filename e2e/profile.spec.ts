@@ -67,6 +67,11 @@ test('shows the display name and unified extended statistics without legacy dupl
   await expect(bars.nth(1)).toBeFocused();
   await page.mouse.move(0, 0);
   await expect(extendedStats.getByRole('heading', { name: 'Соотношение' })).toBeVisible();
+  await expect(extendedStats.locator('.ui-win-rate-ring__big')).toHaveText(/^61\s*%$/);
+  const ringLegendTexts = await extendedStats.locator('.ui-win-rate-ring__legend-item').allInnerTexts();
+  expect(ringLegendTexts).toEqual(['Победы — 11', 'Поражения — 7']);
+  const dashOffset = Number(await extendedStats.locator('.ui-win-rate-ring__value').getAttribute('stroke-dashoffset'));
+  expect(dashOffset).toBeCloseTo(2 * Math.PI * 56 * (1 - 11 / 18), 0);
   await expect(extendedStats.getByRole('heading', { name: 'Распределение потопленных кораблей' })).toBeVisible();
   await expect(extendedStats.getByText('Ничьи', { exact: false })).toHaveCount(0);
 });
