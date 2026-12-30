@@ -351,6 +351,16 @@ describe('App', () => {
     expect(window.location.pathname).toBe(APP_PATHS.onlineLobby);
   });
 
+  it('does not expose a standalone /stats route and redirects it to home', async () => {
+    expect('stats' in APP_PATHS).toBe(false);
+
+    window.history.replaceState({}, '', '/stats');
+    render(<App />);
+
+    expect(await screen.findByTestId('home-page')).toBeTruthy();
+    expect(window.location.pathname).toBe(APP_PATHS.home);
+  });
+
   it('redirects unknown and legacy routes to the expected screens', async () => {
     window.history.replaceState({}, '', '/unknown/path');
     const { unmount } = render(<App />);

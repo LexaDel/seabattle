@@ -50,6 +50,12 @@ describe('ProfileTabs', () => {
     expect(screen.getByRole('tab', { name: 'Друзья' }).getAttribute('aria-selected')).toBe('false');
     expect(screen.getByText('70%')).toBeTruthy();
 
+    const statsControlsId = screen.getByRole('tab', { name: 'Статистика' }).getAttribute('aria-controls');
+    const statsPanel = document.getElementById(statsControlsId ?? '');
+    expect(statsPanel?.hasAttribute('hidden')).toBe(false);
+    expect(within(statsPanel as HTMLElement).getByRole('region', { name: 'Расширенная статистика' })).toBeTruthy();
+    expect(screen.getByRole('tablist').querySelectorAll('[role="tab"]')).toHaveLength(2);
+
     const friendsControlsId = screen.getByRole('tab', { name: 'Друзья' }).getAttribute('aria-controls');
     const friendsPanel = document.getElementById(friendsControlsId ?? '');
     expect(friendsPanel?.hasAttribute('hidden')).toBe(true);

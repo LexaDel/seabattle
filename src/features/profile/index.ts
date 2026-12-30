@@ -1,3 +1,4 @@
-export { useProfileQuery } from './api';
-export { getWinRate } from './model';
-export type { ProfileStats } from './model';
+export { buildExtendedStatsQuery, getExtendedStats, useExtendedStatsQuery, useProfileQuery } from './api';
+export { EXTENDED_STATS_QUERY_KEY, extendedStatsQueryKey, getWinRate, normalizeExtendedStatsParams } from './model';
+export type { ExtendedStats, ExtendedStatsParams, ExtendedStatsPeriod, ProfileStats, StreakView } from './model';
+export { ExtendedStatsContent, ExtendedStatsKpi } from './ui';

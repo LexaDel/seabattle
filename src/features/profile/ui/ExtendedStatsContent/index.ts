@@ -1,0 +1,1 @@
+export { ExtendedStatsContent } from './ExtendedStatsContent';

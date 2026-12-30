@@ -3,7 +3,7 @@ import type { FC } from 'react';
 
 import { StatCard } from '@/entities/player';
 import { getAuthErrorMessage } from '@/features/auth';
-import { getWinRate } from '@/features/profile';
+import { ExtendedStatsContent, getWinRate } from '@/features/profile';
 import { useTranslation } from '@/shared/i18n';
 import { Alert, Button, Typography } from '@/shared/ui';
 
@@ -50,6 +50,8 @@ export const ProfileStatsContent: FC<ProfileStatsContentProps> = ({ stats, isLoa
           </div>
         </>
       )}
+
+      <ExtendedStatsContent />
     </div>
   );
 };

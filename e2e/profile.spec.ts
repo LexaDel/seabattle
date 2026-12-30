@@ -15,14 +15,52 @@ test('shows the display name and profile statistics', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Профиль' })).toBeVisible();
   await expect(page.getByRole('main').getByText('Alice')).toBeVisible();
   const statsPanel = page.getByRole('tabpanel', { name: 'Статистика' });
-  await expect(statsPanel.getByText('Победы')).toBeVisible();
-  await expect(statsPanel.getByText('7', { exact: true })).toBeVisible();
-  await expect(statsPanel.getByText('Поражения')).toBeVisible();
-  await expect(statsPanel.getByText('3', { exact: true })).toBeVisible();
-  await expect(statsPanel.getByText('70%')).toBeVisible();
+  const basicStats = statsPanel.locator('.profile-stats-content__stats');
+  await expect(basicStats.getByText('Победы')).toBeVisible();
+  await expect(basicStats.getByText('7', { exact: true })).toBeVisible();
+  await expect(basicStats.getByText('Поражения')).toBeVisible();
+  await expect(basicStats.getByText('3', { exact: true })).toBeVisible();
+  await expect(basicStats.getByText('70%')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Статистика' })).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('tab', { name: 'Друзья' })).toHaveAttribute('aria-selected', 'false');
   await expect(page.getByRole('tab', { name: 'История' })).toHaveCount(0);
+
+  const extendedStats = statsPanel.getByRole('region', { name: 'Расширенная статистика' });
+  await expect(extendedStats).toBeVisible();
+  await expect(extendedStats.getByText('Всего матчей', { exact: true })).toBeVisible();
+  await expect(extendedStats.getByText('Побед', { exact: true })).toBeVisible();
+  await expect(extendedStats.getByText('Лучшая серия', { exact: true })).toBeVisible();
+  await expect(extendedStats.getByText('Средняя точность', { exact: true })).toBeVisible();
+  await expect(extendedStats.getByRole('heading', { name: 'Матчи по дням' })).toBeVisible();
+  await expect(extendedStats.getByRole('heading', { name: 'Соотношение' })).toBeVisible();
+  await expect(extendedStats.getByRole('heading', { name: 'Распределение потопленных кораблей' })).toBeVisible();
+  await expect(extendedStats.getByText('Ничьи', { exact: false })).toHaveCount(0);
+});
+
+test('opens extended statistics via /profile deep link without a separate /stats route', async ({ page }) => {
+  await seedOnlineUser(page, ONLINE_HOST);
+  await mockProfileStats(page);
+  await mockFriendsOverview(page);
+
+  await page.goto('/profile');
+
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(page.getByRole('heading', { name: 'Профиль' })).toBeVisible();
+  const statsPanel = page.getByRole('tabpanel', { name: 'Статистика' });
+  await expect(statsPanel.getByRole('region', { name: 'Расширенная статистика' })).toBeVisible();
+
+  await page.reload();
+
+  await expect(page).toHaveURL(/\/profile$/);
+  await expect(
+    page.getByRole('tabpanel', { name: 'Статистика' }).getByRole('region', { name: 'Расширенная статистика' }),
+  ).toBeVisible();
+
+  await page.goto('/stats');
+
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('button', { name: /Против компьютера/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Профиль' })).toHaveCount(0);
 });
 
 test('opens history from navigation, keeps the route after reload and shows match details', async ({ page }) => {

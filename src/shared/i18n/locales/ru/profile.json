@@ -11,5 +11,15 @@
   "profile.tabs.label": "Разделы профиля",
   "profile.tabs.stats": "Статистика",
   "profile.tabs.friends": "Друзья",
-  "profile.tabs.friendsWithIncoming": "Друзья, входящих заявок: {count}"
+  "profile.tabs.friendsWithIncoming": "Друзья, входящих заявок: {count}",
+  "profile.extended.sectionLabel": "Расширенная статистика",
+  "profile.extended.totalMatches": "Всего матчей",
+  "profile.extended.wins": "Побед",
+  "profile.extended.bestStreak": "Лучшая серия",
+  "profile.extended.avgAccuracy": "Средняя точность",
+  "profile.extended.matchesByDay": "Матчи по дням",
+  "profile.extended.ratio": "Соотношение",
+  "profile.extended.ringLabel": "винрейт",
+  "profile.extended.shipsSunk": "Распределение потопленных кораблей",
+  "profile.extended.allTime": "За всё время"
 }

@@ -11,5 +11,15 @@
   "profile.tabs.label": "Profile sections",
   "profile.tabs.stats": "Statistics",
   "profile.tabs.friends": "Friends",
-  "profile.tabs.friendsWithIncoming": "Friends, incoming requests: {count}"
+  "profile.tabs.friendsWithIncoming": "Friends, incoming requests: {count}",
+  "profile.extended.sectionLabel": "Extended statistics",
+  "profile.extended.totalMatches": "Total matches",
+  "profile.extended.wins": "Wins",
+  "profile.extended.bestStreak": "Best streak",
+  "profile.extended.avgAccuracy": "Average accuracy",
+  "profile.extended.matchesByDay": "Matches by day",
+  "profile.extended.ratio": "Ratio",
+  "profile.extended.ringLabel": "win rate",
+  "profile.extended.shipsSunk": "Sunk ships breakdown",
+  "profile.extended.allTime": "All time"
 }
