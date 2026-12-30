@@ -5040,10 +5040,15 @@ describe('prisma', { timeout: 30_000 }, () => {
         { timeout: 4_000, interval: 20 },
       );
 
-      const snap1 = cancelledSnapshots.find((s) => s.roomCode === room1Code);
-      expect(snap1?.rows).toHaveLength(1);
-      expect(snap1?.rows[0]).toMatchObject({ status: 'CANCELLED', version: 1 });
-      expect(snap1?.rows[0]?.respondedAt).not.toBeNull();
+      await vi.waitFor(
+        () => {
+          const snap1 = cancelledSnapshots.find((s) => s.roomCode === room1Code);
+          expect(snap1?.rows).toHaveLength(1);
+          expect(snap1?.rows[0]).toMatchObject({ status: 'CANCELLED', version: 1 });
+          expect(snap1?.rows[0]?.respondedAt).not.toBeNull();
+        },
+        { timeout: 4_000, interval: 20 },
+      );
 
       await vi.waitFor(
         async () => {
