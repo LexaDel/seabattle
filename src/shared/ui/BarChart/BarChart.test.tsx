@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 
 import { BarChart } from './BarChart';
@@ -28,5 +28,26 @@ describe('BarChart', () => {
     render(<BarChart ariaLabel="Тест" max={10} items={[{ label: 'A', value: 0 }]} />);
 
     expect(screen.getAllByText('0').length).toBeGreaterThan(0);
+  });
+
+  it('renders custom tickLabel on axis and skips empty ticks while keeping full labels in table', () => {
+    const { container } = render(
+      <BarChart
+        ariaLabel="Дни"
+        items={[
+          { label: '15.12.2026', tickLabel: '15.12', value: 4 },
+          { label: '16.12.2026', tickLabel: '', value: 6 },
+          { label: '17.12.2026', tickLabel: '17.12', value: 8 },
+        ]}
+      />,
+    );
+
+    const ticks = Array.from(container.querySelectorAll('.ui-bar-chart__label')).map((node) => node.textContent);
+    expect(ticks).toEqual(['15.12', '17.12']);
+
+    const table = screen.getByRole('table', { hidden: true });
+    expect(within(table).getByText('15.12.2026')).toBeTruthy();
+    expect(within(table).getByText('16.12.2026')).toBeTruthy();
+    expect(within(table).getByText('17.12.2026')).toBeTruthy();
   });
 });

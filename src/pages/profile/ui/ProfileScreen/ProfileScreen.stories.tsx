@@ -91,6 +91,7 @@ export const Default: Story = {
     await expect(cards[0]).toHaveTextContent('18');
     await expect(cards[1]).toHaveTextContent('11');
     await expect(cards[2]).toHaveTextContent('5');
+    await expect(canvasElement.querySelectorAll('.ui-bar-chart__bar')).toHaveLength(3);
     expect(within(canvasElement).getByRole('region', { name: 'Расширенная статистика' })).toBeVisible();
   },
 };

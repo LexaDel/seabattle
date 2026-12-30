@@ -4,6 +4,7 @@ import { useTranslation } from '@/shared/i18n';
 import clsx from 'clsx';
 
 import { Typography } from '../Typography';
+import { VisuallyHidden } from '../VisuallyHidden';
 
 import './WinRateRing.scss';
 
@@ -73,41 +74,43 @@ export const WinRateRing: FC<WinRateRingProps> = ({ percent, label, valueLabel, 
           </div>
         ))}
       </div>
-      <table className="ui-win-rate-ring__sr-only">
-        <caption>
-          <Typography as="span" variant="small" color="secondary">
-            {label}
-          </Typography>
-        </caption>
-        <tbody>
-          <tr>
-            <th>
-              <Typography as="span" variant="small" color="secondary">
-                {t('common.chart.value')}
-              </Typography>
-            </th>
-            <td>
-              <Typography as="span" variant="body" color="inherit">
-                {displayValue}
-              </Typography>
-            </td>
-          </tr>
-          {legend.map((item, index) => (
-            <tr key={index}>
+      <VisuallyHidden as="div">
+        <table>
+          <caption>
+            <Typography as="span" variant="small" color="secondary">
+              {label}
+            </Typography>
+          </caption>
+          <tbody>
+            <tr>
               <th>
                 <Typography as="span" variant="small" color="secondary">
-                  {t('common.chart.metric', { index: index + 1 })}
+                  {t('common.chart.value')}
                 </Typography>
               </th>
               <td>
                 <Typography as="span" variant="body" color="inherit">
-                  {item.label}
+                  {displayValue}
                 </Typography>
               </td>
             </tr>
-          ))}
-        </tbody>
-      </table>
+            {legend.map((item, index) => (
+              <tr key={index}>
+                <th>
+                  <Typography as="span" variant="small" color="secondary">
+                    {t('common.chart.metric', { index: index + 1 })}
+                  </Typography>
+                </th>
+                <td>
+                  <Typography as="span" variant="body" color="inherit">
+                    {item.label}
+                  </Typography>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </VisuallyHidden>
     </div>
   );
 };

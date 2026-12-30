@@ -1,7 +1,11 @@
+.ui-bar-chart {
+  position: relative;
+}
+
 .ui-bar-chart__bars {
   align-items: flex-end;
   display: flex;
-  gap: 6px;
+  gap: min(6px, 1%);
   height: 200px;
   padding-bottom: 26px;
   position: relative;
@@ -29,6 +33,7 @@
   flex-direction: column;
   height: 100%;
   justify-content: flex-end;
+  min-width: 0;
   position: relative;
 }
 
@@ -50,7 +55,9 @@
 
 .ui-bar-chart__label {
   bottom: -22px;
+  left: 50%;
   position: absolute;
+  transform: translateX(-50%);
   white-space: nowrap;
 }
 
@@ -75,16 +82,4 @@
   td {
     color: var(--text-primary);
   }
-}
-
-.ui-bar-chart__sr-only {
-  border: 0;
-  clip-path: inset(50%);
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  padding: 0;
-  position: absolute;
-  white-space: nowrap;
-  width: 1px;
 }

@@ -37,6 +37,12 @@ test('shows the display name and unified extended statistics without legacy dupl
   await expect(kpiValue('Средняя точность')).toHaveText(/^60\s*%$/);
   await expect(extendedStats.locator('.stat-card__delta')).toHaveCount(0);
   await expect(extendedStats.getByRole('heading', { name: 'Матчи по дням' })).toBeVisible();
+  const dailyChart = extendedStats.getByRole('img', { name: 'Матчи по дням' });
+  await expect(dailyChart).toBeVisible();
+  const barHeights = await dailyChart
+    .locator('.ui-bar-chart__bar')
+    .evaluateAll((bars) => bars.map((bar) => (bar as HTMLElement).style.height));
+  expect(barHeights).toEqual(['50%', '75%', '100%']);
   await expect(extendedStats.getByRole('heading', { name: 'Соотношение' })).toBeVisible();
   await expect(extendedStats.getByRole('heading', { name: 'Распределение потопленных кораблей' })).toBeVisible();
   await expect(extendedStats.getByText('Ничьи', { exact: false })).toHaveCount(0);
@@ -149,8 +155,25 @@ test('does not offer unsupported period filters or propagate unsupported URL per
 });
 
 test('lays out extended stats responsively to container width without horizontal scroll', async ({ page }) => {
+  const days = Array.from({ length: 30 }, (_, index) => ({
+    date: `2026-11-${String(index + 1).padStart(2, '0')}`,
+    count: (index % 7) + 1,
+  }));
+  const totalMatches = days.reduce((sum, day) => sum + day.count, 0);
+
   await seedOnlineUser(page, ONLINE_HOST);
-  await mockExtendedStats(page);
+  await mockExtendedStats(page, {
+    matches: totalMatches,
+    wins: 60,
+    losses: totalMatches - 60,
+    winRate: 60 / totalMatches,
+    avgAccuracy: 0.45,
+    currentStreak: { result: 'win', length: 2 },
+    bestStreak: { result: 'win', length: 6 },
+    matchesByDay: days,
+    shipsSunk: null,
+    previousPeriod: null,
+  });
   await mockFriendsOverview(page);
 
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -169,6 +192,15 @@ test('lays out extended stats responsively to container width without horizontal
   expect(desktopTops[1]).toBe(desktopTops[0]);
   expect(desktopTops[2]).toBeGreaterThan(desktopTops[0]);
   expect(desktopTops[3]).toBe(desktopTops[2]);
+  await expect(extendedStats.locator('.ui-bar-chart__bar')).toHaveCount(30);
+
+  const checkNoLabelOverlap = async () =>
+    extendedStats.locator('.ui-bar-chart__label').evaluateAll((nodes) => {
+      const rects = nodes.map((node) => node.getBoundingClientRect());
+      return rects.some((rect, index) => index > 0 && rect.left < rects[index - 1].right);
+    });
+
+  expect(await checkNoLabelOverlap()).toBe(false);
 
   for (const width of [360, 320]) {
     await page.setViewportSize({ width, height: 800 });
@@ -182,6 +214,8 @@ test('lays out extended stats responsively to container width without horizontal
       () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
     );
     expect(hasHorizontalOverflow).toBe(false);
+
+    expect(await checkNoLabelOverlap()).toBe(false);
   }
 });
 

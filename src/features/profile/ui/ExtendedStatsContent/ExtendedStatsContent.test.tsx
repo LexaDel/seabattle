@@ -23,7 +23,11 @@ const STATS: ExtendedStats = {
   avgAccuracy: 0.6,
   currentStreak: { result: 'win', length: 3 },
   bestStreak: { result: 'win', length: 5 },
-  matchesByDay: [{ date: '2026-12-17', count: 8 }],
+  matchesByDay: [
+    { date: '2026-12-15', count: 4 },
+    { date: '2026-12-16', count: 6 },
+    { date: '2026-12-17', count: 8 },
+  ],
   shipsSunk: { '1': 24, '2': 18, '3': 7, '4': 3 },
   previousPeriod: null,
 };
@@ -57,6 +61,10 @@ describe('ExtendedStatsContent', () => {
       (node) => node.textContent,
     );
     expect(values).toEqual([formatNumber(18, 'ru'), formatNumber(11, 'ru'), '5', formatPercent(0.6, 'ru')]);
+
+    const bars = container.querySelectorAll('.ui-bar-chart__bar');
+    expect(bars).toHaveLength(3);
+    expect(Array.from(bars).map((bar) => (bar as HTMLElement).style.height)).toEqual(['50%', '75%', '100%']);
   });
 
   it('renders daily matches and ratio panels with accessible chart placeholders and no draws', () => {

@@ -4,6 +4,7 @@ export {
   EXTENDED_STATS_SUPPORTED_PERIODS,
   extendedStatsQueryKey,
   getExtendedStatsKpiValues,
+  getMatchesByDayChartItems,
   getWinRate,
   isExtendedStatsPeriod,
   normalizeExtendedStatsParams,
@@ -16,5 +17,5 @@ export type {
   ProfileStats,
   StreakView,
 } from './model';
-export { ExtendedStatsContent, ExtendedStatsKpi } from './ui';
-export type { ExtendedStatsKpiProps } from './ui';
+export { ExtendedStatsContent, ExtendedStatsKpi, MatchesByDayChart } from './ui';
+export type { ExtendedStatsKpiProps, MatchesByDayChartProps } from './ui';
