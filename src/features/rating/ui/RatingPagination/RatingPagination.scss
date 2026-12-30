@@ -1,0 +1,12 @@
+.rating-pagination.ui-pagination {
+  flex-wrap: wrap;
+  margin-top: 0;
+}
+
+.rating-pagination__ellipsis {
+  align-items: center;
+  color: var(--text-muted);
+  display: inline-flex;
+  justify-content: center;
+  min-width: 36px;
+}

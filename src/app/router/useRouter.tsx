@@ -12,6 +12,7 @@ import { LocalGameRoute } from './ui/LocalGameRoute';
 import { OnlineLobbyRoute } from './ui/OnlineLobbyRoute';
 import { ProfileRoute } from './ui/ProfileRoute';
 import { Protected } from './ui/Protected';
+import { RatingRoute } from './ui/RatingRoute';
 import { RegisterRoute } from './ui/RegisterRoute';
 
 export type CreatedRouter = ReturnType<typeof createBrowserRouter>;
@@ -33,6 +34,7 @@ export function useRouter(): RouterFactory {
           <Route Component={OnlineLobbyRoute} path={APP_PATHS.onlineLobby} />
           <Route Component={ProfileRoute} path={APP_PATHS.profile} />
           <Route Component={HistoryRoute} path={APP_PATHS.history} />
+          <Route Component={RatingRoute} path={APP_PATHS.rating} />
         </Route>
         <Route Component={AuthRoute} path={APP_PATHS.login} />
         <Route Component={RegisterRoute} path={APP_PATHS.signin} />

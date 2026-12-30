@@ -10,6 +10,14 @@ export {
 export { makeBoardView, makeMatchDetail, makeMatchListResult, makeMatchSummary, makeParticipantBlock } from './history';
 export { EMPTY_QUERY_FIXTURES, type QueryFixture } from './query';
 export {
+  DEFAULT_RATING_ITEMS,
+  makeRatingListResult,
+  makeRatingMe,
+  makeRatingRow,
+  RATING_ME_RANKED_FIXTURE,
+  RATING_ME_UNRANKED_FIXTURE,
+} from './rating';
+export {
   SHOWCASE_BUTTON_GROUPS,
   SHOWCASE_INPUT_FIXTURES,
   type ShowcaseButtonFixture,

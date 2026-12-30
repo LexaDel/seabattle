@@ -33,6 +33,9 @@ describe('getRouterBasename', () => {
 
     window.history.replaceState({}, '', '/seabattle/signin');
     expect(getRouterBasename()).toBe('/seabattle');
+
+    window.history.replaceState({}, '', '/seabattle/rating');
+    expect(getRouterBasename()).toBe('/seabattle');
   });
 
   it('infers a subpath from the app script location on the home page', () => {

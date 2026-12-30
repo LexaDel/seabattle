@@ -1,0 +1,78 @@
+@use 'shared/styles/variables' as *;
+
+.rating-me {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+.rating-me__header {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.rating-me__player {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.rating-me__name {
+  overflow-wrap: anywhere;
+}
+
+.rating-me__stats {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+}
+
+.rating-me__stat {
+  background: var(--surface-raised);
+  border-radius: var(--radius-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.rating-me__value {
+  overflow-wrap: anywhere;
+}
+
+.rating-me__value--rating {
+  color: var(--accent-cyan-solid);
+}
+
+.rating-me__footer,
+.rating-me__actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.rating-me__unranked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rating-me__hint {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: $breakpoint-sm) {
+  .rating-me__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

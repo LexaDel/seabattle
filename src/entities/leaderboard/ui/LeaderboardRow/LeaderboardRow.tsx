@@ -32,7 +32,15 @@ export const LeaderboardRow: FC<LeaderboardRowProps> = ({
   className,
   ...props
 }) => (
-  <div {...props} className={clsx('ui-leaderboard-row', isMe && 'ui-leaderboard-row--me', className)}>
+  <div
+    {...props}
+    className={clsx(
+      'ui-leaderboard-row',
+      isMe && 'ui-leaderboard-row--me',
+      streak !== undefined && 'ui-leaderboard-row--with-streak',
+      className,
+    )}
+  >
     <Typography
       as="div"
       variant="h3"
@@ -43,7 +51,7 @@ export const LeaderboardRow: FC<LeaderboardRowProps> = ({
     </Typography>
     <div className="ui-leaderboard-row__player">
       <div className="ui-leaderboard-row__avatar">{player}</div>
-      <div>
+      <div className="ui-leaderboard-row__info">
         <Typography as="div" variant="small" weight="medium" className="ui-leaderboard-row__name">
           {name}
         </Typography>
@@ -54,22 +62,26 @@ export const LeaderboardRow: FC<LeaderboardRowProps> = ({
         )}
       </div>
     </div>
-    <Typography
-      as="div"
-      variant="mono"
-      color="secondary"
-      className="ui-leaderboard-row__stat ui-leaderboard-row__hide-mobile"
-    >
-      {matches}
-    </Typography>
-    <Typography
-      as="div"
-      variant="mono"
-      color="inherit"
-      className="ui-leaderboard-row__stat ui-leaderboard-row__stat--win ui-leaderboard-row__hide-mobile"
-    >
-      {winRate}
-    </Typography>
+    {matches !== undefined && (
+      <Typography
+        as="div"
+        variant="mono"
+        color="secondary"
+        className="ui-leaderboard-row__stat ui-leaderboard-row__hide-mobile"
+      >
+        {matches}
+      </Typography>
+    )}
+    {winRate !== undefined && (
+      <Typography
+        as="div"
+        variant="mono"
+        color="inherit"
+        className="ui-leaderboard-row__stat ui-leaderboard-row__stat--win ui-leaderboard-row__hide-mobile"
+      >
+        {winRate}
+      </Typography>
+    )}
     <Typography
       as="div"
       variant="mono"
@@ -78,13 +90,15 @@ export const LeaderboardRow: FC<LeaderboardRowProps> = ({
     >
       {rating}
     </Typography>
-    <Typography
-      as="div"
-      variant="mono"
-      color="secondary"
-      className="ui-leaderboard-row__stat ui-leaderboard-row__hide-tablet"
-    >
-      {streak}
-    </Typography>
+    {streak !== undefined && (
+      <Typography
+        as="div"
+        variant="mono"
+        color="secondary"
+        className="ui-leaderboard-row__stat ui-leaderboard-row__hide-tablet"
+      >
+        {streak}
+      </Typography>
+    )}
   </div>
 );

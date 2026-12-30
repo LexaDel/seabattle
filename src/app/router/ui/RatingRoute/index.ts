@@ -1,0 +1,1 @@
+export { RatingRoute } from './RatingRoute';

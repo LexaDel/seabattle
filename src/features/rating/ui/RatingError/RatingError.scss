@@ -1,0 +1,15 @@
+.rating-error.ui-alert {
+  justify-content: space-between;
+}
+
+.rating-error .ui-alert__content {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  justify-content: space-between;
+}
+
+.rating-error__text {
+  overflow-wrap: anywhere;
+}

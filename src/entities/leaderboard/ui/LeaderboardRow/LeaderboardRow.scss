@@ -3,9 +3,11 @@
 .ui-leaderboard-row {
   align-items: center;
   border-bottom: 1px solid var(--line);
+  border-left: 3px solid transparent;
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: 60px 1fr 100px 100px 100px 80px;
+  grid-template-columns: 60px minmax(0, 1fr) 100px 100px 100px;
+  min-width: 0;
   padding: var(--space-4);
   transition: background-color var(--transition-fast);
 
@@ -18,9 +20,18 @@
   }
 }
 
-.ui-leaderboard-row--me {
+.ui-leaderboard-row--with-streak {
+  grid-template-columns: 60px minmax(0, 1fr) 100px 100px 100px 80px;
+}
+
+.ui-leaderboard-row--me,
+.ui-leaderboard-row--me:hover {
   background: var(--tint-win);
-  border-left: 3px solid var(--accent-cyan-fg);
+  border-left-color: var(--accent-cyan-fg);
+}
+
+.ui-leaderboard-row__rank {
+  white-space: nowrap;
 }
 
 .ui-leaderboard-row__rank.ui-leaderboard-row__rank--1 {
@@ -39,23 +50,38 @@
   align-items: center;
   display: flex;
   gap: var(--space-3);
+  min-width: 0;
 }
 
 .ui-leaderboard-row__avatar {
   display: flex;
+  flex-shrink: 0;
+}
+
+.ui-leaderboard-row__info {
+  min-width: 0;
+}
+
+.ui-leaderboard-row__name {
+  overflow-wrap: anywhere;
+}
+
+.ui-leaderboard-row__stat {
+  white-space: nowrap;
 }
 
 .ui-leaderboard-row__stat.ui-leaderboard-row__stat--win {
-  color: var(--accent-cyan-fg);
+  color: var(--accent-cyan-solid);
 }
 
 .ui-leaderboard-row__stat.ui-leaderboard-row__stat--me {
-  color: var(--accent-cyan-fg);
+  color: var(--accent-cyan-solid);
 }
 
-@media (max-width: $breakpoint-md) {
-  .ui-leaderboard-row {
-    grid-template-columns: 50px 1fr 80px 80px;
+@media (max-width: $breakpoint-lg) {
+  .ui-leaderboard-row,
+  .ui-leaderboard-row--with-streak {
+    grid-template-columns: 50px minmax(0, 1fr) 80px 80px 80px;
   }
 
   .ui-leaderboard-row__hide-tablet {
@@ -64,8 +90,15 @@
 }
 
 @media (max-width: $breakpoint-sm) {
-  .ui-leaderboard-row {
-    grid-template-columns: 40px 1fr 80px;
+  .ui-leaderboard-row,
+  .ui-leaderboard-row--with-streak {
+    gap: var(--space-2);
+    grid-template-columns: 40px minmax(0, 1fr) 80px;
+    padding: var(--space-3);
+  }
+
+  .ui-leaderboard-row__player {
+    gap: var(--space-2);
   }
 
   .ui-leaderboard-row__hide-mobile {

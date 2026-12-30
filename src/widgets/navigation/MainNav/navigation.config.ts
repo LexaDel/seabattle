@@ -21,4 +21,10 @@ export const NAVIGATION_ITEMS: readonly NavigationItem[] = [
     labelKey: 'nav.history',
     iconName: 'history',
   },
+  {
+    key: 'rating',
+    path: '/rating',
+    labelKey: 'nav.rating',
+    iconName: 'trophy',
+  },
 ];

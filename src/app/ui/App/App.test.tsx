@@ -157,6 +157,20 @@ vi.mock('@/pages/history', () => ({
   default: (() => <div data-testid="history-page" />) satisfies FC,
 }));
 
+interface RatingPageStubProps {
+  onPlayOnline: () => void;
+}
+
+vi.mock('@/pages/rating', () => ({
+  default: (({ onPlayOnline }: RatingPageStubProps) => (
+    <div data-testid="rating-page">
+      <button type="button" onClick={onPlayOnline}>
+        stub-rating-online
+      </button>
+    </div>
+  )) satisfies FC<RatingPageStubProps>,
+}));
+
 describe('App', () => {
   beforeEach(() => {
     vi.resetAllMocks();
@@ -249,6 +263,39 @@ describe('App', () => {
 
     expect(await screen.findByTestId('history-page')).toBeTruthy();
     expect(window.location.pathname).toBe(APP_PATHS.history);
+  });
+
+  it('redirects a guest from the rating route to login', async () => {
+    window.history.replaceState({}, '', APP_PATHS.rating);
+    render(<App />);
+
+    expect((await screen.findByTestId('auth-page')).getAttribute('data-mode')).toBe('login');
+    expect(window.location.pathname).toBe(APP_PATHS.login);
+  });
+
+  it('opens the rating route for a verified user and navigates to online lobby from CTA', async () => {
+    const user = userEvent.setup({ delay: null });
+    seedAuthTokens();
+    api.getMe.mockResolvedValue(TEST_USER);
+    window.history.replaceState({}, '', APP_PATHS.rating);
+    render(<App />);
+
+    expect(await screen.findByTestId('rating-page')).toBeTruthy();
+    expect(window.location.pathname).toBe(APP_PATHS.rating);
+
+    await user.click(screen.getByRole('button', { name: 'stub-rating-online' }));
+    expect(await screen.findByTestId('online-lobby-page')).toBeTruthy();
+    expect(window.location.pathname).toBe(APP_PATHS.onlineLobby);
+  });
+
+  it('redirects an unverified user from rating to home', async () => {
+    seedAuthTokens();
+    api.getMe.mockResolvedValue(TEST_USER_UNVERIFIED);
+    window.history.replaceState({}, '', APP_PATHS.rating);
+    render(<App />);
+
+    expect(await screen.findByTestId('home-page')).toBeTruthy();
+    expect(window.location.pathname).toBe(APP_PATHS.home);
   });
 
   it('redirects a guest from online mode on home to login', async () => {

@@ -1,4 +1,5 @@
 .ui-podium-card {
+  min-width: 0;
   position: relative;
   text-align: center;
 }
@@ -24,12 +25,15 @@
 
 .ui-podium-card__name {
   margin-bottom: var(--space-1);
+  overflow-wrap: anywhere;
 }
 
 .ui-podium-card__rating {
-  color: var(--accent-cyan-fg);
+  color: var(--accent-cyan-solid);
+  overflow-wrap: anywhere;
 }
 
 .ui-podium-card__caption {
   margin-top: var(--space-1);
+  overflow-wrap: anywhere;
 }

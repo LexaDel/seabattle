@@ -14,6 +14,10 @@ vi.mock('@/shared/i18n', () => ({
       return 'История';
     }
 
+    if (key === 'nav.rating') {
+      return 'Рейтинг';
+    }
+
     return key;
   },
 }));
@@ -30,5 +34,20 @@ describe('MainNav', () => {
     expect(screen.getByRole('link', { name: /Играть/ })).not.toBeNull();
     const historyLink = screen.getByRole('link', { name: /История/ });
     expect(historyLink.getAttribute('href')).toBe('/history');
+    const ratingLink = screen.getByRole('link', { name: /Рейтинг/ });
+    expect(ratingLink.getAttribute('href')).toBe('/rating');
+    expect(ratingLink.getAttribute('aria-current')).not.toBe('page');
+  });
+
+  it('marks rating link active on rating route', () => {
+    render(
+      <MemoryRouter initialEntries={['/rating']}>
+        <MainNav />
+      </MemoryRouter>,
+    );
+
+    const ratingLink = screen.getByRole('link', { name: /Рейтинг/ });
+    expect(ratingLink.getAttribute('aria-current')).toBe('page');
+    expect(ratingLink.className).toContain('nav-item--active');
   });
 });
