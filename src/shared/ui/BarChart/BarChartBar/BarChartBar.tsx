@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { CSSProperties, FC } from 'react';
 
 import clsx from 'clsx';
 
@@ -14,9 +14,17 @@ export interface BarChartBarProps {
   heightPercent: number;
   tabIndex: number;
   isTooltipVisible: boolean;
+  tooltipShift?: number;
 }
 
-export const BarChartBar: FC<BarChartBarProps> = ({ item, index, heightPercent, tabIndex, isTooltipVisible }) => {
+export const BarChartBar: FC<BarChartBarProps> = ({
+  item,
+  index,
+  heightPercent,
+  tabIndex,
+  isTooltipVisible,
+  tooltipShift = 0,
+}) => {
   const tickLabel = item.tickLabel ?? item.label;
   const barLabel = item.ariaLabel ?? item.title ?? `${item.label}: ${item.value}`;
 
@@ -30,7 +38,11 @@ export const BarChartBar: FC<BarChartBarProps> = ({ item, index, heightPercent, 
         tabIndex={tabIndex}
         aria-label={barLabel}
       >
-        <span className="ui-bar-chart__tooltip" aria-hidden="true">
+        <span
+          className="ui-bar-chart__tooltip"
+          style={{ '--tooltip-shift-x': `${tooltipShift}px` } as CSSProperties}
+          aria-hidden="true"
+        >
           {item.tooltip ?? item.title ?? item.value}
         </span>
       </button>

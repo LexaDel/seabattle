@@ -6,6 +6,18 @@ import { BarChart } from './BarChart';
 const visibleTooltips = (container: HTMLElement) =>
   Array.from(container.querySelectorAll('.ui-bar-chart__bar-wrap--tooltip-visible'));
 
+const makeMockRect = (left: number, right: number): DOMRect => ({
+  left,
+  right,
+  width: right - left,
+  top: 0,
+  bottom: 40,
+  height: 40,
+  x: left,
+  y: 0,
+  toJSON: () => ({}),
+});
+
 describe('BarChart', () => {
   it('renders labels and bars in labeled group with accessible table', () => {
     const { container } = render(
@@ -143,6 +155,57 @@ describe('BarChart', () => {
     const tooltips = container.querySelectorAll('.ui-bar-chart__tooltip');
     expect(tooltips[0].textContent).toBe('15 декабряМатчи: 3');
     expect(tooltips[1].textContent).toBe('7');
+  });
+
+  it('clamps open tooltip inside chart bounds on left/right edges and recomputes on window resize', () => {
+    const { container } = render(
+      <BarChart
+        ariaLabel="Много дней"
+        items={Array.from({ length: 10 }, (_, index) => ({ label: `Д${index}`, value: index + 1 }))}
+      />,
+    );
+
+    const group = screen.getByRole('group', { name: 'Много дней' });
+    const bars = Array.from(container.querySelectorAll<HTMLButtonElement>('button.ui-bar-chart__bar'));
+    const tooltips = Array.from(container.querySelectorAll<HTMLElement>('.ui-bar-chart__tooltip'));
+
+    const containerLeft = 100;
+    let containerWidth = 200;
+    const naturalLefts = [60, ...Array.from({ length: 8 }, (_, i) => 110 + i * 20), 290];
+
+    group.getBoundingClientRect = () => makeMockRect(containerLeft, containerLeft + containerWidth);
+    tooltips.forEach((tooltip, index) => {
+      tooltip.getBoundingClientRect = () => {
+        const shift = Number.parseFloat(tooltip.style.getPropertyValue('--tooltip-shift-x')) || 0;
+        const left = naturalLefts[index]! + shift;
+        return makeMockRect(left, left + 90);
+      };
+    });
+
+    // Bar 0 natural [60, 150] overflows left bound 100 by 40 -> shift +40.
+    fireEvent.mouseOver(bars[0]);
+    expect(tooltips[0].style.getPropertyValue('--tooltip-shift-x')).toBe('40px');
+
+    // Bar 9 natural [290, 380] overflows right bound 300 by 80 -> shift -80.
+    fireEvent.mouseOver(bars[9]);
+    expect(tooltips[9].style.getPropertyValue('--tooltip-shift-x')).toBe('-80px');
+
+    // Non-active tooltips always stay at zero shift.
+    expect(tooltips[0].style.getPropertyValue('--tooltip-shift-x')).toBe('0px');
+    expect(tooltips[5].style.getPropertyValue('--tooltip-shift-x')).toBe('0px');
+
+    // Resize container wider by 40px (right bound 300 -> 340) so tooltip 9 needs -40 shift instead of -80.
+    containerWidth = 240;
+    fireEvent(window, new Event('resize'));
+    expect(tooltips[9].style.getPropertyValue('--tooltip-shift-x')).toBe('-40px');
+
+    // Missing/zero-width container guard keeps previous shift without crashing.
+    containerWidth = 0;
+    fireEvent(window, new Event('resize'));
+    expect(tooltips[9].style.getPropertyValue('--tooltip-shift-x')).toBe('-40px');
+
+    fireEvent.mouseLeave(group);
+    expect(visibleTooltips(container)).toHaveLength(0);
   });
 
   it('supports roving tabindex, arrow/Home/End navigation and Escape dismiss while keeping focus', () => {

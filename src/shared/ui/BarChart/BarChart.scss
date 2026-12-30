@@ -8,6 +8,7 @@
   display: flex;
   gap: min(6px, 1%);
   height: 200px;
+  overflow-x: clip;
   padding-bottom: 26px;
   position: relative;
 

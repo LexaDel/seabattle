@@ -63,10 +63,10 @@ export const WinRateRing: FC<WinRateRingProps> = ({ percent, label, valueLabel, 
           </Typography>
         </div>
       </div>
-      <div className="ui-win-rate-ring__legend" aria-label={label}>
+      <div className="ui-win-rate-ring__legend" role="list" aria-label={label}>
         {legend.map((item, index) => (
-          <div key={index} className="ui-win-rate-ring__legend-item">
-            <span className="ui-win-rate-ring__legend-dot" style={{ background: item.color }} />
+          <div key={index} className="ui-win-rate-ring__legend-item" role="listitem">
+            <span className="ui-win-rate-ring__legend-dot" style={{ background: item.color }} aria-hidden="true" />
             <Typography as="span" variant="small" weight="regular">
               {item.valueText !== undefined ? `${item.label} — ${item.valueText}` : item.label}
             </Typography>

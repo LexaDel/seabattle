@@ -63,6 +63,7 @@
   text-align: left;
   transform: translateX(-50%);
   transition: opacity var(--transition-base);
+  translate: var(--tooltip-shift-x, 0) 0;
   visibility: hidden;
   white-space: normal;
   width: max-content;

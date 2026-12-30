@@ -7,6 +7,7 @@ import type { BarChartProps } from './types';
 import { BarChartBar } from './BarChartBar';
 import { BarChartTable } from './BarChartTable';
 import { useBarChartInteraction } from './useBarChartInteraction';
+import { useTooltipClampShift } from './useTooltipClampShift';
 
 import './BarChart.scss';
 
@@ -25,6 +26,7 @@ export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, labelHeader
     handleFocus,
     handleBlur,
   } = useBarChartInteraction(items.length);
+  const tooltipShift = useTooltipClampShift(tooltipIndex, barsRef);
 
   return (
     <div {...props} className={clsx('ui-bar-chart', className)}>
@@ -48,6 +50,7 @@ export const BarChart: FC<BarChartProps> = ({ items, max, ariaLabel, labelHeader
             heightPercent={(getPositiveFinite(item.value) / computedMax) * 100}
             tabIndex={index === activeFocusIndex ? 0 : -1}
             isTooltipVisible={index === tooltipIndex}
+            tooltipShift={index === tooltipIndex ? tooltipShift : 0}
           />
         ))}
       </div>
