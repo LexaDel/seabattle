@@ -16,6 +16,7 @@ const coordinateSchema = z.object({
 const matchBoardCellSchema = coordinateSchema.extend({
   state: boardCellStateSchema,
   shipId: z.number().int().min(0).nullable(),
+  auto: z.boolean().optional(),
 });
 
 const matchBoardShipSchema = z.object({
@@ -94,6 +95,7 @@ export function buildMatchBoardSnapshot(player: PlayerInfo): MatchBoardSnapshotV
       y: cell.y,
       state: toSnapshotCellState(cell.state, cell.ship, sunkShipIds),
       shipId: cell.ship >= 0 ? cell.ship : null,
+      ...(cell.state === CELL_STATE.MISS && cell.auto === true ? { auto: true } : {}),
     })),
   );
   const ships = fleet

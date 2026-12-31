@@ -14,4 +14,5 @@ export interface Cell extends Coordinate {
   state: CELL_STATE;
   ship: number;
   highlight: boolean;
+  auto?: boolean;
 }

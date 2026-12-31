@@ -16,6 +16,7 @@ describe('ply', () => {
 
     expect(cell.state).toBe(CELL_STATE.MISS);
     expect(cell.highlight).toBe(false);
+    expect(cell.auto).toBe(false);
     expect(player.misses).toBe(1);
     expect(player.kills).toBe(0);
     expect(result).toEqual({
@@ -128,8 +129,11 @@ describe('ply', () => {
     expect(player.kills).toBe(1);
     expect(player.misses).toBe(0);
     expect(field[3].cells[4].state).toBe(CELL_STATE.MISS);
+    expect(field[3].cells[4].auto).toBe(true);
     expect(field[6].cells[5].state).toBe(CELL_STATE.MISS);
+    expect(field[6].cells[5].auto).toBe(true);
     expect(field[4].cells[3].highlight).toBe(false);
+    expect(field[4].cells[3].auto).not.toBe(true);
   });
 
   it('marks only in-bounds surrounding cells at the field edge', () => {

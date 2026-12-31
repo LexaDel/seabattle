@@ -55,6 +55,7 @@ export function ply(cell: Cell, player: PlayerInfo, currentGameState: string): P
   } else {
     cell.state = CELL_STATE.MISS;
     cell.highlight = false;
+    cell.auto = false;
     player.misses++;
     message = 'Промахнулся';
   }
@@ -92,6 +93,7 @@ function disableCellsAroundSunkShip(field: Row[], shipId: number): void {
         if (neighbor.ship !== -1) continue;
         if (neighbor.state === CELL_STATE.EMPTY || neighbor.state === CELL_STATE.SHIP) {
           neighbor.state = CELL_STATE.MISS;
+          neighbor.auto = true;
         }
         neighbor.highlight = false;
       }

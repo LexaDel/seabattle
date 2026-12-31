@@ -74,6 +74,7 @@ export interface BoardCellView {
   y: number;
   state: 'empty' | 'miss' | 'hit' | 'sunk';
   shipId: number | null;
+  auto?: boolean;
 }
 
 export interface BoardShipView {

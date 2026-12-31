@@ -37,7 +37,13 @@ function snapshotFixture(): MatchBoardSnapshotV1 {
   const cells: MatchBoardSnapshotV1['cells'] = [];
   const set = new Set<string>();
 
-  const mark = (x: number, y: number, state: MatchBoardSnapshotV1['cells'][number]['state'], shipId: number | null) => {
+  const mark = (
+    x: number,
+    y: number,
+    state: MatchBoardSnapshotV1['cells'][number]['state'],
+    shipId: number | null,
+    auto?: boolean,
+  ) => {
     const key = `${x}:${y}`;
     const existing = cells.find((cell) => `${cell.x}:${cell.y}` === key);
 
@@ -45,7 +51,7 @@ function snapshotFixture(): MatchBoardSnapshotV1 {
       existing.state = state;
       existing.shipId = shipId;
     } else {
-      cells.push({ x, y, state, shipId });
+      cells.push({ x, y, state, shipId, ...(auto === true ? { auto: true } : {}) });
     }
     set.add(key);
   };
@@ -55,7 +61,7 @@ function snapshotFixture(): MatchBoardSnapshotV1 {
   }
   mark(0, 2, 'hit', 2);
   mark(1, 2, 'hit', 2);
-  mark(5, 5, 'miss', null);
+  mark(5, 5, 'miss', null, true);
 
   for (let y = 0; y < 10; y += 1) {
     for (let x = 0; x < 10; x += 1) {
@@ -215,7 +221,7 @@ describe('board projections and snapshot validation', () => {
     expect(opponent.cells).toHaveLength(7);
     expect(opponent.cells.every((cell) => cell.state !== 'empty')).toBe(true);
     expect(opponent.cells.some((cell) => cell.x === 2 && cell.y === 2)).toBe(false);
-    expect(opponent.cells.some((cell) => cell.x === 5 && cell.y === 5 && cell.state === 'miss')).toBe(true);
+    expect(opponent.cells.find((cell) => cell.x === 5 && cell.y === 5)).toMatchObject({ state: 'miss', auto: true });
 
     expect(opponent.ships).toHaveLength(1);
     expect(opponent.ships[0]?.id).toBe(1);

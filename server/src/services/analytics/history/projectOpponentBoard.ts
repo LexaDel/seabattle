@@ -15,6 +15,7 @@ export function projectOpponentBoard(board: unknown): BoardView {
         y: cell.y,
         state: cell.state,
         shipId: cell.shipId,
+        ...(cell.auto === true ? { auto: true } : {}),
       })),
     ships: snapshot.ships
       .filter((ship) => ship.sunk)

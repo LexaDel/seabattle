@@ -110,7 +110,7 @@ describe('history model helpers', () => {
         { x: 0, y: 0, state: 'hit' as const, shipId: 1 },
         { x: 0, y: 1, state: 'miss' as const, shipId: null },
         { x: 1, y: 0, state: 'sunk' as const, shipId: 2 },
-        { x: 1, y: 1, state: 'empty' as const, shipId: 3 },
+        { x: 1, y: 1, state: 'miss' as const, shipId: 3, auto: true },
       ],
       ships: [],
     };

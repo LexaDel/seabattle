@@ -41,7 +41,7 @@ export function getBoardSummary(board: BoardView): BoardSummary {
   for (const cell of board.cells) {
     if (cell.state === 'hit') {
       summary.hits += 1;
-    } else if (cell.state === 'miss') {
+    } else if (cell.state === 'miss' && cell.auto !== true) {
       summary.misses += 1;
     } else if (cell.state === 'sunk') {
       summary.sunk += 1;
