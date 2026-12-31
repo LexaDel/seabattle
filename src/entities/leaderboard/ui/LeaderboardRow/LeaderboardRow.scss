@@ -6,7 +6,7 @@
   border-left: 3px solid transparent;
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: 60px minmax(0, 1fr) 100px 100px 100px;
+  grid-template-columns: 60px minmax(0, 1fr) 100px 90px 100px 100px;
   min-width: 0;
   padding: var(--space-4);
   transition: background-color var(--transition-fast);
@@ -21,7 +21,7 @@
 }
 
 .ui-leaderboard-row--with-streak {
-  grid-template-columns: 60px minmax(0, 1fr) 100px 100px 100px 80px;
+  grid-template-columns: 60px minmax(0, 1fr) 100px 90px 100px 100px 80px;
 }
 
 .ui-leaderboard-row--me,
@@ -81,7 +81,7 @@
 @media (max-width: $breakpoint-lg) {
   .ui-leaderboard-row,
   .ui-leaderboard-row--with-streak {
-    grid-template-columns: 50px minmax(0, 1fr) 80px 80px 80px;
+    grid-template-columns: 50px minmax(0, 1fr) 72px 68px 80px 80px;
   }
 
   .ui-leaderboard-row__hide-tablet {

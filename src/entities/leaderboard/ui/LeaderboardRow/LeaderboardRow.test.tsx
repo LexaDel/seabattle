@@ -12,6 +12,7 @@ describe('LeaderboardRow', () => {
         player={<span>A</span>}
         name="Адмирал_X"
         matches={153}
+        wins={104}
         winRate="68%"
         rating={3120}
         streak="W5"
@@ -21,6 +22,7 @@ describe('LeaderboardRow', () => {
     expect(screen.getByText('1')).toBeTruthy();
     expect(screen.getByText('Адмирал_X')).toBeTruthy();
     expect(screen.getByText('153')).toBeTruthy();
+    expect(screen.getByText('104')).toBeTruthy();
     expect(screen.getByText('68%')).toBeTruthy();
     expect(screen.getByText('3120')).toBeTruthy();
     expect(screen.getByText('W5')).toBeTruthy();

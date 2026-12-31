@@ -18,7 +18,7 @@ export const Default: Story = {
     avatar: <Avatar size="lg">A</Avatar>,
     name: 'Морской_Волк',
     rating: '2 840',
-    caption: '87 побед • 62% винрейт',
+    caption: '140 игр • 87 побед • 62% винрейт',
   },
 };
 
@@ -28,7 +28,7 @@ export const First: Story = {
     avatar: <Avatar size="lg">B</Avatar>,
     name: 'Адмирал_X',
     rating: '3 120',
-    caption: '104 победы • 68% винрейт',
+    caption: '152 игры • 104 победы • 68% винрейт',
     first: true,
   },
 };

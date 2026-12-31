@@ -358,7 +358,7 @@ test('keeps leaderboard header and row columns aligned on tablet width', async (
     const lastHeaderCell = ratingHeaderCells.at(-1)?.getBoundingClientRect();
     const ratingStat = document
       .querySelector('.ui-leaderboard-row')
-      ?.querySelectorAll('.ui-leaderboard-row__stat')[2]
+      ?.querySelector('.ui-leaderboard-row__stat:last-child')
       ?.getBoundingClientRect();
     return {
       headerLeft: header?.left,

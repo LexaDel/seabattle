@@ -12,6 +12,7 @@ export interface LeaderboardRowProps extends HTMLAttributes<HTMLDivElement> {
   name: ReactNode;
   tag?: ReactNode;
   matches?: ReactNode;
+  wins?: ReactNode;
   winRate?: ReactNode;
   rating: ReactNode;
   streak?: ReactNode;
@@ -25,6 +26,7 @@ export const LeaderboardRow: FC<LeaderboardRowProps> = ({
   name,
   tag,
   matches,
+  wins,
   winRate,
   rating,
   streak,
@@ -70,6 +72,16 @@ export const LeaderboardRow: FC<LeaderboardRowProps> = ({
         className="ui-leaderboard-row__stat ui-leaderboard-row__hide-mobile"
       >
         {matches}
+      </Typography>
+    )}
+    {wins !== undefined && (
+      <Typography
+        as="div"
+        variant="mono"
+        color="secondary"
+        className="ui-leaderboard-row__stat ui-leaderboard-row__hide-mobile"
+      >
+        {wins}
       </Typography>
     )}
     {winRate !== undefined && (

@@ -50,6 +50,7 @@ export const RatingPodium: FC<RatingPodiumProps> = ({ items, currentUserId }) =>
               }
               rating={formatNumber(item.rating, locale)}
               caption={t('rating.podium.caption', {
+                matches: item.matchesPlayed,
                 wins: item.wins,
                 winRate: formatRatingWinRate(item.wins, item.matchesPlayed, locale),
               })}
