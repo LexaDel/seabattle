@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.10.1](https://github.com/LexaDel/seabattle/compare/v0.10.0...v0.10.1) (2026-12-31)
+
+
+### Bug Fixes
+
+* **client:** добавлены игры и победы в статистику игроков ([#121](https://github.com/LexaDel/seabattle/issues/121)) ([9991fb0](https://github.com/LexaDel/seabattle/commit/9991fb07e9c7ba94755787af2fd94e53e14b2df6))
+* **client:** исправлен подсчёт промахов без автоматических отметок ([#120](https://github.com/LexaDel/seabattle/issues/120)) ([8d6b623](https://github.com/LexaDel/seabattle/commit/8d6b6236272c1380377a9b959b44b2ad150fd9ee))
+
 ## [0.10.0](https://github.com/LexaDel/seabattle/compare/v0.9.0...v0.10.0) (2026-12-30)
 
 
