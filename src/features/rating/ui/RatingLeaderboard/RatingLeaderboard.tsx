@@ -56,6 +56,7 @@ export const RatingLeaderboard: FC<RatingLeaderboardProps> = ({
     { key: 'rank', label: '#' },
     { key: 'player', label: t('rating.table.player') },
     { key: 'matches', label: t('rating.table.matches'), hideOnMobile: true },
+    { key: 'wins', label: t('rating.table.wins'), hideOnMobile: true },
     { key: 'winRate', label: t('rating.table.winRate'), hideOnMobile: true },
     { key: 'rating', label: t('rating.table.rating') },
   ];
@@ -94,6 +95,12 @@ export const RatingLeaderboard: FC<RatingLeaderboardProps> = ({
                 <>
                   <VisuallyHidden>{t('rating.table.matches')}: </VisuallyHidden>
                   {formatNumber(row.matchesPlayed, locale)}
+                </>
+              }
+              wins={
+                <>
+                  <VisuallyHidden>{t('rating.table.wins')}: </VisuallyHidden>
+                  {formatNumber(row.wins, locale)}
                 </>
               }
               winRate={

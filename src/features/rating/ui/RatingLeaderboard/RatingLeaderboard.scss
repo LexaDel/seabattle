@@ -2,7 +2,7 @@
 
 .rating-leaderboard .ui-table-header--grid {
   border-left: 3px solid transparent;
-  grid-template-columns: 60px minmax(0, 1fr) 100px 100px 100px;
+  grid-template-columns: 60px minmax(0, 1fr) 100px 90px 100px 100px;
   padding: var(--space-2) var(--space-4);
 }
 
@@ -13,7 +13,7 @@
 
 @media (max-width: $breakpoint-lg) {
   .rating-leaderboard .ui-table-header--grid {
-    grid-template-columns: 50px minmax(0, 1fr) 80px 80px 80px;
+    grid-template-columns: 50px minmax(0, 1fr) 72px 68px 80px 80px;
   }
 }
 

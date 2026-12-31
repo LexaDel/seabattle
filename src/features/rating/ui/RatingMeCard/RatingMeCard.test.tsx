@@ -30,6 +30,11 @@ describe('RatingMeCard', () => {
     renderCard({ displayName: 'Alice', isOnCurrentPage: true });
 
     expect(screen.getByText('Alice')).toBeTruthy();
+    expect(screen.getByText('Матчи')).toBeTruthy();
+    expect(screen.getByText('Победы')).toBeTruthy();
+    expect(screen.getByText('Винрейт')).toBeTruthy();
+    expect(screen.getByText('128')).toBeTruthy();
+    expect(screen.getByText('74')).toBeTruthy();
     expect(screen.getByText('Вы показаны на текущей странице рейтинга')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'К моей позиции' })).toBeNull();
     expect(screen.queryByText('Вы ещё не в рейтинге')).toBeNull();

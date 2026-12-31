@@ -95,6 +95,14 @@ export const RatingMeCard: FC<RatingMeCardProps> = ({
         </div>
         <div className="rating-me__stat">
           <Typography as="dt" variant="caption" color="secondary">
+            {t('rating.me.winsLabel')}
+          </Typography>
+          <Typography as="dd" variant="h3" className="rating-me__value">
+            {formatNumber(me.wins, locale)}
+          </Typography>
+        </div>
+        <div className="rating-me__stat">
+          <Typography as="dt" variant="caption" color="secondary">
             {t('rating.me.winRateLabel')}
           </Typography>
           <Typography as="dd" variant="h3" className="rating-me__value">

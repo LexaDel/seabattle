@@ -18,7 +18,9 @@ describe('RatingPodium', () => {
     expect(items).toHaveLength(3);
     expect(within(items[0]).getByText('Место 1')).toBeTruthy();
     expect(within(items[0]).getByText(/3\s?120/)).toBeTruthy();
+    expect(within(items[0]).getByText(/152 игры/)).toBeTruthy();
     expect(within(items[0]).getByText(/104 победы/)).toBeTruthy();
+    expect(within(items[0]).getByText(/68\s?% винрейт/)).toBeTruthy();
     expect(within(items[1]).getByText(/87 побед/)).toBeTruthy();
     expect(within(list).queryByText('Вы')).toBeNull();
   });

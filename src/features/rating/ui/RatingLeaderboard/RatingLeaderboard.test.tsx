@@ -18,6 +18,9 @@ describe('RatingLeaderboard', () => {
     expect(items).toHaveLength(4);
     expect(items[0].className).not.toContain('ui-leaderboard-row--me');
     expect(items[0].querySelector('.ui-leaderboard-row__rank--1')).not.toBeNull();
+    expect(within(items[0]).getByText('152')).toBeTruthy();
+    expect(within(items[0]).getByText('104')).toBeTruthy();
+    expect(within(items[0]).getByText(/68\s?%/)).toBeTruthy();
   });
 
   it('marks current user row with aria-current and tag and renders dash for zero matches', () => {

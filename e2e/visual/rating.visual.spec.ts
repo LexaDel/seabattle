@@ -363,7 +363,7 @@ test('rating mobile at 320px with long names and large numbers fits viewport', a
   await expect(page).toHaveScreenshot('rating-mobile-long-names-320.png', { fullPage: true });
 });
 
-test('rating tablet at 768px with streakless 5-column layout fits viewport', async ({ page }) => {
+test('rating tablet at 768px with streakless 6-column layout fits viewport', async ({ page }) => {
   await page.setViewportSize({ width: 768, height: 1024 });
   await mockRating(page);
   await openRating(page);
