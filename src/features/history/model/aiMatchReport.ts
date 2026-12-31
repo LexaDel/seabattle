@@ -73,6 +73,7 @@ function buildBoardSnapshot(player: PlayerInfo): BoardView {
       y: cell.y,
       state: toSnapshotCellState(cell.state, cell.ship, sunkShipIds),
       shipId: cell.ship >= 0 ? cell.ship : null,
+      ...(cell.state === CELL_STATE.MISS && cell.auto === true ? { auto: true } : {}),
     })),
   );
 

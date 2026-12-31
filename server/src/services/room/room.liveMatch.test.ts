@@ -119,6 +119,13 @@ describe('buildLiveMatchData', () => {
       state: 'sunk',
       shipId: 0,
     });
+    expect(data.player2.board.cells.find((cell) => cell.x === 3 && cell.y === 4)).toEqual({
+      x: 3,
+      y: 4,
+      state: 'miss',
+      shipId: null,
+      auto: true,
+    });
     expect(data.player2.board.ships.find((ship) => ship.id === 0)?.sunk).toBe(true);
   });
 
