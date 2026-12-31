@@ -67,6 +67,7 @@ describe('buildAiMatchReport', () => {
     // AI's own board snapshot is AI's field: sunk ship must be marked sunk in AI's board.
     const sunkCellsOnAiBoard = report.ai.board.cells.filter((cell) => cell.state === 'sunk');
     expect(sunkCellsOnAiBoard).toHaveLength(shipCells.length);
+    expect(report.ai.board.cells.some((cell) => cell.state === 'miss' && cell.auto === true)).toBe(true);
     expect(report.ai.board.ships.filter((ship) => ship.sunk)).toHaveLength(1);
   });
 });

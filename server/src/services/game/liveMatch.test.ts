@@ -76,6 +76,22 @@ describe('buildMatchBoardSnapshot', () => {
       shipId: null,
     });
   });
+
+  it('preserves automatic miss marks separately from player misses', () => {
+    const player = createPlayerWithShips();
+    player.field[5].cells[5].state = CELL_STATE.MISS;
+    player.field[5].cells[5].auto = true;
+
+    const snapshot = buildMatchBoardSnapshot(player);
+
+    expect(snapshot.cells.find((cell) => cell.x === 5 && cell.y === 5)).toEqual({
+      x: 5,
+      y: 5,
+      state: 'miss',
+      shipId: null,
+      auto: true,
+    });
+  });
 });
 
 describe('liveMatchDataSchema', () => {

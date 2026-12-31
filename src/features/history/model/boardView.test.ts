@@ -34,12 +34,19 @@ describe('boardView mapping and privacy shape', () => {
     const fullCells = Array.from({ length: 100 }, (_, index) => ({
       x: Math.floor(index / 10),
       y: index % 10,
-      state: (index < 4 ? 'empty' : index === 10 ? 'hit' : index === 11 ? 'miss' : index === 12 ? 'sunk' : 'empty') as
-        | 'empty'
-        | 'hit'
-        | 'miss'
-        | 'sunk',
+      state: (index < 4
+        ? 'empty'
+        : index === 10
+          ? 'hit'
+          : index === 11
+            ? 'miss'
+            : index === 12
+              ? 'sunk'
+              : index === 13
+                ? 'miss'
+                : 'empty') as 'empty' | 'hit' | 'miss' | 'sunk',
       shipId: index < 4 || index === 10 || index === 12 ? 1 : null,
+      ...(index === 13 ? { auto: true } : {}),
     }));
     const board = makeBoardView({ cells: fullCells });
 
